@@ -152,6 +152,8 @@ describe('toPaperCartridge', () => {
         cover: thumb,
         coverFit: 'contain',
         sticker: { text: 'ORAL', sr: lang === 'ko' ? '구두 발표' : 'oral presentation', kind: 'oral' },
+        // owner 2026-11-28: the wall-label line; each part is one unbroken unit (no-break spaces), the break follows the middot
+        credit: lang === 'ko' ? 'IEEE\u00a0CoG\u00a02026\u00a0· 구두\u00a0발표' : 'IEEE\u00a0CoG\u00a02026\u00a0· Oral\u00a0presentation',
         wide: true,
         caseId: 'cog-2026-engagement',
       });

@@ -1,5 +1,6 @@
 ---
-// QUEST LOG: education on /records/ (spec §9.1 학력) as light-HUD rows (P1-9): the period in a mono column on the
+// BACKGROUND (owner 2026-11-28: one label, one meaning — QUEST LOG names the growth timeline on /research/ only; the
+// caption key was questLog): education on /records/ (spec §9.1 학력) as light-HUD rows (P1-9): the period in a mono column on the
 // left (with "졸업 예정"/"expected"), then school, degree, GPA as value/scale (same string as the PDFs), and the lab
 // link and thesis line when present. Hairlines between rows instead of a drawn timeline with dots.
 import SectionHead from '../hud/SectionHead.astro';
@@ -27,7 +28,7 @@ const rows = items.map((e) => ({
 ---
 <section id="education" class:list={['rec', variant === 'data' ? 'ed-sec' : 'read-sec']} aria-labelledby="education-title">
   <div class="container">
-    <SectionHead variant={variant} id="education-title" caption={captionFor(getVariant(variant), 'questLog', lang)} title={t(lang, 'records.education')} />
+    <SectionHead variant={variant} id="education-title" caption={captionFor(getVariant(variant), 'background', lang)} title={t(lang, 'records.education')} />
     {variant === 'data' ? (
       <ol class="ed-tl" role="list">
         {rows.map((row) => (

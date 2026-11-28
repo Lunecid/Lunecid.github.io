@@ -65,6 +65,23 @@ describe('ProjectListItem.astro (P2-6)', () => {
     const row = await renderAstro(ProjectListItem, { props: { ...base, href: '/x/', cover } });
     expect(row).toMatch(/^<li class="pli ed-item"/);
   });
+
+  it('the wall-label line (owner 2026-11-28): the card and lead variants show the credit between the title and the tags; a row, or a card without one, does not', async () => {
+    const credit = '2025 · 부산광역시 · 최우수상';
+    for (const variant of ['card', 'lead'] as const) {
+      const html = await renderAstro(ProjectListItem, { props: { ...base, href: '/data/projects/school-zone-blindspots/', cover, variant, n: 1, credit } });
+      expect(html, variant).toMatch(/<\/h3>\s*<p class="ed-card__credit"[^>]*>2025 · 부산광역시 · 최우수상<\/p>/);
+      expect(html.indexOf('ed-card__credit'), variant).toBeLessThan(html.indexOf('ed-card__tags'));
+      expect(html.match(/ed-card__credit/g), variant).toHaveLength(1);
+    }
+    // a page-less card: the credit sits between the title and the summary
+    const plain = await renderAstro(ProjectListItem, { props: { ...base, summary: '한 줄 요약입니다.', variant: 'card', n: 4, credit } });
+    expect(plain).toMatch(/<\/h3>\s*<p class="ed-card__credit"[^>]*>[^<]*<\/p>\s*<p class="ed-card__text"/);
+    const row = await renderAstro(ProjectListItem, { props: { ...base, href: '/x/', cover, credit } });
+    expect(row).not.toMatch(/ed-card__credit|부산광역시/);
+    const none = await renderAstro(ProjectListItem, { props: { ...base, href: '/x/', cover, variant: 'card', n: 2 } });
+    expect(none).not.toContain('ed-card__credit');
+  });
 });
 
 describe('ProjectListItem: the case-study trigger (D1)', () => {

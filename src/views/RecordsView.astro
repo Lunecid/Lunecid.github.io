@@ -20,6 +20,7 @@ import { resolveDeep } from '../lib/facts';
 import { buildCertificate } from '../lib/certificates';
 import type { Certificate } from '../lib/certificates';
 import { getAwards, getDocuments, getFactSource, getProjects, getPublications, getResume } from '../lib/portfolio';
+import { guideLine, guidePlate, guideUpdated } from '../lib/guide';
 import { projectSlug } from '../lib/projects';
 import { toPaperCard } from '../lib/publications';
 import { awardItems, credentialItems, projectSummaryItems, recordJumps, skillGroups, todayIso, type AwardCertMeta } from '../lib/records';
@@ -89,6 +90,11 @@ const documents = v.documents.list.map((id) => {
   return { id: d.id, label: d.label[lang], href: d.href };
 });
 const meta = pageMetaFor('records', lang, variant, facts);
+// the general version's guide plate (owner 2026-11-28): what the page records — the degrees and awards, the PDFs — and
+// the last update
+const guide = editorial
+  ? guidePlate(guideLine(lang, [['education', resume.education.length], ['awards', awards.length]]), guideLine(lang, [['documents', documents.length]]), guideUpdated(lang, todayIso(new Date())))
+  : undefined;
 // DS-7 (v5): the general version's sidebar — the contents (the jump list, each with its target's section number: the
 // page-wide section counter runs over the sections in this order), the 주요 기록 tiles (fact tokens) and the contacts.
 // owner 2026-11-28: the job-fit table left the page (both versions), so #documents follows #skills.
@@ -104,7 +110,7 @@ const researcherLinks = [
 ].filter((link): link is { label: string; href: string } => link !== null);
 ---
 <Layout lang={lang} variant={variant} title={meta.title} description={meta.description} page="records" section="records" sectionIndex>
-  <PageHeader lang={lang} variant={variant} label={captionFor(v, 'pageRecords', lang)} title={t(lang, 'records.title')} display={t('en', 'records.title')} />
+  <PageHeader lang={lang} variant={variant} label={captionFor(v, 'pageRecords', lang)} title={t(lang, 'records.title')} display={t('en', 'records.title')} guide={guide} />
   {/* P2-19: a short head (photo, name, status, one line, the three PDFs, an in-page bar), not the home profile again */}
   <RecordsHead
     lang={lang}

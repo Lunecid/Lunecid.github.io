@@ -1,7 +1,7 @@
 import type { ImageMetadata } from 'astro';
 import { describe, expect, it } from 'vitest';
 import { homeCopy } from '../../src/data/copy/home';
-import { cartridgeMeta, projectDetailRows, projectSlug, toCartridge, type ProjectEntry } from '../../src/lib/projects';
+import { cartridgeMeta, creditLine, glue, middotLine, projectDetailRows, projectSlug, toCartridge, wallLabel, yearSpan, type ProjectEntry } from '../../src/lib/projects';
 
 const KO = {
   type: '경진대회',
@@ -117,7 +117,23 @@ describe('project helpers', () => {
       tags: ['공간 분석', '머신러닝', '공공데이터'],
       cover,
       sticker: { text: '최우수상', kind: 'award' },
+      // owner 2026-11-28: the wall-label line (years · the organisation · the award without its parenthesis)
+      credit: creditLine({ years: yearSpan(schoolZoneKo.data.period.start, schoolZoneKo.data.period.end), org: schoolZoneKo.data.org, award: '최우수상' }),
     });
+    // a no-break space before each middot: the line wraps only after a separator, never before one
+    expect(ko.credit).toMatch(/^\d{4}(–\d{4})?\u00a0· [^·]+\u00a0· 최우수상$/);
+    expect(yearSpan('2025-05', '2025-07')).toBe('2025');
+    expect(yearSpan('2023-09', '2024-01')).toBe('2023–2024');
+    expect(creditLine({ years: '2025', org: '부산광역시 · 2025 Big Data 활용 대회(DX CHALLENGE)', award: '최우수상' })).toBe('2025\u00a0· 부산광역시\u00a0· 최우수상');
+    // the organisation keeps its own spaces (a long one may wrap there); no award, no third part
+    expect(creditLine({ years: '2025', org: 'LG Aimers 7기 · DACON' })).toBe('2025\u00a0· LG Aimers 7기');
+    // the award is one unbroken unit: never 'Top' / 'Excellence Award'
+    expect(creditLine({ years: '2024', org: 'Multicampus · K-Digital Training', award: 'Top Excellence Award' })).toBe('2024\u00a0· Multicampus\u00a0· Top\u00a0Excellence\u00a0Award');
+    expect(middotLine(['a b', '', 'c'])).toBe('a b\u00a0· c');
+    expect(glue('IEEE CoG 2026')).toBe('IEEE\u00a0CoG\u00a02026');
+    // the same facts on the work's own page, one a line (the case study's label block)
+    expect(wallLabel(schoolZoneKo.data, 'ko')).toEqual(['2025.05 – 2025.07', '부산광역시', '최우수상']);
+    expect(wallLabel({ period: { start: '2023-09', end: '2024-01' }, org: '멀티캠퍼스 · K-Digital Training' }, 'ko')).toEqual(['2023.09 – 2024.01', '멀티캠퍼스']);
     const en = toCartridge(schoolZoneEn, { lang: 'en', variant: 'game' });
     expect(en.href).toBe('/en/game/projects/school-zone-blindspots/');
     expect(en.tagKeys).toEqual(ko.tagKeys);

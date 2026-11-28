@@ -5,6 +5,7 @@
 // P2-7: the general version (spec §10.2) has DataHero (the heatmap as 그림 1) instead of the HUD hero, no MAIN MENU, the
 // featured projects, the research highlight (its chart as 그림 2), NewsList instead of PATCH NOTES, and the profile;
 // DS-4: a perforation folio between its sections.
+import { getCollection } from 'astro:content';
 import type { PageLayout } from '../layouts/page-layout';
 import Hero from '../components/hud/Hero.astro';
 import MainMenu from '../components/hud/MainMenu.astro';
@@ -18,13 +19,15 @@ import Folio from '../components/data/Folio.astro';
 import type { Lang } from '../i18n/ui';
 import { t } from '../i18n/utils';
 import { homeHref, pageHref } from '../lib/links';
-import { educationLine } from '../lib/records';
+import { educationLine, todayIso } from '../lib/records';
+import { guideLine, guidePlate, guideUpdated, guideYearsOf } from '../lib/guide';
+import { rankedTiers } from '../lib/game-records';
 import { DOCUMENTS, SITE } from '../config';
 import { heroCopy, mainMenuCopy, splitTagline } from '../data/copy/hero';
 import { homeCopy } from '../data/copy/home';
 import { dataHomeCopy } from '../data/copy/data/home';
 import { HERO_SIZES, characterCredit, characters, getStageCharacters } from '../lib/characters';
-import { getFactSource, getNews, getPerson, getProject, getPublications, getResume, resolveOrder } from '../lib/portfolio';
+import { getAwards, getFactSource, getNews, getPerson, getProject, getPublications, getResume, resolveOrder } from '../lib/portfolio';
 import { toCartridge, type CartridgeProps } from '../lib/projects';
 import { toPaperCard, toPaperCartridge } from '../lib/publications';
 import { toPatchNotes } from '../lib/news';
@@ -69,6 +72,10 @@ const leadChar = heroChars[0];
 // the side would repeat the hero, so it takes the no-art MAIN MENU layout instead.
 const sideCandidates = on('characterArt') ? await getStageCharacters(['eula', 'remielle'], 'side', lang) : [];
 const sideChars = sideCandidates.some((c) => c.id !== leadChar?.id) ? sideCandidates : [];
+// The status window's stat row (owner 2026-11-28): the owner's ranked tiers, one per game — the main account's newest
+// record that names a tier, labelled with the game's title; both read from the player log's own data (game-records.yaml,
+// favorites.yaml). Tiers only (qualitative, like the badges above them): the card still shows no granular number.
+const playerStats = on('playerLog') ? rankedTiers((await getCollection('gameRecords')).map((e) => e.data), (await getCollection('favorites')).map((e) => e.data), lang) : [];
 const notices = on('characterArt') ? characters.notices(['remielle', 'eula']) : [];
 const credit = on('characterArt') ? characterCredit(['remielle', 'eula'], lang) : null;
 
@@ -83,6 +90,13 @@ if (!highlighted) throw new Error('HomeView: no publication entry for the resear
 const paper = toPaperCard(highlighted, ctx);
 
 const notes = toPatchNotes(await getNews(), ctx, 4);
+
+// The general hero's guide plate (owner 2026-11-28): the years the works span, how many works (every card of the
+// projects page) and awards, and the last update.
+const allWorks = editorial ? await resolveOrder(v.orders.projectsOrder, lang) : [];
+const guide = editorial
+  ? guidePlate(guideYearsOf(allWorks), guideLine(lang, [['works', allWorks.length], ['awards', (await getAwards()).length]]), guideUpdated(lang, todayIso(new Date())))
+  : [];
 
 const education = resumeData.education.map((e) => educationLine(e, lang));
 const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.en}` : profile.location.en;
@@ -112,6 +126,7 @@ const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.e
       display={resolveIdentity(v, 'en', facts).headline}
       tagline={identity.tagline}
       stats={dataHome.heroStats}
+      guide={guide}
       projects={{ label: dataHome.cta.projects.label, href: pageHref(dataHome.cta.projects.href, ctx) }}
       cv={{ label: dataHome.cta.cv.label, href: DOCUMENTS[v.documents.resume[lang]], docLabel: t(lang, 'nav.cvResume') }}
       figure={{ src: heroCover.src, alt: heroCover.alt, caption: dataHome.heroFigure.caption, href: pageHref(dataHome.heroFigure.href, ctx), linkLabel: t(lang, 'action.viewProject'), projectTitle: heroTitle }}
@@ -137,7 +152,7 @@ const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.e
       artifact={{ ...hero.artifact, href: pageHref(hero.artifact.href, ctx) }}
       credit={credit}
       swap={hero.swap}
-      playerCard={{ ...hero.playerCard, classLine: lang === 'ko' ? identity.headline : resolveIdentity(v, 'en', facts).headline.toUpperCase() }}
+      playerCard={{ ...hero.playerCard, stats: playerStats, classLine: lang === 'ko' ? identity.headline : resolveIdentity(v, 'en', facts).headline.toUpperCase() }}
     />
   )}
   {editorial && <div class="container"><Folio /></div>}

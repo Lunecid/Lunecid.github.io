@@ -10,8 +10,8 @@
 // versions. P-07: a back link to the project list above the section caption (SectionLabel) (F-005: '← 02 프로젝트' in the game, '← 프로젝트' in the general version); the game
 // strip reads "FIG · <label>" without a number (owner decision 10 (b)), and an uncited cover shows its own caption
 // sentence (F-042, cover.caption) under the strip.
-// DS-6 (v5): the general version's head is PageHeadData (the back link in the label block, slug + period as the job
-// line, the English title as the display words, the h1 pd-title, the summary as the lead), the cover is the map spread
+// DS-6 (v5): the general version's head is PageHeadData (the back link in the label block, the work's wall label
+// under the caption (owner 2026-11-28: period, organisation, award), the English title as the display words, the h1 pd-title, the summary as the lead), the cover is the map spread
 // (as the home's, with one red painted square at the frame corner), the key-figures band (slot "band") follows, then
 // the overview table — its 내 역할 row's head on yellow paint — with the award badge (real text) in the rail.
 import type { ImageMetadata } from 'astro';
@@ -41,8 +41,8 @@ interface Props {
   figure?: { src: ImageMetadata; alt: string; label?: string; number?: number; caption?: string; table?: { columns: Localized[]; rows: string[][] }; video?: string };
   /** General version (DS-6): the Latin display words of the head (the project's English title). */
   display?: string;
-  /** General version (DS-6): the head's job line (slug and period). */
-  job?: string[];
+  /** General version (owner 2026-11-28): the head's wall label (period, organisation, award: src/lib/projects.ts wallLabel). */
+  guide?: string[];
   award?: {
     name: string;
     certificateId?: CertificateId;
@@ -56,7 +56,7 @@ interface Props {
   };
 }
 
-const { lang, variant, title, rows, figure, award, display, job } = Astro.props;
+const { lang, variant, title, rows, figure, award, display, guide = [] } = Astro.props;
 // DS-6: the badge shows the award's name with its parenthesised part on a small second line (one string, split).
 const awardMatch = award ? /^(.*?)\s*(\(.*\))$/.exec(award.name) : null;
 const awardMain = awardMatch ? awardMatch[1] : award?.name;
@@ -165,7 +165,7 @@ const backNum = String(getVariant(variant).nav.findIndex((item) => item.key === 
 ) : (
   <section id="details" class="pd-ed ed-sec ed-case" aria-labelledby="pd-title">
     <div class="container">
-      <PageHeadData lang={lang} caption={captionFor(getVariant(variant), 'projectDetails', lang)} title={title} display={display ?? title} titleId="pd-title" job={job}>
+      <PageHeadData caption={captionFor(getVariant(variant), 'projectDetails', lang)} title={title} display={display ?? title} titleId="pd-title" guide={guide}>
         <a slot="rail" class="ed-link pd-ed__back" href={backHref}><span aria-hidden="true">←</span> {t(lang, 'nav.projects')}</a>
         {hasLead && <div class="ed-phead__lead pd-ed__lead"><slot /></div>}
       </PageHeadData>

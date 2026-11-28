@@ -45,7 +45,7 @@ export const dataVariant: Variant = {
     selectProject: { ko: '작업', en: 'Work' },
     patchNotes: { ko: '소식', en: 'News' },
     profile: { ko: '프로필', en: 'Profile' },
-    questLog: { ko: '이력', en: 'Background' },
+    background: { ko: '이력', en: 'Background' },
     achievements: { ko: '성과', en: 'Recognition' },
     inventory: { ko: '이력', en: 'Background' },
     skills: { ko: '역량', en: 'Capabilities' },

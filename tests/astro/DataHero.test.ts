@@ -17,6 +17,7 @@ const props = {
     { label: '최우수상', value: '2회', labelFirst: true },
     { label: 'IEEE CoG 2026', value: '구두 발표', labelFirst: true },
   ],
+  guide: ['2023 — 2026', '작업 7점 · 수상 3회', '마지막 업데이트 2026.11.28'],
   projects: { label: '프로젝트 보기', href: '/data/projects/' },
   cv: { label: '이력서 PDF', href: '/cv/seongeun-baek-resume-data-ko.pdf', docLabel: '이력서 (PDF)' },
   figure: { src: heatmap, alt: '히트맵', caption: '사각지대를 예측하다 — 지도입니다.', href: '/data/projects/school-zone-blindspots/', linkLabel: '프로젝트 보기', projectTitle: '사각지대를 예측하다' },
@@ -33,6 +34,7 @@ const en = {
     { label: 'Top Excellence Award', value: '×2', labelFirst: true },
     { value: 'oral presentation', label: 'IEEE CoG 2026' },
   ],
+  guide: ['2023 — 2026', 'Works 7 · Awards 3', 'Last updated Nov 28, 2026'],
   projects: { label: 'See projects', href: '/en/data/projects/' },
   cv: { label: 'Résumé PDF', href: '/cv/seongeun-baek-resume-data-en.pdf', docLabel: 'Résumé (PDF)' },
   figure: { ...props.figure, alt: 'heatmap', caption: 'Predicting the Blind Spots — a map.', href: '/en/data/projects/school-zone-blindspots/', linkLabel: 'View project', projectTitle: 'Predicting the Blind Spots' },
@@ -43,7 +45,11 @@ describe('DataHero.astro (DS-4, v5)', () => {
   it('DS-4: hero = label block, aria-hidden DATA/ANALYST on paint, h1, headline, tagline, three stat tiles, one filled button, CV link', async () => {
     const html = await renderAstro(DataHero, { props, url: '/data/' });
     expect(html).toMatch(/<section class="ed-hero dhero"[^>]*aria-labelledby="hero-name"/);
-    expect(html).toMatch(/<div class="ed-tblock"[^>]*><p class="ed-label"[^>]*>포트폴리오<\/p><p class="ed-tblock__meta" aria-hidden="true"[^>]*><span lang="en"[^>]*>LUNECID\.GITHUB\.IO\/DATA\/<\/span><span[^>]*>마지막 업데이트 \d{4}\.\d{2}\.\d{2}<\/span><\/p><\/div>/);
+    // owner 2026-11-28 (named change; was the aria-hidden address line): the guide plate, read aloud — the years the
+    // works span, the counts, the last update
+    expect(html).toMatch(/<div class="ed-tblock"[^>]*><p class="ed-label"[^>]*>포트폴리오<\/p><ul class="ed-tblock__meta" role="list"[^>]*><li[^>]*>2023 — 2026<\/li><li[^>]*>작업 7점 · 수상 3회<\/li><li[^>]*>마지막 업데이트 2026\.11\.28<\/li><\/ul><\/div>/);
+    expect(html).not.toMatch(/ed-tblock__meta[^>]*aria-hidden/);
+    expect(html).not.toContain('LUNECID.GITHUB.IO');
     expect(html).toMatch(/<div class="ed-hero__mark" aria-hidden="true"[^>]*><p class="ed-hero__bars" lang="en" data-display data-paint-text[^>]*><span[^>]*>Data<\/span><span[^>]*>Analyst<\/span><\/p><span class="ed-mc ed-mc--hero" aria-hidden="true"/);
     expect(html).toMatch(/<h1 id="hero-name" class="ed-hero__name"[^>]*>백성은<\/h1>/);
     expect(html).not.toMatch(/data-serif/);
@@ -62,8 +68,8 @@ describe('DataHero.astro (DS-4, v5)', () => {
     const tiles = html.slice(html.indexOf('<ul class="ed-stats'), html.indexOf('</ul>', html.indexOf('<ul class="ed-stats')));
     for (const s of props.stats) expect(tiles).toContain(s.value);
     expect(tiles).toMatch(/ed-stat__k[^>]*>최우수상<\/span><span class="ed-stat__v"[^>]*>2회</);
-    // outside the tiles (and the aria-hidden job line) the hero carries no digit at all
-    const rest = html.replace(tiles, '').replace(/<p class="ed-tblock__meta"[\s\S]*?<\/p>/, '').replace(/<[^>]*>/g, '');
+    // outside the tiles (and the guide plate) the hero carries no digit at all
+    const rest = html.replace(tiles, '').replace(/<ul class="ed-tblock__meta"[\s\S]*?<\/ul>/, '').replace(/<[^>]*>/g, '');
     expect(rest).not.toMatch(/\d/);
   });
 
@@ -80,8 +86,9 @@ describe('DataHero.astro (DS-4, v5)', () => {
 
   it('DS-4 en: the same composition in English (display words, Fig. 1, the English tiles in the English sentence order)', async () => {
     const html = await renderAstro(DataHero, { props: en, url: '/en/data/' });
-    expect(html).toMatch(/LUNECID\.GITHUB\.IO\/EN\/DATA\//);
-    expect(html).toMatch(/Last updated [A-Z][a-z]{2} \d{1,2}, \d{4}|Last updated \d/);
+    // the guide plate in English (owner 2026-11-28: it replaced the address line), read aloud
+    expect(html).toMatch(/<ul class="ed-tblock__meta" role="list"[^>]*><li[^>]*>2023 — 2026<\/li><li[^>]*>Works 7 · Awards 3<\/li><li[^>]*>Last updated Nov 28, 2026<\/li><\/ul>/);
+    expect(html).not.toMatch(/LUNECID\.GITHUB\.IO/);
     expect(html).toMatch(/<span[^>]*>Data<\/span><span[^>]*>Analyst<\/span>/);
     expect(html).toMatch(/<h1 id="hero-name" class="ed-hero__name"[^>]*>Seongeun Baek<\/h1>/);
     expect(html).toMatch(/ed-stat__k[^>]*>M\.S\. expected<\/span><span class="ed-stat__v"[^>]*>February 2027</);

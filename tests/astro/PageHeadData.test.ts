@@ -1,20 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import PageHeadData from '../../src/components/data/PageHeadData.astro';
-import { formatDate, t } from '../../src/i18n/utils';
-import { todayIso } from '../../src/lib/records';
+import { t } from '../../src/i18n/utils';
 import { renderAstro } from './helpers';
 
-const head = (props: Record<string, unknown>, url = '/data/projects/') => renderAstro(PageHeadData, { props: { lang: 'ko', ...props }, url });
+const GUIDE = ['작업 7점', '2023 — 2026', '마지막 업데이트 2026.11.28'];
+const head = (props: Record<string, unknown>, url = '/data/projects/') => renderAstro(PageHeadData, { props: { guide: GUIDE, ...props }, url });
+/** The label block's plate: its attributes and its lines. */
+function plate(html: string): { attrs: string; lines: string[] } {
+  const match = /<ul class="ed-tblock__meta" role="list"([^>]*)>([\s\S]*?)<\/ul>/.exec(html);
+  return { attrs: match?.[1] ?? '', lines: [...(match?.[2] ?? '').matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map((m) => m[1] ?? '') };
+}
 
 describe('PageHeadData.astro (DS-3)', () => {
-  it('caption, aria-hidden job line (canonical path, last update), aria-hidden display in English, one h1 with its id', async () => {
+  // Named change (owner 2026-11-28, the general version reads like a museum guide): the label block's second line is
+  // the guide plate (a list of real text, read aloud), where an aria-hidden job line printed the page's address and the last update.
+  it('caption, the guide plate (its lines, read aloud, no address), aria-hidden display in English, one h1 with its id', async () => {
     const html = await head({ caption: '포트폴리오', title: '프로젝트', display: t('en', 'projects.title'), intro: '소개 문장입니다.' });
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(html).toMatch(/<h1 id="page-head-title" class="ed-phead__title"[^>]*>프로젝트<\/h1>/);
-    expect(html).toMatch(/<div class="ed-tblock"[^>]*>\s*<p class="ed-label"[^>]*>포트폴리오<\/p>/);
-    const job = html.match(/<p class="ed-tblock__meta" aria-hidden="true"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
-    expect(job).toMatch(/<span lang="en"[^>]*>LUNECID\.GITHUB\.IO\/DATA\/PROJECTS\/<\/span>/);
-    expect(job).toContain(`${t('ko', 'footer.lastUpdated')} ${formatDate(todayIso(new Date()), 'ko')}`);
+    expect(html).toMatch(/<div class="ed-tblock"[^>]*>\s*<p class="ed-label"[^>]*>포트폴리오<\/p>\s*<ul class="ed-tblock__meta" role="list"/);
+    expect(plate(html).lines).toEqual(GUIDE);
+    expect(plate(html).attrs).not.toContain('aria-hidden');
+    expect(html.match(/ed-tblock__meta/g)).toHaveLength(1);
+    expect(html).not.toMatch(/LUNECID|GITHUB\.IO/i);
     expect(html).toMatch(/<p class="ed-display" aria-hidden="true" lang="en" data-display[^>]*>Projects<\/p>/);
     expect(html).toMatch(/<p class="ed-phead__lead"[^>]*>소개 문장입니다\.<\/p>/);
     // the accent line is paint: aria-hidden, empty
@@ -29,21 +37,21 @@ describe('PageHeadData.astro (DS-3)', () => {
     const ko = await head({ caption: '포트폴리오', title: '기록·이력서', display: t('en', 'records.title') }, '/data/records/');
     expect(ko).toMatch(/<p class="ed-display" aria-hidden="true" lang="en" data-display[^>]*>Records &amp; CV<\/p>/);
     expect(ko).not.toContain('ed-phead__lead');
-    const en = await head({ lang: 'en', caption: 'Portfolio', title: 'Records & CV', display: t('en', 'records.title') }, '/en/data/records/');
-    expect(en).toMatch(/LUNECID\.GITHUB\.IO\/EN\/DATA\/RECORDS\//);
-    expect(en).toContain(`${t('en', 'footer.lastUpdated')} ${formatDate(todayIso(new Date()), 'en')}`);
+    const guide = ['Education 2 · Awards 3', 'Documents 3', 'Last updated Nov 28, 2026'];
+    const en = await head({ caption: 'Portfolio', title: 'Records & CV', display: t('en', 'records.title'), guide }, '/en/data/records/');
+    expect(plate(en).lines).toEqual(guide);
     expect(en).toMatch(/<p class="ed-display"[^>]*>Records &amp; CV<\/p>/);
   });
 
-  it('case variant: slug and period instead of the path', async () => {
-    const html = await head(
-      { caption: '프로젝트', title: '사각지대를 예측하다', display: 'Predicting the Blind Spots', titleId: 'pd-title', job: ['school-zone-blindspots', '2025.05 – 2025.07'] },
-      '/data/projects/school-zone-blindspots/',
-    );
+  it("a case study: its own h1 id and the work's wall label (period, organisation, award) as the plate; no lines, no plate", async () => {
+    const guide = ['2025.05 – 2025.07', '부산광역시', '최우수상'];
+    const html = await head({ caption: '프로젝트', title: '사각지대를 예측하다', display: 'Predicting the Blind Spots', titleId: 'pd-title', guide }, '/data/projects/school-zone-blindspots/');
     expect(html).toMatch(/<h1 id="pd-title" class="ed-phead__title"[^>]*>사각지대를 예측하다<\/h1>/);
-    const job = html.match(/<p class="ed-tblock__meta" aria-hidden="true"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
-    expect([...job.matchAll(/<span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1])).toEqual(['school-zone-blindspots', '2025.05 – 2025.07']);
-    expect(job).not.toMatch(/LUNECID|lang="en"/);
+    expect(plate(html).lines).toEqual(guide);
+    expect(html).not.toMatch(/school-zone-blindspots|LUNECID/);
+    const bare = await head({ caption: '프로젝트', title: '제목', display: 'Title', guide: [] });
+    expect(bare).not.toContain('ed-tblock__meta');
+    expect(bare).toMatch(/<div class="ed-tblock"[^>]*>\s*<p class="ed-label"[^>]*>프로젝트<\/p>\s*<\/div>/);
   });
 
   it('DS-5: mosaic adds the aria-hidden painted mosaic after the main column; off by default', async () => {

@@ -19,12 +19,11 @@ import ViewerMount from '../components/common/ViewerMount.astro';
 import KeyFigures from '../components/data/KeyFigures.astro';
 import Folio from '../components/data/Folio.astro';
 import { resolveKeyFigures } from '../lib/key-figures';
-import { formatPeriod } from '../i18n/utils';
 import type { Certificate } from '../lib/certificates';
 import type { Lang } from '../i18n/ui';
 import { projectPageMeta } from '../data/copy/pages';
 import { getAwards, getProject, resolveOrder } from '../lib/portfolio';
-import { hasProjectPage, projectDetailRows, projectSlug, toCartridge } from '../lib/projects';
+import { hasProjectPage, projectDetailRows, projectSlug, toCartridge, wallLabel } from '../lib/projects';
 import { buildCertificate } from '../lib/certificates';
 import { coverFigureIndex, linkFigureCitations, placeFigures } from '../lib/figures';
 import type { VariantId } from '../variants/ids';
@@ -97,16 +96,17 @@ const caseStudies = (await resolveOrder(v.orders.projectsOrder, lang)).flatMap((
 const at = caseStudies.findIndex((study) => study.id === entry.id);
 const nextEntry = at >= 0 && caseStudies.length > 1 ? caseStudies[(at + 1) % caseStudies.length] : undefined;
 const next = nextEntry ? toCartridge(nextEntry, { lang, variant }) : undefined;
-// DS-6 (v5): the general head's display words are the project's English title; its job line is the slug and the period;
+// DS-6 (v5): the general head's display words are the project's English title; its label block carries the work's wall
+// label (owner 2026-11-28: period, organisation, award, where the slug and the period used to print);
 // the key-figures band comes from the project's own facts (only projects that have keyFigures show it).
 const slug = projectSlug(entry) as ProjectSlug;
 const display = editorial ? (await getProject(slug, 'en')).data.title : undefined;
-const job = [slug, formatPeriod(data.period.start, data.period.end, lang)];
+const guide = wallLabel(data, lang);
 const band = editorial ? resolveKeyFigures(data, lang) : null;
 ---
 
 <Layout lang={lang} variant={variant} title={meta.title} description={meta.description} page="project" section="projects" sectionIndex={false}>
-  <ProjectDetails lang={lang} variant={variant} title={data.title} rows={rows} figure={figure} award={award} display={display} job={job}>
+  <ProjectDetails lang={lang} variant={variant} title={data.title} rows={rows} figure={figure} award={award} display={display} guide={guide}>
     <p>{data.summary}</p>
     {band && <KeyFigures slot="band" figures={band} />}
   </ProjectDetails>

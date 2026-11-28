@@ -208,6 +208,18 @@ describe('Hero.astro', () => {
     expect(html).toContain('최우수상 ×2');
   });
 
+  it('the status window (owner 2026-11-28): the player card shows the stat row it is given; none by default', async () => {
+    const stats = [{ label: '전략적 팀 전투', value: '그랜드마스터' }, { label: '하스스톤', value: '전설' }];
+    const card = { ...resolveDeep(heroCopy.ko, 'ko', facts).playerCard, classLine: CLASS_LINE.ko, stats };
+    const html = await renderAstro(Hero, { props: props({ playerCard: card }) });
+    expect(html).toMatch(/<dl class="player-card__stats"[^>]*>\s*<div class="player-card__stat"[^>]*>\s*<dt[^>]*>전략적 팀 전투<\/dt>\s*<dd[^>]*>그랜드마스터<\/dd>/);
+    expect(html.match(/<div class="player-card__stat"/g)).toHaveLength(2);
+    // the row belongs to the card: inside .hero__pcard, after the badges
+    expect(html.indexOf('player-card__stats')).toBeGreaterThan(html.indexOf('hero__pcard'));
+    expect(html.indexOf('player-card__stats')).toBeGreaterThan(html.indexOf('player-card__badges'));
+    expect(await renderAstro(Hero, { props: props() })).not.toContain('player-card__stats');
+  });
+
   it('desktop: min-height 640px and a min(640px, 55%) copy column; the XL steps widen it; tablet splits only with a stage', () => {
     const source = readSource('src/components/hud/Hero.astro');
     expect(mediaBlock(source, 1068)).toMatch(/\.hero\s*\{[^}]*min-height:\s*640px/);

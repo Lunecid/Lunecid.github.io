@@ -49,7 +49,7 @@ export interface VariantNavItem {
 } // numbering ('01'…) is game markup, not config
 
 export const CAPTION_KEYS = [
-  'research', 'publications', 'projects', 'selectProject', 'patchNotes', 'profile', 'questLog', 'achievements',
+  'research', 'publications', 'projects', 'selectProject', 'patchNotes', 'profile', 'background', 'achievements',
   'inventory', 'skills', 'documents', 'interests', 'inProgress', 'forLabs', 'github', 'figures', 'links',
   'projectDetails', 'researchContribution', 'pageResearch', 'pageProjects', 'pageRecords', 'heroLabel', 'nowPlaying',
 ] as const;

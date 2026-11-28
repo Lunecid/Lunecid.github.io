@@ -15,6 +15,8 @@ import { t } from '../i18n/utils';
 import { pageHref } from '../lib/links';
 import { TAG_KEYS, type TagKey } from '../content/tags';
 import { getFactSource, resolveOrder } from '../lib/portfolio';
+import { guideLine, guidePlate, guideUpdated, guideYearsOf } from '../lib/guide';
+import { todayIso } from '../lib/records';
 import { toCartridge, type CartridgeProps } from '../lib/projects';
 import { toPaperCartridge } from '../lib/publications';
 import { generated, usableGitHub } from '../lib/generated';
@@ -36,7 +38,10 @@ const facts = await getFactSource();
 const meta = pageMetaFor('projects', lang, variant, facts);
 const toCard = (item: Awaited<ReturnType<typeof resolveOrder>>[number]): CartridgeProps =>
   item.kind === 'project' ? toCartridge(item.entry, ctx) : toPaperCartridge(item.entry, lang, pageHref(item.entry.data.caseStudy ?? '', ctx));
-const cards: CartridgeProps[] = (await resolveOrder(v.orders.projectsOrder, lang)).map(toCard);
+const works = await resolveOrder(v.orders.projectsOrder, lang);
+const cards: CartridgeProps[] = works.map(toCard);
+// the general version's guide plate (owner 2026-11-28): how many works are on this page and the years they span
+const guide = editorial ? guidePlate(guideLine(lang, [['works', works.length]]), guideYearsOf(works), guideUpdated(lang, todayIso(new Date()))) : undefined;
 // P2-8 (controller ruling 5): a tag with fewer than 2 projects (often just one card, or one with no tags at all
 // besides it) adds filter-button noise without doing useful filtering, so it is hidden entirely.
 const tagCounts = new Map<TagKey, number>();
@@ -53,7 +58,7 @@ const CARD_SIZES = '(min-width: 1248px) 430px, (min-width: 734px) calc(37vw - 36
 ---
 
 <Layout lang={lang} variant={variant} title={meta.title} description={meta.description} page="projects" section="projects" sectionIndex={true}>
-  <PageHeader lang={lang} variant={variant} label={captionFor(v, 'pageProjects', lang)} title={t(lang, 'projects.title')} display={t('en', 'projects.title')} intro={meta.description} mosaic />
+  <PageHeader lang={lang} variant={variant} label={captionFor(v, 'pageProjects', lang)} title={t(lang, 'projects.title')} display={t('en', 'projects.title')} intro={meta.description} mosaic guide={guide} />
   {editorial && <div class="container"><Folio /></div>}
   <section id="project-list" class:list={editorial ? 'ed-sec ed-plist' : ['sec', 'hud-grid']} aria-labelledby="project-list-title">
     <div class:list={['container', { 'container--hud': !editorial, 'ed-g ed-plist__grid': editorial }]}>{editorial && <div class="ed-plist__rail" aria-hidden="true"></div>}

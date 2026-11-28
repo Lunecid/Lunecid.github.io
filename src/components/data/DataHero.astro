@@ -1,6 +1,7 @@
 ---
 // The general version's hero (spec §8 히어로, §10.2, B-10, B-12; DS-4, v5): in the rail a tinted label block (the caption
-// and an aria-hidden job line: the canonical address in capitals and the last update); in the main column the painted
+// and the guide plate, owner 2026-11-28: the years the work spans, how many works and awards, the last update, as a
+// museum guide's cover says what is on show: src/lib/guide.ts); in the main column the painted
 // English job title (identity headline en, aria-hidden, white on the red field, a yellow cell beside it), the name (the
 // page's h1), the headline, the tagline, three stat tiles (the status and evidence facts, in their sentences' order),
 // the CV button (the page's one filled button: owner 2026-11-28, a recruiter reaches the CV first) and the projects
@@ -9,13 +10,10 @@
 import type { ImageMetadata } from 'astro';
 import { Picture } from 'astro:assets';
 import type { Lang } from '../../i18n/ui';
-import { formatDate, t } from '../../i18n/utils';
-import { SITE } from '../../config';
 import type { StatDef } from '../../data/copy/data/home';
 import { splitTagline } from '../../data/copy/hero';
 import { editorialFigureLabel } from '../../lib/figures';
 import { fitWidths, sourceSize } from '../../lib/images';
-import { todayIso } from '../../lib/records';
 import PaintMark from './PaintMark.astro';
 import StatTiles from './StatTiles.astro';
 
@@ -32,19 +30,19 @@ interface Props {
   projects: { label: string; href: string };
   /** docLabel names the PDF (D-7): the link's title and, visually hidden, part of its name. */
   cv: { label: string; href: string; docLabel: string };
+  /** The guide plate's lines (years, counts, last update). */
+  guide: string[];
   /** projectTitle: the linked project's title, visually hidden in the link's name (the button beside it may carry the same label). */
   figure: { src: ImageMetadata; alt: string; caption: string; href: string; linkLabel: string; projectTitle: string };
 }
-const { lang, caption, name, headline, display, tagline, stats, projects, cv, figure } = Astro.props;
-const address = new URL(Astro.url.pathname, SITE.url);
-const job = [`${address.host}${address.pathname}`.toUpperCase(), `${t(lang, 'footer.lastUpdated')} ${formatDate(todayIso(new Date()), lang)}`];
+const { lang, caption, name, headline, display, tagline, stats, projects, cv, figure, guide } = Astro.props;
 const [taglineA, taglineB] = splitTagline(tagline);
 const figureLabel = editorialFigureLabel(lang, 1);
 const figureTab = figureLabel.replace(/\s*—$/, '');
 ---
 <section class="ed-hero dhero" aria-labelledby="hero-name">
   <div class="container ed-g ed-hero__grid">
-    <div class="ed-tblock"><p class="ed-label">{caption}</p><p class="ed-tblock__meta" aria-hidden="true"><span lang="en">{job[0]}</span><span>{job[1]}</span></p></div>
+    <div class="ed-tblock"><p class="ed-label">{caption}</p><ul class="ed-tblock__meta" role="list">{guide.map((line) => <li>{line}</li>)}</ul></div>
     <div class="ed-hero__panel">
       <div class="ed-hero__mark" aria-hidden="true"><p class="ed-hero__bars" lang="en" data-display data-paint-text>{display.split(/\s+/).map((word) => <span>{word}</span>)}</p><PaintMark kind="hero" /></div>
       <h1 id="hero-name" class="ed-hero__name">{name}</h1>

@@ -14,6 +14,8 @@ import { researchPage } from '../data/research-page';
 import { resolveFacts, resolveLocalizedDeep } from '../lib/facts';
 import { getFactSource, getPerson, getPublications } from '../lib/portfolio';
 import { toPaperCard } from '../lib/publications';
+import { guideLine, guidePlate, guideUpdated } from '../lib/guide';
+import { todayIso } from '../lib/records';
 import type { Lang } from '../i18n/ui';
 import { t } from '../i18n/utils';
 import { DOCUMENTS, SITE } from '../config';
@@ -38,9 +40,14 @@ const ids = (await getPerson()).researchIds;
 // P2-8: the general version renders editorial markup; the Academic CV is the same PDF on both versions (P1-17).
 const editorial = v.theme === 'editorial';
 const academicCv = DOCUMENTS[v.documents.academic];
+// the general version's guide plate (owner 2026-11-28): the papers and the ongoing work this page lists
+const ongoing = (state: 'inProgress' | 'planned'): number => researchPage.ongoing.filter((item) => item.state === state).length;
+const guide = editorial
+  ? guidePlate(guideLine(lang, [['papers', papers.length]]), guideLine(lang, [['inProgress', ongoing('inProgress')], ['planned', ongoing('planned')]]), guideUpdated(lang, todayIso(new Date())))
+  : undefined;
 ---
 <Layout lang={lang} variant={variant} title={meta.title} description={meta.description} page="research" section="research" sectionIndex>
-  <PageHeader lang={lang} variant={variant} label={captionFor(v, 'pageResearch', lang)} title={t(lang, 'research.title')} display={t('en', 'research.title')} intro={resolveFacts(researchPage.intro[lang], lang, facts)}>
+  <PageHeader lang={lang} variant={variant} label={captionFor(v, 'pageResearch', lang)} title={t(lang, 'research.title')} display={t('en', 'research.title')} intro={resolveFacts(researchPage.intro[lang], lang, facts)} guide={guide}>
     {/* D-7: professors reach the Academic CV from the research page header (and from #for-labs below). */}
     {editorial ? (
       <p class="research-cv"><a class="ed-link" href={academicCv} title={t(lang, 'nav.cvAcademic')} download>{t(lang, 'nav.cvAcademic')} <span aria-hidden="true">↓</span></a></p>

@@ -1,5 +1,10 @@
 ---
-/** v4 .pcard: real ID photo + class line + qualitative tier badges (spec §5 플레이어 카드; no metrics). */
+/**
+ * v4 .pcard: real ID photo + class line + qualitative tier badges (spec §5 플레이어 카드).
+ * Owner 2026-11-28 (game UI grammar: a status window has a stat row): under the badges a short row of label over
+ * value — the owner's ranked tiers from game-records.yaml (HomeView), qualitative like the badges. Still no granular
+ * number and never an invented game metric (no level, no gauge).
+ */
 import { Image } from 'astro:assets';
 import photo from '../../assets/photo/photo-id.webp';
 import type { Lang } from '../../i18n/ui';
@@ -10,8 +15,10 @@ interface Props {
   classLine: string;
   badges: string[];
   photoAlt: string;
+  /** The status window's stat row: a short label over its value (the ranked tiers; never a granular number). */
+  stats?: { label: string; value: string }[];
 }
-const { lang, label, classLine, badges, photoAlt } = Astro.props;
+const { lang, label, classLine, badges, photoAlt, stats = [] } = Astro.props;
 const badgeLang = (badge: string): 'en' | undefined => (/\p{Script=Hangul}/u.test(badge) ? undefined : 'en');
 ---
 <div class="player-card cut cut--line" role="group" aria-label={label}>
@@ -21,6 +28,11 @@ const badgeLang = (badge: string): 'en' | undefined => (/\p{Script=Hangul}/u.tes
     <ul class="player-card__badges" role="list">
       {badges.map((badge) => <li class="badge badge--tier" lang={badgeLang(badge)}><span aria-hidden="true">◆</span>{badge}</li>)}
     </ul>
+    {stats.length > 0 && (
+      <dl class="player-card__stats">
+        {stats.map((stat) => <div class="player-card__stat"><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}
+      </dl>
+    )}
   </div>
 </div>
 
@@ -56,5 +68,25 @@ const badgeLang = (badge: string): 'en' | undefined => (/\p{Script=Hangul}/u.tes
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 6px;
+  }
+  /* the stat row: a hairline under the badges, then label over value; it wraps before it widens the card past the column */
+  .player-card__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hud-line);
+  }
+  .player-card__stat dt {
+    font: 600 var(--fs-label)/1.4 var(--font-sans);
+    color: var(--hud-label);
+    white-space: nowrap;
+  }
+  .player-card__stat dd {
+    font: 700 var(--fs-body)/1.3 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--hud-text);
+    white-space: nowrap;
   }
 </style>

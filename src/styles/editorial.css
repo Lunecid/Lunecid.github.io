@@ -223,7 +223,7 @@
 :root[data-variant="data"] .ed-tblock { align-self: start; padding: 18px 16px; background: var(--ed-n-100); }
 :root[data-variant="data"] .ed-tblock .ed-label { font-family: var(--font-sans); font-style: normal; font-weight: 600; color: var(--ed-ink); }
 :root[data-variant="data"] .ed-tblock__meta { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--ed-ink-2); }
-:root[data-variant="data"] .ed-tblock__meta span { overflow-wrap: anywhere; }
+:root[data-variant="data"] .ed-tblock__meta li { overflow-wrap: anywhere; }
 :root[data-variant="data"] .ed-display { margin-top: 22px; font-size: var(--fs-ed-display); line-height: .92; color: var(--ed-ink); overflow-wrap: break-word; }
 :root[data-variant="data"] .ed-phead__title { margin-top: 18px; font-size: var(--fs-ed-h1); font-weight: 800; line-height: 1.1; color: var(--ed-ink); }
 :root[data-variant="data"] .ed-phead__lead { margin-top: 18px; max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ed-ink); }
@@ -408,6 +408,9 @@
 :root[data-variant="data"] .ed-card__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--ed-ink-2); }
 :root[data-variant="data"] .ed-card__n { font-family: var(--font-ed-display); font-stretch: 112%; font-size: 1.5rem; font-weight: 900; line-height: 1; color: var(--ed-ink); font-variant-numeric: tabular-nums; }
 :root[data-variant="data"] .ed-card__title { font-size: var(--fs-sub); font-weight: 800; line-height: 1.4; color: var(--ed-ink); }
+/* the wall-label line under the title (years · organisation · award): the caption's ink, a step under the title; its
+   text wraps only after a middot (no-break spaces: src/lib/projects.ts), and a unit wider than the card may still break */
+:root[data-variant="data"] .ed-card__credit { font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--ed-ink); overflow-wrap: anywhere; }
 :root[data-variant="data"] .ed-card__text { font-size: var(--fs-small); line-height: 1.65; }
 :root[data-variant="data"] .ed-card__tags { display: flex; flex-wrap: wrap; gap: 0 4px; }
 :root[data-variant="data"] .ed-card__tags .ed-tag { font-size: var(--fs-label); font-weight: 600; color: var(--ed-ink-2); }

@@ -20,8 +20,10 @@ interface Props {
   display?: string;
   /** General version (DS-5): the small painted mosaic beside the title (from 1068 px; decoration). */
   mosaic?: boolean;
+  /** General version (owner 2026-11-28): the guide plate's lines in the label block (src/lib/guide.ts). */
+  guide?: string[];
 }
-const { variant, lang, label, title, intro, display, mosaic = false } = Astro.props;
+const { variant, label, title, intro, display, mosaic = false, guide } = Astro.props;
 ---
 {variant === 'game' ? (
   <section class="page-head hud-grid" aria-labelledby="page-head-title">
@@ -35,7 +37,7 @@ const { variant, lang, label, title, intro, display, mosaic = false } = Astro.pr
 ) : variant === 'data' ? (
   <section class="ed-phead" aria-labelledby="page-head-title">
     <div class="container">
-      <PageHeadData lang={lang} caption={label} title={title} display={display ?? title} intro={intro} mosaic={mosaic}><slot /></PageHeadData>
+      <PageHeadData caption={label} title={title} display={display ?? title} intro={intro} mosaic={mosaic} guide={guide ?? []}><slot /></PageHeadData>
     </div>
   </section>
 ) : (

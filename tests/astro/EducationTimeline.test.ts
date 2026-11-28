@@ -14,7 +14,9 @@ describe('EducationTimeline.astro', () => {
   it('GPA and expected graduation; period keeps tabular-nums after the font shorthand', async () => {
     const ko = await render('ko');
     expect(ko).toMatch(/<section(?=[^>]*\bid="education")[^>]*>/);
-    expect(ko).toContain('QUEST LOG');
+    // owner 2026-11-28 (named): the education caption is BACKGROUND; QUEST LOG names the growth timeline only
+    expect(ko).toContain('BACKGROUND');
+    expect(ko).not.toContain('QUEST LOG');
     expect(ko).toMatch(/<h2[^>]*>학력<\/h2>/);
     expect(ko).toContain('4.1/4.5');
     expect(ko).toContain('3.18/4.5');

@@ -17,7 +17,7 @@ vi.mock('astro:assets', () => ({ getImage }));
 
 import { favoriteGameSchema, gameRecordSchema } from '../../src/content/schemas';
 import { parseYamlList } from '../../src/content/yaml-loader';
-import { GAME_RECORD_NOTICES, recordViews } from '../../src/lib/game-records';
+import { GAME_RECORD_NOTICES, rankedTiers, recordViews } from '../../src/lib/game-records';
 import { FULL_SIZES, THUMB_SIZES, createEvidenceLookup } from '../../src/lib/game-records.server';
 import { containsTrademark } from '../../src/lib/seo';
 
@@ -106,6 +106,22 @@ describe('game records (src/data/game-records.yaml)', () => {
     expect(() => recordViews(records, games, 'en', { ...TEMPLATES.en, tier: '{tier} · {rank}' })).toThrow(/gm-2026.*\{rank\}/);
     expect(() => recordViews(records, games, 'en', { ...TEMPLATES.en, tier: '{tier} · {season}' })).toThrow(/\{season\}/);
     expect(() => recordViews(records, games.filter((g) => g.id !== 'hearthstone'), 'ko', TEMPLATES.ko)).toThrow(/rank-2018.*hearthstone/);
+  });
+
+  it('rankedTiers (the status window, owner 2026-11-28): one tier per game from the main account, the newest first, never a number', () => {
+    expect(rankedTiers(records, games, 'ko')).toEqual([{ label: '전략적 팀 전투', value: '그랜드마스터' }, { label: '하스스톤', value: '전설' }]);
+    expect(rankedTiers(records, games, 'en')).toEqual([{ label: 'Teamfight Tactics', value: 'Grandmaster' }, { label: 'Hearthstone', value: 'Legend' }]);
+    // tiers only: the Legend rank number (293) stays on the player log
+    expect(JSON.stringify(rankedTiers(records, games, 'ko'))).not.toMatch(/\d/);
+    const [main, alt, legend] = records;
+    // an alt account names no tier for its game; a record without a tier is left out
+    expect(rankedTiers([alt], games, 'en')).toEqual([]);
+    expect(rankedTiers([gameRecordSchema.parse({ ...raw[2], tier: undefined })], games, 'en')).toEqual([]);
+    // a game's newest main record wins, whatever the data order
+    const older = gameRecordSchema.parse({ ...raw[0], id: 'older', date: '2024-01-01', tier: { ko: '마스터', en: 'Master' } });
+    expect(rankedTiers([older, main, legend], games, 'en')).toEqual([{ label: 'Teamfight Tactics', value: 'Grandmaster' }, { label: 'Hearthstone', value: 'Legend' }]);
+    expect(rankedTiers([legend, main, older], games, 'en').map((stat) => stat.value)).toEqual(['Grandmaster', 'Legend']);
+    expect(() => rankedTiers(records, games.filter((g) => g.id !== 'tft'), 'ko')).toThrow(/gm-2026.*tft.*favorites\.yaml/);
   });
 
   it('notices: TFT records carry riot-assets, the Hearthstone record carries blizzard', () => {

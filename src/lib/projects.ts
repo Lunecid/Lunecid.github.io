@@ -30,6 +30,11 @@ export interface CartridgeProps {
    *  card shows the paper's Fig. 1 as its cover, owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045)). */
   chart?: { kind: 'auc-overall'; lang: Lang };
   sticker?: { text: string; sr?: string; kind: 'oral' | 'award' };
+  /**
+   * The work's wall-label line (owner 2026-11-28: the general version reads like a museum guide): the year(s), where it
+   * was made and its award, as a museum caption gives date and credit line. Only the general version's cards show it.
+   */
+  credit?: string;
   wide?: boolean;
   headingLevel?: 2 | 3;
   /** The case-study overlay the card's link opens on a plain click (D1; data-case, src/scripts/case-trigger.ts). */
@@ -69,6 +74,46 @@ export function cartridgeMeta(tools: readonly string[]): string {
   return tools.slice(0, 2).join(' · ');
 }
 
+/** '2025-05', '2025-07' → '2025'; '2023-09', '2024-01' → '2023–2024' (a wall label dates a work by its years). */
+export function yearSpan(start: string, end: string): string {
+  const [from, to] = [start.slice(0, 4), end.slice(0, 4)];
+  return from === to ? from : `${from}–${to}`;
+}
+
+/** '부산광역시 · 2025 Big Data 활용 대회(DX CHALLENGE)' → '부산광역시': the organisation is the first part of `org`. */
+function organisation(org: string): string {
+  return org.split(' · ')[0] ?? org;
+}
+
+const NBSP = '\u00a0';
+
+/**
+ * A line of parts joined by middots that wraps only after a middot (the separator stays with the part before it:
+ * a no-break space before '·') or inside a part left breakable. glue() makes a short part one unbroken unit.
+ */
+export function middotLine(parts: readonly string[]): string {
+  return parts.filter((part) => part !== '').join(`${NBSP}· `);
+}
+export function glue(part: string): string {
+  return part.replaceAll(' ', NBSP);
+}
+
+/**
+ * The wall-label line: years · the organisation · the award without its parenthesis. The award is one unbroken unit
+ * (never 'Top' / 'Excellence Award'); a long organisation may still wrap at its own spaces.
+ */
+export function creditLine(parts: { years: string; org: string; award?: string }): string {
+  return middotLine([parts.years, organisation(parts.org), glue(parts.award ?? '')]);
+}
+
+/**
+ * The work's wall label on its own page (the general case study's label block): the period, the organisation and the
+ * award, one fact a line — what a museum caption gives under the title (date, credit line).
+ */
+export function wallLabel(data: Pick<ProjectFrontmatter, 'period' | 'org' | 'award'>, lang: Lang): string[] {
+  return [formatPeriod(data.period.start, data.period.end, lang), organisation(data.org), ...(data.award ? [awardStickerText(data.award.name)] : [])];
+}
+
 /** '최우수상(부산광역시장상)' → '최우수상'; 'Top Excellence Award (Mayor of Busan Award)' → 'Top Excellence Award'. */
 function awardStickerText(name: string): string {
   const cut = name.indexOf('(');
@@ -88,6 +133,7 @@ export function toCartridge(entry: ProjectEntry, ctx: HrefContext, opts: { headi
       ? { cover: data.cover.src, ...(data.cover.fit === 'contain' ? { coverFit: 'contain' as const } : {}) }
       : { plate: { id: projectSlug(entry).toUpperCase(), period: formatPeriod(data.period.start, data.period.end, lang), ...(data.tags[0] ? { tag: data.tags[0] } : {}) } }),
     ...(data.award ? { sticker: { text: awardStickerText(data.award.name), kind: 'award' as const } } : {}),
+    credit: creditLine({ years: yearSpan(data.period.start, data.period.end), org: data.org, ...(data.award ? { award: awardStickerText(data.award.name) } : {}) }),
     ...(opts.headingLevel ? { headingLevel: opts.headingLevel } : {}),
   };
 }

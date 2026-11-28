@@ -77,3 +77,24 @@ export function recordViews(
     };
   });
 }
+
+/**
+ * The status window's stat row on the game home (owner 2026-11-28): for each game, the main account's newest record
+ * that names a tier — the game's favorites.yaml title as the label, the tier as the value, the newest record first.
+ * Alt accounts and records without a tier are left out; a rank number is never shown here (tiers only).
+ */
+export function rankedTiers(records: readonly GameRecordData[], games: readonly FavoriteGameData[], lang: Lang): { label: string; value: string }[] {
+  const newest = new Map<GameId, GameRecordData>();
+  for (const record of records) {
+    if (record.alt || !record.tier) continue;
+    const seen = newest.get(record.game);
+    if (!seen || record.date > seen.date) newest.set(record.game, record);
+  }
+  return [...newest.values()]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((record) => {
+      const game = games.find((g) => g.id === record.game);
+      if (!game) throw new Error(`game record '${record.id}': game '${record.game}' is not in favorites.yaml`);
+      return { label: game.title[lang], value: record.tier![lang] };
+    });
+}

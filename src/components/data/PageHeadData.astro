@@ -1,19 +1,16 @@
 ---
 /**
- * The general version's page head (v5): in the rail a tinted label block with the caption and an aria-hidden job
- * line (the page's canonical address in capitals and the last update; a case study passes its slug and period); in
+ * The general version's page head (v5): in the rail a tinted label block with the caption and, under it, the guide
+ * plate (owner 2026-11-28: the general version reads like a museum guide — an index page says what it shows, counted,
+ * and its last update: src/lib/guide.ts; a case study gives the work's wall label: period, organisation, award. Real
+ * text, read aloud; it replaced the aria-hidden job line that printed the page's address or the slug); in
  * the main column the painted accent line, the Latin display word (aria-hidden, lang="en", data-display: the English
  * page title on both languages), the page's one <h1> and the lead. Used by PageHeader's data branch and the case-study
  * and records heads. No scoped <style> (shared components import it): editorial.css styles .ed-phead*.
  */
-import type { Lang } from '../../i18n/ui';
-import { formatDate, t } from '../../i18n/utils';
-import { SITE } from '../../config';
-import { todayIso } from '../../lib/records';
 import PaintMark from './PaintMark.astro';
 
 interface Props {
-  lang: Lang;
   /** The caption of the label block (captionFor(…, 'page*') in the page language). */
   caption: string;
   title: string;
@@ -22,14 +19,12 @@ interface Props {
   intro?: string;
   /** id of the <h1> (the section's aria-labelledby target). */
   titleId?: string;
-  /** The job line; default: the canonical address in capitals and the last update. */
-  job?: string[];
+  /** The guide plate's lines, one fact a line (a list); none, no plate. */
+  guide: string[];
   /** DS-5: the painted mosaic beside the title (projects; shown from 1068 px). */
   mosaic?: boolean;
 }
-const { lang, caption, title, display, intro, titleId = 'page-head-title', job, mosaic = false } = Astro.props;
-const address = new URL(Astro.url.pathname, SITE.url);
-const lines = job ?? [`${address.host}${address.pathname}`.toUpperCase(), `${t(lang, 'footer.lastUpdated')} ${formatDate(todayIso(new Date()), lang)}`];
+const { caption, title, display, intro, titleId = 'page-head-title', guide, mosaic = false } = Astro.props;
 const hasSlot = Astro.slots.has('default');
 const hasRail = Astro.slots.has('rail');
 ---
@@ -37,7 +32,7 @@ const hasRail = Astro.slots.has('rail');
   <div class="ed-tblock">
     {hasRail && <slot name="rail" />}
     <p class="ed-label">{caption}</p>
-    <p class="ed-tblock__meta" aria-hidden="true">{lines.map((line, i) => <span lang={i === 0 && !job ? 'en' : undefined}>{line}</span>)}</p>
+    {guide.length > 0 && <ul class="ed-tblock__meta" role="list">{guide.map((line) => <li>{line}</li>)}</ul>}
   </div>
   <div class="ed-phead__main">
     <PaintMark kind="aline" />

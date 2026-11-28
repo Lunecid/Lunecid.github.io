@@ -16,7 +16,7 @@ const GAME_CAPTIONS: Readonly<Record<CaptionKey, Localized>> = {
   selectProject: fromUi('section.selectProject'),
   patchNotes: fromUi('section.patchNotes'),
   profile: fromUi('section.profile'),
-  questLog: fromUi('section.questLog'),
+  background: fromUi('section.background'),
   achievements: fromUi('section.achievements'),
   inventory: fromUi('section.inventory'),
   skills: fromUi('section.skills'),

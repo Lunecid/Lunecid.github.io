@@ -158,13 +158,13 @@ describe('ProjectDetails.astro', () => {
     expect(html).not.toMatch(/<b[^>]*>그림/);
   });
 
-  // DS-6 (named rewrite of the P2-6 test): the v5 head (PageHeadData: label block with the back link, slug + period
-  // job line, the English display title, the h1 pd-title), the cover as the map spread with its painted square, the
+  // DS-6 (named rewrite of the P2-6 test): the v5 head (PageHeadData: label block with the back link, the work's wall
+  // label — period, organisation, award; named, owner 2026-11-28: it replaced the slug + period job line — the English display title, the h1 pd-title), the cover as the map spread with its painted square, the
   // overview table with the 내 역할 row marked for paint, the award as a badge (real text) beside it.
   it('general version (DS-6): v5 head, map spread, overview rows unchanged in text, 내 역할 row marked, award badge text, certificate trigger unchanged', async () => {
     const html = await renderAstro(ProjectDetails, {
       props: {
-        variant: 'data', lang: 'ko', title: '사각지대를 예측하다', rows, display: 'Predicting the Blind Spots', job: ['school-zone-blindspots', '2025.05 – 2025.07'],
+        variant: 'data', lang: 'ko', title: '사각지대를 예측하다', rows, display: 'Predicting the Blind Spots', guide: ['2025.05 – 2025.07', '부산광역시', '최우수상'],
         figure: { src: cover, alt: '히트맵', label: 'RISK HEATMAP', number: 1, caption: '사고 위험도 지도.' },
         award: { name: '최우수상(부산광역시장상)', certificateId: 'busan-mayor-award', certificateHref: '/_astro/cert.webp', certificateWidth: 1280, certificateHeight: 1810, certificateSrcSet: '/_astro/cert-640.webp 640w', certificateSizes: '100vw', certificateAlt: '상장', certificateCaption: '상장 캡션' },
       },
@@ -173,7 +173,8 @@ describe('ProjectDetails.astro', () => {
     expect(html).toMatch(/<section[^>]*id="details"[^>]*class="pd-ed ed-sec ed-case"/);
     expect(html).toMatch(/<h1 id="pd-title" class="ed-phead__title"[^>]*>사각지대를 예측하다<\/h1>/);
     expect(html).toMatch(/<p class="ed-display" aria-hidden="true" lang="en" data-display[^>]*>Predicting the Blind Spots<\/p>/);
-    expect(html).toMatch(/<span[^>]*>school-zone-blindspots<\/span><span[^>]*>2025\.05 – 2025\.07<\/span>/);
+    expect(html).toMatch(/<ul class="ed-tblock__meta" role="list"(?![^>]*aria-hidden)[^>]*><li[^>]*>2025\.05 – 2025\.07<\/li><li[^>]*>부산광역시<\/li><li[^>]*>최우수상<\/li><\/ul>/);
+    expect(html).not.toContain('>school-zone-blindspots<');
     expect(html).not.toMatch(/data-serif/);
     expect(html).toMatch(/<table class="ed-table pd-ed__table"/);
     expect(html.match(/<th scope="row"/g)).toHaveLength(rows.length);

@@ -119,7 +119,7 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
 describe('captions (P2-4, spec §8 editorial table)', () => {
   const TWINS: Partial<Record<(typeof CAPTION_KEYS)[number], UiKey>> = {
     research: 'section.research', publications: 'section.publications', projects: 'section.projects', selectProject: 'section.selectProject',
-    patchNotes: 'section.patchNotes', profile: 'section.profile', questLog: 'section.questLog', achievements: 'section.achievements',
+    patchNotes: 'section.patchNotes', profile: 'section.profile', background: 'section.background', achievements: 'section.achievements',
     inventory: 'section.inventory', skills: 'section.skills', documents: 'section.documents',
     interests: 'section.interests', inProgress: 'section.inProgress', forLabs: 'section.forLabs', github: 'section.github',
     figures: 'section.figures', links: 'section.links', projectDetails: 'section.projectDetails', researchContribution: 'section.researchContribution',

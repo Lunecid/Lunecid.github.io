@@ -30,7 +30,7 @@ interface Props {
   artifact: { label: string; linkLabel: string; href: string };
   credit: string | null;
   swap: { groupLabel: string; replayLabel: string };
-  playerCard: { label: string; classLine: string; badges: string[]; photoAlt: string };
+  playerCard: { label: string; classLine: string; badges: string[]; stats?: { label: string; value: string }[]; photoAlt: string };
 }
 const { lang, chars, name, roman, label, slogan, meta, status, ctas, contact, artifact, credit, swap, playerCard } = Astro.props;
 const hasArt = chars.length > 0;
@@ -121,7 +121,7 @@ const metaParts = creditParts(meta);
     )}
 
     <div class="hero__pcard">
-      <PlayerCard lang={lang} label={playerCard.label} classLine={playerCard.classLine} badges={playerCard.badges} photoAlt={playerCard.photoAlt} />
+      <PlayerCard lang={lang} label={playerCard.label} classLine={playerCard.classLine} badges={playerCard.badges} stats={playerCard.stats} photoAlt={playerCard.photoAlt} />
     </div>
   </div>
 </section>

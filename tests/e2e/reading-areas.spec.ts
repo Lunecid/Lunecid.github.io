@@ -198,7 +198,7 @@ test.describe('P2-19 / P2-22: the records head and the photo', () => {
     expect(hello.x).toBeGreaterThan(photo.x + photo.width);
     await expect(page.locator('#profile .doc-btns a')).toHaveCount(3);
     await expect(page.locator('#profile .rnav__link')).toHaveText(['학력', '논문', '수상', '기술', 'PDF']); // owner 2026-11-28: the job-fit jump left with its table
-    // the head repeats no education list (QUEST LOG below is the only one)
+    // the head repeats no education list (BACKGROUND below is the only one)
     await expect(page.locator('#profile')).not.toContainText('나노메카트로닉스');
     expect(await page.locator('.rhead__photo').evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
   });

@@ -35,4 +35,18 @@ describe('PlayerCard.astro', () => {
     });
     expect(en).toMatch(/<p class="player-card__class" lang="en"[^>]*>GAME DATA ANALYST · RESEARCHER<\/p>/);
   });
+
+  it('the stat row (owner 2026-11-28): a description list under the badges, label over value; no row without stats', async () => {
+    const stats = [{ label: '전략적 팀 전투', value: '그랜드마스터' }, { label: '하스스톤', value: '전설' }];
+    const html = await renderAstro(PlayerCard, { props: { ...PROPS, stats } });
+    const row = /<dl class="player-card__stats"[^>]*>([\s\S]*?)<\/dl>/.exec(html)?.[1] ?? '';
+    const pairs = [...row.matchAll(/<div class="player-card__stat"[^>]*>\s*<dt[^>]*>([^<]*)<\/dt>\s*<dd[^>]*>([^<]*)<\/dd>\s*<\/div>/g)].map((m) => ({ label: m[1], value: m[2] }));
+    expect(pairs).toEqual(stats);
+    expect(html.indexOf('player-card__badges')).toBeLessThan(html.indexOf('player-card__stats'));
+    // the card's standing rule: tiers and badges, never a granular number
+    expect(html).not.toMatch(/\d{3},\d{3}/);
+    for (const bare of [await renderAstro(PlayerCard, { props: PROPS }), await renderAstro(PlayerCard, { props: { ...PROPS, stats: [] } })]) {
+      expect(bare).not.toMatch(/player-card__stats|<dl/);
+    }
+  });
 });

@@ -88,7 +88,7 @@ export const ui = {
     'section.patchNotes': 'PATCH NOTES',
     'section.patchNotes.title': '최근 소식',
     'section.profile': 'PROFILE',
-    'section.questLog': 'QUEST LOG',
+    'section.background': 'BACKGROUND',
     'section.achievements': 'ACHIEVEMENTS',
     'section.publications': 'PUBLICATIONS',
     'section.projects': 'PROJECTS',
@@ -308,6 +308,14 @@ export const ui = {
 
     // 푸터
     'footer.lastUpdated': '마지막 업데이트',
+    // the general version's guide plate (owner 2026-11-28, src/lib/guide.ts): the counters a museum guide puts on what it lists
+    'guide.works': '작업 {n}점',
+    'guide.awards': '수상 {n}회',
+    'guide.papers': '논문 {n}편',
+    'guide.inProgress': '진행 중 {n}건',
+    'guide.planned': '예정 {n}건',
+    'guide.education': '학력 {n}건',
+    'guide.documents': '문서 {n}종',
     'footer.copyright': '© {year} 백성은',
     'footer.fanContent': '게임 캐릭터 이미지는 팬 콘텐츠이며 공식 제휴가 아닙니다.',
     // AL-9 (DV-7): the localised half of the Valve notice; notice.valve holds the English trademark line.
@@ -449,7 +457,7 @@ export const ui = {
     'section.patchNotes': 'PATCH NOTES',
     'section.patchNotes.title': 'Recent news',
     'section.profile': 'PROFILE',
-    'section.questLog': 'QUEST LOG',
+    'section.background': 'BACKGROUND',
     'section.achievements': 'ACHIEVEMENTS',
     'section.publications': 'PUBLICATIONS',
     'section.projects': 'PROJECTS',
@@ -668,6 +676,13 @@ export const ui = {
 
     // Footer
     'footer.lastUpdated': 'Last updated',
+    'guide.works': 'Works {n}',
+    'guide.awards': 'Awards {n}',
+    'guide.papers': 'Papers {n}',
+    'guide.inProgress': 'In progress {n}',
+    'guide.planned': 'Planned {n}',
+    'guide.education': 'Education {n}',
+    'guide.documents': 'Documents {n}',
     'footer.copyright': '© {year} Seongeun Baek',
     'footer.fanContent': 'Game character art is fan content and is not officially affiliated with the rights holders.',
     'footer.valveDisclaimer': 'Steam data comes from the Steam Web API and is shown as is. This site is not affiliated with or endorsed by Valve.',

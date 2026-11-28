@@ -6,7 +6,7 @@ import { tagLabel } from '../content/tags';
 import type { Lang } from '../i18n/ui';
 import { FORMAT_PHRASE } from './facts';
 import { pageHref, type HrefContext } from './links';
-import type { CartridgeProps } from './projects';
+import { glue, middotLine, type CartridgeProps } from './projects';
 import { CASE_ID } from '../data/research/cog-2026-case';
 
 /** Publications with a case-study overlay (src/lib/case/*): their cards and lists open it; /case/<id>/<lang>.json. */
@@ -134,6 +134,10 @@ export function toPaperCartridge(entry: CollectionEntry<'publications'>, lang: L
     cover: d.thumbnail.src,
     coverFit: 'contain',
     ...(d.format === 'Oral' ? { sticker: { text: 'ORAL', sr: FORMAT_PHRASE[lang].Oral, kind: 'oral' as const } } : {}),
+    // the wall-label line (owner 2026-11-28): the venue (its short name carries the year) and the presentation format,
+    // its first letter a capital (it opens a part of the line: 'IEEE CoG 2026 · Oral presentation'); each part is one
+    // unbroken unit, so the line wraps only after the middot
+    credit: middotLine([glue(d.venueShort), glue(FORMAT_PHRASE[lang][d.format].replace(/^\p{Ll}/u, (letter) => letter.toUpperCase()))]),
     wide: true,
     ...(href !== null && hasCase(entry.id) ? { caseId: entry.id } : {}),
   };
