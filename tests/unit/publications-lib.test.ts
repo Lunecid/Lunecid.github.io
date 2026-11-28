@@ -103,8 +103,8 @@ describe('toPaperPage', () => {
     expect(ko.abstract).toBe(parsed.abstract);
     expect(ko.abstractKo).toBe(parsed.abstractKo);
     expect(ko.authors).toEqual([
-      { name: 'Seongeun Baek', me: true, affiliation: ['Pusan National University', 'South Korea'] },
-      { name: 'Joonho Kwon', me: false, affiliation: ['Pusan National University', 'South Korea'] },
+      { name: 'Seongeun Baek', me: true, affiliation: ['Graduate School of Data Science', 'Pusan National University', 'Busan, South Korea'] },
+      { name: 'Joonho Kwon', me: false, affiliation: ['Graduate School of Data Science', 'Pusan National University', 'Busan, South Korea'] },
     ]);
     expect(JSON.stringify(ko.authors)).not.toContain('@');
     expect(ko.keywords).toEqual(['League of Legends', 'esports analytics', 'engagement-outcome prediction', 'public game telemetry']);
@@ -112,7 +112,7 @@ describe('toPaperPage', () => {
     expect(ko.statusNote).toBeNull(); // published: the DOI link replaces the "to appear" note
     expect(ko.code).toBe('https://github.com/Lunecid/lol-engagement-cog2026');
     expect(ko.doi).toBe('10.1109/CoG67430.2026.11778554');
-    expect(ko.pdf).toBeNull();
+    expect(ko.pdf).toBe('/papers/cog-2026-engagement.pdf'); // owner 2026-11-28: the accepted manuscript
     expect(ko.bibtex).toBe(parsed.bibtex.trimEnd());
   });
 

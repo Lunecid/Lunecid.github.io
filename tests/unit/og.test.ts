@@ -58,7 +58,7 @@ describe('renderOgPng', () => {
   const ARTIFACTS: Record<string, OgArtifact> = {
     photo: { kind: 'photo', path: file('src/assets/photo/photo-id.webp') },
     figure: { kind: 'figure', path: file('src/assets/projects/school-zone-blindspots/risk-heatmap.webp'), label: 'RISK HEATMAP' },
-    paper: { kind: 'paper', venue: '2026 IEEE Conference on Games (CoG)', title: 'Kill-Conditioned Engagement Outcome Prediction', authors: 'Seongeun Baek, Joonho Kwon', affiliation: 'Pusan National University, South Korea' },
+    paper: { kind: 'paper', venue: '2026 IEEE Conference on Games (CoG)', title: 'Kill-Conditioned Engagement Outcome Prediction', authors: 'Seongeun Baek, Joonho Kwon', affiliation: 'Graduate School of Data Science, Pusan National University, Busan, South Korea' }, // owner 2026-11-28: IEEE's record (the long line wraps)
     plate: { kind: 'plate', id: 'KBO-ATTENDANCE', period: '2025.03 – 2025.06', tag: '통계' },
   };
   it.each(Object.entries(ARTIFACTS))('%s artifact: 1200×630, drawn in the right half, under 300 KB', async (_kind, artifact) => {

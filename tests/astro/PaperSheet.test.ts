@@ -149,4 +149,12 @@ describe('PaperSheet.astro', () => {
     expect(text(html).indexOf('Code:')).toBeLessThan(text(html).indexOf('전문은 이메일로'));
     expect(await render('en', en)).not.toContain('mailto:');
   });
+
+  it('owner 2026-11-28: once the PDF is posted, its line replaces the full-text request', async () => {
+    const posted = { ...ko, doi: '10.1109/CoG00000.2026.0000000', pdf: '/papers/cog-2026.pdf', statusNote: null };
+    const html = await renderAstro(PaperSheet, { props: { lang: 'ko', paper: posted, requestEmail: 'me@example.com' } });
+    expect(html).not.toContain('mailto:');
+    expect(text(html)).not.toContain('전문은 이메일로');
+    expect(html).toMatch(/<a class="paper__link" href="\/papers\/cog-2026\.pdf"/);
+  });
 });

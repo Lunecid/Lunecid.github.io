@@ -106,7 +106,8 @@ export function publicationSchema<TImage extends z.ZodType>(image: TImage) {
       titleKo: z.string().optional(),
       // Short display title (records skill evidence labels). The full paper title stays in `title`.
       shortTitle: localized.optional(),
-      // affiliation: the lines of the paper's \IEEEauthorblockA without the e-mail (paper page, D-15).
+      // affiliation: the author's affiliation lines as the published record gives them (IEEE's Crossref deposit; owner
+      // 2026-11-28, was the submission's \IEEEauthorblockA), never the e-mail (paper page, D-15).
       authors: z.array(z.object({ name: z.string(), nameKo: z.string().optional(), me: z.boolean(), affiliation: z.array(z.string().min(1)).optional() })).min(1),
       venue: z.string(),
       venueShort: z.string(),

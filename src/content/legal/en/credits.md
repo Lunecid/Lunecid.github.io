@@ -1,7 +1,7 @@
 ---
 title: Credits
 lang: en
-updated: '2026-10-07'
+updated: '2026-11-28'
 ---
 
 Sources and rights notices for the images, data, music, and fonts used on this site. Game-related images are used as fan content, and this site is not officially affiliated with any game company.
@@ -52,7 +52,7 @@ The account cards on the Player Log are built from the sources below. The notice
 
 ## Research data
 
-The CoG 2026 paper uses public match data collected through the Riot Games API. The paper is published in IEEE Xplore; its PDF will be posted as the author's accepted manuscript, with the IEEE copyright notice.
+The CoG 2026 paper uses public match data collected through the Riot Games API. The paper is published in IEEE Xplore; its PDF is posted here as the author's accepted manuscript, with the IEEE copyright notice.
 
 ## Music
 
@@ -90,4 +90,4 @@ The text, photos, and design of this site are © Seongeun Baek. The source code 
 
 Questions about rights: todtjddms104204@pusan.ac.kr
 
-Last updated: October 7, 2026
+Last updated: November 28, 2026

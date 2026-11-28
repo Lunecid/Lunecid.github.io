@@ -160,7 +160,8 @@ export async function getOgPages(): Promise<Record<string, OgInput>> {
         venue: bibtexField(paper.data.bibtex, 'booktitle') ?? paper.data.venue,
         title: paper.data.title,
         authors: paper.data.authors.map((a) => a.name).join(', '),
-        ...(paper.data.authors[0]?.affiliation ? { affiliation: paper.data.authors[0].affiliation.join(', ') } : {}),
+        // one affiliation part never breaks inside (no-break spaces): the line wraps only between parts
+        ...(paper.data.authors[0]?.affiliation ? { affiliation: paper.data.authors[0].affiliation.map((part) => part.replaceAll(' ', '\u00a0')).join(', ') } : {}),
       }
     : undefined;
   return buildOgMap({

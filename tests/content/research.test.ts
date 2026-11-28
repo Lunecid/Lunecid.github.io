@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import { z } from 'astro/zod';
 import { describe, expect, it } from 'vitest';
 import { newsSchema, publicationSchema, resumeSchema } from '../../src/content/schemas';
@@ -21,14 +21,16 @@ const publication = publicationSchema(z.string());
 const fullText = (path: string) => readFileSync(path, 'utf8');
 
 describe('publication', () => {
-  it('publication validates; published in IEEE Xplore with its DOI, no PDF yet (spec §8: the accepted manuscript)', () => {
+  it('publication validates; published in IEEE Xplore with its DOI and the accepted manuscript posted (spec §8)', () => {
     const result = publication.safeParse(readFrontmatter(PUB));
     expect(result.error?.issues ?? []).toEqual([]);
     const data = publication.parse(readFrontmatter(PUB));
     expect(data.status).toBe('published');
     // IEEE Xplore 11778554 (owner, 2026-11-28): the DOI as IEEE deposited it with Crossref.
     expect(data.doi).toBe('10.1109/CoG67430.2026.11778554');
-    expect(data.pdf).toBeNull();
+    // owner 2026-11-28: the accepted manuscript, stamped with the citation, a DOI link and IEEE's notice, in public/papers/
+    expect(data.pdf).toBe('/papers/cog-2026-engagement.pdf');
+    expect(existsSync(join(process.cwd(), 'public', data.pdf!.slice(1))), 'the PDF is in public/').toBe(true);
     expect(data.statusNote).toBeUndefined(); // the "to appear" note went with the DOI
     expect(data.format).toBe('Oral');
     expect(data.highlight).toBe(true);
@@ -42,7 +44,8 @@ describe('publication', () => {
     // Verbatim from the IEEEkeywords block of LOL_teamfight/paper/abstract.tex.
     expect(data.keywords).toEqual(['League of Legends', 'esports analytics', 'engagement-outcome prediction', 'public game telemetry']);
     // \IEEEauthorblockA of LOL_teamfight/paper/main.tex without its e-mail line.
-    for (const author of data.authors) expect(author.affiliation, author.name).toEqual(['Pusan National University', 'South Korea']);
+    // owner 2026-11-28 (named change): IEEE's published record (Crossref deposit), no longer the submission LaTeX
+    for (const author of data.authors) expect(author.affiliation, author.name).toEqual(['Graduate School of Data Science', 'Pusan National University', 'Busan, South Korea']);
     expect(fullText(PUB)).not.toMatch(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
     expect(data.presentation).toEqual({ ko: '구두 발표 · 스페인 마드리드 · 2026.09.01–04', en: 'Oral presentation · Madrid, Spain · Sep 1–4, 2026' });
     expect(data.shortTitle).toEqual({ ko: '리그 오브 레전드 교전 결과 예측', en: 'Predicting League of Legends engagement outcomes' });

@@ -31,6 +31,9 @@ const PATTERNS = [
   ['generic bearer header', /Authorization["']?\s*[:=]\s*["']?Bearer\s+[A-Za-z0-9._-]{20,}/],
 ];
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+// owner 2026-11-28 ("그대로 게시"): the CoG 2026 accepted manuscript is posted as IEEE published it, so the two addresses
+// its author block prints (the owner's as the paper spells it, and the co-author's) may appear in that one PDF only.
+const PAPER_EMAILS = new Map([[join(DIST, 'papers', 'cog-2026-engagement.pdf'), ['todtjddms104024@pusan.ac.kr', 'jhkwon@pusan.ac.kr']]]);
 
 /** Labels of every pattern found in `text`, each with at most the first 3 characters of the match. */
 function scanText(text) {
@@ -107,13 +110,22 @@ test('only the school e-mail address appears', { skip: notBuilt }, async () => {
   const texts = await collectTexts();
   const others = new Set();
   let school = 0;
+  const printed = new Set();
   for (const [file, text] of texts) {
     for (const match of text.matchAll(EMAIL)) {
-      if (match[0].toLowerCase() === SITE.email) school += 1;
+      const address = match[0].toLowerCase();
+      if (address === SITE.email) school += 1;
+      else if (PAPER_EMAILS.get(file)?.includes(address)) printed.add(`${file} ${address}`);
       else others.add(`${file}: ${maskEmail(match[0])}`);
     }
   }
   assert.deepEqual([...others], [], [...others].join('\n'));
+  // the exception holds only while the paper PDF is there and still prints both (its text read, i.e. pdftotext present)
+  for (const [file, addresses] of PAPER_EMAILS) {
+    const text = texts.find(([f]) => f === file)?.[1];
+    assert.ok(text !== undefined, `${file} is built`);
+    if (text !== '') for (const address of addresses) assert.ok(printed.has(`${file} ${address}`), `${file} prints ${maskEmail(address)}`);
+  }
   assert.ok(school > 0, `${SITE.email} should appear at least once (contact links)`);
 });
 

@@ -135,7 +135,7 @@ describe('buildOgMap', () => {
     const map = buildOgMap(realSources());
     const residue = Object.entries(map).filter(([, og]) => /[{}]/.test(`${og.title} ${og.subtitle ?? ''}`)).map(([k]) => k);
     expect(residue).toEqual([]);
-    expect(map['game/research/cog-2026-engagement']?.subtitle).toBe('교전 직전 30초의 공개 경기 기록으로 교전 뒤 이득을 예측한 IEEE CoG 2026 구두 발표 논문의 초록과 BibTeX.');
+    expect(map['game/research/cog-2026-engagement']?.subtitle).toBe('교전 직전 30초의 공개 경기 기록으로 교전 뒤 이득을 예측한 IEEE CoG 2026 구두 발표 논문의 초록, BibTeX, PDF.'); // owner 2026-11-28: the accepted manuscript is posted
   });
 });
 

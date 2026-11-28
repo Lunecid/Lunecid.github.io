@@ -6,7 +6,8 @@
 // When the end of the sheet (after the BibTeX) scrolls into view, the finish-cog-story achievement fires
 // (the trigger keeps its pre-D-15 name so stored progress stays valid; the CoG paper is the only paper page).
 // P-07 F-048 (owner decision 18): with `requestEmail` (the page passes getPerson().email) one more line under Code says
-// the full text is sent on request by e-mail; the author blocks still carry no e-mail.
+// the full text is sent on request by e-mail, while no PDF is posted (owner 2026-11-28: once the accepted manuscript is
+// there, its PDF line replaces the request); the author blocks still carry no e-mail.
 import BibtexBlock from './BibtexBlock.astro';
 import type { PaperPageData } from '../../lib/publications';
 import type { Lang } from '../../i18n/ui';
@@ -26,7 +27,7 @@ const RUN_IN = { abstract: 'Abstract', indexTerms: 'Index Terms' } as const;
 
 const links = [
   paper.code ? { label: t(lang, 'research.code'), href: paper.code, text: paper.code.replace(/^https?:\/\//, '') } : null,
-  requestEmail ? { label: t(lang, 'paper.fullTextRequest'), href: `mailto:${requestEmail}`, text: requestEmail } : null,
+  requestEmail && !paper.pdf ? { label: t(lang, 'paper.fullTextRequest'), href: `mailto:${requestEmail}`, text: requestEmail } : null,
   paper.doi ? { label: t(lang, 'research.doi'), href: `https://doi.org/${paper.doi}`, text: paper.doi } : null,
   paper.pdf ? { label: t(lang, 'research.pdf'), href: paper.pdf, text: paper.pdf.replace(/^https?:\/\//, '') } : null,
 ].filter((link): link is { label: string; href: string; text: string } => link !== null);

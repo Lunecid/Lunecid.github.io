@@ -1,7 +1,7 @@
 ---
 title: 출처·고지
 lang: ko
-updated: '2026-10-07'
+updated: '2026-11-28'
 ---
 
 이 사이트에 쓴 이미지, 데이터, 음악, 글꼴의 출처와 권리 고지입니다. 게임 관련 이미지는 팬 콘텐츠로 사용하며, 각 게임사와 공식 제휴 관계가 없습니다.
@@ -60,7 +60,7 @@ updated: '2026-10-07'
 
 ## 연구 데이터
 
-CoG 2026 논문은 <span lang="en">Riot Games API</span>로 모은 공개 경기 데이터를 사용했습니다. 논문은 <span lang="en">IEEE Xplore</span>에 게재되었고, 논문 PDF는 IEEE 저작권 문구를 붙인 저자 최종본으로 올립니다.
+CoG 2026 논문은 <span lang="en">Riot Games API</span>로 모은 공개 경기 데이터를 사용했습니다. 논문은 <span lang="en">IEEE Xplore</span>에 게재되었고, 논문 PDF는 IEEE 저작권 문구를 붙인 저자 최종본(<span lang="en">accepted manuscript</span>)으로 올렸습니다.
 
 ## 배경음악
 
@@ -98,4 +98,4 @@ CC0 자료는 출처 표기 의무가 없지만 만든 분을 밝혀 둡니다.
 
 권리 관련 문의: todtjddms104204@pusan.ac.kr
 
-최종 수정일: 2026년 10월 7일
+최종 수정일: 2026년 11월 28일

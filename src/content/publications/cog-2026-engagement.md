@@ -6,10 +6,12 @@ titleKo: "1분 해상도 공개 텔레메트리에서의 리그 오브 레전드
 shortTitle:
   ko: "리그 오브 레전드 교전 결과 예측"
   en: "Predicting League of Legends engagement outcomes"
-# affiliation: 논문 LaTeX(paper/main.tex)의 \IEEEauthorblockA 그대로, 이메일 줄은 뺀다(논문 페이지, D-15).
+# affiliation: IEEE가 Crossref에 등록한 게재 기록 그대로(institution_name "Graduate School of Data Science, Pusan National
+# University" + institution_place "Busan, South Korea"), 한 줄에 한 요소, 이메일은 넣지 않는다(논문 페이지, D-15).
+# owner 2026-11-28: 제출 LaTeX의 \IEEEauthorblockA("Pusan National University / South Korea")에서 게재 기록으로 맞춤.
 authors:
-  - { name: "Seongeun Baek", nameKo: "백성은", me: true, affiliation: ["Pusan National University", "South Korea"] }
-  - { name: "Joonho Kwon", nameKo: "권준호", me: false, affiliation: ["Pusan National University", "South Korea"] }
+  - { name: "Seongeun Baek", nameKo: "백성은", me: true, affiliation: ["Graduate School of Data Science", "Pusan National University", "Busan, South Korea"] }
+  - { name: "Joonho Kwon", nameKo: "권준호", me: false, affiliation: ["Graduate School of Data Science", "Pusan National University", "Busan, South Korea"] }
 venue: "IEEE Conference on Games (CoG 2026)"
 venueShort: "IEEE CoG 2026"
 year: 2026
@@ -23,7 +25,10 @@ presentation:
 # IEEE Xplore 11778554 (owner, 2026-11-28). DOI as IEEE deposited it with Crossref (registered 2026-11-16); pages 1–4.
 # The "to appear" statusNote went with it: the DOI link takes its place on the cards, the paper page and the PDFs.
 doi: "10.1109/CoG67430.2026.11778554"
-pdf: null          # spec §8: accepted manuscript + IEEE notice + DOI; waits for the owner's accepted-manuscript file
+# spec §8 + IEEE's conference post-publication policy: the accepted paper (the owner's camera-ready, paper 308, sent
+# 2026-11-28, posted as is) with the citation and a DOI link above the title and IEEE's personal-use notice below the
+# first page's text (public/papers/; stamped with pdf-lib, nothing else changed).
+pdf: "/papers/cog-2026-engagement.pdf"
 code: "https://github.com/Lunecid/lol-engagement-cog2026"
 caseStudy: "/research/cog-2026-engagement/"
 tldr:
