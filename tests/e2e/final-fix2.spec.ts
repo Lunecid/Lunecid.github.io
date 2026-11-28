@@ -396,6 +396,10 @@ test.describe('item 1, round 3: masked art never exceeds its mask at device boun
     await assertFrameMask(page, hero, '.char-stage--hero .char-stage__img', 'hero Remielle');
     if (width >= 734) {
       const side = page.locator('.char-stage--side .char-stage__frame');
+      // Named change (owner 2026-11-28, the status window): the MAIN MENU art hydrates when it comes on screen
+      // (client:visible). At 1280x720 its top edge used to peek into the first screen; the hero is 52 px taller now and
+      // the art starts below the fold, so the test scrolls to it before waiting for its entrance.
+      await scrollFrame(side);
       await expect(page.locator('.char-stage--side')).toHaveAttribute('data-phase', 'shown', { timeout: 5000 });
       await assertFrameMask(page, side, '.char-stage--side .char-stage__img', 'MAIN MENU');
     }
@@ -405,6 +409,7 @@ test.describe('item 1, round 3: masked art never exceeds its mask at device boun
     await assertFrameMask(page, hero, '.char-stage--hero .char-stage__img', 'hero Eula');
     if (width >= 734) {
       const side = page.locator('.char-stage--side .char-stage__frame');
+      await scrollFrame(side);
       await expect(page.locator('.char-stage--side')).toHaveAttribute('data-phase', 'shown', { timeout: 5000 });
       await assertFrameMask(page, side, '.char-stage--side .char-stage__img', 'MAIN MENU after swap');
     }

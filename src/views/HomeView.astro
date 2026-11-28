@@ -16,7 +16,7 @@ import HelloProfile from '../components/home/HelloProfile.astro';
 import DataHero from '../components/data/DataHero.astro';
 import NewsList from '../components/data/NewsList.astro';
 import Folio from '../components/data/Folio.astro';
-import type { Lang } from '../i18n/ui';
+import { ui, type Lang } from '../i18n/ui';
 import { t } from '../i18n/utils';
 import { homeHref, pageHref } from '../lib/links';
 import { educationLine, todayIso } from '../lib/records';
@@ -73,9 +73,12 @@ const leadChar = heroChars[0];
 const sideCandidates = on('characterArt') ? await getStageCharacters(['eula', 'remielle'], 'side', lang) : [];
 const sideChars = sideCandidates.some((c) => c.id !== leadChar?.id) ? sideCandidates : [];
 // The status window's stat row (owner 2026-11-28): the owner's ranked tiers, one per game — the main account's newest
-// record that names a tier, labelled with the game's title; both read from the player log's own data (game-records.yaml,
+// record that names a tier, labelled with the game's title and worded as the player log words it ('그랜드마스터 달성':
+// the tier was reached, not a current rank); both read from the player log's own data (game-records.yaml,
 // favorites.yaml). Tiers only (qualitative, like the badges above them): the card still shows no granular number.
-const playerStats = on('playerLog') ? rankedTiers((await getCollection('gameRecords')).map((e) => e.data), (await getCollection('favorites')).map((e) => e.data), lang) : [];
+const playerStats = on('playerLog')
+  ? rankedTiers((await getCollection('gameRecords')).map((e) => e.data), (await getCollection('favorites')).map((e) => e.data), lang, ui[lang]['gameRecords.tier'])
+  : [];
 const notices = on('characterArt') ? characters.notices(['remielle', 'eula']) : [];
 const credit = on('characterArt') ? characterCredit(['remielle', 'eula'], lang) : null;
 

@@ -2,8 +2,9 @@
 /**
  * v4 .pcard: real ID photo + class line + qualitative tier badges (spec §5 플레이어 카드).
  * Owner 2026-11-28 (game UI grammar: a status window has a stat row): under the badges a short row of label over
- * value — the owner's ranked tiers from game-records.yaml (HomeView), qualitative like the badges. Still no granular
- * number and never an invented game metric (no level, no gauge).
+ * value — the ranked tiers the owner reached, from game-records.yaml (HomeView: '그랜드마스터 달성', the player log's
+ * own wording), qualitative like the badges. Still no granular number and never an invented game metric (no level, no
+ * gauge).
  */
 import { Image } from 'astro:assets';
 import photo from '../../assets/photo/photo-id.webp';
@@ -15,7 +16,7 @@ interface Props {
   classLine: string;
   badges: string[];
   photoAlt: string;
-  /** The status window's stat row: a short label over its value (the ranked tiers; never a granular number). */
+  /** The status window's stat row: a short label over its value (the tiers reached; never a granular number). */
   stats?: { label: string; value: string }[];
 }
 const { lang, label, classLine, badges, photoAlt, stats = [] } = Astro.props;

@@ -80,10 +80,13 @@ export function recordViews(
 
 /**
  * The status window's stat row on the game home (owner 2026-11-28): for each game, the main account's newest record
- * that names a tier — the game's favorites.yaml title as the label, the tier as the value, the newest record first.
- * Alt accounts and records without a tier are left out; a rank number is never shown here (tiers only).
+ * that names a tier — the game's favorites.yaml title as the label, the newest record first. The value is the player
+ * log's own sentence for a tier record (`template`: gameRecords.tier, '{tier} 달성' / 'Reached {tier}'), so the card
+ * says what the record proves — the tier was reached — and never reads as a current rank. Alt accounts and records
+ * without a tier are left out; a rank number is never shown here (tiers only).
  */
-export function rankedTiers(records: readonly GameRecordData[], games: readonly FavoriteGameData[], lang: Lang): { label: string; value: string }[] {
+export function rankedTiers(records: readonly GameRecordData[], games: readonly FavoriteGameData[], lang: Lang, template: string): { label: string; value: string }[] {
+  if (!template.includes('{tier}')) throw new Error(`rankedTiers: the template "${template}" has no {tier}`);
   const newest = new Map<GameId, GameRecordData>();
   for (const record of records) {
     if (record.alt || !record.tier) continue;
@@ -95,6 +98,6 @@ export function rankedTiers(records: readonly GameRecordData[], games: readonly 
     .map((record) => {
       const game = games.find((g) => g.id === record.game);
       if (!game) throw new Error(`game record '${record.id}': game '${record.game}' is not in favorites.yaml`);
-      return { label: game.title[lang], value: record.tier![lang] };
+      return { label: game.title[lang], value: template.replace('{tier}', record.tier![lang]) };
     });
 }

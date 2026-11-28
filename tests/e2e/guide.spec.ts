@@ -1,4 +1,5 @@
 import { test, expect, dataPath, gamePath, settle } from './helpers';
+import { ui } from '../../src/i18n/ui';
 
 // Owner 2026-11-28 ("게임 포트폴리오는 Game UI UX, 일반 포트폴리오는 미술관 소개서 같은 느낌"; the skeleton stays):
 // the general version's label block is a guide plate (what the page shows, counted from the site's data), each work
@@ -158,7 +159,10 @@ test.describe('general version: guide plates', () => {
 
 test.describe('game home: the status window', () => {
   for (const lang of LANGS) {
-    test(`${lang}: the player card lists ranked tiers that the player log shows; tiers only, never a number`, async ({ page }) => {
+    test(`${lang}: the player card lists tiers the player log shows, in the log's own words ("reached"); tiers only, never a number`, async ({ page }) => {
+      // '{tier} 달성' / 'Reached {tier}': the sentence around the tier, as a pattern that captures the tier
+      const [before = '', after = ''] = ui[lang]['gameRecords.tier'].split('{tier}');
+      const tierOf = (value: string): string | null => (value.startsWith(before) && value.endsWith(after) && value.length > before.length + after.length ? value.slice(before.length, value.length - after.length) : null);
       await page.goto(gamePath('/', lang), { waitUntil: 'networkidle' });
       const stats = await page.locator('.player-card__stats .player-card__stat').evaluateAll((rows) => rows.map((row) => ({ label: row.querySelector('dt')?.textContent ?? '', value: row.querySelector('dd')?.textContent ?? '' })));
       expect(stats.length).toBeGreaterThan(0);
@@ -171,8 +175,10 @@ test.describe('game home: the status window', () => {
       await page.goto(gamePath('/player-log/', lang), { waitUntil: 'networkidle' });
       const log = (await page.locator('#game-achievements').textContent()) ?? '';
       for (const stat of stats) {
+        const tier = tierOf(stat.value);
+        expect(tier, `"${stat.value}" is the log's tier sentence`).not.toBeNull();
         expect(log, stat.label).toContain(stat.label);
-        expect(log, stat.value).toContain(stat.value);
+        expect(log, tier!).toContain(tier!);
       }
     });
   }

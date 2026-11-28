@@ -209,10 +209,10 @@ describe('Hero.astro', () => {
   });
 
   it('the status window (owner 2026-11-28): the player card shows the stat row it is given; none by default', async () => {
-    const stats = [{ label: '전략적 팀 전투', value: '그랜드마스터' }, { label: '하스스톤', value: '전설' }];
+    const stats = [{ label: '전략적 팀 전투', value: '그랜드마스터 달성' }, { label: '하스스톤', value: '전설 달성' }];
     const card = { ...resolveDeep(heroCopy.ko, 'ko', facts).playerCard, classLine: CLASS_LINE.ko, stats };
     const html = await renderAstro(Hero, { props: props({ playerCard: card }) });
-    expect(html).toMatch(/<dl class="player-card__stats"[^>]*>\s*<div class="player-card__stat"[^>]*>\s*<dt[^>]*>전략적 팀 전투<\/dt>\s*<dd[^>]*>그랜드마스터<\/dd>/);
+    expect(html).toMatch(/<dl class="player-card__stats"[^>]*>\s*<div class="player-card__stat"[^>]*>\s*<dt[^>]*>전략적 팀 전투<\/dt>\s*<dd[^>]*>그랜드마스터 달성<\/dd>/);
     expect(html.match(/<div class="player-card__stat"/g)).toHaveLength(2);
     // the row belongs to the card: inside .hero__pcard, after the badges
     expect(html.indexOf('player-card__stats')).toBeGreaterThan(html.indexOf('hero__pcard'));

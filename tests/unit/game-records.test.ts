@@ -17,6 +17,7 @@ vi.mock('astro:assets', () => ({ getImage }));
 
 import { favoriteGameSchema, gameRecordSchema } from '../../src/content/schemas';
 import { parseYamlList } from '../../src/content/yaml-loader';
+import { ui } from '../../src/i18n/ui';
 import { GAME_RECORD_NOTICES, rankedTiers, recordViews } from '../../src/lib/game-records';
 import { FULL_SIZES, THUMB_SIZES, createEvidenceLookup } from '../../src/lib/game-records.server';
 import { containsTrademark } from '../../src/lib/seo';
@@ -109,19 +110,23 @@ describe('game records (src/data/game-records.yaml)', () => {
   });
 
   it('rankedTiers (the status window, owner 2026-11-28): one tier per game from the main account, the newest first, never a number', () => {
-    expect(rankedTiers(records, games, 'ko')).toEqual([{ label: '전략적 팀 전투', value: '그랜드마스터' }, { label: '하스스톤', value: '전설' }]);
-    expect(rankedTiers(records, games, 'en')).toEqual([{ label: 'Teamfight Tactics', value: 'Grandmaster' }, { label: 'Hearthstone', value: 'Legend' }]);
+    // the value is the player log's sentence for a tier record (ui gameRecords.tier): the tier was reached
+    const REACHED = { ko: ui.ko['gameRecords.tier'], en: ui.en['gameRecords.tier'] };
+    expect(REACHED).toEqual({ ko: '{tier} 달성', en: 'Reached {tier}' });
+    expect(rankedTiers(records, games, 'ko', REACHED.ko)).toEqual([{ label: '전략적 팀 전투', value: '그랜드마스터 달성' }, { label: '하스스톤', value: '전설 달성' }]);
+    expect(rankedTiers(records, games, 'en', REACHED.en)).toEqual([{ label: 'Teamfight Tactics', value: 'Reached Grandmaster' }, { label: 'Hearthstone', value: 'Reached Legend' }]);
     // tiers only: the Legend rank number (293) stays on the player log
-    expect(JSON.stringify(rankedTiers(records, games, 'ko'))).not.toMatch(/\d/);
+    expect(JSON.stringify(rankedTiers(records, games, 'ko', REACHED.ko))).not.toMatch(/\d/);
     const [main, alt, legend] = records;
     // an alt account names no tier for its game; a record without a tier is left out
-    expect(rankedTiers([alt], games, 'en')).toEqual([]);
-    expect(rankedTiers([gameRecordSchema.parse({ ...raw[2], tier: undefined })], games, 'en')).toEqual([]);
+    expect(rankedTiers([alt], games, 'en', '{tier}')).toEqual([]);
+    expect(rankedTiers([gameRecordSchema.parse({ ...raw[2], tier: undefined })], games, 'en', '{tier}')).toEqual([]);
     // a game's newest main record wins, whatever the data order
     const older = gameRecordSchema.parse({ ...raw[0], id: 'older', date: '2024-01-01', tier: { ko: '마스터', en: 'Master' } });
-    expect(rankedTiers([older, main, legend], games, 'en')).toEqual([{ label: 'Teamfight Tactics', value: 'Grandmaster' }, { label: 'Hearthstone', value: 'Legend' }]);
-    expect(rankedTiers([legend, main, older], games, 'en').map((stat) => stat.value)).toEqual(['Grandmaster', 'Legend']);
-    expect(() => rankedTiers(records, games.filter((g) => g.id !== 'tft'), 'ko')).toThrow(/gm-2026.*tft.*favorites\.yaml/);
+    expect(rankedTiers([older, main, legend], games, 'en', '{tier}')).toEqual([{ label: 'Teamfight Tactics', value: 'Grandmaster' }, { label: 'Hearthstone', value: 'Legend' }]);
+    expect(rankedTiers([legend, main, older], games, 'en', '{tier}').map((stat) => stat.value)).toEqual(['Grandmaster', 'Legend']);
+    expect(() => rankedTiers(records, games.filter((g) => g.id !== 'tft'), 'ko', '{tier}')).toThrow(/gm-2026.*tft.*favorites\.yaml/);
+    expect(() => rankedTiers(records, games, 'ko', '달성')).toThrow(/no \{tier\}/);
   });
 
   it('notices: TFT records carry riot-assets, the Hearthstone record carries blizzard', () => {
