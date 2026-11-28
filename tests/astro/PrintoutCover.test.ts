@@ -10,16 +10,23 @@ const render = (lang: 'ko' | 'en') => renderAstro(PrintoutCover, { props: { cove
 const css = readSource('src/styles/chooser.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('PrintoutCover.astro (MO-23)', () => {
-  it('one article, one link named by title + CTA, hit layer over the file', async () => {
+  it('one article; the version link named by title + CTA with its hit layer over the file; the résumé link before it (owner 2026-11-28)', async () => {
     const html = await render('ko');
     expect(html.match(/<article\b/g)).toHaveLength(1);
     expect(html).toMatch(/<article class="file file--data"[^>]*aria-labelledby="file-data-title"/);
     const links = [...html.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
-    expect(links).toHaveLength(1);
-    expect(links[0]).toMatch(/class="cta cta--pr"/);
-    expect(links[0]).toMatch(/href="\/data\/"/);
-    expect(links[0]).toMatch(/data-choose-variant="data"/);
-    expect(links[0]).toMatch(/aria-labelledby="file-data-title file-data-cta"/);
+    expect(links).toHaveLength(2);
+    // the résumé: the general version's Korean résumé, a download named by its own words; one group with the link
+    expect(links[0]).toMatch(/^<a class="pr__cv" href="\/cv\/seongeun-baek-resume-data-ko\.pdf" download/);
+    expect(html).toMatch(/<span class="pr__acts"[^>]*><a class="pr__cv"[^>]*><span class="pr__cv-t"[^>]*>이력서 \(PDF\)<\/span> <span aria-hidden="true"[^>]*>↓<\/span><\/a>\s*<a class="cta cta--pr"/);
+    // the underline marks the label only, never the arrow (an icon), as on the link beside it
+    expect(css).toMatch(/\.file--data \.pr__cv-t\s*\{[^}]*text-decoration:\s*underline/);
+    expect(css).toMatch(/\.file--data \.pr__cv\s*\{[^}]*text-decoration:\s*none/); // the base link underline would reach the arrow
+    expect(css).toMatch(/\.file--data \.pr__cv\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*5;[^}]*pointer-events:\s*auto/); // above the link's hit layer (4)
+    expect(links[1]).toMatch(/class="cta cta--pr"/);
+    expect(links[1]).toMatch(/href="\/data\/"/);
+    expect(links[1]).toMatch(/data-choose-variant="data"/);
+    expect(links[1]).toMatch(/aria-labelledby="file-data-title file-data-cta"/);
     expect(html).toMatch(/<span id="file-data-cta" class="cta__t"[^>]*>일반 버전 보기<\/span>/);
     expect(html).toMatch(/<span class="cta__hit" aria-hidden="true"[^>]*><\/span><\/a>/);
     expect(css).toMatch(/\.cta__hit\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0/);
@@ -106,7 +113,7 @@ describe('PrintoutCover.astro (MO-23)', () => {
     expect(css).toMatch(/:root\[data-motion="reduce"\] (\.file--data )?\.cta--pr \.cta__hov\s*\{\s*transition:\s*none/);
   });
 
-  it('MO-37: folder, clip and flag inside the face, aria-hidden; the flag reads coverCopy.data.num; one link', async () => {
+  it('MO-37: folder, clip and flag inside the face, aria-hidden; the flag reads coverCopy.data.num; two links (résumé, version)', async () => {
     const html = await render('ko');
     const face = /<div class="face"[^>]*>([\s\S]*)<\/div>\s*<\/article>/.exec(html)?.[1] ?? '';
     expect(face).toMatch(/<i class="folder" aria-hidden="true"[^>]*><\/i>/);
@@ -115,7 +122,7 @@ describe('PrintoutCover.astro (MO-23)', () => {
     expect(clip).toMatch(/focusable="false"/);
     expect(clip).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(|<text|href=/i);
     expect(face).toMatch(/<span class="tab" aria-hidden="true"[^>]*><span class="tab__t" lang="en"[^>]*>NO\. 02<\/span><\/span>/);
-    expect(html.match(/<a\b/g)).toHaveLength(1);
+    expect(html.match(/<a\b/g)).toHaveLength(2);
     // the folder lies under the sheet (inside the face, before the paper); the clip and the flag ride on the sheet
     expect(face.indexOf('class="folder"')).toBeLessThan(face.indexOf('class="feed"'));
     expect(face.indexOf('class="clip"')).toBeGreaterThan(face.indexOf('class="pr"'));
@@ -129,7 +136,11 @@ describe('PrintoutCover.astro (MO-23)', () => {
     expect(css).toMatch(/:root\[data-intro="opening"\] \.desk > \.file--data \{ animation: op-drop var\(--dur-enter\) linear var\(--at-op-drop\) both; \}/);
     const drop = /@keyframes op-drop \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
     expect(drop).not.toMatch(/opacity/); // painted from the first frame at opacity 1: never a late LCP candidate
-    expect(drop).toMatch(/0% \{ transform: translate\(-24px, calc\(-100svh - 60px\)\)/); // starts above the viewport
+    expect(drop).toMatch(/0% \{ transform: translate\(-24px, calc\(var\(--op-fall\) \* -1\)\)/); // starts above the viewport
+    // owner 2026-11-28 (named change; was calc(-100svh - 60px) at every width): a phone stacks the sheet under the tablet,
+    // so there it starts its own height and up to three desk widths higher; from 734 px 100svh + 60px above its rest box
+    expect(css).toMatch(/\.desk > \.file--data \{ --op-fall: calc\(max\(100svh, 300cqi\) \+ 100% \+ 60px\); \}/);
+    expect(css).toMatch(/@media \(min-width: 734px\) \{ \.desk > \.file--data \{ --op-fall: calc\(100svh \+ 60px\); \} \}/);
     expect(drop).toMatch(/100% \{ transform: none; \}/);
     expect(css).toMatch(/:root\[data-intro="opening"\] \.desk > \.file--data::before \{ animation: op-out var\(--dur-enter\) var\(--ease-in\) var\(--at-op-drop\) both; \}/);
     expect(css).not.toMatch(/\[data-intro="opening"\] \.desk > \.file--game \{[^}]*animation/);

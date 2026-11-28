@@ -120,14 +120,14 @@ describe('Hero.astro', () => {
     }
   });
 
-  it('P2-16 buttons: research (fill) + a real "CV (PDF) ↓" button (line); job-fit text link first, then e-mail and GitHub chips', async () => {
+  it('P2-16 buttons (owner 2026-11-28, named: the CV first): a real "CV (PDF) ↓" button (fill) + research (line); job-fit text link first, then e-mail and GitHub chips', async () => {
     const ko = await renderAstro(Hero, { props: props() });
     const ctas = /<div class="hero__ctas"[^>]*>([\s\S]*?)<\/div>/.exec(ko)?.[1] ?? '';
     const buttons = ctas.match(/<a\b[^>]*>/g) ?? [];
     expect(buttons).toHaveLength(2);
-    expect(buttons[0]).toMatch(/class="btn btn--fill cut" href="\/game\/research\/"/);
     // D-7: the CV button names its document (tooltip + accessible name) and stays a plain link to the PDF with ↓
-    expect(buttons[1]).toMatch(/class="btn btn--line cut cut--line hero__cv" href="\/cv\/seongeun-baek-resume-ko\.pdf" title="이력서 \(PDF\)"/);
+    expect(buttons[0]).toMatch(/class="btn btn--fill cut hero__cv" href="\/cv\/seongeun-baek-resume-ko\.pdf" title="이력서 \(PDF\)"/);
+    expect(buttons[1]).toMatch(/class="btn btn--line cut cut--line" href="\/game\/research\/"/);
     expect(ctas).toMatch(/CV \(PDF\) <span aria-hidden="true"[^>]*>↓<\/span><span class="sr-only"[^>]*> — 이력서 \(PDF\)<\/span>/);
     expect(ko).not.toContain('href="/game/projects/"'); // the MAIN MENU right below leads to the projects
 

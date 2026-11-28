@@ -25,6 +25,25 @@ test.describe('P1-9: the reading bands are light HUD, not rounded card grids', (
     });
   }
 
+  // owner review 2026-11-28: at 1440 "v2026.09.1" wrapped to two lines in its 76px column and each title started where its
+  // row's tag ended (사이트 vs 연구: 11px apart)
+  for (const route of ['/game/', '/en/game/']) {
+    test(`${route}: PATCH NOTES versions stay on one line and every title starts at the same x (734, 1440)`, async ({ page }) => {
+      for (const width of [734, 1440]) {
+        await openAt(page, route, width);
+        const rows = await page.locator('#patch-notes .pn__item').evaluateAll((items) => items.map((li) => {
+          const ver = li.querySelector('.pn__ver')!;
+          const lh = parseFloat(getComputedStyle(ver).lineHeight);
+          return { verLines: Math.round(ver.getBoundingClientRect().height / lh), titleX: Math.round(li.querySelector('.pn__title')!.getBoundingClientRect().left), tagFits: li.querySelector('.pn__tag')!.scrollWidth <= li.querySelector('.pn__tag')!.clientWidth };
+        }));
+        expect(rows.length, `${route} @${width}`).toBeGreaterThan(1);
+        for (const r of rows) expect(r.verLines, `${route} @${width}`).toBe(1);
+        expect(new Set(rows.map((r) => r.titleX)).size, `${route} @${width} title x`).toBe(1);
+        expect(rows.every((r) => r.tagFits), `${route} @${width} tag fits`).toBe(true);
+      }
+    });
+  }
+
   test('/game/: PATCH NOTES is a dark band; ▶ shows on hover; one link per row; the research highlight shows the AUC chart', async ({ page }) => {
     await openAt(page, '/game/', 1440);
     const pn = page.locator('#patch-notes');

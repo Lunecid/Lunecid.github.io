@@ -63,7 +63,7 @@ const { lang, variant, notes } = Astro.props;
     .pn__item:hover .pn__ptr { opacity: 1; transform: none; }
   }
   :global(:root[data-motion="reduce"]) .pn__ptr { transform: none; }
-  .pn__ver { grid-area: ver; font: 700 var(--fs-label)/1.5 var(--font-mono); letter-spacing: .06em; color: var(--hud-strong); }
+  .pn__ver { grid-area: ver; white-space: nowrap; font: 700 var(--fs-label)/1.5 var(--font-mono); letter-spacing: .06em; color: var(--hud-strong); }
   .pn__date { grid-area: date; font: 500 var(--fs-label)/1.5 var(--font-mono); color: var(--hud-muted); font-variant-numeric: tabular-nums; }
   .pn__tag {
     grid-area: tag; justify-self: start; padding: 1px 8px;
@@ -79,8 +79,10 @@ const { lang, variant, notes } = Astro.props;
   .pn__link:active { color: var(--accent-hover); text-decoration: underline; }
   .pn__text { margin-top: 2px; max-width: var(--measure); font-size: var(--fs-small); line-height: 1.6; color: var(--hud-muted); }
   @media (min-width: 734px) {
-    /* F-017: max-content tag column so EN "Research" stays one line; nowrap on the tag itself. */
-    .pn__item { grid-template-columns: 76px 104px max-content minmax(0, 1fr); grid-template-areas: "ver date tag body"; align-items: baseline; column-gap: 16px; padding-block: 18px; }
+    /* F-017: EN "Research" stays one line (nowrap on the tag). Every row is its own grid, so the columns are fixed, not
+       max-content: the version column fits a sequence number ("v2026.09.1" wrapped in a 76px one) and the tag column the
+       widest tag, so every title starts at the same x (they shifted with the tag's width). */
+    .pn__item { grid-template-columns: 104px 104px 96px minmax(0, 1fr); grid-template-areas: "ver date tag body"; align-items: baseline; column-gap: 16px; padding-block: 18px; }
     .pn__tag { white-space: nowrap; overflow-wrap: normal; }
     .pn__ptr { left: -20px; top: 23px; }
   }

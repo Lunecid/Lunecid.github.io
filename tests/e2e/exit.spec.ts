@@ -140,7 +140,7 @@ test.describe('MO-38: the game exit (the waveform)', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\?choose$/);
     await expect(page.locator('.desk')).not.toHaveAttribute('data-exit', /.+/);
-    await expect(page.locator('.desk')).not.toHaveClass(/is-aside/);
+    await expect(page.locator('.file--game .stamp')).not.toHaveClass(/is-declassified|is-struck/);
     expect(await style(page, '.xnav', 'display')).toBe('none');
     expect(await style(page, '.file--game .xg', 'display')).toBe('none');
   });

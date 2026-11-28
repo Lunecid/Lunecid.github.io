@@ -4,11 +4,13 @@
 // holding a printed cyber cover — a dark plate in a yellow outline (with a cyan circuit trace from 540px) behind the
 // series line and the display words, two short hazard strips, the cyan gamepad emblem, Anton display words with the
 // first one reversed out of yellow, the Korean h2, the hidden declassify stamp (MO-25 inks it on the entering click), the tagline,
-// a rule with the contents line and the link, the foot line, and from 540px a barcode rail. Behind the printout at rest.
+// a rule with the contents line, the résumé link and the link, the foot line, and from 540px a barcode rail. Beside the
+// printout (above it on a phone).
 // MO-34 (v6.5/v6.8): the cover plays on a generic tablet (no brand, no logo, no text on the shell): .file--game > .dev >
-// .dev__body (the graphite shell; landscape 4:3 from 1068px, portrait below) > .dev__cam, .dev__screen (the screen,
+// .dev__body (the graphite shell, standing; its height follows the cover) > .dev__cam, .dev__screen (the screen,
 // the cover's size container) > .face (the cover window) + .dev__glass / .dev__off / .dev__pwr (glass and the opening's
-// power-on layers). The one link (its CTA) stretches its hit layer over the whole device body. Words: coverCopy (framing), chooserCopy (title,
+// power-on layers). The version link (its CTA) stretches its hit layer over the whole device body; the résumé link sits
+// above that layer. Words: coverCopy (framing), chooserCopy (title,
 // CTA, mode number), the variant's tagline and nav labels (buildCover).
 // MO-41: the opening's overlay (.ov, aria-hidden, display: none unless :root[data-intro="opening"]): ten shutters over
 // the cover, a scan line, the HUD frame (edges and corners drawn by pseudo-elements) and a console that types the
@@ -67,7 +69,8 @@ const request = op.request.replace('{count}', String(VARIANT_IDS.length));
           <ol class="toc" role="list">
             {cover.contents.map((item) => <li><span class="toc__n" aria-hidden="true">{item.num}</span>{item.label}</li>)}
           </ol>
-          <a class="cta cta--hud" href={cover.href} data-choose-variant={cover.id} aria-labelledby={`file-${cover.id}-title file-${cover.id}-cta`}><span class="cta__face"><i class="cta__hov" aria-hidden="true"></i><span id={`file-${cover.id}-cta`}>{cover.cta}</span> <span aria-hidden="true">→</span></span><span class="cta__hit" aria-hidden="true"></span></a>
+          <span class="cv__acts"><a class="cv__cv" href={cover.cv.href} download><span class="cv__cv-t">{cover.cv.label}</span> <span aria-hidden="true">↓</span></a>
+          <a class="cta cta--hud" href={cover.href} data-choose-variant={cover.id} aria-labelledby={`file-${cover.id}-title file-${cover.id}-cta`}><span class="cta__face"><i class="cta__hov" aria-hidden="true"></i><span id={`file-${cover.id}-cta`}>{cover.cta}</span> <span aria-hidden="true">→</span></span><span class="cta__hit" aria-hidden="true"></span></a></span>
         </div>
         <p class="cv__foot" lang="en" aria-hidden="true"><span class="cv__foot-t">{foot}</span></p>
         <div class="cv__rail" lang="en" aria-hidden="true"><i class="cv__code"></i><span class="cv__sn">{g.rail.serial}</span></div>

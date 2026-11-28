@@ -725,11 +725,9 @@ describe('the chooser desk (MO-23, v6.4)', () => {
     expect(read('src/styles/base.css')).toMatch(/:root\[data-variant="data"\], :root\[data-variant="neutral"\] \{ color-scheme: light; \}/);
   });
 
-  it('MO-24: --dur-aside is .45s and at most --dur-morph + .05s', () => {
-    const d = declsOf(':root');
-    expect(d.get('--dur-aside')).toBe('.45s');
-    // MO-42 (named): --dur-morph (.4s) is gone; the bound keeps its value
-    expect(parseFloat(d.get('--dur-aside')!)).toBeLessThanOrEqual(0.4 + 0.05 + 1e-9);
+  it('owner 2026-11-28 (named): --dur-aside is gone with the chooser\'s slide-aside (the two files lie side by side)', () => {
+    expect(declsOf(':root').has('--dur-aside')).toBe(false);
+    expect(read('src/styles/chooser.css')).not.toMatch(/--dur-aside|is-aside|--aside-t/);
   });
 
   it('MO-25: --dur-strike .32s, --dur-strike-ring .42s (the chooser does not redefine --dur-stamp: the general version owns that name)', () => {

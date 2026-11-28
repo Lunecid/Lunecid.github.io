@@ -12,17 +12,24 @@ const render = (lang: 'ko' | 'en') => renderAstro(GameCover, { props: { cover: b
 const css = readSource('src/styles/chooser.css');
 
 describe('GameCover.astro (MO-23)', () => {
-  it('one article, one link named by title + CTA, hit layer over the file', async () => {
+  it('one article; the version link named by title + CTA with its hit layer over the file; the résumé link before it (owner 2026-11-28)', async () => {
     const html = await render('ko');
     expect(html.match(/<article\b/g)).toHaveLength(1);
     expect(html).toMatch(/<article class="file file--game"[^>]*aria-labelledby="file-game-title"/);
     const links = [...html.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
-    expect(links).toHaveLength(1);
-    expect(links[0]).toMatch(/class="cta cta--hud"/);
-    expect(links[0]).toMatch(/href="\/game\/"/);
-    expect(links[0]).toMatch(/data-choose-variant="game"/);
-    expect(links[0]).toMatch(/aria-labelledby="file-game-title file-game-cta"/);
-    expect(links[0]).not.toMatch(/aria-describedby/);
+    expect(links).toHaveLength(2);
+    // the résumé: the game version's Korean résumé, a download named by its own words; one group with the CTA
+    expect(links[0]).toMatch(/^<a class="cv__cv" href="\/cv\/seongeun-baek-resume-ko\.pdf" download/);
+    expect(html).toMatch(/<span class="cv__acts"[^>]*><a class="cv__cv"[^>]*><span class="cv__cv-t"[^>]*>이력서 \(PDF\)<\/span> <span aria-hidden="true"[^>]*>↓<\/span><\/a>\s*<a class="cta cta--hud"/);
+    // the underline marks the label only, never the arrow (an icon), as on the printout's links
+    expect(css).toMatch(/\.file--game \.cv__cv-t\s*\{[^}]*text-decoration:\s*underline/);
+    expect(css).toMatch(/\.file--game \.cv__cv\s*\{[^}]*text-decoration:\s*none/); // the base link underline would reach the arrow
+    expect(css).toMatch(/\.file--game \.cv__cv\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*5;[^}]*pointer-events:\s*auto/); // above the CTA's hit layer (4)
+    expect(links[1]).toMatch(/class="cta cta--hud"/);
+    expect(links[1]).toMatch(/href="\/game\/"/);
+    expect(links[1]).toMatch(/data-choose-variant="game"/);
+    expect(links[1]).toMatch(/aria-labelledby="file-game-title file-game-cta"/);
+    expect(links[1]).not.toMatch(/aria-describedby/);
     expect(html).toMatch(/<span id="file-game-cta"[^>]*>게임 버전 보기<\/span>/);
     expect(html).toMatch(/<span class="cta__hit" aria-hidden="true"[^>]*><\/span><\/a>/);
     expect(css).toMatch(/\.cta__hit\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0/);
@@ -78,11 +85,11 @@ describe('GameCover.astro (MO-23)', () => {
   });
 
   // MO-34 (named rewrite of the MO-23 "device wrapper" test): the bezel is a tablet now
-  it('MO-34: the cover sits in .dev__screen inside .dev__body; shell parts aria-hidden; one link; no logo/text in the shell', async () => {
+  it('MO-34: the cover sits in .dev__screen inside .dev__body; shell parts aria-hidden; two links (version, résumé); no logo/text in the shell', async () => {
     const html = await render('ko');
     expect(html).toMatch(/<article class="file file--game"[^>]*>\s*<div class="dev"[^>]*>\s*<div class="dev__body"[^>]*>\s*<i class="dev__cam" aria-hidden="true"[^>]*><\/i>\s*<div class="dev__screen"[^>]*>\s*<div class="face"[^>]*>\s*<div class="bar"/); // MO-38: the exit's screen-off layer may precede the window
     for (const part of ['dev__cam', 'dev__glass', 'dev__off', 'dev__pwr']) expect(html, part).toMatch(new RegExp(`<i class="${part}" aria-hidden="true"[^>]*></i>`));
-    expect(html.match(/<a\b/g)).toHaveLength(1);
+    expect(html.match(/<a\b/g)).toHaveLength(2);
     // the shell carries no text and no mark: everything between the body and the screen, and after the window, is empty
     const shell = html.replace(/<div class="face"[\s\S]*<\/div>\s*(?=<i class="dev__glass")/, '');
     expect(shell.replace(/<[^>]+>/g, '').trim()).toBe('');

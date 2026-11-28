@@ -1,34 +1,36 @@
-import { test, expect, horizontalOverflow, textBelow12px } from './helpers';
+import { test, expect, horizontalOverflow, settle, textBelow12px } from './helpers';
 
 const GAME = '[data-choose-variant="game"]';
 const DATA = '[data-choose-variant="data"]';
 const box = (page: import('@playwright/test').Page, sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
 
 test.describe('chooser (P2-10 intents on the MO-23 desk, Review Focus 4)', () => {
-  test('MO-23: the printout lies over the game cover at every width; ←/→ move between the two files; Tab goes data → game', async ({ page }) => {
+  // owner 2026-11-28 (named change; was "the printout lies over the game cover"): side by side, the game file first
+  test('MO-23: the two files lie side by side (stacked on a phone, the tablet on top); ←/→ move between the two version links; Tab goes game → data', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/?choose', { waitUntil: 'networkidle' });
+    await settle(page);
     const [g, d] = [await box(page, '.file--game'), await box(page, '.file--data')];
-    expect(d.left).toBeGreaterThan(g.left); // the game cover peeks out at the left
-    expect(d.top).toBeGreaterThan(g.top); // and above
-    expect(d.left).toBeLessThan(g.right); // the sheet covers most of it
-    await page.locator(DATA).focus();
+    expect(d.left).toBeGreaterThanOrEqual(g.right); // the printout right of the tablet
+    expect(d.top).toBeLessThan(g.bottom); // in one row
+    expect(d.bottom).toBeGreaterThan(g.top);
+    await page.locator(GAME).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator(GAME)).toBeFocused();
-    await page.keyboard.press('ArrowLeft');
     await expect(page.locator(DATA)).toBeFocused();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowLeft');
     await expect(page.locator(GAME)).toBeFocused();
+    await page.keyboard.press('Tab'); // the general file's résumé link
+    await expect(page.locator('.file--data .pr__cv')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator(DATA)).toBeFocused();
 
     await page.setViewportSize({ width: 375, height: 812 });
-    await expect(page.locator(GAME)).toBeFocused(); // focus survives the re-flow
+    await expect(page.locator(DATA)).toBeFocused(); // focus survives the re-flow
     await page.keyboard.press('ArrowLeft');
-    await expect(page.locator(DATA)).toBeFocused();
-    // the rest geometry: the focused game file had slid the sheet aside; let it settle back (a race under load)
-    await page.waitForFunction(() => document.querySelector('.file--data')!.getAnimations().length === 0);
+    await expect(page.locator(GAME)).toBeFocused();
     const [g2, d2] = [await box(page, '.file--game'), await box(page, '.file--data')];
-    expect(d2.top).toBeGreaterThan(g2.top + 60); // phone: the game cover shows as a strip above the sheet
-    expect(d2.top).toBeLessThan(g2.bottom);
+    expect(d2.top).toBeGreaterThanOrEqual(g2.bottom); // phone: the printout below the tablet
+    expect(Math.abs(d2.left - g2.left)).toBeLessThan(12); // one column
   });
 
   test('Enter follows the focused side (not remembered since 2026-10-07)', async ({ page }) => {
@@ -48,23 +50,24 @@ test.describe('chooser (P2-10 intents on the MO-23 desk, Review Focus 4)', () =>
     await expect(page.locator('[data-chooser]')).toBeVisible();
   });
 
-  // MO-24 (replaces the P2-10 "hover widens a side" test, named): the reveal slides the printout aside
-  test('hover/focus reveal the game file in --dur-aside; under reduced motion only opacity changes', async ({ page }) => {
+  // owner 2026-11-28 (named change; replaces MO-24's reveal, which had replaced the P2-10 "hover widens a side" test): the
+  // files lie side by side, so hover and focus move neither, with full or reduced motion
+  test('hover and focus move neither file (full and reduced motion)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/?choose', { waitUntil: 'networkidle' });
-    const before = await box(page, '.file--data');
-    const g = await box(page, '.file--game');
-    await page.mouse.move(g.left + 30, g.top + 120);
-    await page.waitForTimeout(520);
-    expect((await box(page, '.file--data')).left - before.left).toBeGreaterThan(200);
-    expect(await page.locator('.file--data').evaluate((el) => getComputedStyle(el).transitionDuration)).toContain('0.45s');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/?choose', { waitUntil: 'networkidle' });
-    await page.locator(DATA).focus();
-    await page.keyboard.press('Tab');
-    await page.waitForTimeout(300);
-    expect(await page.locator('.file--data').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
-    expect(await page.locator('.file--data').evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto('/?choose', { waitUntil: 'networkidle' });
+      await settle(page);
+      const before = await box(page, '.file--data');
+      const g = await box(page, '.file--game');
+      await page.mouse.move(g.left + 30, g.top + 120);
+      await page.waitForTimeout(520);
+      expect(await box(page, '.file--data'), reducedMotion).toEqual(before);
+      await page.locator(GAME).focus();
+      await page.waitForTimeout(300);
+      expect(await box(page, '.file--data'), reducedMotion).toEqual(before);
+      expect(await page.locator('.file--data').evaluate((el) => getComputedStyle(el).opacity), reducedMotion).toBe('1');
+    }
   });
 
   for (const width of [320, 375, 768, 1440]) {

@@ -36,7 +36,8 @@ describe('coverCopy (chooser covers, v6.2)', () => {
     expect(en).toEqual(ko);
     expect(Object.keys(COVER_COPY_STATUS).sort()).toEqual(ko);
     expect(Object.keys(COVER_LIMITS).sort()).toEqual(ko);
-    expect(ko).toHaveLength(28); // MO-40 (named): + sound.label, sound.on, sound.off
+    expect(ko).toHaveLength(26); // MO-40 (named): + sound.label, sound.on, sound.off; owner 2026-11-28 (named): - touch.rest, touch.aside
+    expect(ko).not.toContain('touch.rest'); // the touch hint went with the slide-aside
     for (const lang of LANGS) {
       expect(coverCopy[lang].game.display, lang).toHaveLength(3);
       expect(coverCopy[lang].data.banner, lang).toHaveLength(2);

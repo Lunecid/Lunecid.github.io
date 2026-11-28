@@ -1,8 +1,10 @@
-// The chooser desk (motion plan amendment 2026-10-05, chooser v6.4 approved): the game file's cyber cover behind, the
-// general file's white art-paper printout tilted on top of it. MO-23: the static desk at rest.
+// The chooser desk (motion plan amendment 2026-10-05, chooser v6.4 approved; owner 2026-11-28: the two files weigh the
+// same): the game file's cyber cover on a tablet and the general file's white art-paper printout tilted beside it (below
+// it on a phone), never one over the other; each file is its version's link plus that version's résumé link. MO-23: the
+// static desk at rest.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { test, expect, horizontalOverflow, textBelow12px, expectNoAxeViolations, openAt } from './helpers';
+import { test, expect, horizontalOverflow, textBelow12px, expectNoAxeViolations, openAt, settle } from './helpers';
 
 const GAME = 'a[data-choose-variant="game"]';
 const DATA = 'a[data-choose-variant="data"]';
@@ -23,46 +25,60 @@ test.describe('MO-23: the static desk', () => {
     await openAt(page, '/?choose', 1280, 800);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(10, 10, 11)');
-    await page.locator(DATA).focus();
-    await page.keyboard.press('Shift+Tab');
+    await page.locator('.file--game .cv__cv').focus();
     await page.keyboard.press('Tab'); // keyboard focus, so :focus-visible applies
-    await expect(page.locator(DATA)).toBeFocused();
-    const dataRing = await page.locator('.file--data > .face').evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineColor]);
-    expect(dataRing).toEqual(['solid', 'rgb(20, 20, 20)']);
-    await page.keyboard.press('Tab');
     await expect(page.locator(GAME)).toBeFocused();
     const gameRing = await page.locator('.file--game .dev__body').evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineColor]);
     expect(gameRing).toEqual(['solid', 'rgb(255, 230, 0)']);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.locator(DATA)).toBeFocused();
+    const dataRing = await page.locator('.file--data > .face').evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineColor]);
+    expect(dataRing).toEqual(['solid', 'rgb(20, 20, 20)']);
+    // owner 2026-11-28: a résumé link rings itself, never its whole file (the file's ring means its version link)
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('.file--data .pr__cv')).toBeFocused();
+    expect(await page.locator('.file--data > .face').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+    expect(await page.locator('.file--data .pr__cv').evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineColor])).toEqual(['solid', 'rgb(20, 20, 20)']);
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('.file--game .cv__cv')).toBeFocused();
+    expect(await page.locator('.file--game .dev__body').evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+    expect(await page.locator('.file--game .cv__cv').evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineColor])).toEqual(['solid', 'rgb(255, 230, 0)']);
   });
 
-  test("at rest the printout lies over the game cover; the game cover's title bar and display row stay visible (≥ 734 px: left strip; < 734 px: top 96 px)", async ({ page }) => {
-    await openAt(page, '/?choose', 1280, 800);
-    const g = await rectOf(page, '.file--game');
-    const d = await rectOf(page, '.file--data');
-    expect(d.left - g.left).toBeGreaterThan(g.width * 0.3);
-    expect(await fileAt(page, (g.left + d.left) / 2, g.top + 16)).toBe('game'); // title bar
-    const disp = await rectOf(page, '.file--game .disp');
-    expect(await fileAt(page, (g.left + d.left) / 2, disp.top + disp.height / 2)).toBe('game'); // display row
-    expect(await fileAt(page, d.left + d.width / 2, d.top + d.height / 2)).toBe('data');
-    await openAt(page, '/?choose', 375, 812);
-    const g2 = await rectOf(page, '.file--game');
-    const d2 = await rectOf(page, '.file--data');
-    expect(Math.round(d2.top - g2.top)).toBeGreaterThanOrEqual(90);
-    expect(await fileAt(page, g2.left + g2.width / 2, g2.top + 16)).toBe('game');
-    expect(await fileAt(page, g2.left + g2.width / 2, g2.top + 70)).toBe('game');
-    expect(await fileAt(page, d2.left + d2.width / 2, d2.top + 140)).toBe('data');
+  // owner 2026-11-28 (named change; replaces "the printout lies over the game cover"): side by side, never one over the other
+  test('at rest the two files never overlap: side by side from 734 px (the tablet left), stacked below it (the tablet on top); each file owns its title and its links', async ({ page }) => {
+    for (const [w, h] of [[320, 640], [375, 812], [768, 1024], [1024, 768], [1280, 800], [2560, 1440]] as const) {
+      await openAt(page, '/?choose', w, h);
+      const dev = await rectOf(page, '.file--game .dev__body');
+      const sheet = await rectOf(page, '.file--data > .face'); // the turned sheet's bounds
+      if (w >= 734) {
+        expect(sheet.left, `@${w}: the printout right of the tablet`).toBeGreaterThan(dev.right + 8);
+        expect(sheet.top < dev.bottom && sheet.bottom > dev.top, `@${w}: in one row`).toBe(true);
+      } else {
+        expect(sheet.top, `@${w}: the printout below the tablet`).toBeGreaterThan(dev.bottom + 8);
+      }
+      // the topmost element at each title and each link belongs to its own file
+      for (const [sel, file] of [['#file-game-title', 'game'], ['.file--game .cv__cv', 'game'], ['.file--game .cta__face', 'game'], ['#file-data-title', 'data'], ['.file--data .pr__cv', 'data'], ['.file--data .cta__face', 'data']] as const) {
+        await page.locator(sel).scrollIntoViewIfNeeded();
+        const r = await rectOf(page, sel);
+        expect(await fileAt(page, r.left + r.width / 2, r.top + r.height / 2), `${sel} @${w}`).toBe(file);
+      }
+    }
   });
 
   // MO-40 (named change): the mute button beside the caption comes between the language switch and the desk
-  test('Tab order: data link, then game link', async ({ page }) => {
+  // owner 2026-11-28 (named change): the game file first, each file its résumé link, then its version link
+  test('Tab order: the game résumé and the game link, then the general résumé and the general link', async ({ page }) => {
     await openAt(page, '/?choose', 1280, 800);
     await page.locator('header a[hreflang]').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('[data-sound-toggle]')).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(page.locator(DATA)).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(page.locator(GAME)).toBeFocused();
+    for (const sel of ['.file--game .cv__cv', GAME, '.file--data .pr__cv', DATA]) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(sel)).toBeFocused();
+    }
   });
 
   test('a click anywhere on the printout follows its link at once (not remembered since 2026-10-07)', async ({ page }) => {
@@ -138,7 +154,7 @@ test.describe('MO-23: the static desk', () => {
     expect(await page.locator('.file--data > .face').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
     const g = await rectOf(page, '.file--game');
     const d = await rectOf(page, '.file--data');
-    expect(g.top, 'data first, then game, one below the other').toBeGreaterThanOrEqual(d.bottom - 1);
+    expect(d.top, 'game first, then data (the DOM order), one below the other').toBeGreaterThanOrEqual(g.bottom - 1);
     expect(Math.abs(g.left - d.left)).toBeLessThan(2);
     expect(await page.locator('.file--game .stamp').evaluate((el) => getComputedStyle(el).display)).toBe('none');
     expect(await page.locator('.file--data .rstamp').evaluate((el) => getComputedStyle(el).display)).toBe('none');
@@ -219,140 +235,66 @@ test.describe('MO-23: the static desk', () => {
   });
 });
 
-/** The printout's transform and opacity, and its left edge. */
-const sheetState = (page: Page) =>
-  page.locator('.file--data').evaluate((el) => ({ transform: getComputedStyle(el).transform, opacity: Number(getComputedStyle(el).opacity), left: el.getBoundingClientRect().left, top: el.getBoundingClientRect().top }));
-/** The topmost element at the centre of the game CTA belongs to the game link. */
-const gameCtaHit = (page: Page) =>
-  page.evaluate(() => {
-    const face = document.querySelector('.file--game .cta__face')!.getBoundingClientRect();
+/** The four links on the desk: each face (what is seen) and the link it must belong to. */
+const LINKS = [
+  ['.file--game .cv__cv', '.file--game .cv__cv'],
+  ['.file--game .cta__face', GAME],
+  ['.file--data .pr__cv', '.file--data .pr__cv'],
+  ['.file--data .cta__face', DATA],
+] as const;
+/** The face lies inside the viewport, and the topmost element at its centre belongs to its link. */
+const hitTest = (page: Page, face: string, link: string) =>
+  page.evaluate(([f, l]) => {
+    const r = document.querySelector(f!)!.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
     // half a pixel of sub-pixel layout: scrolling into view rounds the scroll offset to whole pixels
     const e = 0.5;
-    const inside = face.left >= -e && face.right <= vw + e && face.top >= -e && face.bottom <= window.innerHeight + e;
-    const el = document.elementFromPoint(face.left + face.width / 2, face.top + face.height / 2);
-    return { inside, hit: !!el?.closest('a[data-choose-variant="game"]') };
-  });
+    const inside = r.left >= -e && r.right <= vw + e && r.top >= -e && r.bottom <= window.innerHeight + e;
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { inside, hit: !!el?.closest(l!) };
+  }, [face, link]);
 
-test.describe('MO-24: the reveal', () => {
-  test('hover on the game cover slides the printout aside within --dur-aside and back on leave', async ({ page }) => {
+// owner 2026-11-28 (named change; replaces MO-24 "the reveal"): the files lie side by side, so nothing slides aside and
+// nothing waits for a first tap: hover and focus move neither file, one tap follows a link, and there is no hint line
+test.describe('side by side: nothing to reveal (replaces MO-24)', () => {
+  test('hover and keyboard focus move neither file; the desk takes no reveal state', async ({ page }) => {
     await openAt(page, '/?choose', 1280, 800);
-    const rest = await sheetState(page);
-    const g = await rectOf(page, '.file--game');
-    await page.mouse.move(g.left + 30, g.top + 120);
-    await page.waitForTimeout(520); // --dur-aside .45s
-    const aside = await sheetState(page);
-    expect(aside.left - rest.left).toBeGreaterThan(200);
-    expect(await page.locator('.file--data').evaluate((el) => getComputedStyle(el).transitionDuration)).toContain('0.45s');
-    expect(await gameCtaHit(page)).toEqual({ inside: true, hit: true });
+    const rest = { g: await rectOf(page, '.file--game'), d: await rectOf(page, '.file--data') };
+    const dev = await rectOf(page, '.file--game .dev__body');
+    await page.mouse.move(dev.left + 30, dev.top + 120);
+    await page.waitForTimeout(520);
+    expect(await rectOf(page, '.file--data'), 'hover on the tablet').toEqual(rest.d);
+    expect(await rectOf(page, '.file--game')).toEqual(rest.g);
     await page.mouse.move(5, 790);
-    await page.waitForTimeout(520);
-    expect((await sheetState(page)).left).toBeCloseTo(rest.left, 0);
-  });
-
-  test('keyboard: focus on the game link reveals; Enter navigates to /game/ in one activation; Shift+Tab returns the sheet', async ({ page }) => {
-    await openAt(page, '/?choose', 1280, 800);
-    const rest = await sheetState(page);
     await page.locator('[data-sound-toggle]').focus(); // MO-40 (named): the mute button precedes the desk
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await expect(page.locator(GAME)).toBeFocused();
-    await page.waitForTimeout(520);
-    expect((await sheetState(page)).left - rest.left).toBeGreaterThan(200);
-    expect(await gameCtaHit(page)).toEqual({ inside: true, hit: true });
-    await page.keyboard.press('Shift+Tab');
-    await expect(page.locator(DATA)).toBeFocused();
-    await page.waitForTimeout(520);
-    expect((await sheetState(page)).left).toBeCloseTo(rest.left, 0);
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/game\/$/);
+    for (const sel of ['.file--game .cv__cv', GAME, '.file--data .pr__cv', DATA]) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(sel)).toBeFocused();
+      await page.waitForTimeout(150);
+      expect(await rectOf(page, '.file--game'), `focus on ${sel}`).toEqual(rest.g);
+      expect(await rectOf(page, '.file--data'), `focus on ${sel}`).toEqual(rest.d);
+    }
+    expect(await page.locator('.desk').getAttribute('class')).toBe('desk');
+    await expect(page.locator('.desk__hint')).toHaveCount(0);
   });
 
-  test('touch (Pixel 7): first tap reveals, second navigates, tap elsewhere restores', async ({ browser }) => {
+  test('touch (Pixel 7): one tap on either file follows its link; no hint line', async ({ browser }) => {
     const { devices } = await import('@playwright/test');
     const context = await browser.newContext({ ...devices['Pixel 7'] });
     const page = await context.newPage();
     await page.goto('/?choose', { waitUntil: 'networkidle' });
-    await expect(page.locator('.desk__hint')).toHaveText('뒤의 게임 파일을 누르면 앞으로 꺼냅니다');
-    // its line is reserved before the script fills it: filling it shifts nothing
-    const shifted = await page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          let sum = 0;
-          const po = new PerformanceObserver((list) => { for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) sum += e.value; });
-          po.observe({ type: 'layout-shift', buffered: true });
-          setTimeout(() => { po.disconnect(); resolve(sum); }, 300);
-        }),
-    );
-    expect(shifted).toBeLessThanOrEqual(0.005);
-    const g = await rectOf(page, '.file--game');
-    await page.touchscreen.tap(g.left + g.width / 2, g.top + 20);
-    await expect(page.locator('.desk')).toHaveClass(/is-aside/);
-    await expect(page).toHaveURL(/\?choose$/);
-    await expect(page.locator('.desk__hint')).toHaveText('한 번 더 누르면 게임 버전으로 이동합니다');
-    await page.waitForTimeout(520);
-    // elsewhere: the caption above the desk
-    const cap = await rectOf(page, '.chooser__cap');
-    await page.touchscreen.tap(cap.left + 10, cap.top + 5);
-    await expect(page.locator('.desk')).not.toHaveClass(/is-aside/);
-    await page.touchscreen.tap(g.left + g.width / 2, g.top + 20);
-    await expect(page.locator('.desk')).toHaveClass(/is-aside/);
-    await page.waitForTimeout(520);
+    await settle(page);
+    await expect(page.locator('.desk__hint')).toHaveCount(0);
     const cta = await rectOf(page, '.file--game .cta__face');
     await page.touchscreen.tap(cta.left + cta.width / 2, cta.top + cta.height / 2);
     await expect(page).toHaveURL(/\/game\/$/);
-    await context.close();
-  });
-
-  test('reduced motion: no transform on the printout; it crossfades out within 200 ms', async ({ page }) => {
-    await openAt(page, '/?choose', 1280, 800, { reducedMotion: true });
-    expect(await page.locator('.file--data').evaluate((el) => getComputedStyle(el).transitionProperty)).not.toContain('transform');
-    await page.locator(DATA).focus();
-    await page.keyboard.press('Tab');
-    await expect(page.locator(GAME)).toBeFocused();
-    await page.waitForTimeout(260);
-    const s = await sheetState(page);
-    expect(s.transform).toBe('none');
-    expect(s.opacity).toBe(0);
-    expect(await page.locator('.file--data').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0.2s');
-    expect(await gameCtaHit(page)).toEqual({ inside: true, hit: true });
-  });
-
-  test('without JS hover and focus still reveal (CSS :has)', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
-    const page = await context.newPage();
     await page.goto('/?choose', { waitUntil: 'networkidle' });
-    const rest = await sheetState(page);
-    const g = await rectOf(page, '.file--game');
-    await page.mouse.move(g.left + 30, g.top + 120);
-    await page.waitForTimeout(520);
-    expect((await sheetState(page)).left - rest.left).toBeGreaterThan(200);
-    await page.mouse.move(5, 790);
-    await page.waitForTimeout(520);
-    await page.locator(DATA).focus();
-    await page.keyboard.press('Tab');
-    await page.waitForTimeout(520);
-    expect((await sheetState(page)).left - rest.left).toBeGreaterThan(200);
+    await settle(page);
+    await page.locator('.file--data .pr__disp').scrollIntoViewIfNeeded();
+    const banner = await rectOf(page, '.file--data .pr__disp');
+    await page.touchscreen.tap(banner.left + banner.width / 2, banner.top + banner.height / 2);
+    await expect(page).toHaveURL(/\/data\/$/);
     await context.close();
-  });
-
-  for (const [width, height] of [[320, 640], [375, 812], [1280, 800], [2560, 1440]] as const) {
-    test(`revealed at ${width}: no horizontal scroll; the game CTA is fully visible and hit-testable`, async ({ page }) => {
-      await openAt(page, '/?choose', width, height);
-      await page.locator('.desk').evaluate((el) => el.classList.add('is-aside'));
-      await page.waitForTimeout(520);
-      await page.locator('.file--game .cta__face').scrollIntoViewIfNeeded();
-      const result = await horizontalOverflow(page);
-      expect(result.scrollWidth, result.offenders.join(', ')).toBeLessThanOrEqual(result.width);
-      expect(await gameCtaHit(page)).toEqual({ inside: true, hit: true });
-    });
-  }
-
-  test('the hint stays empty on a hover-capable pointer', async ({ page }) => {
-    await openAt(page, '/?choose', 1280, 800);
-    await expect(page.locator('.desk__hint')).toHaveText('');
-    await expect(page.locator('.desk__hint')).toHaveAttribute('aria-live', 'polite');
   });
 });
 
@@ -386,7 +328,6 @@ test.describe('MO-25: the declassify stamp', () => {
     await timeToLeave(page);
     const g = await rectOf(page, '.file--game');
     await page.mouse.move(g.left + 30, g.top + 120);
-    await page.waitForTimeout(520);
     await page.mouse.down();
     const stamp = page.locator('.file--game .stamp');
     await expect(stamp).toHaveClass(/is-declassified/);
@@ -408,9 +349,9 @@ test.describe('MO-25: the declassify stamp', () => {
   test('reduced motion: no animation on the stamp; navigation within 300 ms', async ({ page }) => {
     await openAt(page, '/?choose', 1280, 800, { reducedMotion: true });
     await timeToLeave(page);
-    await page.locator(DATA).focus();
+    await page.locator('.file--game .cv__cv').focus();
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(260);
+    await expect(page.locator(GAME)).toBeFocused();
     // the stamp is read in the page right after the activation (the 150 ms navigation may outrun a round trip)
     await page.evaluate(() => {
       const el = document.querySelector('.file--game .stamp')!;
@@ -458,7 +399,7 @@ test.describe('MO-25: the declassify stamp', () => {
     const stamp = page.locator('.file--game .stamp');
     await expect(stamp).not.toHaveClass(/is-declassified|is-struck/);
     expect(await stamp.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
-    await expect(page.locator('.desk')).not.toHaveClass(/is-aside/);
+    await expect(page.locator('.desk')).not.toHaveAttribute('data-exit', /.+/);
   });
 });
 
@@ -531,8 +472,7 @@ test.describe('MO-33: the game cover in the approved palette', () => {
 
   for (const width of [375, 768, 1280]) {
     test(`MO-33: every visible cover text ≥ 4.5:1 by computed colour (${width})`, async ({ page }) => {
-      await openAt(page, '/?choose', width, 900);
-      await page.locator('.desk').evaluate((el) => el.classList.add('is-aside')); // the whole cover in view
+      await openAt(page, '/?choose', width, 900); // the whole cover in view (owner 2026-11-28: nothing lies on it)
       const low = await page.evaluate(() => {
         const parse = (v: string): number[] | null => {
           const m = /rgba?\(([^)]*)\)/.exec(v);
@@ -619,20 +559,17 @@ test.describe('MO-33: the game cover in the approved palette', () => {
 });
 
 test.describe('MO-34: the tablet', () => {
-  test('MO-34: ≥ 1068 px the device is 4:3 landscape; below it portrait (height ≥ width)', async ({ page }) => {
-    for (const [w, h] of [[1280, 800], [1440, 900], [2560, 1440]] as const) {
+  // owner 2026-11-28 (named change; replaces "≥ 1068 px the device is 4:3 landscape"): side by side the slate stands
+  // at every width and follows its cover's height (an even bezel round the screen); portrait on a phone and a tablet (a
+  // short or very wide window may give a cover wider than tall: not pinned)
+  test('MO-34: the slate follows its cover at every width (no fixed aspect ratio, an even bezel); portrait on a phone and a tablet', async ({ page }) => {
+    for (const [w, h] of [[375, 812], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [2560, 1440]] as const) {
       await openAt(page, '/?choose', w, h);
       const b = await rectOf(page, '.file--game .dev__body');
-      expect(b.width, `@${w}`).toBeGreaterThan(b.height);
-      expect(await page.locator('.file--game .dev__body').evaluate((el) => getComputedStyle(el).aspectRatio), `@${w}`).toBe('4 / 3');
-      expect(b.height, `@${w}: at least 4:3`).toBeGreaterThanOrEqual((b.width * 3) / 4 - 1);
-    }
-    // below 1068px the slate stands and follows its cover's height: portrait on a phone and a tablet (a short landscape
-    // window such as 1024×768 may give a cover wider than tall: not pinned)
-    for (const [w, h] of [[375, 812], [768, 1024]] as const) {
-      await openAt(page, '/?choose', w, h);
-      const b = await rectOf(page, '.file--game .dev__body');
-      expect(b.height, `@${w}`).toBeGreaterThanOrEqual(b.width);
+      const scr = await rectOf(page, '.file--game .dev__screen');
+      expect(await page.locator('.file--game .dev__body').evaluate((el) => getComputedStyle(el).aspectRatio), `@${w}`).toBe('auto');
+      expect(Math.abs(b.height - scr.height - (b.width - scr.width)), `@${w}: the bezel is as deep at the top and bottom as at the sides`).toBeLessThan(1);
+      if (w < 1024) expect(b.height, `@${w}`).toBeGreaterThanOrEqual(b.width);
     }
   });
 
@@ -651,12 +588,14 @@ test.describe('MO-34: the tablet', () => {
     }
   });
 
-  for (const width of [320, 375, 768, 1280, 1440, 2560]) {
-    test(`MO-34: revealed at ${width}: the game CTA fully visible and hit-testable; no horizontal scroll`, async ({ page }) => {
-      await openAt(page, '/?choose', width, width === 2560 ? 1440 : 900);
-      await page.locator('.desk').evaluate((el) => el.classList.add('is-aside'));
-      await page.waitForTimeout(600);
-      expect(await gameCtaHit(page)).toEqual({ inside: true, hit: true });
+  // owner 2026-11-28 (named change; was "revealed at …: the game CTA"): at rest, all four links on the desk
+  for (const [width, height] of [[320, 640], [375, 812], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [2560, 1440]] as const) {
+    test(`MO-34: at rest at ${width}: both version links and both résumé links fully visible (scrolled to) and hit-testable; no horizontal scroll`, async ({ page }) => {
+      await openAt(page, '/?choose', width, height);
+      for (const [face, link] of LINKS) {
+        await page.locator(face).scrollIntoViewIfNeeded();
+        expect(await hitTest(page, face, link), `${face} @${width}`).toEqual({ inside: true, hit: true });
+      }
       const o = await horizontalOverflow(page);
       expect(o.scrollWidth, o.offenders.join(', ')).toBeLessThanOrEqual(o.width);
     });
@@ -664,7 +603,7 @@ test.describe('MO-34: the tablet', () => {
 
   test('MO-34: focus ring 2px yellow round the device body, ≥ 3:1 against the page', async ({ page }) => {
     await openAt(page, '/?choose', 1280, 800);
-    await page.locator(DATA).focus();
+    await page.locator('.file--game .cv__cv').focus();
     await page.keyboard.press('Tab');
     await expect(page.locator(GAME)).toBeFocused();
     const ring = await page.locator('.file--game .dev__body').evaluate((el) => {
@@ -715,24 +654,28 @@ const pxPerCm = (page: Page) =>
   });
 
 test.describe('MO-35: the desk in real centimetres', () => {
-  test('MO-35: one centimetre = device width / 28 (≥ 1068 px) or / 21 (below); ≤ 33.4 px at 2560×1440 and ≥ 27 px at 1280×800', async ({ page }) => {
+  // owner 2026-11-28 (named change): side by side the slate is 1.2 sheets wide in a row of two, so the scale is lower:
+  // 21.1 px/cm at 1280×800 (was ≥ 27) and 21.4 at 1440×900 (was 30.4); the 33.4 px cap stands
+  test('MO-35: one centimetre = device width / 28 (≥ 1068 px) or / 21 (below); ≤ 33.4 px at 2560×1440; 21.1 px at 1280×800 and 21.4 at 1440×900', async ({ page }) => {
     for (const [w, h, per] of [[375, 812, 21], [768, 1024, 21], [1280, 800, 28], [1440, 900, 28], [2560, 1440, 28], [1280, 1200, 28]] as const) {
       await openAt(page, '/?choose', w, h);
       const cm = await pxPerCm(page);
       const dev = await rectOf(page, '.file--game .dev__body');
       expect(Math.abs(cm - dev.width / per), `@${w}×${h}`).toBeLessThan(0.05);
       if (w === 2560) expect(cm).toBeLessThanOrEqual(33.45);
-      if (w === 1280 && h === 800) expect(cm).toBeGreaterThanOrEqual(27);
-      if (w === 1440) expect(Math.abs(cm - 30.4)).toBeLessThanOrEqual(0.3);
+      if (w === 1280 && h === 800) expect(Math.abs(cm - 21.06)).toBeLessThanOrEqual(0.3);
+      if (w === 1440) expect(Math.abs(cm - 21.35)).toBeLessThanOrEqual(0.3);
     }
   });
 
+  // owner 2026-11-28 (named change): 1366×1024 and 1068×800 join the list (the side-by-side scale is lower; the mat grew
+  // to 80 × 56 cm so its edges stay out of these crops)
   test('MO-35: the mat edges are inside the 2560×1440 viewport and outside it at 1920×1080 and below', async ({ page }) => {
     await openAt(page, '/?choose', 2560, 1440);
     const big = await rectOf(page, '.desk .mat');
     expect(big.left).toBeGreaterThan(0);
     expect(big.right).toBeLessThan(2560);
-    for (const [w, h] of [[1920, 1080], [1440, 900], [1280, 800]] as const) {
+    for (const [w, h] of [[1920, 1080], [1440, 900], [1366, 1024], [1280, 800], [1068, 800]] as const) {
       await openAt(page, '/?choose', w, h);
       const m = await rectOf(page, '.desk .mat');
       expect(m.left, `@${w}`).toBeLessThan(0);
@@ -807,19 +750,15 @@ test.describe('MO-37: the printout\'s folder, clip and flag', () => {
     });
   }
 
-  test('MO-37: the folder moves with the sheet when it slides aside (same transform) and never overlaps the device screen', async ({ page }) => {
-    for (const [w, h] of [[1280, 800], [768, 1024]] as const) {
+  // owner 2026-11-28 (named change; was "moves with the sheet when it slides aside"): the sheet rests beside the tablet
+  test('MO-37: at rest the folder never overlaps the device (side by side and stacked) and lies under the sheet', async ({ page }) => {
+    for (const [w, h] of [[1280, 800], [1024, 768], [768, 1024], [375, 812]] as const) {
       await openAt(page, '/?choose', w, h);
-      const f0 = await rectOf(page, '.file--data .folder');
-      const s0 = await rectOf(page, '.file--data .feed');
-      await page.locator('.desk').evaluate((el) => el.classList.add('is-aside'));
-      await page.waitForTimeout(700);
-      const f1 = await rectOf(page, '.file--data .folder');
-      const s1 = await rectOf(page, '.file--data .feed');
-      expect(Math.abs(f1.left - f0.left - (s1.left - s0.left)), `@${w}`).toBeLessThan(6);
-      expect(Math.abs(f1.top - f0.top - (s1.top - s0.top)), `@${w}`).toBeLessThan(6);
-      const scr = await rectOf(page, '.file--game .dev__screen');
-      expect(intersects(f1, scr), `@${w} aside`).toBe(false);
+      const f = await rectOf(page, '.file--data .folder');
+      const sheet = await rectOf(page, '.file--data > .face');
+      const dev = await rectOf(page, '.file--game .dev__body');
+      expect(intersects(f, dev), `@${w}`).toBe(false);
+      expect(intersects(f, sheet), `@${w}: the folder peeks out from under the sheet`).toBe(true);
     }
   });
 
@@ -872,20 +811,18 @@ test.describe('MO-36: the desk props (one cached sprite)', () => {
   });
 
   for (const [w, h] of SIZES_36) {
-    test(`MO-36: no prop box intersects the caption text or either CTA at rest (${w}×${h})`, async ({ page }) => {
+    test(`MO-36: no prop box intersects the caption text, either CTA or either résumé link at rest (${w}×${h})`, async ({ page }) => {
       await openAt(page, '/?choose', w, h);
-      const targets = await page.evaluate(() => [...document.querySelectorAll('.chooser__cap > span, .file--game .cta__face, .file--data .cta__face')].map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+      const targets = await page.evaluate(() => [...document.querySelectorAll('.chooser__cap > span, .file--game .cta__face, .file--data .cta__face, .file--game .cv__cv, .file--data .pr__cv')].map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
       for (const p of await propBoxes(page)) for (const t of targets) expect(intersects(p.r, t), `${p.name} @${w}×${h}`).toBe(false);
     });
   }
 
-  // the clear zone is v6.12's desktop rule (x 29-52 cm); on a tablet the keyboard's corner passes under the aside sheet's
-  // foot in the prototype too (shots-v612/desk-aside-768x1024), so the check runs from 1068 px
-  test('MO-36: no prop lies under the slid-aside sheet at ≥ 1068 px (the right of the scene stays clear)', async ({ page }) => {
+  // the clear zone is v6.12's desktop rule (x 29-52 cm), where the sheet slid aside and where it rests since owner
+  // 2026-11-28 (named change: at rest, not slid aside); the check runs from 1068 px as before
+  test('MO-36: no prop lies under the sheet at ≥ 1068 px (the right of the scene stays clear)', async ({ page }) => {
     for (const [w, h] of SIZES_36.filter(([w]) => w >= 1068)) {
       await openAt(page, '/?choose', w, h);
-      await page.locator('.desk').evaluate((el) => el.classList.add('is-aside'));
-      await page.waitForTimeout(600);
       const sheet = await rectOf(page, '.file--data .feed');
       for (const p of await propBoxes(page)) if (p.name !== 'plant') expect(intersects(p.r, sheet), `${p.name} @${w}×${h}`).toBe(false);
     }

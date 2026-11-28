@@ -1,12 +1,12 @@
 ---
 // Styles: src/styles/chooser.css (one external stylesheet for the chooser).
-// The general file on the chooser desk (MO-23, chooser v6.4, finish B "판화지"): a printout lying askew on the game
-// cover with one corner lifted, on white cotton-rag art paper (static tooth and formation, a blind plate mark, a soft
+// The general file on the chooser desk (MO-23, chooser v6.4, finish B "판화지"): a printout lying askew beside the game
+// file (below it on a phone) with one corner lifted, on white cotton-rag art paper (static tooth and formation, a blind plate mark, a soft
 // deckle edge; no sprocket holes, no green bars, no tear perforation). Three hand-brushed Mondrian fields painted on
 // after printing: red behind DATA (white type), a small yellow dab, a blue field at the foot. A typed job header and
-// series line, the Korean h2, a rubber stamp (decoration), the tagline, the contents line and the link — ink with a fine
-// underline; on hover or keyboard focus a yellow brush stroke sweeps in under it (transform only). One link; its hit
-// layer covers the print. Type: the site's sans (MO-OQ16 stand-ins; MO-29 moves the banner to the general version's
+// series line, the Korean h2, a rubber stamp (decoration), the tagline, the contents line, the résumé link and the link —
+// ink with a fine underline; on hover or keyboard focus a yellow brush stroke sweeps in under it (transform only). The
+// version link's hit layer covers the print; the résumé link sits above it. Type: the site's sans (MO-OQ16 stand-ins; MO-29 moves the banner to the general version's
 // display face). MO-37 (v6.8/v6.12): a navy card folder under the sheet (it moves with it), a steel gem clip over the top
 // edge and a yellow index flag repeating the file number on the right edge; all decoration. MO-39: the page-turn exit's
 // page itself sits in .turn > .turn__in (clipped to its side of the fold while it turns, counter-moved so it stays
@@ -47,7 +47,8 @@ const clauses = cover.tagline.split(/(?<=,) /);
           <ol class="pr__toc" role="list">
             {cover.contents.map((item) => <li><span class="toc__n" aria-hidden="true">{item.num}</span><span class="toc__t">{item.label}</span></li>)}
           </ol>
-          <a class="cta cta--pr" href={cover.href} data-choose-variant={cover.id} aria-labelledby={`file-${cover.id}-title file-${cover.id}-cta`}><span class="cta__face"><i class="cta__hov" aria-hidden="true"></i><span id={`file-${cover.id}-cta`} class="cta__t">{cover.cta}</span> <span aria-hidden="true">→</span></span><span class="cta__hit" aria-hidden="true"></span></a>
+          <span class="pr__acts"><a class="pr__cv" href={cover.cv.href} download><span class="pr__cv-t">{cover.cv.label}</span> <span aria-hidden="true">↓</span></a>
+          <a class="cta cta--pr" href={cover.href} data-choose-variant={cover.id} aria-labelledby={`file-${cover.id}-title file-${cover.id}-cta`}><span class="cta__face"><i class="cta__hov" aria-hidden="true"></i><span id={`file-${cover.id}-cta`} class="cta__t">{cover.cta}</span> <span aria-hidden="true">→</span></span><span class="cta__hit" aria-hidden="true"></span></a></span>
         </div>
         <p class="pr__foot" lang="en" aria-hidden="true"><span class="pr__foot-t">{foot}</span><i class="pr__blue"></i></p>
       </div>

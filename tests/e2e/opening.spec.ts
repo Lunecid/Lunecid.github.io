@@ -222,7 +222,9 @@ test.describe('MO-41: the opening', () => {
 
   test('MO-27: neon glyphs animate opacity only, at most three cycles, staggered 10–30 ms; none animates after the opening or after a key press', async ({ browser }) => {
     // each line is split just before it types: read them once the last one is (the opening held until then)
-    const { page, close } = await fresh(browser, 1280, 800, {}, '/', holdOpeningEnd);
+    // owner 2026-11-28 (named change; was 1280×800): side by side the cover is narrower, and below 540px it drops its
+    // barcode rail (a hidden line's glyphs never animate), so this runs where every typed line is on screen
+    const { page, close } = await fresh(browser, 1920, 1080, {}, '/', holdOpeningEnd);
     await page.waitForSelector('.cv__sn .ng', { state: 'attached' });
     const info = await page.evaluate(() => {
       const lines = [...document.querySelectorAll('.ng')].map((g) => g.parentElement!.parentElement!);

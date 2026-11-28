@@ -1,8 +1,11 @@
-// The chooser covers (v6.2) show only the file's title and CTA, the version's tagline, its contents line and the foot
-// line — no evidence, award, AUC, chart or stat (owner rulings after v3/v4).
+// The chooser covers (v6.2) show only the file's title and CTA, the version's tagline, its contents line, its résumé link
+// (owner 2026-11-28) and the foot line — no evidence, award, AUC, chart or stat (owner rulings after v3/v4).
 import { describe, expect, it } from 'vitest';
+import { DOCUMENTS } from '../../src/config';
 import { chooserCopy } from '../../src/data/copy/chooser';
+import { t } from '../../src/i18n/utils';
 import { buildCover, COVER_ORDER, type CoverData, type CoverId } from '../../src/lib/chooser-covers';
+import { VARIANTS } from '../../src/variants';
 import { dataVariant } from '../../src/variants/data';
 import { gameVariant } from '../../src/variants/game';
 
@@ -52,7 +55,10 @@ describe('chooser covers', () => {
     for (const lang of LANGS) {
       for (const id of IDS) {
         const cover: CoverData = buildCover(id, lang, TODAY);
-        expect(Object.keys(cover).sort(), `${lang} ${id}`).toEqual(['contents', 'cta', 'foot', 'href', 'id', 'lang', 'tagline', 'title']);
+        expect(Object.keys(cover).sort(), `${lang} ${id}`).toEqual(['contents', 'cta', 'cv', 'foot', 'href', 'id', 'lang', 'tagline', 'title']);
+        // owner 2026-11-28: the version's résumé, the PDF its home's CV button gives, labelled as the header does
+        expect(cover.cv).toEqual({ href: DOCUMENTS[VARIANTS[id].documents.resume[lang]], label: t(lang, 'nav.cvResume') });
+        expect(cover.cv.href).toMatch(/^\/cv\/seongeun-baek-resume-[a-z-]+\.pdf$/);
         expect(Object.keys(cover.foot).sort()).toEqual(['host', 'year']);
         expect(cover.foot).toEqual({ year: '2026', host: 'lunecid.github.io' });
         const text = JSON.stringify(cover);
@@ -69,8 +75,8 @@ describe('chooser covers', () => {
     expect(buildCover('game', 'ko', '2031-01-01').foot.year).toBe('2031');
   });
 
-  it('COVER_ORDER is data then game', () => {
-    expect(COVER_ORDER).toEqual(['data', 'game']);
+  it('COVER_ORDER is game then data (owner 2026-11-28, named: the files lie side by side, game left or on top; was data in front)', () => {
+    expect(COVER_ORDER).toEqual(['game', 'data']);
   });
 
   it('en covers contain no Hangul', () => {

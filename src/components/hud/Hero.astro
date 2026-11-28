@@ -54,9 +54,10 @@ const metaParts = creditParts(meta);
         ))}
       </p>
       <p class="hero__status"><span class="hero__status-label" lang="en">{t(lang, 'hero.status')}</span><span class="hero__status-value">{status}</span></p>
+      {/* owner 2026-11-28: a recruiter reaches the CV first, so it is the filled button; the research link follows it */}
       <div class="hero__ctas">
-        <a class="btn btn--fill cut" href={ctas.primary.href}>{ctas.primary.label} <span aria-hidden="true">→</span></a>
-        <a class="btn btn--line cut cut--line hero__cv" href={contact.cvHref} title={contact.cvDocLabel} download>{contact.cvLabel} <span aria-hidden="true">↓</span><span class="sr-only"> — {contact.cvDocLabel}</span></a>
+        <a class="btn btn--fill cut hero__cv" href={contact.cvHref} title={contact.cvDocLabel} download>{contact.cvLabel} <span aria-hidden="true">↓</span><span class="sr-only"> — {contact.cvDocLabel}</span></a>
+        <a class="btn btn--line cut cut--line" href={ctas.primary.href}>{ctas.primary.label} <span aria-hidden="true">→</span></a>
       </div>
       <ul class="hero__links" role="list">
         <li><a class="hero__jobfit" href={contact.jobFitHref}>{contact.jobFitLabel} <span aria-hidden="true">→</span></a></li>

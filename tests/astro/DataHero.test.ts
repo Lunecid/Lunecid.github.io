@@ -51,8 +51,10 @@ describe('DataHero.astro (DS-4, v5)', () => {
     expect(html).toMatch(/<p class="dhero__tagline"[^>]*><span class="ed-cl"[^>]*>질문을 데이터로 바꾸고,<\/span> <span class="ed-cl"[^>]*>결과를 결정으로 잇습니다\.<\/span><\/p>/);
     expect(html.match(/<li class="ed-stat"/g)).toHaveLength(3);
     expect(html.match(/ed-btn--fill/g)).toHaveLength(1);
-    expect(html).toMatch(/<a class="ed-btn ed-btn--fill" href="\/data\/projects\/"[^>]*>프로젝트 보기 <span aria-hidden="true"[^>]*>→<\/span><\/a>/);
-    expect(html).toMatch(/<a class="ed-link" href="\/cv\/seongeun-baek-resume-data-ko\.pdf" title="이력서 \(PDF\)" download/);
+    // owner 2026-11-28 (named): the CV is the one filled button, the projects link follows it
+    expect(html).toMatch(/<a class="ed-btn ed-btn--fill" href="\/cv\/seongeun-baek-resume-data-ko\.pdf" title="이력서 \(PDF\)" download/);
+    expect(html).toMatch(/<a class="ed-link" href="\/data\/projects\/"[^>]*>프로젝트 보기 <span aria-hidden="true"[^>]*>→<\/span><\/a>/);
+    expect(html.indexOf('ed-btn--fill')).toBeLessThan(html.indexOf('href="/data/projects/"'));
   });
 
   it('DS-4: the stat tiles hold the status and evidence facts (no other number)', async () => {

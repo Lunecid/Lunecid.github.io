@@ -21,7 +21,7 @@ vi.mock('../../src/lib/portfolio', async (importOriginal) => {
 });
 
 describe('ChooserView.astro (MO-23: the v6.4 desk; P2-10 header)', () => {
-  it('MO-23: no visible name or line — a visually hidden h1 holds the name; the caption stays; desk with data file first then game file, each with exactly one link', async () => {
+  it('MO-23: no visible name or line — a visually hidden h1 holds the name; the caption stays; desk with the game file first then the data file (owner 2026-11-28, named: side by side), each with its version link and its résumé link', async () => {
     const html = await renderAstro(ChooserView, { props: { lang: 'ko' }, url: '/' });
     expect(html).toMatch(/<h1 id="chooser-name" class="sr-only"[^>]*>백성은<\/h1>/);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
@@ -33,10 +33,17 @@ describe('ChooserView.astro (MO-23: the v6.4 desk; P2-10 header)', () => {
     const desk = html.match(/<div class="desk"[^>]*data-chooser[^>]*data-desk[\s\S]*<\/article>\s*<\/div>/)?.[0] ?? '';
     expect(desk).not.toBe('');
     const files = [...desk.matchAll(/<article class="file file--(data|game)"/g)].map((m) => m[1]);
-    expect(files).toEqual(['data', 'game']);
+    expect(files).toEqual(['game', 'data']);
     const links = [...desk.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*data-choose-variant="(game|data)"/g)].map((m) => [m[2], m[1]]);
-    expect(links).toEqual([['data', '/data/'], ['game', '/game/']]);
-    for (const part of desk.split(/<article\b/).slice(1)) expect(part.match(/<a\b/g)).toHaveLength(1);
+    expect(links).toEqual([['game', '/game/'], ['data', '/data/']]);
+    // each file: its résumé link (a download, before the version link: the row's end reads résumé · version) and its link
+    const cvs = [...desk.matchAll(/<a class="(cv__cv|pr__cv)" href="([^"]+)" download/g)].map((m) => [m[1], m[2]]);
+    expect(cvs).toEqual([['cv__cv', '/cv/seongeun-baek-resume-ko.pdf'], ['pr__cv', '/cv/seongeun-baek-resume-data-ko.pdf']]);
+    for (const part of desk.split(/<article\b/).slice(1)) {
+      expect(part.match(/<a\b/g)).toHaveLength(2);
+      expect(part).toMatch(/<a class="(cv__cv|pr__cv)"[\s\S]*<a class="cta /);
+    }
+    expect(html).not.toContain('desk__hint'); // the touch hint went with the slide-aside
   });
 
   it('MO-23: declares the cover mono and display faces (subsets) with swap, preloads neither; no heading serif under the default; the styles are one external sheet', async () => {

@@ -395,7 +395,6 @@
   --dur-menu: .15s;      /* phone menu panel entrance (HudNav, DataNav) */
   --dur-lift: .25s;      /* cartridge lift on hover (spec §6's 0.25 s) */
   --dur-fade-out: .15s;  /* reduced-motion exit fade (ImageViewer, CharacterStage, the page turn) */
-  --dur-aside: .45s;     /* the chooser's printout slides aside to reveal the game file (MO-24) */
   --dur-strike: .32s;    /* the chooser's "기밀 해제" stamp is struck on the entering click (MO-25) */
   --dur-strike-ring: .42s; /* its ring spreads once (the game exit's first moment, MO-38) */
   /* the chooser's own motion tokens are declared with the sheets that use them (only the chooser loads those; this

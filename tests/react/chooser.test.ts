@@ -1,9 +1,10 @@
-// The chooser desk's script (MO-24): memory, arrows on both axes (the two files overlap at every width, so the old
-// isStacked layout test is gone: its two tests are merged into the arrows test), the slide-aside geometry, the touch
-// first-tap reveal, tap-outside and Escape, and the touch hint.
+// The chooser desk's script (MO-24): memory, arrows on both axes, the exits. Owner 2026-11-28 (named change): the two
+// files lie side by side, so the slide-aside geometry, the touch first-tap reveal, tap-outside, Escape and the touch hint
+// are gone with it (their tests too): every activation takes its exit at once. Each file also carries a résumé link,
+// a plain download the desk's rules leave alone.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { EXIT_MS, asideGeometry, attachExitSheet, buildExitLayers, fitCoverWords, initChooser, initDesk } from '../../src/scripts/chooser';
+import { EXIT_MS, attachExitSheet, buildExitLayers, fitCoverWords, initChooser, initDesk } from '../../src/scripts/chooser';
 
 let navigations: string[] = [];
 // jsdom would try to navigate: count the default actions instead (bubble phase on the document: after every listener
@@ -17,15 +18,14 @@ document.addEventListener('click', (e) => {
 function mount() {
   document.body.innerHTML = `
     <div class="desk" data-chooser data-desk>
-      <article class="file file--data"><div class="face"><a class="cta" href="/data/" data-choose-variant="data">D<span class="cta__hit"></span></a></div></article>
-      <article class="file file--game"><div class="dev"><div class="dev__body"><div class="dev__screen"><div class="face"><span class="stamp" aria-hidden="true">S</span><a class="cta" href="/game/" data-choose-variant="game">G<span class="cta__hit"></span></a></div></div></div></div></article>
+      <article class="file file--game"><div class="dev"><div class="dev__body"><div class="dev__screen"><div class="face"><span class="stamp" aria-hidden="true">S</span><span class="cv__acts"><a class="cv__cv" href="/cv/game.pdf" download>CV</a><a class="cta" href="/game/" data-choose-variant="game">G<span class="cta__hit"></span></a></span></div></div></div></div></article>
+      <article class="file file--data"><div class="face"><span class="pr__acts"><a class="pr__cv" href="/cv/data.pdf" download>CV</a><a class="cta" href="/data/" data-choose-variant="data">D<span class="cta__hit"></span></a></span></div></article>
     </div>
-    <p class="desk__hint" aria-live="polite" data-rest="REST" data-aside="ASIDE"></p>
     <div class="xnav" aria-hidden="true"><i class="xnav__bg"></i><i class="xnav__ln"></i></div>
     <button id="elsewhere">x</button>`;
   const desk = document.querySelector<HTMLElement>('.desk')!;
-  const [data, game] = Array.from(document.querySelectorAll<HTMLAnchorElement>('a'));
-  return { desk, hint: document.querySelector<HTMLElement>('.desk__hint')!, game: game!, data: data!, gameFile: desk.querySelector<HTMLElement>('.file--game')!, dataFile: desk.querySelector<HTMLElement>('.file--data')!, stamp: desk.querySelector<HTMLElement>('.stamp')! };
+  const link = (sel: string) => desk.querySelector<HTMLAnchorElement>(sel)!;
+  return { desk, game: link('a[data-choose-variant="game"]'), data: link('a[data-choose-variant="data"]'), gameCv: link('.cv__cv'), dataCv: link('.pr__cv'), gameFile: desk.querySelector<HTMLElement>('.file--game')!, dataFile: desk.querySelector<HTMLElement>('.file--data')!, stamp: desk.querySelector<HTMLElement>('.stamp')! };
 }
 const key = (el: Element, k: string, init: KeyboardEventInit = {}): boolean => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
 const pointerdown = (el: Element, pointerType: string, init: MouseEventInit = {}): void => {
@@ -56,41 +56,27 @@ describe('chooser desk (MO-24)', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     m = mount();
     initChooser(document, { navigate: (href) => navigations.push(href) });
-    cleanup = initDesk(m.desk, m.hint);
+    cleanup = initDesk(m.desk);
   });
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
   });
 
-  it('asideGeometry: side-by-side clears the game cover by the gap incl. the turned spill; stacked drops below', () => {
-    const game = { x: 0, y: 0, w: 618, h: 593 };
-    const sheet = { x: 240, y: 28, w: 600, h: 600 };
-    const side = asideGeometry(game, sheet, 3, 6, 24);
-    expect(side.side).toBe(true);
-    const th = (9 * Math.PI) / 180;
-    const spill = (600 / 2) * Math.sin(th) - (600 / 2) * (1 - Math.cos(th));
-    expect(side.ax).toBe(Math.round(618 + 24 + spill - 240));
-    expect(side.ay).toBe(18);
-    // the turned sheet's left edge clears the game cover's right edge
-    expect(sheet.x + side.ax - spill).toBeGreaterThanOrEqual(game.x + game.w + 24 - 1);
-    const stacked = asideGeometry({ x: 0, y: 0, w: 343, h: 520 }, { x: 10, y: 96, w: 323, h: 460 }, 1.5, 4, 24);
-    expect(stacked.side).toBe(false);
-    expect(stacked.ax).toBe(12);
-    expect(stacked.ay).toBeGreaterThan(520 + 24 - 96);
-  });
-
-  it('arrows move between the two links on both axes (data → game forward, game → data back)', () => {
-    m.data.focus();
-    expect(key(m.data, 'ArrowRight')).toBe(false);
-    expect(document.activeElement).toBe(m.game);
-    key(m.game, 'ArrowUp');
+  it('arrows move between the two links on both axes (game → data forward, data → game back: the page order)', () => {
+    m.game.focus();
+    expect(key(m.game, 'ArrowRight')).toBe(false);
     expect(document.activeElement).toBe(m.data);
-    key(m.data, 'ArrowDown');
+    key(m.data, 'ArrowUp');
     expect(document.activeElement).toBe(m.game);
-    key(m.game, 'ArrowLeft');
+    key(m.game, 'ArrowDown');
     expect(document.activeElement).toBe(m.data);
-    expect(key(m.data, 'ArrowRight', { shiftKey: true })).toBe(true); // modified: left to the browser
+    key(m.data, 'ArrowLeft');
+    expect(document.activeElement).toBe(m.game);
+    expect(key(m.game, 'ArrowRight', { shiftKey: true })).toBe(true); // modified: left to the browser
+    m.gameCv.focus();
+    expect(key(m.gameCv, 'ArrowRight')).toBe(true); // a résumé link is not one of the two: the browser's own keys
+    expect(document.activeElement).toBe(m.gameCv);
   });
 
   // MO-39 (named change): the printout's link now plays its page turn before the navigation too
@@ -111,132 +97,36 @@ describe('chooser desk (MO-24)', () => {
     }
   });
 
-  it('touch: first tap on the game link reveals without navigating; the second activates', () => {
+  it('owner 2026-11-28 (named): a touch tap, a mouse click and Enter all take the exit at once: no reveal step', () => {
     pointerdown(m.gameFile, 'touch');
     click(m.game);
-    expect(m.desk.classList.contains('is-aside')).toBe(true);
-    expect(navigations).toEqual([]);
-    expect(localStorage.getItem('sb:variant')).toBeNull(); // a reveal is not a choice
-    pointerdown(m.gameFile, 'touch');
-    click(m.game);
+    expect(m.desk.dataset.exit).toBe('game'); // the first tap is the choice
     settle();
-    expect(navigations).toEqual(['/game/']);
-  });
-
-  it('touch: a tap outside or on the aside sheet puts it back and does not navigate', () => {
-    pointerdown(m.gameFile, 'touch');
-    click(m.game);
-    expect(m.desk.classList.contains('is-aside')).toBe(true);
-    click(document.getElementById('elsewhere')!);
-    expect(m.desk.classList.contains('is-aside')).toBe(false);
-    pointerdown(m.gameFile, 'touch');
-    click(m.game);
-    expect(m.desk.classList.contains('is-aside')).toBe(true);
-    pointerdown(m.dataFile, 'touch');
-    click(m.data);
-    expect(m.desk.classList.contains('is-aside')).toBe(false);
-    expect(navigations).toEqual([]);
-  });
-
-  it('Escape puts it back', () => {
-    pointerdown(m.gameFile, 'touch');
-    click(m.game);
-    key(document.body, 'Escape');
-    expect(m.desk.classList.contains('is-aside')).toBe(false);
-    expect(m.hint.textContent).toBe('REST');
-  });
-
-  it('keyboard Enter and a click without a touch pointerdown never take the first-tap path', () => {
     click(m.game, 0); // keyboard / AT activation
     settle();
-    expect(navigations).toEqual(['/game/']);
     pointerdown(m.gameFile, 'mouse');
     click(m.game);
     settle();
-    expect(navigations).toEqual(['/game/', '/game/']);
-    click(m.game); // synthetic, no pointerdown at all
-    settle();
-    expect(navigations).toHaveLength(3);
-    // a touch pointerdown on the other file does not arm the game link
-    pointerdown(m.dataFile, 'touch');
-    click(m.game);
-    settle();
-    expect(navigations).toHaveLength(4);
+    expect(navigations).toEqual(['/game/', '/game/', '/game/']);
     expect(m.desk.classList.contains('is-aside')).toBe(false);
   });
 
-  it('a stale touch pointerdown (over 600 ms) does not arm the first tap', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
-    try {
-      pointerdown(m.gameFile, 'touch');
-      now.mockReturnValue(1700);
-      click(m.game);
-      settle();
-      expect(navigations).toEqual(['/game/']);
-    } finally {
-      now.mockRestore();
+  it('a résumé link downloads natively: no exit, no stamp, nothing remembered', () => {
+    for (const cv of [m.gameCv, m.dataCv]) {
+      pointerdown(cv, 'mouse', { button: 0 });
+      click(cv);
     }
+    expect(navigations).toEqual(['/cv/game.pdf', '/cv/data.pdf']); // the default action, at once
+    expect(m.desk.hasAttribute('data-exit')).toBe(false);
+    expect(m.stamp.className).toBe('stamp');
+    expect(localStorage.getItem('sb:variant')).toBeNull();
   });
 
-  it('the hint swaps text with the state and stays empty on hover-capable pointers', () => {
-    expect(m.hint.textContent).toBe('REST');
-    expect(m.hint.hasAttribute('tabindex')).toBe(false);
-    pointerdown(m.gameFile, 'touch');
-    click(m.game);
-    expect(m.hint.textContent).toBe('ASIDE');
-    cleanup();
-    coarse(false);
-    m = mount();
-    cleanup = initDesk(m.desk, m.hint);
-    expect(m.hint.textContent).toBe('');
-  });
-
-  it('measures the aside offsets on the desk from the device body and the sheet boxes (MO-34, named: was the outer file boxes)', () => {
-    const geo = (el: HTMLElement, x: number, y: number, w: number, h: number) => {
-      Object.defineProperties(el, { offsetLeft: { value: x, configurable: true }, offsetTop: { value: y, configurable: true }, offsetWidth: { value: w, configurable: true }, offsetHeight: { value: h, configurable: true } });
-    };
-    cleanup();
-    m = mount();
-    geo(m.gameFile.querySelector<HTMLElement>('.dev__body')!, 0, 0, 618, 593); // MO-34: the device body is measured
-    geo(m.dataFile, 240, 28, 600, 600);
-    m.desk.style.setProperty('--tilt', '3deg');
-    m.desk.style.setProperty('--arot', '6deg');
-    cleanup = initDesk(m.desk, m.hint);
-    const want = asideGeometry({ x: 0, y: 0, w: 618, h: 593 }, { x: 240, y: 28, w: 600, h: 600 }, 3, 6);
-    expect(m.desk.style.getPropertyValue('--ax')).toBe(`${want.ax}px`);
-    expect(m.desk.style.getPropertyValue('--ay')).toBe(`${want.ay}px`);
+  it('initDesk writes no slide-aside offsets (the files never overlap) and is wired once per desk', () => {
+    expect(m.desk.style.getPropertyValue('--ax')).toBe('');
+    expect(m.desk.style.getPropertyValue('--ay')).toBe('');
     expect(m.desk.style.getPropertyValue('--cx')).toBe(''); // the opening no longer slides the tablet (owner 2026-10-07)
-  });
-});
-
-describe('the tablet (MO-34)', () => {
-  it('MO-34: asideGeometry clears the device body (bezel included) by the gap', () => {
-    // v6.12 boxes inside the desk (owner-assets/chooser-v6.12, measured from the prototype): the prototype's own
-    // measure() put the sheet at --ax 457px (1280×800) and --ay 496px (375×812)
-    const wide = asideGeometry({ x: 109.9, y: 0, w: 785.2, h: 621.9 }, { x: 502.5, y: 42.2, w: 555.7, h: 555.7 }, 3, 6);
-    expect(wide.side).toBe(true);
-    expect(wide.ax).toBe(457);
-    const narrow = asideGeometry({ x: 0, y: 0, w: 343, h: 574 }, { x: 10, y: 116, w: 323, h: 454.8 }, 1.5, 4);
-    expect(narrow.side).toBe(false);
-    expect(narrow.ay).toBe(496);
-    // the turned sheet's left corner clears the body's right edge (the bezel) by the gap
-    const th = (9 * Math.PI) / 180;
-    const leftCorner = 502.5 + wide.ax + 555.7 / 2 - (555.7 / 2) * Math.cos(th) - (555.7 / 2) * Math.sin(th);
-    expect(leftCorner - (109.9 + 785.2)).toBeGreaterThanOrEqual(23.5);
-  });
-
-  it('MO-34: initDesk measures the device body inside the desk, not the article', () => {
-    const m = mount();
-    const set = (el: HTMLElement, x: number, y: number, w: number, h: number) =>
-      Object.defineProperties(el, { offsetLeft: { value: x, configurable: true }, offsetTop: { value: y, configurable: true }, offsetWidth: { value: w, configurable: true }, offsetHeight: { value: h, configurable: true } });
-    set(m.gameFile, 0, 0, 900, 700); // the article is wider than the device (a size container round it)
-    set(m.gameFile.querySelector<HTMLElement>('.dev__body')!, 0, 0, 785, 622);
-    set(m.dataFile, 392, 42, 556, 556);
-    m.desk.style.setProperty('--tilt', '3deg');
-    m.desk.style.setProperty('--arot', '6deg');
-    const cleanup = initDesk(m.desk, m.hint);
-    expect(m.desk.style.getPropertyValue('--ax')).toBe(`${asideGeometry({ x: 0, y: 0, w: 785, h: 622 }, { x: 392, y: 42, w: 556, h: 556 }, 3, 6).ax}px`);
-    cleanup();
+    expect(initDesk(m.desk)).toBe(cleanup);
   });
 });
 
@@ -257,7 +147,7 @@ describe('the stamp and the game exit (MO-25, MO-38)', () => {
     initChooser(document, { navigate: (href) => navigations.push(href) });
   });
   afterEach(() => {
-    initDesk(m.desk, m.hint)();
+    initDesk(m.desk)();
     vi.useRealTimers();
   });
 
@@ -269,7 +159,7 @@ describe('the stamp and the game exit (MO-25, MO-38)', () => {
     expect(navigations).toEqual([]); // default prevented: the page opens after the exit
     expect(localStorage.getItem('sb:variant')).toBeNull(); // not remembered (2026-10-07)
     expect(m.desk.dataset.exit).toBe('game');
-    expect(m.desk.classList.contains('is-aside')).toBe(true); // the sheet makes way for the screen
+    expect(m.desk.classList.contains('is-aside')).toBe(false); // the sheet lies beside the screen: nothing makes way (owner 2026-11-28)
     // the line across the page starts on the screen: its geometry is written once, at the click
     const ln = document.querySelector<HTMLElement>('.xnav')!;
     for (const name of ['--xl-x', '--xl-y', '--xl-w', '--xl-k']) expect(ln.style.getPropertyValue(name), name).not.toBe('');
@@ -341,23 +231,18 @@ describe('the stamp and the game exit (MO-25, MO-38)', () => {
     expect(css).toMatch(/\.desk\[data-exit\],\s*\.desk\[data-exit\] \*\s*\{\s*pointer-events:\s*none/);
   });
 
-  it('MO-38: the first touch tap still only reveals', () => {
-    pointerdown(m.gameFile, 'touch');
-    click(m.game);
-    expect(m.desk.classList.contains('is-aside')).toBe(true);
-    expect(m.stamp.classList.contains('is-declassified')).toBe(false);
-    expect(m.desk.dataset.exit).toBeUndefined();
-    vi.advanceTimersByTime(1000);
-    expect(navigations).toEqual([]);
+  it('MO-38 (named, owner 2026-11-28): the first touch tap strikes and plays the exit (it revealed the file until then)', () => {
     pointerdown(m.gameFile, 'touch');
     click(m.game);
     expect(m.stamp.classList.contains('is-declassified')).toBe(true);
     expect(m.desk.dataset.exit).toBe('game');
-    vi.advanceTimersByTime(EXIT_MS.game);
+    vi.advanceTimersByTime(EXIT_MS.game - 1);
+    expect(navigations).toEqual([]);
+    vi.advanceTimersByTime(1);
     expect(navigations).toEqual(['/game/']);
   });
 
-  it('MO-38: pageshow persisted clears data-exit, is-aside, the stamp and every exit style', () => {
+  it('MO-38: pageshow persisted clears data-exit, the stamp and every exit style', () => {
     click(m.game);
     vi.advanceTimersByTime(EXIT_MS.game);
     const ev = new Event('pageshow') as Event & { persisted: boolean };
@@ -400,7 +285,7 @@ describe('the data exit (MO-39)', () => {
     initChooser(document, { navigate: (href) => navigations.push(href) });
   });
   afterEach(() => {
-    initDesk(m.desk, m.hint)();
+    initDesk(m.desk)();
     vi.useRealTimers();
   });
 
@@ -426,15 +311,12 @@ describe('the data exit (MO-39)', () => {
     expect(navigations).toEqual(['/data/', '/data/']);
   });
 
-  it('MO-39: a tap on the aside sheet only puts it back (no exit)', () => {
-    pointerdown(m.gameFile, 'touch');
-    click(m.game);
-    expect(m.desk.classList.contains('is-aside')).toBe(true);
+  it('MO-39 (named, owner 2026-11-28): a touch tap on the printout turns its page at once (no sheet to put back)', () => {
+    pointerdown(m.dataFile, 'touch');
     click(m.data);
-    expect(m.desk.classList.contains('is-aside')).toBe(false);
-    expect(m.desk.dataset.exit).toBeUndefined();
+    expect(m.desk.dataset.exit).toBe('data');
     vi.advanceTimersByTime(EXIT_MS.data + 10);
-    expect(navigations).toEqual([]);
+    expect(navigations).toEqual(['/data/']);
   });
 
   it('MO-39: modified clicks native; second activation ignored', () => {
@@ -490,7 +372,7 @@ describe('the page-turn sound and the mute button (MO-40)', () => {
     mod.initChooser(document, { navigate: (href) => navigations.push(href) });
   });
   afterEach(() => {
-    mod.initDesk(m.desk, m.hint)();
+    mod.initDesk(m.desk)();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     Reflect.deleteProperty(document, 'hidden');
@@ -503,14 +385,15 @@ describe('the page-turn sound and the mute button (MO-40)', () => {
     window.dispatchEvent(ev);
   };
 
-  it('MO-40: no AudioContext on load, hover, focus, Tab, scroll, or a touch first tap', () => {
+  it('MO-40: no AudioContext on load, hover, focus, Tab, scroll, a résumé link, or a touch tap on the game link', () => {
     m.data.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     m.data.focus();
     key(m.data, 'Tab');
     window.dispatchEvent(new Event('scroll'));
+    click(m.dataCv);
     pointerdown(m.gameFile, 'touch');
     click(m.game);
-    expect(m.desk.classList.contains('is-aside')).toBe(true);
+    expect(m.desk.dataset.exit).toBe('game'); // the game exit plays no sound
     expect(Ctx.made).toBe(0);
   });
 
@@ -590,17 +473,17 @@ describe('the handoff after the exits (MO-42)', () => {
     initChooser(document, { navigate: (href) => navigations.push(href) });
   });
   afterEach(() => {
-    initDesk(m.desk, m.hint)();
+    initDesk(m.desk)();
     vi.useRealTimers();
     sessionStorage.clear();
   });
 
-  it('MO-42: both exits spend sb:intro (the exit is the entry: no CRT on the game home after it); modified clicks and the first touch tap do not', () => {
-    pointerdown(m.gameFile, 'touch');
-    click(m.game); // first tap: reveal only
+  it('MO-42: both exits spend sb:intro (the exit is the entry: no CRT on the game home after it); modified clicks and résumé links do not', () => {
     click(m.game, 1, { ctrlKey: true });
+    click(m.gameCv);
     expect(sessionStorage.getItem('sb:intro')).toBeNull();
-    click(m.game);
+    pointerdown(m.gameFile, 'touch');
+    click(m.game); // a touch tap is the choice (owner 2026-11-28: no reveal step)
     expect(sessionStorage.getItem('sb:intro')).toBe('1');
     sessionStorage.clear();
     settle();
@@ -690,7 +573,7 @@ describe('the exit layers (MO-38, MO-39)', () => {
     document.body.innerHTML = `<div class="chooser__stage"><div class="desk" data-chooser data-desk>
       <article class="file file--data"><div class="face"><div class="feed"><div class="turn"><div class="turn__in"><div class="pr"><p class="pr__disp"><span>DATA</span> <span>ANALYST</span></p></div></div></div><span class="tab"></span></div></div></article>
       <article class="file file--game"><div class="dev"><div class="dev__body"><div class="dev__screen"><div class="face"></div><i class="dev__glass"></i></div></div></div></article>
-    </div><p class="desk__hint"></p></div>`;
+    </div></div>`;
     const desk = document.querySelector<HTMLElement>('.desk')!;
     buildExitLayers(desk);
     buildExitLayers(desk);
@@ -717,7 +600,7 @@ describe('a press that ends the opening (MO-41)', () => {
     initChooser(document, { navigate: (href) => navigations.push(href) });
   });
   afterEach(() => {
-    initDesk(m.desk, m.hint)();
+    initDesk(m.desk)();
     vi.useRealTimers();
     delete (window as Window & { __sbOpeningSkip?: number }).__sbOpeningSkip;
   });
@@ -729,7 +612,7 @@ describe('a press that ends the opening (MO-41)', () => {
     el.dispatchEvent(ev);
   };
 
-  it('MO-41: the click of the press that ended the opening does nothing: no navigation, no stamp, no first tap, no memory', () => {
+  it('MO-41: the click of the press that ended the opening does nothing: no navigation, no stamp, no memory', () => {
     for (const [link, file, type] of [[m.game, m.gameFile, 'mouse'], [m.game, m.gameFile, 'touch'], [m.data, m.dataFile, 'mouse']] as const) {
       skipPress(file, type);
       expect(click(link), `${link.getAttribute('href')} ${type}`).toBe(false);

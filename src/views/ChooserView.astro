@@ -1,10 +1,11 @@
 ---
-// The chooser (motion plan amendment 2026-10-05; chooser v6.4, owner-approved): a dark HUD page holding a desk with two
-// files — the game version's cyber cover behind, the general version's white art-paper printout tilted on top of it
-// (data in front at rest, so the DOM and Tab order run data → game). No visible heading: the name is a visually hidden
-// h1 (the page keeps its heading and title); the small archive caption stays at the top left and the desk is centred in
-// the height below it. Each file is one link. Keyboard and memory: src/scripts/chooser.ts. The pre-paint redirect
-// (P1-14) runs from the head (headScript="chooser").
+// The chooser (motion plan amendment 2026-10-05; chooser v6.4, owner-approved; owner 2026-11-28: the two files weigh the
+// same): a dark HUD page holding a desk with two files side by side — the game version's cyber cover on a tablet, the
+// general version's white art-paper printout tilted beside it (below it on a phone), so the DOM and Tab order run
+// game → data. No visible heading: the name is a visually hidden h1 (the page keeps its heading and title); the small
+// archive caption stays at the top left and the desk is centred in the height below it. Each file is its version's
+// link plus that version's résumé link. Keyboard and memory: src/scripts/chooser.ts. The pre-paint redirect (P1-14)
+// runs from the head (headScript="chooser").
 import NeutralLayout from '../layouts/NeutralLayout.astro';
 // The page, desk and cover styles ship as ONE external, content-hashed stylesheet that only the chooser links (the
 // HTML stays within the first flight; the textures are cached): src/styles/chooser.css.
@@ -32,7 +33,6 @@ const person = await getPerson();
 const meta = pageMetaFor('chooser', lang, null, facts);
 const today = todayIso(new Date());
 const mast = coverCopy[lang].mast;
-const touch = coverCopy[lang].touch; // the touch hint (chooser.ts fills it on touch screens only)
 const sound = coverCopy[lang].sound; // the mute button for the page-turn sound (chooser.ts shows it)
 const files = mast.files.replace('{n}', String(VARIANT_IDS.length).padStart(2, '0'));
 const covers = COVER_ORDER.map((id) => buildCover(id, lang, today));
@@ -62,7 +62,6 @@ const covers = COVER_ORDER.map((id) => buildCover(id, lang, today));
         <div class="props" aria-hidden="true"><i class="mat"></i><DeskProps /></div>
         {covers.map((cover) => (cover.id === 'data' ? <PrintoutCover cover={cover} /> : <GameCover cover={cover} />))}
       </div>
-      <p class="desk__hint" aria-live="polite" data-rest={touch.rest} data-aside={touch.aside}></p>
     </div>
   </section>
 </NeutralLayout>

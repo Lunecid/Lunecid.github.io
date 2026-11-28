@@ -1,55 +1,14 @@
-// The chooser desk (spec §6; motion plan amendment, MO-24). Two links, data (in front) then game: the arrows move
-// between them on both axes (the files overlap at every width) and Enter follows the focused link (native); a choice is
-// not remembered ('/' always shows the chooser, owner ruling 2026-10-07). Pointing at or focusing the game file slides the printout
-// aside in CSS (:has, works without JS); this script measures where the sheet goes, and adds the touch rule: the first
-// tap on the game file only reveals it (.is-aside), the second follows its link, a tap anywhere else (the aside sheet
-// included) or Escape puts the sheet back. A hint (touch and JS only) says what the next tap does. Entering the game
-// file inks and strikes its "기밀 해제" stamp (MO-25), then plays its exit, the waveform (MO-38); entering the general
-// file turns its page (MO-39); then the link is followed.
+// The chooser desk (spec §6; motion plan amendment, MO-24; owner 2026-11-28: the two files lie side by side, neither
+// over the other). Two links, game then data (the visual order: left or top first): the arrows move between them on
+// both axes and Enter follows the focused link (native); a choice is not remembered ('/' always shows the chooser, owner
+// ruling 2026-10-07). Each file also carries its version's résumé link (a plain download, outside these rules).
+// Entering the game file inks and strikes its "기밀 해제" stamp (MO-25), then plays its exit, the waveform (MO-38);
+// entering the general file turns its page (MO-39); then the link is followed.
 import exitSheet from '../styles/chooser-exit.css?url';
 import { NEON_LEAD_MS, NEON_TARGETS, NEON_WINDOWS, glyphVariant, lineStagger, splitGlyphs } from '../lib/neon';
 import { noiseBuffer, paperSound } from '../lib/paper-sound';
 import { SOUND_EVENT, audioContext, setSoundOn, soundMuted } from '../lib/sound';
 
-export interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-/** A click counts as the first tap only when its own touch pointerdown on the game file came this recently. */
-const FIRST_TAP_MS = 600;
-
-/**
- * Pure: where the sheet goes when it slides aside. Side by side (tablet and up) → to the right of the game cover, its
- * turned left edge clear of the cover by `gap`; stacked (phone) → below it, its highest turned corner clear by `gap`.
- * Boxes are untransformed offsets inside the desk: the tablet's body (bezel included) and the sheet.
- */
-export function asideGeometry(game: Box, sheet: Box, tiltDeg: number, asideDeg: number, gap = 24): { side: boolean; ax: number; ay: number } {
-  const side = sheet.x - game.x > 40;
-  const th = ((tiltDeg + asideDeg) * Math.PI) / 180;
-  const sin = Math.abs(Math.sin(th));
-  const cos = Math.cos(th);
-  if (side) {
-    const spill = (sheet.h / 2) * sin - (sheet.w / 2) * (1 - cos);
-    return { side, ax: Math.round(game.x + game.w + gap + spill - sheet.x), ay: 18 };
-  }
-  const spill = (sheet.w / 2) * sin - (sheet.h / 2) * (1 - cos);
-  return { side, ax: 12, ay: Math.round(game.y + game.h + gap + spill - sheet.y) };
-}
-
-/** An element's untransformed layout box inside `root` (offsets summed up the offsetParent chain). */
-const boxIn = (el: HTMLElement, root: HTMLElement): Box => {
-  let x = 0;
-  let y = 0;
-  for (let e: HTMLElement | null = el; e && e !== root; e = e.offsetParent as HTMLElement | null) {
-    x += e.offsetLeft;
-    y += e.offsetTop;
-  }
-  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
-};
-const degrees = (value: string): number => parseFloat(value) || 0;
 const matches = (query: string): boolean => {
   try {
     return window.matchMedia(query).matches;
@@ -122,8 +81,8 @@ function foldGeometry(link: HTMLAnchorElement): void {
 }
 
 /**
- * The exit of one link (MO-38, MO-39): an unmodified primary activation that nothing else consumed (the first-tap rule calls
- * preventDefault first) remembers the choice and plays the exit: data-exit="game" on the desk (CSS keyframes; the
+ * The exit of one link (MO-38, MO-39): an unmodified primary activation that nothing else consumed remembers the choice
+ * and plays the exit: data-exit="game" on the desk (CSS keyframes; the
  * game file's stamp strikes first, at the press for mouse and pen, at the click for keyboard and assistive tech), or
  * data-exit="fade" under either reduced-motion path or forced colours; the page opens after EXIT_MS. Modified, middle
  * and repeated clicks stay native; while leaving, every other activation on the desk is ignored; a page restored from
@@ -156,7 +115,7 @@ export function initExit(desk: HTMLElement, link: HTMLAnchorElement, kind: ExitK
     }, { capture: true });
   }
   link.addEventListener('click', (e) => {
-    if (e.defaultPrevented) return; // the first tap only revealed the file, or the desk is already leaving
+    if (e.defaultPrevented) return; // the desk is already leaving
     if (!plain(e) || e.detail > 1) return;
     e.preventDefault();
     // the exit is the version's entry: the game home plays no CRT intro after it (one intro per session, D-2)
@@ -175,7 +134,6 @@ export function initExit(desk: HTMLElement, link: HTMLAnchorElement, kind: ExitK
     if (!fade && kind === 'game') lineGeometry(desk, layer());
     desk.dataset.exitTo = kind;
     desk.dataset.exit = fade ? 'fade' : kind;
-    if (!fade && kind === 'game') desk.classList.add('is-aside'); // the sheet makes way for the screen
     const href = link.getAttribute('href') ?? link.href;
     window.setTimeout(() => {
       // the page the browser keeps on screen until the next one paints ends on its exit's ground, even when a busy
@@ -189,7 +147,6 @@ export function initExit(desk: HTMLElement, link: HTMLAnchorElement, kind: ExitK
     delete desk.dataset.exit;
     delete desk.dataset.exitTo;
     desk.removeAttribute('data-exit-done');
-    desk.classList.remove('is-aside');
     stamp?.classList.remove('is-declassified', 'is-struck');
     layer()?.removeAttribute('style');
     const file = link.closest<HTMLElement>('.file');
@@ -226,29 +183,17 @@ export function fitCoverWords(desk: HTMLElement): void {
 /** One wiring per desk (initChooser and a direct call share it). */
 const wired = new WeakMap<HTMLElement, () => void>();
 
-/** Wires the reveal on one desk; returns a cleanup. */
-export function initDesk(desk: HTMLElement, hint: HTMLElement | null): () => void {
+/** Keeps the game cover's display words fitted on one desk (load, the display face arriving, resizes); returns a
+ *  cleanup. */
+export function initDesk(desk: HTMLElement): () => void {
   const existing = wired.get(desk);
   if (existing) return existing;
-  const gameFile = desk.querySelector<HTMLElement>('.file--game');
-  const dataFile = desk.querySelector<HTMLElement>('.file--data');
-  const gameLink = gameFile?.querySelector<HTMLAnchorElement>('a[data-choose-variant]');
-  if (!gameFile || !dataFile || !gameLink) return () => {};
-  const gameBody = gameFile.querySelector<HTMLElement>('.dev__body') ?? gameFile;
   const off: (() => void)[] = [];
-  const on = (target: EventTarget, type: string, fn: (e: Event) => void, opts?: AddEventListenerOptions) => {
-    target.addEventListener(type, fn, opts);
-    off.push(() => target.removeEventListener(type, fn, opts));
+  const on = (target: EventTarget, type: string, fn: (e: Event) => void) => {
+    target.addEventListener(type, fn);
+    off.push(() => target.removeEventListener(type, fn));
   };
-
-  const measure = () => {
-    const st = getComputedStyle(desk);
-    // the tablet's body (bezel included), not the article round it (MO-34)
-    const g = asideGeometry(boxIn(gameBody, desk), boxIn(dataFile, desk), degrees(st.getPropertyValue('--tilt')), degrees(st.getPropertyValue('--arot')));
-    desk.style.setProperty('--ax', `${g.ax}px`);
-    desk.style.setProperty('--ay', `${g.ay}px`);
-    fitCoverWords(desk);
-  };
+  const measure = () => fitCoverWords(desk);
   measure();
   // a face that arrives late (the display face after its swap period) changes the words' width, not the desk's
   if (document.fonts) on(document.fonts, 'loadingdone', measure);
@@ -257,48 +202,6 @@ export function initDesk(desk: HTMLElement, hint: HTMLElement | null): () => voi
     ro.observe(desk);
     off.push(() => ro.disconnect());
   } else on(window, 'resize', measure);
-
-  // the hint: touch screens only (no hover, coarse pointer), filled by the script so it never shows without it
-  const touchHint = hint !== null && matches('(hover: none)') && matches('(pointer: coarse)');
-  const setAside = (aside: boolean) => {
-    desk.classList.toggle('is-aside', aside);
-    if (touchHint) hint.textContent = (aside ? hint.dataset.aside : hint.dataset.rest) ?? '';
-  };
-  setAside(false);
-
-  // the first tap: this click's own touch pointerdown hit the game file while the sheet lay on it
-  let armed: { at: number; wasAside: boolean } | null = null;
-  on(gameFile, 'pointerdown', (e) => {
-    armed = (e as PointerEvent).pointerType === 'touch' ? { at: performance.now(), wasAside: desk.classList.contains('is-aside') } : null;
-  });
-  on(dataFile, 'pointerdown', () => {
-    armed = null;
-  });
-  on(gameLink, 'click', (e) => {
-    const ev = e as MouseEvent;
-    const tap = armed;
-    armed = null;
-    if (ev.detail > 0 && tap && !tap.wasAside && performance.now() - tap.at <= FIRST_TAP_MS) {
-      ev.preventDefault();
-      setAside(true);
-    }
-  });
-  // a tap anywhere but the game file puts the sheet back (on the aside sheet without following its link)
-  on(
-    document,
-    'click',
-    (e) => {
-      if (!desk.classList.contains('is-aside')) return;
-      const target = e.target instanceof Element ? e.target : null;
-      if (target && gameFile.contains(target)) return;
-      if (target && dataFile.contains(target)) e.preventDefault();
-      setAside(false);
-    },
-    { capture: true },
-  );
-  on(document, 'keydown', (e) => {
-    if ((e as KeyboardEvent).key === 'Escape' && desk.classList.contains('is-aside')) setAside(false);
-  });
   const cleanup = () => {
     for (const fn of off.splice(0)) fn();
     wired.delete(desk);
@@ -435,7 +338,7 @@ export function initChooser(root: ParentNode = document, opts: { navigate?: (hre
   if (!first || !second || links.length !== 2) return;
   // a press during the opening only ends it (MO-41): head-init ends the opening on its pointerdown and leaves that
   // event's timeStamp in __sbOpeningSkip; that pointerdown and its click stop here, before any other listener sees
-  // them (no stamp, no first tap, no navigation, no memory). A keyboard activation (detail 0) is never that press.
+  // them (no stamp, no navigation, no memory). A keyboard activation (detail 0) is never that press.
   let skipPress = false;
   window.addEventListener('pointerdown', (e) => {
     skipPress = (window as Window & { __sbOpeningSkip?: number }).__sbOpeningSkip === e.timeStamp;
@@ -448,8 +351,7 @@ export function initChooser(root: ParentNode = document, opts: { navigate?: (hre
     e.stopImmediatePropagation();
   }, { capture: true });
   typeNeon(document);
-  // the desk first: its first-tap rule must see the click before the memory does
-  if (container.hasAttribute('data-desk')) initDesk(container, root.querySelector<HTMLElement>('.desk__hint'));
+  if (container.hasAttribute('data-desk')) initDesk(container);
   container.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!links.includes(document.activeElement as HTMLAnchorElement)) return;
