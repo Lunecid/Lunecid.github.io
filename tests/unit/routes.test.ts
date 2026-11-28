@@ -51,7 +51,7 @@ describe('route table after the move (contract §2.1)', () => {
 
   it("ANCHORS['/records/'] lists projects between publications and awards", () => {
     const records = ANCHORS['/records/'] ?? [];
-    expect(records).toEqual(['profile', 'education', 'publications', 'projects', 'awards', 'activities', 'certifications', 'languages', 'training', 'skills', 'job-fit', 'documents']);
+    expect(records).toEqual(['profile', 'education', 'publications', 'projects', 'awards', 'activities', 'certifications', 'languages', 'training', 'skills', 'documents']); // owner 2026-11-28: 'job-fit' left with its table
     const i = records.indexOf('projects');
     expect(records[i - 1]).toBe('publications');
     expect(records[i + 1]).toBe('awards');
@@ -67,8 +67,9 @@ describe('route table after the move (contract §2.1)', () => {
     expect(STORY_SLUGS).toEqual(['cog-2026-engagement']);
   });
 
-  it("isKnownInternalHref(…, 'game') accepts '/records/#job-fit' and the document PDFs and rejects '/records/#nope' and '/nope/'", () => {
-    expect(isKnownInternalHref('/records/#job-fit', 'game')).toBe(true);
+  it("isKnownInternalHref(…, 'game') accepts '/records/#awards' and the document PDFs and rejects '/records/#nope', '/nope/' and the removed '/records/#job-fit'", () => {
+    expect(isKnownInternalHref('/records/#awards', 'game')).toBe(true);
+    for (const variant of ['game', 'data'] as const) expect(isKnownInternalHref('/records/#job-fit', variant), variant).toBe(false); // owner 2026-11-28
     expect(isKnownInternalHref('/records/#education', 'game')).toBe(true);
     expect(isKnownInternalHref('/research/#in-progress', 'game')).toBe(true);
     expect(isKnownInternalHref('/research/cog-2026-engagement/', 'game')).toBe(true);
@@ -125,7 +126,7 @@ describe('route table v2 (final names, A-2)', () => {
     expect(routePath('/', 'ko', null)).toBe('/');
     expect(routePath('/', 'en', null)).toBe('/en/');
     expect(routePath('/', 'en', 'game')).toBe('/en/game/');
-    expect(routePath('/records/#job-fit', 'ko', 'data')).toBe('/data/records/#job-fit');
+    expect(routePath('/records/#awards', 'ko', 'data')).toBe('/data/records/#awards');
     expect(routePath('/stats/', 'en', null)).toBe('/en/stats/');
     expect(variantRoutes('data', 'en')[0]).toBe('/en/data/');
     expect(variantRoutes('game', 'ko')).toContain('/game/player-log/');
@@ -140,7 +141,7 @@ describe('route table v2 (final names, A-2)', () => {
     expect(parseRoute('/en/')).toEqual({ route: '/en/', lang: 'en', variant: null, base: '/', kind: 'chooser' });
     expect(parseRoute('/en/game/records/')).toEqual({ route: '/en/game/records/', lang: 'en', variant: 'game', base: '/records/', kind: 'variant' });
     expect(parseRoute('/data/projects/kickick-park')).toEqual({ route: '/data/projects/kickick-park/', lang: 'ko', variant: 'data', base: '/projects/kickick-park/', kind: 'variant' });
-    expect(parseRoute('/game/records/?x=1#job-fit')?.base).toBe('/records/');
+    expect(parseRoute('/game/records/?x=1#awards')?.base).toBe('/records/');
     expect(parseRoute('/en/stats/')).toEqual({ route: '/en/stats/', lang: 'en', variant: null, base: '/stats/', kind: 'shared' });
     for (const bad of ['/records/', '/data/player-log/', '/game/nope/', '/404.html', '/print/resume-ko/', '/en/en/', '/link-return/', '/en/link-return/']) {
       expect(parseRoute(bad), bad).toBeNull();

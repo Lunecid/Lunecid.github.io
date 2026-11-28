@@ -74,9 +74,9 @@ describe('initLangHashSync', () => {
   it('appends the current hash to each language link and follows hashchange', () => {
     mount();
     const link = document.querySelector<HTMLAnchorElement>('.lang a')!;
-    history.replaceState(null, '', '#job-fit');
+    history.replaceState(null, '', '#awards');
     initLangHashSync('[data-test-nav] .lang a[hreflang]');
-    expect(link.getAttribute('href')).toBe('/en/data/#job-fit');
+    expect(link.getAttribute('href')).toBe('/en/data/#awards');
     history.replaceState(null, '', '#education');
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     expect(link.getAttribute('href')).toBe('/en/data/#education');

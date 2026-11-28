@@ -125,7 +125,7 @@ export const ANCHORS: Readonly<Record<string, readonly string[]>> = {
   '/research/': ['interests', 'publications', 'in-progress', 'for-labs'],
   '/research/cog-2026-engagement/': ['abstract', 'bibtex'],
   '/projects/': ['project-list'],
-  '/records/': ['profile', 'education', 'publications', 'projects', 'awards', 'activities', 'certifications', 'languages', 'training', 'skills', 'job-fit', 'documents'],
+  '/records/': ['profile', 'education', 'publications', 'projects', 'awards', 'activities', 'certifications', 'languages', 'training', 'skills', 'documents'],
   '/player-log/': ['membership', 'favorite-games', 'game-achievements', 'site-achievements'],
   '/stats/': ['summary'],
 };

@@ -11,7 +11,6 @@ import ProjectSummaryList from '../components/records/ProjectSummaryList.astro';
 import AwardList from '../components/records/AwardList.astro';
 import CredentialList from '../components/records/CredentialList.astro';
 import SkillList from '../components/records/SkillList.astro';
-import JobFitTable from '../components/records/JobFitTable.astro';
 import DocumentList from '../components/records/DocumentList.astro';
 import ViewerMount from '../components/common/ViewerMount.astro';
 import Folio from '../components/data/Folio.astro';
@@ -20,7 +19,7 @@ import { dataRecordsCopy } from '../data/copy/data/records';
 import { resolveDeep } from '../lib/facts';
 import { buildCertificate } from '../lib/certificates';
 import type { Certificate } from '../lib/certificates';
-import { getAwards, getDocuments, getFactSource, getJobfit, getProjects, getPublications, getResume } from '../lib/portfolio';
+import { getAwards, getDocuments, getFactSource, getProjects, getPublications, getResume } from '../lib/portfolio';
 import { projectSlug } from '../lib/projects';
 import { toPaperCard } from '../lib/publications';
 import { awardItems, credentialItems, projectSummaryItems, recordJumps, skillGroups, todayIso, type AwardCertMeta } from '../lib/records';
@@ -47,7 +46,6 @@ const identity = resolveIdentity(v, lang, facts);
 const editorial = v.theme === 'editorial';
 
 const resume = await getResume();
-const jobfit = await getJobfit(v.jobfit);
 
 const awards = await getAwards();
 const projects = await getProjects(lang);
@@ -93,7 +91,8 @@ const documents = v.documents.list.map((id) => {
 const meta = pageMetaFor('records', lang, variant, facts);
 // DS-7 (v5): the general version's sidebar — the contents (the jump list, each with its target's section number: the
 // page-wide section counter runs over the sections in this order), the 주요 기록 tiles (fact tokens) and the contacts.
-const SECTION_ORDER = ['#profile', '#education', '#publications', '#projects', '#awards', '#inventory', '#skills', '#job-fit', '#documents'];
+// owner 2026-11-28: the job-fit table left the page (both versions), so #documents follows #skills.
+const SECTION_ORDER = ['#profile', '#education', '#publications', '#projects', '#awards', '#inventory', '#skills', '#documents'];
 // The wrapper below is, on the general version, the CV grid: the sidebar (aside, the rail columns, sticky from 734 px)
 // beside the sections, a folio between each two (written on the neighbouring lines so the game markup gains no
 // whitespace).
@@ -160,7 +159,6 @@ const researcherLinks = [
       ]}
     />{editorial && <Folio />}
     <SkillList lang={lang} variant={variant} primary={skills.primary} familiar={skills.familiar} />{editorial && <Folio />}
-    <JobFitTable lang={lang} variant={variant} data={jobfit} facts={facts} />{editorial && <Folio />}
     <DocumentList lang={lang} variant={variant} documents={documents} />
   </div>
   <ViewerMount lang={lang} />

@@ -259,13 +259,13 @@ function pxFontSizes(file: string, text: string): string[] {
   return out.sort();
 }
 
-const PX_FONT_BASELINE_MAX = 74;
+const PX_FONT_BASELINE_MAX = 71; // owner 2026-11-28: 74 -> 71, the hero job-fit link and the job-fit table are gone
 const PX_FONT_BASELINE: Record<string, string[]> = {
   'src/components/data/DataNav.astro': ['.data-nav__name | 20px'],
   'src/components/home/HelloProfile.astro': ['.hello__title | 32px', '.hello__title | 40px'],
   'src/components/hud/AchievementHost.css': ['.ach-toast__close | 18px'],
   'src/components/hud/CrtIntro.astro': ['.crt__caption | clamp(28px, 5.2vw, 56px)', '.crt__start | clamp(14px, 2.3vw, 22px)'],
-  'src/components/hud/Hero.astro': ['.hero__chip-face | 13px', '.hero__jobfit | 15px'],
+  'src/components/hud/Hero.astro': ['.hero__chip-face | 13px'],
   'src/components/hud/HudNav.astro': ['.hud-nav__bar | 13px', '.hud-nav__list a | 16px', '.hud-nav__toggle | 13px'],
   'src/components/hud/MainMenu.astro': ['.mm__cap | 14px', '.mm__link | 18px', '.mm__link | 20px'],
   'src/components/player-log/AchievementMeter.astro': ['.ach-meter__count | clamp(28px, 3vw, 40px)', '.ach-meter__note | 14px'],
@@ -276,7 +276,6 @@ const PX_FONT_BASELINE: Record<string, string[]> = {
   'src/components/projects/ProjectCartridge.astro': ['.cart__label--text .cart__title | 16px', '.cart__label--text .cart__title | 18px', '.cart__plate-id | 13px', '.cart__plate-id | 16px', '.cart__plate-period | 13px', '.cart__plate-tag | 13px', '.cart__sticker | 12px', '.cart__summary | 13px', '.cart__title | 14px', '.cart__title | 16px'],
   'src/components/records/CredentialList.astro': ['.creds__primary | 16px'],
   'src/components/records/EducationTimeline.astro': ['.timeline__degree | 16px'],
-  'src/components/records/JobFitTable.astro': ['.jobfit__intro | 16px', '.jobfit__pending | 16px'],
   'src/components/records/ProjectSummaryList.astro': ['.psum__summary | 16px'],
   'src/components/records/RecordsHead.astro': ['.rhead__hello | 28px', '.rhead__hello | 34px', '.rhead__hello | 40px', '.rhead__hello | min(34px, 9svh)', '.rhead__hello | min(40px, 9svh)'],
   'src/components/research/InProgressList.astro': ['.progress-list__body | 16px'],

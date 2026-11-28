@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FACT_TOKEN_PATTERNS, FORMAT_PHRASE, UnknownFactTokenError, factResolver, graduationEntry, resolveDeep, resolveFacts,
+  FACT_TOKEN_PATTERNS, FORMAT_PHRASE, UnknownFactTokenError, graduationEntry, resolveDeep, resolveFacts,
   resolveLocalizedDeep, tokensIn,
 } from '../../src/lib/facts';
 import { AWARD_LEVEL_MEDAL, AWARD_LEVEL_NAME } from '../../src/data/award-levels';
@@ -43,9 +43,11 @@ describe('fact tokens (R-4, contract §3)', () => {
     expect(resolveFacts('{cert.adsp.short} · {cert.cds-bigdata-2.short}', 'ko', src)).toBe('ADsP · CDS 빅데이터 2급');
   });
 
-  it('table.* resolves only with a FactContext.table (job-fit scope)', () => {
-    expect(resolveFacts('공고 {table.count}건 ({table.years})', 'ko', src, { table: { count: 13, years: '2024–2026' } })).toBe('공고 13건 (2024–2026)');
+  // owner 2026-11-28 (named change): the job-fit table left the site, and its table.* scope (FactContext) with it
+  it('table.* is no longer a token scope: {table.count} and {table.years} are unknown tokens', () => {
     expect(() => resolveFacts('{table.count}', 'ko', src)).toThrow(UnknownFactTokenError);
+    expect(() => resolveFacts('{table.years}', 'en', src)).toThrow(UnknownFactTokenError);
+    expect(FACT_TOKEN_PATTERNS.filter((p) => p.startsWith('table.'))).toEqual([]);
   });
 
   it('unknown tokens and stray braces throw UnknownFactTokenError', () => {
@@ -62,7 +64,8 @@ describe('fact tokens (R-4, contract §3)', () => {
     expect(resolveFacts('no tokens here', 'ko', src)).toBe('no tokens here');
   });
 
-  it('resolveDeep, resolveLocalizedDeep, factResolver and tokensIn', () => {
+  // owner 2026-11-28 (named change): factResolver, the curried form only the job-fit table called, left with it
+  it('resolveDeep, resolveLocalizedDeep and tokensIn', () => {
     const copy = { a: '{person.name}', list: ['{awards.count:top}', 'x'], n: 1, nested: { b: '{pub.cog-2026-engagement.venueAbbr}' } };
     expect(resolveDeep(copy, 'en', src)).toEqual({ a: 'Seongeun Baek', list: ['2', 'x'], n: 1, nested: { b: 'CoG 2026' } });
     const localized = { id: 'degree', label: { ko: '재학({person.graduation} 졸업 예정)', en: 'expected {person.graduation}' }, bullets: { ko: ['{person.name}'], en: ['{person.name}'] } };
@@ -71,12 +74,11 @@ describe('fact tokens (R-4, contract §3)', () => {
       label: { ko: '재학(2027년 2월 졸업 예정)', en: 'expected February 2027' },
       bullets: { ko: ['백성은'], en: ['Seongeun Baek'] },
     });
-    expect(factResolver(src, 'ko')('{person.name}')).toBe('백성은');
     expect(tokensIn('a {awards.count:top} b {person.name} c')).toEqual(['awards.count:top', 'person.name']);
   });
 
   it('never takes a version: the resolver has no version input, so one token is one string on both versions', () => {
-    expect(resolveFacts.length).toBe(4);
+    expect(resolveFacts.length).toBe(3); // text, lang, source (owner 2026-11-28: was 4; the table context left with the job-fit table)
     // Type-level: no parameter of resolveFacts can hold a VariantId. If one ever could, the type below becomes `false`
     // and `npm run check` fails on this line (tests are type-checked). The runtime cross-version check is in P1-8's fact lint.
     const noVersionParam: [Extract<Parameters<typeof resolveFacts>[number], VariantId>] extends [never] ? true : false = true;
@@ -84,7 +86,7 @@ describe('fact tokens (R-4, contract §3)', () => {
   });
 
   it('pattern list, level tables, format phrases and the graduation entry', () => {
-    expect(FACT_TOKEN_PATTERNS).toEqual(expect.arrayContaining(['person.name', 'awards.count:<level>', 'pub.<id>.fact.<key>', 'project.<slug>.fact.<key>', 'table.count']));
+    expect(FACT_TOKEN_PATTERNS).toEqual(expect.arrayContaining(['person.name', 'awards.count:<level>', 'pub.<id>.fact.<key>', 'project.<slug>.fact.<key>']));
     expect(Object.keys(AWARD_LEVEL_NAME).sort()).toEqual([...AWARD_LEVELS].sort());
     expect(AWARD_LEVEL_MEDAL.top).toEqual({ tier: 'gold', label: { ko: '최우수', en: 'Top Excellence' } });
     expect(AWARD_LEVEL_MEDAL.encouragement).toEqual({ tier: 'silver', label: { ko: '장려', en: 'Honorable Mention' } });

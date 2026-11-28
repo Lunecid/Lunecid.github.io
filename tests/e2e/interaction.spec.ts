@@ -207,7 +207,9 @@ test.describe('P2-24: touch targets and caption sizes', () => {
     expect(langBox.height, 'tablet language link height').toBeGreaterThanOrEqual(44);
   });
 
-  test('the education lab link and a job-fit evidence link are >= 44px tall', async ({ page }) => {
+  // owner 2026-11-28 (named change): the job-fit evidence link, checked here too, left with its table; so did the
+  // next test ("job-fit evidence links are real, non-overlapping 44px targets")
+  test('the education lab link is >= 44px tall', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/game/records/', { waitUntil: 'networkidle' });
     await settle(page);
@@ -215,52 +217,6 @@ test.describe('P2-24: touch targets and caption sizes', () => {
     if (await labLink.count()) {
       const box = (await labLink.boundingBox())!;
       expect(box.height, 'education lab link height').toBeGreaterThanOrEqual(44);
-    }
-    const evLink = page.locator('.jobfit__ev').first();
-    const evBox = (await evLink.boundingBox())!;
-    expect(evBox.height, 'job-fit evidence link height').toBeGreaterThanOrEqual(44);
-  });
-
-  test('job-fit evidence links are real, non-overlapping 44px targets (fix round 1, item 2)', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/game/records/', { waitUntil: 'networkidle' });
-    await settle(page);
-    // python-ml is the first row with 4 stacked evidence links (padding+negative-margin previously made their
-    // hit boxes taller than the row's own flow spacing, so they overlapped and a tap could land on a neighbour).
-    const links = page.locator('#job-fit [data-row="python-ml"] .jobfit__ev');
-    const count = await links.count();
-    expect(count).toBeGreaterThanOrEqual(2);
-    // boundingBox()/elementFromPoint() are both viewport-relative at the *current* scroll position; #job-fit sits
-    // far down this page, so without scrolling first, the reported y (thousands of px) falls outside the visible
-    // viewport and elementFromPoint() returns null for every point. Bring the row to the middle of the viewport
-    // before measuring.
-    await links.first().evaluate((el) => el.closest('[data-row]')?.scrollIntoView({ block: 'center' }));
-    const boxes: { x: number; y: number; width: number; height: number }[] = [];
-    for (let i = 0; i < count; i++) {
-      const box = (await links.nth(i).boundingBox())!;
-      expect(box.height, `link ${i} height`).toBeGreaterThanOrEqual(44);
-      boxes.push(box);
-    }
-    // No two links' boxes overlap (final fix 2 item 7: the short links now flow in rows, so they are checked as
-    // rectangles rather than as a vertical stack).
-    for (let i = 0; i < boxes.length; i++) {
-      for (let j = i + 1; j < boxes.length; j++) {
-        const [a, b] = [boxes[i]!, boxes[j]!];
-        const apart = a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5 || a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5;
-        expect(apart, `links ${i} and ${j} do not overlap`).toBe(true);
-      }
-    }
-    // elementFromPoint at the top, middle and bottom of each link's box resolves back to that same link.
-    for (let i = 0; i < boxes.length; i++) {
-      const box = boxes[i]!;
-      const x = box.x + box.width / 2;
-      for (const y of [box.y + 2, box.y + box.height / 2, box.y + box.height - 2]) {
-        const isSelf = await links.nth(i).evaluate(
-          (el, [px, py]) => el.contains(document.elementFromPoint(px, py)),
-          [x, y] as [number, number],
-        );
-        expect(isSelf, `point (${x}, ${y}) on link ${i} hits that link`).toBe(true);
-      }
     }
   });
 

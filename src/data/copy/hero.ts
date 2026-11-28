@@ -13,7 +13,7 @@ export interface HeroCopy {
   meta: string;
   ctas: { primary: { label: string; href: string } };
   /** cvLabel: the button text; the document name (D-7) comes from ui.ts nav.cvResume. */
-  contact: { cvLabel: string; jobFitLabel: string; jobFitHref: string };
+  contact: { cvLabel: string };
   /** The no-art hero (D-1): the CoG AUC chart in a HUD frame, with a link to the paper page. */
   artifact: { label: string; linkLabel: string; href: string };
   swap: { groupLabel: string; replayLabel: string };
@@ -27,7 +27,7 @@ export const heroCopy: Localized<HeroCopy> = {
     label: '[ PLAYER PROFILE ]',
     meta: '부산대학교 데이터사이언스 석사과정 · 게임 텔레메트리 · 그래프 ML',
     ctas: { primary: { label: '연구 보기', href: '/research/' } },
-    contact: { cvLabel: 'CV (PDF)', jobFitLabel: t('ko', 'action.viewJobFit'), jobFitHref: '/records/#job-fit' },
+    contact: { cvLabel: 'CV (PDF)' },
     artifact: { label: 'FIG · {pub.cog-2026-engagement.venueAbbr} · AUC BY MODEL', linkLabel: '논문 초록 보기', href: '/research/cog-2026-engagement/' },
     swap: { groupLabel: '첫 화면 캐릭터 선택', replayLabel: '등장 다시 보기' },
     playerCard: {
@@ -41,7 +41,7 @@ export const heroCopy: Localized<HeroCopy> = {
     label: '[ PLAYER PROFILE ]',
     meta: 'M.S. student in Data Science, Pusan National University · Game telemetry · Graph ML',
     ctas: { primary: { label: 'See research', href: '/research/' } },
-    contact: { cvLabel: 'CV (PDF)', jobFitLabel: t('en', 'action.viewJobFit'), jobFitHref: '/records/#job-fit' },
+    contact: { cvLabel: 'CV (PDF)' },
     artifact: { label: 'FIG · {pub.cog-2026-engagement.venueAbbr} · AUC BY MODEL', linkLabel: 'Read the abstract', href: '/research/cog-2026-engagement/' },
     swap: { groupLabel: 'Choose the hero character', replayLabel: 'Replay entrance' },
     playerCard: {

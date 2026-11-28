@@ -8,7 +8,6 @@ import { homeCopy } from '../../src/data/copy/home';
 import { CHANCE_AUC, figureCopy, overallAuc } from '../../src/data/research/cog-2026';
 import { GITHUB_EXCLUDED } from '../../src/data/github-repos';
 import { RESEARCH_STATUS, WORKING_TITLE, researchPage } from '../../src/data/research-page';
-import { load } from 'js-yaml';
 import { buildGrowth } from '../../src/lib/growth';
 import { loadGrowthInputs } from '../helpers/growth-inputs';
 import { isKnownInternalHref } from '../../src/lib/routes';
@@ -240,19 +239,17 @@ describe('ongoing research statuses: one source (owner ruling 2026-10-06)', () =
     }
   });
 
-  it('resume.yaml (records, the PDFs) and the job-fit note carry the same status', () => {
+  // owner 2026-11-28 (named change): the job-fit note that repeated the PUBG status left with its table
+  it('resume.yaml (records, the PDFs) carries the same status', () => {
     const resume = resumeSchema.parse(parseYamlDocument(readFileSync('src/data/resume.yaml', 'utf8'), 'resume'));
     const thesis = resume.education.find((e) => e.id === 'ms-pnu')?.thesis;
     const rip = Object.fromEntries(resume.researchInProgress.map((r) => [r.id, r.text]));
-    const jobfit = load(readFileSync('src/data/jobfit.game.yaml', 'utf8')) as { rows: { evidence: { label: { en: string }; note?: { ko: string; en: string } }[] }[] };
-    const pubgNote = jobfit.rows.flatMap((r) => r.evidence).find((e) => /PUBG/.test(e.label.en))?.note;
     for (const lang of langs) {
       expect(thesis?.[lang]).toContain(paren(stateOf('ms-thesis')!)[lang]);
       expect(rip['cog-journal-extension']?.[lang]).toContain(paren(stateOf('cog-journal')!)[lang]);
       expect(rip['pubg-spatiotemporal']?.[lang]).toContain(paren(stateOf('pubg-survival')!)[lang]);
-      expect(`(${pubgNote?.[lang]})`).toBe(paren(stateOf('pubg-survival')!)[lang]);
     }
-    for (const file of ['src/data/resume.yaml', 'src/data/research-page.ts', 'src/data/copy/home.ts', 'src/data/jobfit.game.yaml']) {
+    for (const file of ['src/data/resume.yaml', 'src/data/research-page.ts', 'src/data/copy/home.ts']) {
       expect(readFileSync(file, 'utf8').replace(/#.*$/gm, ''), file).not.toMatch(/준비 중|[Ii]n preparation/);
     }
   });

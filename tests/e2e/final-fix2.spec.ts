@@ -1176,34 +1176,7 @@ test('item 6: /records/ head: the tagline follows the status line, no empty band
   }
 });
 
-test('item 7: job-fit table at 1440px: compact rows, evidence on the requirement\'s line, counts one per line', async ({ page }) => {
-  await open(page, '/game/records/', 1440);
-  const row = page.locator('.jobfit__row[data-row="python-ml"]');
-  expect((await box(row)).height, 'the four-link row').toBeLessThan(130);
-  for (const r of await page.locator('.jobfit__row').all()) {
-    const [req, first] = await Promise.all([
-      r.locator('.jobfit__req').evaluate((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const line = range.getClientRects()[0];
-        return line ? line.top + line.height / 2 : 0;
-      }),
-      r.locator('.jobfit__ev-short, .jobfit__ev, .jobfit__ev-text, .jobfit__none').first().evaluate((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const line = range.getClientRects()[0];
-        return line ? line.top + line.height / 2 : 0;
-      }),
-    ]);
-    expect(Math.abs(req - first), `${await r.getAttribute('data-row')}: first evidence on the requirement's first line`).toBeLessThanOrEqual(4);
-  }
-  const parts = await row.locator('.jobfit__freq-part').all();
-  expect(parts).toHaveLength(2);
-  const [a, b] = await Promise.all(parts.map(box));
-  expect(b.y, 'the second count on its own line').toBeGreaterThan(a.y + a.height - 1);
-  await expect(row.locator('.jobfit__freq-sep')).toHaveCSS('position', 'absolute'); // the dot is for screen readers only
-});
-
+// item 7 (the job-fit table at 1440px) left with the table: owner 2026-11-28.
 test.describe('item 8: Player Log', () => {
   test('1440px: a 520px showcase with the tabs in a row (600px with a tab column for four or more games) and no half-empty panel; tile captions on one line', async ({ page }) => {
     test.skip(!HERO_ART, 'needs character art');

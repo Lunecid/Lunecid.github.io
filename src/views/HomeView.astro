@@ -133,8 +133,6 @@ const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.e
         cvHref: DOCUMENTS[v.documents.resume[lang]],
         cvLabel: hero.contact.cvLabel,
         cvDocLabel: t(lang, 'nav.cvResume'),
-        jobFitHref: pageHref(hero.contact.jobFitHref, ctx),
-        jobFitLabel: hero.contact.jobFitLabel,
       }}
       artifact={{ ...hero.artifact, href: pageHref(hero.artifact.href, ctx) }}
       credit={credit}

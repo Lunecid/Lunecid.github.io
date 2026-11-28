@@ -1,5 +1,5 @@
 // src/lib/links.ts — the only builder of internal links (R-5, contract §2.3). Data stores BASE form (Korean,
-// version-free, e.g. '/records/#job-fit'); this module adds '/en' and '/game' | '/data'. An unknown target is a build
+// version-free, e.g. '/records/#awards'); this module adds '/en' and '/game' | '/data'. An unknown target is a build
 // error (A-4), so a broken link never ships.
 import { DOCUMENTS } from '../config';
 import type { Lang } from '../i18n/ui';
@@ -17,7 +17,7 @@ export class UnknownInternalHrefError extends Error {
   readonly href: string;
   readonly variant: VariantId | null;
   constructor(href: string, variant: VariantId | null) {
-    super(`pageHref: "${href}" is not a known internal page${variant === null ? ' (no version)' : ` of the ${variant} version`}; data stores base form such as '/records/#job-fit'`);
+    super(`pageHref: "${href}" is not a known internal page${variant === null ? ' (no version)' : ` of the ${variant} version`}; data stores base form such as '/records/#awards'`);
     this.name = 'UnknownInternalHrefError';
     this.href = href;
     this.variant = variant;

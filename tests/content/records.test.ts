@@ -5,12 +5,11 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { DOCUMENTS, SITE } from '../../src/config';
 import { ACHIEVEMENT_TRIGGERS, CERTIFICATE_IDS, CHARACTER_IDS } from '../../src/types';
-import { PROJECT_PAGE_SLUGS, PROJECT_SLUGS, STORY_SLUGS, isKnownInternalHref } from '../../src/lib/routes';
-import { achievementSchema, awardSchema, favoriteGameSchema, jobfitSchema, resumeSchema } from '../../src/content/schemas';
+import { PROJECT_PAGE_SLUGS, PROJECT_SLUGS, STORY_SLUGS } from '../../src/lib/routes';
+import { achievementSchema, awardSchema, favoriteGameSchema, resumeSchema } from '../../src/content/schemas';
 import { parseYamlDocument, parseYamlList } from '../../src/content/yaml-loader';
 import { findDates, readFrontmatter } from './helpers';
 import { researchPage } from '../../src/data/research-page';
-import { resolveLocalizedDeep } from '../../src/lib/facts';
 import { loadFactSource } from '../helpers/fact-source';
 import { resolveIdentity } from '../../src/variants';
 import { gameVariant } from '../../src/variants/game';
@@ -19,7 +18,6 @@ const ROOT = process.cwd();
 const DATA = join(ROOT, 'src', 'data');
 const FILES = {
   resume: 'resume.yaml',
-  jobfit: 'jobfit.game.yaml',
   awards: 'awards.yaml',
   favorites: 'favorites.yaml',
   achievements: 'achievements.yaml',
@@ -29,12 +27,6 @@ const text = (name: string): string => readFileSync(join(DATA, name), 'utf8').re
 const rel = (path: string): string => relative(ROOT, path).split(sep).join('/');
 
 const resume = () => resumeSchema.parse(parseYamlDocument(text(FILES.resume), 'resume'));
-const rawJobfit = () => jobfitSchema.parse(parseYamlDocument(text(FILES.jobfit), 'game'));
-/** The game table as the page shows it: tokens resolved per language ({table.*} from its own sample). */
-const jobfit = () => {
-  const data = rawJobfit();
-  return resolveLocalizedDeep(data, loadFactSource(), { table: data.sample });
-};
 const awards = () => parseYamlList(text(FILES.awards)).map((item) => awardSchema.parse(item));
 const favorites = () => parseYamlList(text(FILES.favorites), 'games').map((item) => favoriteGameSchema.parse(item));
 const achievements = () => parseYamlList(text(FILES.achievements)).map((item) => achievementSchema.parse(item));
@@ -71,11 +63,14 @@ const BIRTHDATE = [
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 
 describe('records data files', () => {
-  it('all five YAML files exist and parse with js-yaml 4 without Date objects', () => {
+  it('all four YAML files exist and parse with js-yaml 4 without Date objects', () => {
     for (const name of Object.values(FILES)) {
       expect(existsSync(join(DATA, name)), name).toBe(true);
       expect(findDates(load(text(name))), name).toEqual([]);
     }
+    // owner 2026-11-28 (named change): the job-fit table left the site; its sheet is a private planning file now and
+    // must not come back into the public data folder
+    expect(readdirSync(DATA).filter((name) => /jobfit/i.test(name))).toEqual([]);
   });
 
   it('no YAML value was cut at an unquoted comma (every mapping key is a plain identifier)', () => {
@@ -95,7 +90,6 @@ describe('records data files', () => {
   it('each file validates against its schema through the loader parsers', () => {
     const issues = (result: { error?: { issues: unknown[] } }) => result.error?.issues ?? [];
     expect(issues(resumeSchema.safeParse(parseYamlDocument(text(FILES.resume), 'resume')))).toEqual([]);
-    expect(issues(jobfitSchema.safeParse(parseYamlDocument(text(FILES.jobfit), 'game')))).toEqual([]);
     for (const item of parseYamlList(text(FILES.awards))) expect(issues(awardSchema.safeParse(item)), item.id).toEqual([]);
     for (const item of parseYamlList(text(FILES.favorites), 'games')) expect(issues(favoriteGameSchema.safeParse(item)), item.id).toEqual([]);
     for (const item of parseYamlList(text(FILES.achievements))) expect(issues(achievementSchema.safeParse(item)), item.id).toEqual([]);
@@ -211,159 +205,8 @@ describe('records data files', () => {
     expect(text(FILES.awards)).not.toMatch(/Grand Prize/i); // D10e: 최우수상 is never "Grand Prize"
   });
 
-  it('jobfit has 13 rows and requirement/frequency piece counts match', () => {
-    const rows = jobfit().rows;
-    expect(rows).toHaveLength(13);
-    expect(new Set(rows.map((r) => r.id)).size).toBe(13);
-    for (const row of rows) {
-      const pieces = row.frequency.split(' · ').length;
-      expect(row.requirement.ko.split(' · ').length, `${row.id} ko`).toBe(pieces);
-      expect(row.requirement.en.split(' · ').length, `${row.id} en`).toBe(pieces);
-    }
-  });
-
-  it('A-13: the game table declares its sample (13 postings, 2024–2026) and its intro/sources use {table.*}, not literals', () => {
-    const data = rawJobfit();
-    expect(data.id).toBe('game');
-    expect(data.sample).toEqual({ count: 13, years: '2024–2026' });
-    for (const lang of ['ko', 'en'] as const) {
-      expect(data.intro[lang]).toContain('{table.count}');
-      expect(data.sources.note[lang]).toContain('{table.count}');
-      expect(data.sources.note[lang]).toContain('{table.years}');
-      expect(data.intro[lang]).not.toMatch(/\d/);
-      expect(data.sources.note[lang]).not.toMatch(/\d/);
-    }
-  });
-
-  it('every jobfit evidence href is a known route or an https URL', () => {
-    const data = jobfit();
-    for (const row of data.rows) {
-      // an unlinked item (the owner's account stated in the table, AI·LLM) is covered by its own test below
-      for (const ev of row.evidence.filter((e) => e.href !== undefined)) {
-        const href = ev.href as string;
-        const ok = isKnownInternalHref(href, 'game') || /^https:\/\//.test(href);
-        expect(ok, `${row.id}: ${href}`).toBe(true);
-      }
-    }
-  });
-
-  it('game-metrics-logs evidence names only what the paper page shows, the plan is the spec §9.2 retention/cohort step, no leakage claim', () => {
-    const row = jobfit().rows.find((r) => r.id === 'game-metrics-logs');
-    // Final review fix 1 item 12: the paper page is abstract-only (D-15) and never says "Match-V5"; the label uses the
-    // abstract's own terms (public Riot API, event logs, chronological patch holdout).
-    expect(row?.evidence).toMatchObject([
-      {
-        label: { ko: 'Riot API 사건 기록 · 패치 단위 시간순 홀드아웃', en: 'Riot API event logs · chronological patch holdout' },
-        short: { ko: 'Riot API 사건 기록', en: 'Riot API event logs' },
-        href: '/research/cog-2026-engagement/', // D-15: the paper page itself (the story anchor is gone)
-      },
-    ]);
-    const paper = readFrontmatter(join(ROOT, 'src/content/publications/cog-2026-engagement.md')) as { abstract: string; abstractKo: string };
-    const flat = (s: string) => s.replace(/\s+/g, ' ');
-    expect(text(FILES.jobfit)).not.toContain('Match-V5');
-    for (const term of ['Riot API', 'event logs', 'chronological patch-holdout']) expect(flat(paper.abstract), term).toContain(term);
-    for (const term of ['Riot API', '사건 기록', '패치 단위 시간순 홀드아웃']) expect(flat(paper.abstractKo), term).toContain(term);
-    // D-6: the old plan ("frame the CoG case study as …") was a site to-do; the genuine step is the mini analysis.
-    expect(row?.plan).toEqual({ ko: '리텐션·코호트 미니 분석', en: 'A small retention/cohort analysis' });
-    expect(text(FILES.jobfit)).not.toMatch(/누수|leakage|정합성 검증/i);
-  });
-
-  it('jobfit statuses follow spec §9.2', () => {
-    const statuses = Object.fromEntries(jobfit().rows.map((r) => [r.id, r.status]));
-    expect(statuses).toEqual({
-      'python-ml': 'met',
-      'game-literacy': 'met',
-      degree: 'met',
-      statistics: 'partial',
-      communication: 'partial',
-      'scale-cloud': 'partial',
-      'game-metrics-logs': 'partial',
-      'bi-tableau': 'partial',
-      sql: 'in-progress',
-      'take-home': 'in-progress',
-      'ai-llm': 'met', // owner, 2026-10-14: AI and LLM tools in most projects, stated in the table itself (D-9)
-      'bm-anomaly': 'later',
-      'certs-languages': 'n-a',
-    });
-  });
-
-  it('jobfit next steps are genuine skill steps only: empty for met rows, no dates, no site to-dos (D-6)', () => {
-    const rows = jobfit().rows;
-    const plans = Object.fromEntries(rows.map((r) => [r.id, r.plan]));
-    for (const row of rows.filter((r) => r.status === 'met')) expect(row.plan, row.id).toBeNull();
-    expect(plans).toEqual({
-      'python-ml': null,
-      'game-literacy': null,
-      degree: null,
-      statistics: { ko: '패치 전후 영향 비교 리포트 샘플', en: 'A before/after patch-impact report sample' },
-      communication: null,
-      'scale-cloud': { ko: '장기 과제(Airflow·Spark·BigQuery)', en: 'Long-term: Airflow, Spark, BigQuery' },
-      'game-metrics-logs': { ko: '리텐션·코호트 미니 분석', en: 'A small retention/cohort analysis' },
-      'bi-tableau': { ko: 'Tableau Public 게임 KPI 대시보드', en: 'A game KPI dashboard on Tableau Public' },
-      sql: { ko: 'SQL 자격증 취득 예정', en: 'Planning to earn an SQL certification' },
-      'take-home': {
-        ko: '패치 전후 영향 비교 리포트 샘플(문제 → 분석 → 해석 → 1쪽 리포트)',
-        en: 'A before/after patch-impact report sample (problem → analysis → interpretation → one-page report)',
-      },
-      'ai-llm': null,
-      'bm-anomaly': null,
-      'certs-languages': null,
-    });
-    const planText = rows.flatMap((r) => (r.plan ? [r.plan.ko, r.plan.en] : [])).join(' | ');
-    // No dates, no "(later)" markers and no site-building to-dos (README, "on the Records page", "update this row" …).
-    expect(planText).not.toMatch(/\d{4}\.\d{2}|20\d\d|나중에|\(planned\)|README|페이지|사이트|this site|Records page|명시|이 행|this row/i);
-  });
-
-  it('jobfit sources are one anonymized line with no company names or URLs (D-6)', () => {
-    expect(jobfit().sources).toEqual({
-      note: { ko: '국내 게임사 데이터 분석가 공고 13건 (2024–2026)', en: '13 Korean game-company data-analyst postings (2024–2026)' },
-    });
-    // Every value (comments aside: the header cites the NEXON Open API terms, a rule, not a source).
-    const values = JSON.stringify(load(text(FILES.jobfit)));
-    // The only external link is the owner's own CoG code (evidence), never a job posting.
-    expect(values.match(/https?:\/\/[^"\s]+/g) ?? []).toEqual(['https://github.com/Lunecid/lol-engagement-cog2026']);
-    expect(values).not.toMatch(/넥슨|NEXON|크래프톤|KRAFTON|컴투스|Com2uS|엔씨|NCSOFT|넷마블|Netmarble/i);
-  });
-
-  it("jobfit and skill evidence cite only the owner's own, page-supported work (D-9)", () => {
-    const rows = Object.fromEntries(jobfit().rows.map((r) => [r.id, r]));
-    const hrefs = (id: string) => rows[id].evidence.map((e) => e.href);
-    expect(hrefs('statistics')).toEqual(['/projects/school-zone-blindspots/']);
-    expect(hrefs('python-ml')).not.toContain('/projects/kickick-park/');
-    // Owner, 2026-09-28: my part of the youth start-up case was data exploration and data engineering, so its models,
-    // K-Means and Streamlit dashboard are the team's and back no row.
-    expect(jobfit().rows.flatMap((r) => r.evidence).map((e) => e.href)).not.toContain('/projects/youth-startup-location/');
-    // fix round 1: PyTorch is shown where it is visible, the tagged code; the paper page (abstract) shows LightGBM.
-    expect(rows['python-ml'].evidence.slice(0, 2)).toMatchObject([
-      { label: { ko: 'CoG 2026 논문(LightGBM)', en: 'CoG 2026 paper (LightGBM)' }, href: '/research/cog-2026-engagement/' },
-      { label: { ko: 'CoG 2026 코드(PyTorch)', en: 'CoG 2026 code (PyTorch)' }, href: 'https://github.com/Lunecid/lol-engagement-cog2026' },
-    ]);
-    expect(hrefs('game-literacy')).not.toContain('/player-log/'); // D-13: no play-log pipeline yet
-    expect(hrefs('bi-tableau')).toEqual(['/projects/kickick-park/']);
-    expect(rows['bi-tableau'].evidence[0].label.ko).toContain('Tableau');
-    // the owner's account (2026-10-14), kept to this table (no other page states it, so nothing to link): what for
-    // and with which tools, in the row's own text
-    expect(rows['ai-llm'].evidence).toEqual([
-      {
-        label: { ko: '프로젝트 전반', en: 'Most projects' },
-        detail: {
-          ko: '코드 작성·디버깅, 데이터 전처리·분석 보조, 자료 조사·논문 요약, 보고서·발표 자료 작성(ChatGPT·Claude·Gemini·Cursor·Copilot)',
-          en: 'Writing and debugging code, preprocessing and analysis, researching and summarizing papers, drafting reports and slides (ChatGPT, Claude, Gemini, Cursor, Copilot)',
-        },
-      },
-    ]);
-    // every other row's evidence links to the page that shows it
-    expect(jobfit().rows.filter((r) => r.id !== 'ai-llm').flatMap((r) => r.evidence).filter((e) => e.href === undefined)).toEqual([]);
-    expect(rows['communication'].evidence.map((e) => e.label.ko).join(' ')).not.toContain('수상 발표');
-    // fix round 1: a page that shows a PM paragraph, not the /projects/ index
-    expect(rows['communication'].evidence[1]).toMatchObject({
-      label: { ko: '사각지대 사례 연구의 기획자·PM 관점', en: 'Planner/PM perspective in the school-zone case study' },
-      href: '/projects/school-zone-blindspots/',
-    });
-    const all = jobfit().rows.flatMap((r) => r.evidence);
-    expect(all.map((e) => e.href ?? '').filter((h) => /kbo-attendance|seoul-apartment-automl/.test(h))).toEqual([]);
-    expect(all.map((e) => `${e.label.ko} ${e.label.en}`).join(' ')).not.toMatch(/YOLO|KBO/);
-
+  // owner 2026-11-28 (named change): the job-fit half of this test left with the table; the skill evidence stays
+  it("skill evidence cites only the owner's own, page-supported work (D-9)", () => {
     const skills = [...resume().skills.primary, ...resume().skills.familiar];
     const evidence = Object.fromEntries(skills.map((s) => [s.name, s.evidence.map((e) => `${e.kind}:${e.id}`)]));
     expect(Object.keys(evidence)).not.toContain('YOLOv8'); // team tool on KickKick Park, not the owner's skill
@@ -401,7 +244,7 @@ describe('records data files', () => {
   });
 
   it('P2-28: one form per term in the site copy (석사 학위논문, Ph.D., public match records (Riot API), lab full name first)', () => {
-    const copyFiles = ['src/data/resume.yaml', 'src/data/jobfit.game.yaml', 'src/data/research-page.ts', 'src/data/growth.ts', 'src/data/copy/pages.ts', 'src/data/copy/home.ts', 'src/data/copy/hero.ts'];
+    const copyFiles = ['src/data/resume.yaml', 'src/data/research-page.ts', 'src/data/growth.ts', 'src/data/copy/pages.ts', 'src/data/copy/home.ts', 'src/data/copy/hero.ts'];
     for (const file of copyFiles) {
       const content = readFileSync(join(ROOT, file), 'utf8');
       expect(content, file).not.toMatch(/석사학위|석사 학위 논문/);

@@ -134,8 +134,9 @@ test.describe('P2-16: hero copy lines', () => {
     });
   }
 
-  // owner 2026-11-28 (named change; was "the second button"): the CV is the first, filled button, the research link second
-  test('the first button is "CV (PDF) ↓" (filled) naming its document; the job-fit link comes first in the contact row', async ({ page }) => {
+  // owner 2026-11-28 (named changes): the CV is the first, filled button, the research link second (was "the second
+  // button"); the contact row is the e-mail and GitHub chips only (the job-fit link that led it left with its table)
+  test('the first button is "CV (PDF) ↓" (filled) naming its document; the contact row is e-mail, then GitHub', async ({ page }) => {
     await openAt(page, '/game/', 1440);
     const cv = page.locator('.hero__ctas a').first();
     await expect(cv).toHaveAccessibleName('CV (PDF) — 이력서 (PDF)');
@@ -143,9 +144,10 @@ test.describe('P2-16: hero copy lines', () => {
     await expect(cv).toHaveClass(/\bbtn--fill\b/);
     await expect(page.locator('.hero__ctas a').nth(1)).toHaveAttribute('href', '/game/research/');
     const links = page.locator('.hero__links a');
-    await expect(links.first()).toHaveAttribute('href', '/game/records/#job-fit');
-    const [jobfit, mail, github] = await Promise.all([0, 1, 2].map((i) => box(links.nth(i))));
-    expect(mail.x).toBeGreaterThan(jobfit.x);
+    await expect(links).toHaveCount(2);
+    await expect(links.first()).toHaveAttribute('href', /^mailto:/);
+    await expect(links.nth(1)).toHaveAttribute('href', /^https:\/\/github\.com\//);
+    const [mail, github] = await Promise.all([0, 1].map((i) => box(links.nth(i))));
     expect(github.x).toBeGreaterThan(mail.x);
   });
 });

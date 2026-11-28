@@ -56,29 +56,23 @@
    ink square marks a figure's number while targeted (CanvasText under forced colours). Print: no cue. */
 @keyframes cue-rule { 0% { transform: scaleX(0); opacity: 1; } 23% { transform: scaleX(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
 :root[data-variant="data"] .ed-figure:target,
-:root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head,
-:root[data-variant="data"] .jobfit.ed-sec:target > .container > .ed-head { position: relative; }
+:root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head { position: relative; }
 :root[data-variant="data"] .ed-figure:target::before,
-:root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head::before,
-:root[data-variant="data"] .jobfit.ed-sec:target > .container > .ed-head::before {
+:root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head::before {
   content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--ed-rule-w-strong)); height: 0;
   border-top: var(--ed-rule-w-strong) solid var(--ed-ink); transform-origin: 0; opacity: 0; pointer-events: none;
   animation: cue-rule calc(var(--dur-panel-in) + var(--dur-streak) + var(--dur-fade)) var(--ease-out);
 }
 :root[data-variant="data"][data-motion="reduce"] .ed-figure:target::before,
-:root[data-variant="data"][data-motion="reduce"] .rec.ed-sec:target > .container > .ed-head::before,
-:root[data-variant="data"][data-motion="reduce"] .jobfit.ed-sec:target > .container > .ed-head::before { animation: none; }
+:root[data-variant="data"][data-motion="reduce"] .rec.ed-sec:target > .container > .ed-head::before { animation: none; }
 :root[data-variant="data"][data-motion="reduce"] .ed-figure:target,
-:root[data-variant="data"][data-motion="reduce"] .rec.ed-sec:target > .container > .ed-head,
-:root[data-variant="data"][data-motion="reduce"] .jobfit.ed-sec:target > .container > .ed-head { border-top-color: var(--ed-ink); }
+:root[data-variant="data"][data-motion="reduce"] .rec.ed-sec:target > .container > .ed-head { border-top-color: var(--ed-ink); }
 :root[data-variant="data"][data-motion="reduce"] .ed-figure:target .ed-figcap__num::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-inline-end: .35em; background: currentColor; }
 @media (prefers-reduced-motion: reduce) {
   :root[data-variant="data"] .ed-figure:target::before,
-  :root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head::before,
-  :root[data-variant="data"] .jobfit.ed-sec:target > .container > .ed-head::before { animation: none; }
+  :root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head::before { animation: none; }
   :root[data-variant="data"] .ed-figure:target,
-  :root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head,
-  :root[data-variant="data"] .jobfit.ed-sec:target > .container > .ed-head { border-top-color: var(--ed-ink); }
+  :root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head { border-top-color: var(--ed-ink); }
   :root[data-variant="data"] .ed-figure:target .ed-figcap__num::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-inline-end: .35em; background: currentColor; }
 }
 @media (forced-colors: active) {
@@ -87,8 +81,7 @@
 }
 @media print {
   :root[data-variant="data"] .ed-figure:target::before,
-  :root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head::before,
-  :root[data-variant="data"] .jobfit.ed-sec:target > .container > .ed-head::before { animation: none !important; }
+  :root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head::before { animation: none !important; }
   :root[data-variant="data"] .ed-figure:target .ed-figcap__num::before { display: none !important; }
 }
 
@@ -763,9 +756,6 @@
 :root[data-variant="data"] .ed-cv .ed-table tbody tr:nth-child(even) { background: var(--ed-n-50); }
 :root[data-variant="data"] .ed-cv :is(.creds-ed__group, .skills-ed__group) { padding-top: 20px; border-bottom: 2px solid var(--ed-ink); background: var(--ed-bg); }
 :root[data-variant="data"] .ed-cv :is(.creds-ed__group, .skills-ed__group) .ed-chip { letter-spacing: 0; }
-/* the pending note: a yellow painted strip, a white gap, then the neutral text cell */
-:root[data-variant="data"] .ed-pending { position: relative; max-width: none; margin-top: 16px; padding: 14px 16px 14px calc(28px + var(--ed-rw) + 16px); color: var(--ed-ink); background: linear-gradient(to right, transparent 0 calc(28px + var(--ed-rw)), var(--ed-n-50) 0); }
-:root[data-variant="data"] .ed-pending::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 28px; background: var(--ed-paint-yv); -webkit-mask-box-image: var(--ed-rag); }
 
 @media (min-width: 734px) {
   :root[data-variant="data"] .rhead-ed__grid > .rhead-ed__photo { grid-column: 1 / 4; width: auto; max-width: 220px; }
@@ -780,7 +770,6 @@
   :root[data-variant="data"] .ed-certs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media print {
-  :root[data-variant="data"] .ed-pending::before { display: none !important; }
   :root[data-variant="data"] .ed-cv > .ed-side { position: static; }
 }
 

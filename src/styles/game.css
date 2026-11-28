@@ -18,25 +18,19 @@
 
 /* Clickable = yellow plus a second cue (WCAG 1.4.1): plain text links in the content are underlined. */
 :root[data-variant="game"] main a:not([class]),
-:root[data-variant="game"] .hero__jobfit,
-:root[data-variant="game"] .jobfit__ev,
 :root[data-variant="game"] .creds__ev {
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em;
 }
 :root[data-variant="game"] .read a:not([class]), :root[data-variant="game"] .read-section a:not([class]),
-:root[data-variant="game"] .jobfit__ev, :root[data-variant="game"] .creds__ev { color: var(--accent-deep); }
+:root[data-variant="game"] .creds__ev { color: var(--accent-deep); }
 /* hover: a thicker underline, a cyan wash and a soft cyan glow; the same while pressed on touch */
 @media (hover: hover) {
   :root[data-variant="game"] main a:not([class]):hover,
-  :root[data-variant="game"] .hero__jobfit:hover,
-  :root[data-variant="game"] .jobfit__ev:hover,
   :root[data-variant="game"] .creds__ev:hover {
     text-decoration-thickness: 2px; background-color: var(--gp-cy-wash); text-shadow: 0 0 10px var(--gp-cy-glow);
   }
 }
 :root[data-variant="game"] main a:not([class]):active,
-:root[data-variant="game"] .hero__jobfit:active,
-:root[data-variant="game"] .jobfit__ev:active,
 :root[data-variant="game"] .creds__ev:active {
   text-decoration-thickness: 2px; background-color: var(--gp-cy-wash); text-shadow: 0 0 10px var(--gp-cy-glow);
 }
@@ -107,7 +101,6 @@
      .psum                 records: project summaries
      .creds__table         records: activities, certificates, language, education
      .skills__table        records: skills × evidence
-     .jobfit__table        records: job fit
      .pub__list            research: the publication list
      .paper-view__sheet    research paper page: the sheet (stays light)
      article.prose.read    case studies: the prose band (full width, measure unchanged)
@@ -115,7 +108,7 @@
    Re-pointing the read, accent-deep, gold-deep, HUD and paper names inside the panel re-skins every child. On white,
    yellow and cyan never carry text (1.13 / 1.37:1): links are ink with an underline and a thin yellow highlighter
    strip; the second highlight is deep cyan. */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
+:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
   --read-bg: var(--gp-w-panel); --read-card: var(--gp-w-card); --read-text: var(--gp-w-ink);
   --read-muted: var(--gp-w-ink-2); --read-label: var(--gp-w-ink-2);
   --read-line: var(--gp-w-line); --read-line-strong: var(--gp-w-line-strong);
@@ -131,7 +124,7 @@
 }
 /* the boxed panels: a 16 px chamfer top right and room inside (the prose band keeps its centred column; the paper sheet
    keeps its own margins and its shadow, which a clip-path would cut) */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .pd__table) {
+:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .pd__table) {
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
   padding: 14px 20px 18px;
 }
@@ -143,29 +136,29 @@
    the panel adds no height and the first heading stays where it was (the repeated class outranks the panel list) */
 :root[data-variant="game"] table.pd__table.pd__table.pd__table { padding: 0 12px; border-top: 0; box-shadow: inset 0 3px 0 var(--accent); }
 /* tables need separate borders for the panel padding to apply */
-:root[data-variant="game"] :is(.creds__table, .skills__table, .jobfit__table, .pd__table) { border-collapse: separate; border-spacing: 0; }
+:root[data-variant="game"] :is(.creds__table, .skills__table, .pd__table) { border-collapse: separate; border-spacing: 0; }
 @media (max-width: 733px) {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .pd__table) { padding: 12px 14px 14px; }
+  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .pd__table) { padding: 12px 14px 14px; }
 }
 /* links on white: ink + a 1 px ink underline + a thin yellow highlighter strip at the baseline (ink on it 13.8:1) */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .jobfit__ev, .creds__ev) {
+:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .creds__ev) {
   color: var(--gp-w-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em;
   background: linear-gradient(transparent 72%, var(--gp-y-strip) 72% 90%, transparent 90%);
   text-shadow: none;
 }
 /* evidence chips (padded inline blocks) keep ink + underline only: a strip under every chip would be a yellow wall */
 /* (the doubled classes outrank the panel link rule above) */
-:root[data-variant="game"] :is(.jobfit__table, .creds__table, article.prose.read) a:is(.jobfit__ev.jobfit__ev, .creds__ev.creds__ev) { background: none; }
+:root[data-variant="game"] :is(.creds__table, article.prose.read) a:is(.creds__ev.creds__ev) { background: none; }
 @media (hover: hover) {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .jobfit__ev, .creds__ev):hover {
+  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .creds__ev):hover {
     background: var(--accent); text-decoration-thickness: 2px; text-shadow: none;
   }
 }
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .jobfit__ev, .creds__ev):active {
+:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .creds__ev):active {
   background: var(--accent); text-decoration-thickness: 2px; text-shadow: none;
 }
 /* focus on white: a 2 px ink ring with a yellow halo, inside the panel's padding (the chamfer never clips it) */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :focus-visible {
+:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :focus-visible {
   outline: 2px solid var(--gp-w-ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent);
 }
 /* filled buttons on white: an ink plate with yellow text (13.7:1); hover and press: a yellow plate with ink text */
@@ -175,17 +168,9 @@
 }
 :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .pub__list) .btn--fill:active { color: var(--gp-w-ink); --cut-fill: var(--accent); }
 /* a tier badge on white: a cyan plate with ink text and an ink keyline (the plate alone is 1.37:1 on the panel) */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .pd__table) .badge--tier {
+:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .pd__table) .badge--tier {
   color: var(--gp-ink); background: var(--gp-cy); border-color: var(--gp-w-ink);
 }
-/* job-fit statuses are not clickable, so never yellow: met = cyan outline, partial = neutral, in progress = dashed;
-   on the white table met is deep cyan on its wash */
-:root[data-variant="game"] .jobfit__status--met { background: transparent; border-color: var(--gp-cy); color: var(--gp-cy); }
-:root[data-variant="game"] .jobfit__status--partial { background: transparent; border-color: var(--gp-ln); color: var(--gp-t1); }
-:root[data-variant="game"] .jobfit__status--in-progress { background: transparent; border: 1px dashed var(--gp-ln); color: var(--gp-t2); }
-:root[data-variant="game"] .jobfit__table .jobfit__status--met { border-color: var(--gp-w-cy); color: var(--gp-w-cy); background: var(--gp-w-cy-wash); }
-:root[data-variant="game"] .jobfit__table .jobfit__status--partial { border-color: var(--gp-w-line-strong); color: var(--gp-w-ink); }
-:root[data-variant="game"] .jobfit__table .jobfit__status--in-progress { border: 1px dashed var(--gp-w-line-strong); color: var(--gp-w-ink-2); }
 
 /* ═══ MEDIA TILT ═══════════════════════════════════════════════════════════════════════════════════════════════
    Research and project media lean slightly when pointed at or focused (palette v4, option A: a CSS rotate). Only the
@@ -246,9 +231,9 @@
 
 /* ═══ FORCED COLOURS ═══════════════════════════════════════════════════════════════════════════════════════════
    System colours repaint the palette: the white panels keep a 1 px CanvasText frame (their edge does not depend on the
-   clip-path), the decorative hazard, barcode and tick marks go, the job-fit statuses keep their distinct border styles. */
+   clip-path), the decorative hazard, barcode and tick marks go. */
 @media (forced-colors: active) {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
+  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
     border: 1px solid CanvasText;
   }
   :root[data-variant="game"] table.pd__table.pd__table.pd__table { border-top: 1px solid CanvasText; }
@@ -257,15 +242,13 @@
   :root[data-variant="game"] .page-head::after, :root[data-variant="game"] .page-head__title::before {
     display: none;
   }
-  :root[data-variant="game"] :is(.jobfit__status--met, .jobfit__status--partial) { border-style: solid; }
-  :root[data-variant="game"] .jobfit__status--in-progress { border-style: dashed; }
 }
 
 /* ═══ PRINT ════════════════════════════════════════════════════════════════════════════════════════════════════
    Game pages print black on white (tokens.css print twin). The white panels re-point their own names, so they get the
    print values here: black ink on white paper, no yellow edge, no chamfer, no highlighter strip, no halo. */
 @media print {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
+  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
     --read-bg: var(--gp-print-paper); --read-card: var(--gp-print-paper); --read-text: var(--gp-print-ink);
     --read-muted: var(--gp-print-muted); --read-label: var(--gp-print-muted);
     --accent-deep: var(--gp-print-ink); --gold-deep: var(--gp-print-ink); --hl2: var(--gp-print-ink);
@@ -274,7 +257,7 @@
     color: var(--gp-print-ink); background-color: var(--gp-print-paper);
     border-top: 0; clip-path: none; box-shadow: none;
   }
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .jobfit__ev, .creds__ev) {
+  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .creds__ev) {
     background: none; color: var(--gp-print-ink);
   }
   :root[data-variant="game"] :is(.cart__label .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
@@ -286,8 +269,8 @@
   :root[data-variant="game"] .page-head::after, :root[data-variant="game"] .page-head__title::before {
     display: none;
   }
-  /* badges and statuses print as outlined ink */
-  :root[data-variant="game"] :is(.jobfit__status--met, .jobfit__status--partial, .jobfit__status--in-progress, .badge--tier) {
+  /* badges print as outlined ink */
+  :root[data-variant="game"] .badge--tier {
     color: var(--gp-print-ink); border-color: var(--gp-print-ink); background: none;
   }
 }

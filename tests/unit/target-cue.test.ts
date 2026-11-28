@@ -62,9 +62,10 @@ function keyframes(text: string, name: string): string {
 const frameProps = (body: string): string[] => [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
 
 const GAME_FIG = '.figure.bracket:target';
-const GAME_SEC = ['.rec.read-sec:target > .container > .sec-head', '.jobfit.read-sec:target > .container > .sec-head'];
+// owner 2026-11-28: the job-fit section (.jobfit) left the page, so the records sections (.rec) are the only cue targets
+const GAME_SEC = ['.rec.read-sec:target > .container > .sec-head'];
 const DATA_FIG = ':root[data-variant="data"] .ed-figure:target';
-const DATA_SEC = [':root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head', ':root[data-variant="data"] .jobfit.ed-sec:target > .container > .ed-head'];
+const DATA_SEC = [':root[data-variant="data"] .rec.ed-sec:target > .container > .ed-head'];
 const HOLD = 'calc(var(--dur-panel-in) + var(--dur-streak) + var(--dur-fade))';
 
 /** Both reduce paths: rules under :root[data-motion="reduce"] and rules inside @media (prefers-reduced-motion: reduce). */
@@ -121,7 +122,7 @@ describe('T1 in-page arrival cue', () => {
   it('T1: reduced motion — the figure number gets an ink marker; its colour is unchanged', () => {
     const cases: [string, string[], [string, string, string][], string][] = [
       [HUD, [`${GAME_FIG}::before`, `${GAME_FIG}::after`], [], `${GAME_FIG} .figure__num`],
-      [READ, GAME_SEC.flatMap((s) => [`${s}::before`, `${s}::after`]), [['.rec.read-sec:target', 'border-top-color', 'var(--read-text)'], ['.jobfit.read-sec:target', 'border-top-color', 'var(--read-text)']], ''],
+      [READ, GAME_SEC.flatMap((s) => [`${s}::before`, `${s}::after`]), [['.rec.read-sec:target', 'border-top-color', 'var(--read-text)']], ''],
       [ED, [DATA_FIG, ...DATA_SEC].map((s) => `${s}::before`), [[DATA_FIG, 'border-top-color', 'var(--ed-ink)'], ...DATA_SEC.map((s): [string, string, string] => [s, 'border-top-color', 'var(--ed-ink)'])], `${DATA_FIG} .ed-figcap__num`],
     ];
     for (const [text, moving, statics, num] of cases) {

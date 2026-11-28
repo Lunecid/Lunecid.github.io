@@ -4,7 +4,7 @@
 // `ongoing` lists work that is still in progress only. `workTitle` (owner, 2026-10-06) is a paper's title; tentative
 // ones show behind WORKING_TITLE.
 // Ongoing statuses: one source for the whole site (owner ruling 2026-10-06) — `state` picks the label from
-// RESEARCH_STATUS; the growth infographic, the home NOW PLAYING line, resume.yaml and the job-fit note follow it
+// RESEARCH_STATUS; the growth infographic, the home NOW PLAYING line and resume.yaml follow it
 // (tests/content/research.test.ts).
 // The #for-labs block text is version copy: identity.labNote in src/variants/{game,data}.ts (R-3); the e-mail is SITE.email.
 

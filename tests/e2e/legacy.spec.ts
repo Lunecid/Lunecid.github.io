@@ -11,8 +11,8 @@ test.describe('legacy URLs (R-6, success criterion 4)', () => {
   }
 
   test('the hash survives with JavaScript', async ({ page }) => {
-    await page.goto('/records/#job-fit');
-    await expect(page).toHaveURL(/\/game\/records\/#job-fit$/);
+    await page.goto('/records/#awards');
+    await expect(page).toHaveURL(/\/game\/records\/#awards$/);
     await page.goto('/en/research/#in-progress');
     await expect(page).toHaveURL(/\/en\/game\/research\/#in-progress$/);
     // A shareable image-viewer link (site-v1 0b2d199/2ad74ff, published f5946aa) keeps opening the viewer through the stub.

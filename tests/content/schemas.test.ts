@@ -8,7 +8,6 @@ import {
   awardSchema,
   favoriteGameSchema,
   gameRecordSchema,
-  jobfitSchema,
   newsSchema,
   projectSchema,
   publicationSchema,
@@ -85,23 +84,6 @@ const validResume = {
   training: [],
   skills: { pdf: flags, primary: [{ name: 'Python', evidence: [{ kind: 'project', id: 'kickick-park' }] }], familiar: [] },
   researchIds: { scholar: null, orcid: null },
-};
-
-const jobfitRow = (i: number) => ({
-  id: `row-${i}`,
-  requirement: L('요건', 'Requirement'),
-  frequency: '12/13',
-  evidence: [{ label: L('근거', 'Evidence'), href: '/records/#job-fit' }],
-  status: 'met',
-  plan: L('계획', 'Plan'),
-});
-const validJobfit = {
-  id: 'game',
-  asOf: '2026-09-25',
-  sample: { count: 13, years: '2024–2026' },
-  intro: L('공고 {table.count}건', '{table.count} postings'),
-  rows: Array.from({ length: 13 }, (_, i) => jobfitRow(i)),
-  sources: { note: L('국내 게임사 데이터 분석가 공고 {table.count}건 ({table.years})', '{table.count} Korean game-company data-analyst postings ({table.years})') },
 };
 
 const validGame = {
@@ -344,51 +326,6 @@ describe('resumeSchema', () => {
     expect(bad.success).toBe(false);
     expect(bad.error?.issues.map((i) => i.message)).toContain('end requires date YYYY-MM');
     expect(resumeSchema.safeParse(withActivity({ date: '2025.07' })).success).toBe(false);
-  });
-});
-
-describe('jobfitSchema', () => {
-  it('jobfitSchema takes the ids game/data, a sample, at least one row and known statuses', () => {
-    expect(jobfitSchema.safeParse(validJobfit).success).toBe(true);
-    expect(jobfitSchema.safeParse({ ...validJobfit, id: 'data' }).success).toBe(true);
-    expect(jobfitSchema.safeParse({ ...validJobfit, id: 'jobfit' }).success).toBe(false);
-    // the 13-row pin moved to tests/content/records.test.ts (game table); the schema only needs one row now
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: validJobfit.rows.slice(0, 12) }).success).toBe(true);
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: [] }).success).toBe(false);
-    const badStatus = validJobfit.rows.map((r, i) => (i === 0 ? { ...r, status: 'done' } : r));
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: badStatus }).success).toBe(false);
-    const twoPart = validJobfit.rows.map((r, i) => (i === 0 ? { ...r, frequency: '8/13 · 4/13' } : r));
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: twoPart }).success).toBe(true);
-    const badFrequency = validJobfit.rows.map((r, i) => (i === 0 ? { ...r, frequency: '8 of 13' } : r));
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: badFrequency }).success).toBe(false);
-  });
-
-  it('every frequency denominator equals sample.count and no numerator exceeds it (A-13)', () => {
-    const wrongDenominator = validJobfit.rows.map((r, i) => (i === 0 ? { ...r, frequency: '5/12' } : r));
-    const result = jobfitSchema.safeParse({ ...validJobfit, rows: wrongDenominator });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues.map((issue) => issue.message).join(' ')).toMatch(/denominator 12 is not sample\.count 13/);
-    const tooMany = validJobfit.rows.map((r, i) => (i === 0 ? { ...r, frequency: '14/13' } : r));
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: tooMany }).success).toBe(false);
-    expect(jobfitSchema.safeParse({ ...validJobfit, sample: { count: 13, years: '2024-2026' } }).success).toBe(false); // en dash only
-    expect(jobfitSchema.safeParse({ ...validJobfit, sample: { count: 13, years: '2024–2026', note: 'x' } }).success).toBe(false);
-  });
-
-  it('P-09 (§1.9/§2.6): an evidence item may carry a { ko, en } note; a plain-string note is rejected', () => {
-    const withNote = (note: unknown) => validJobfit.rows.map((r, i) => (i === 0 ? { ...r, evidence: [{ ...r.evidence[0], note }] } : r));
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: withNote(L('진행 중', 'in progress')) }).success).toBe(true);
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: withNote('진행 중') }).success).toBe(false);
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: withNote({ ko: '진행 중' }) }).success).toBe(false);
-    // on the row itself a note is not part of the schema (evidence items only)
-    const rowNote = validJobfit.rows.map((r, i) => (i === 0 ? { ...r, note: L('진행 중', 'in progress') } : r));
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: rowNote }).data?.rows[0]).not.toHaveProperty('note');
-  });
-
-  it('jobfitSchema: plan may be null (empty next step), sources is one note without posting links (D-6)', () => {
-    const noPlan = validJobfit.rows.map((r, i) => (i === 0 ? { ...r, plan: null } : r));
-    expect(jobfitSchema.safeParse({ ...validJobfit, rows: noPlan }).success).toBe(true);
-    const postings = [{ label: L('공고', 'Posting'), href: 'https://example.com/job' }];
-    expect(jobfitSchema.safeParse({ ...validJobfit, sources: { ...validJobfit.sources, postings } }).success).toBe(false);
   });
 });
 

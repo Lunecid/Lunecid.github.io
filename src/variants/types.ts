@@ -3,7 +3,7 @@
 import type { DocumentId } from '../config';
 import type { Lang } from '../i18n/ui';
 import type { Localized } from '../i18n/utils';
-import type { JobfitId, NavSection } from '../types';
+import type { NavSection } from '../types';
 import type { ModuleId, VariantId } from './ids';
 import { PROJECT_SLUGS, type ProjectSlug } from '../lib/routes';
 
@@ -50,7 +50,7 @@ export interface VariantNavItem {
 
 export const CAPTION_KEYS = [
   'research', 'publications', 'projects', 'selectProject', 'patchNotes', 'profile', 'questLog', 'achievements',
-  'inventory', 'skills', 'jobFit', 'documents', 'interests', 'inProgress', 'forLabs', 'github', 'figures', 'links',
+  'inventory', 'skills', 'documents', 'interests', 'inProgress', 'forLabs', 'github', 'figures', 'links',
   'projectDetails', 'researchContribution', 'pageResearch', 'pageProjects', 'pageRecords', 'heroLabel', 'nowPlaying',
 ] as const;
 export type CaptionKey = (typeof CAPTION_KEYS)[number];
@@ -69,7 +69,6 @@ export interface Variant {
   theme: 'hud' | 'editorial';
   identity: IdentityCopy;
   orders: VariantOrders;
-  jobfit: JobfitId;
   documents: VariantDocuments;
   nav: readonly VariantNavItem[];
   captions: Readonly<Record<CaptionKey, Localized>>;

@@ -196,7 +196,7 @@ describe('locale helpers', () => {
   it('localizeHref table', () => {
     const cases = [
       ['/', 'en', '/en/'],
-      ['/records/#job-fit', 'en', '/en/records/#job-fit'],
+      ['/records/#awards', 'en', '/en/records/#awards'],
       ['/projects/kickick-park/', 'en', '/en/projects/kickick-park/'],
       ['/research/#in-progress', 'ko', '/research/#in-progress'],
       ['/en/projects/', 'en', '/en/projects/'],
@@ -204,8 +204,8 @@ describe('locale helpers', () => {
       ['/og/home.png', 'en', '/og/home.png'],
       ['https://github.com/Lunecid', 'en', 'https://github.com/Lunecid'],
       ['mailto:todtjddms104204@pusan.ac.kr', 'en', 'mailto:todtjddms104204@pusan.ac.kr'],
-      ['#job-fit', 'en', '#job-fit'],
-      ['/game/records/#job-fit', 'en', '/en/game/records/#job-fit'],
+      ['#awards', 'en', '#awards'],
+      ['/game/records/#awards', 'en', '/en/game/records/#awards'],
     ] as const;
     for (const [href, lang, expected] of cases) expect(localizeHref(href, lang), `${href} (${lang})`).toBe(expected);
   });

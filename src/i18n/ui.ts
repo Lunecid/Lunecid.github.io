@@ -46,7 +46,6 @@ export const ui = {
 
     // 버튼·조작
     'action.downloadCv': 'CV 다운로드',
-    'action.viewJobFit': '지원 요건 대응 보기',
     'action.viewCertificate': '상장 보기',
     'action.close': '닫기',
     'action.soundOn': '소리 켜기',
@@ -95,7 +94,6 @@ export const ui = {
     'section.projects': 'PROJECTS',
     'section.inventory': 'INVENTORY',
     'section.skills': 'SKILLS',
-    'section.jobFit': 'JOB FIT',
     'section.documents': 'DOCUMENTS',
     'section.interests': 'INTERESTS',
     'section.inProgress': 'IN PROGRESS',
@@ -229,23 +227,8 @@ export const ui = {
     'records.thesis': '학위논문',
     'records.projects': '프로젝트',
     'records.jump': '기록 바로 가기',
-
-    // 지원 요건 대응표
-    'jobfit.title': '지원 요건 대응',
-    'jobfit.requirement': '요건',
-    'jobfit.frequency': '공고 빈도',
-    'jobfit.evidence': '근거',
-    'jobfit.status': '상태',
-    'jobfit.plan': '보완 계획',
-    'jobfit.asOf': '기준일',
-    'jobfit.sources': '출처',
-    'jobfit.noEvidence': '아직 없음',
-    'jobfit.pending': '공고 조사를 마친 뒤 이 표를 채웁니다.',
-    'jobfit.status.met': '충족',
-    'jobfit.status.partial': '부분',
-    'jobfit.status.in-progress': '보완 중',
-    'jobfit.status.later': '후순위',
-    'jobfit.status.n-a': '해당 없음',
+    // 이력서 PDF의 기준일 줄(owner 2026-11-28: 지원 요건 대응표가 빠지면서 jobfit.asOf에서 옮김)
+    'records.asOf': '기준일',
 
     // 플레이 로그
     'playerLog.title': '플레이 로그',
@@ -430,7 +413,6 @@ export const ui = {
 
     // Buttons and controls
     'action.downloadCv': 'Download CV',
-    'action.viewJobFit': 'See job requirements fit',
     'action.viewCertificate': 'View certificate',
     'action.close': 'Close',
     'action.soundOn': 'Sound on',
@@ -473,7 +455,6 @@ export const ui = {
     'section.projects': 'PROJECTS',
     'section.inventory': 'INVENTORY',
     'section.skills': 'SKILLS',
-    'section.jobFit': 'JOB FIT',
     'section.documents': 'DOCUMENTS',
     'section.interests': 'INTERESTS',
     'section.inProgress': 'IN PROGRESS',
@@ -607,23 +588,8 @@ export const ui = {
     'records.thesis': 'Thesis',
     'records.projects': 'Projects',
     'records.jump': 'Jump to a section',
-
-    // Job requirements fit
-    'jobfit.title': 'Job requirements fit',
-    'jobfit.requirement': 'Requirement',
-    'jobfit.frequency': 'Postings',
-    'jobfit.evidence': 'Evidence',
-    'jobfit.status': 'Status',
-    'jobfit.plan': 'Next step',
-    'jobfit.asOf': 'As of',
-    'jobfit.sources': 'Source',
-    'jobfit.noEvidence': 'None yet',
-    'jobfit.pending': 'This table will be filled in after the job-posting survey is complete.',
-    'jobfit.status.met': 'Met',
-    'jobfit.status.partial': 'Partial',
-    'jobfit.status.in-progress': 'In progress',
-    'jobfit.status.later': 'Later',
-    'jobfit.status.n-a': 'N/A',
+    // the résumé PDFs' as-of line (owner 2026-11-28: moved from jobfit.asOf when the job-fit table left)
+    'records.asOf': 'As of',
 
     // Player Log
     'playerLog.title': 'Player Log',

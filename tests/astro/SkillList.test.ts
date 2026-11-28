@@ -53,7 +53,7 @@ describe('SkillList.astro', () => {
     // pandas/PyTorch/Python evidence for the CoG work is the tagged code, where those libraries are visible
     expect(links.get('https://github.com/Lunecid/LOL_teamfight_Lab/tree/v1.0-cog2026')).toBe('IEEE CoG 2026 논문 코드');
     // P2-14/D-7: ↗ marks a link that leaves the site (GitHub) — the internal /research/ evidence link does not get
-    // one (anchorBlock: tests/astro/helpers.ts, shared with JobFitTable.test.ts).
+    // one (anchorBlock: tests/astro/helpers.ts).
     expect(anchorBlock(html, 'https://github.com/Lunecid/LOL_teamfight_Lab/tree/v1.0-cog2026')).toContain('↗');
     expect(anchorBlock(html, '/game/research/cog-2026-engagement/')).not.toContain('↗');
     expect(html).not.toMatch(/<progress|<meter|role="progressbar"|skills__bar|%<\//);

@@ -24,8 +24,8 @@ test.describe('version switch (§5.5, §12)', () => {
   test('a game-only page goes to the data home; the hash is kept only for the same page (A-26)', async ({ page }) => {
     await page.goto('/game/player-log/#favorite-games');
     await expect(page.locator(barSwitch('/game/player-log/'))).toHaveAttribute('href', '/data/');
-    await page.goto('/en/game/records/#job-fit');
-    await expect(page.locator(barSwitch('/en/game/records/'))).toHaveAttribute('href', '/en/data/records/#job-fit');
+    await page.goto('/en/game/records/#awards');
+    await expect(page.locator(barSwitch('/en/game/records/'))).toHaveAttribute('href', '/en/data/records/#awards');
     // An image-viewer hash is never carried (2026-09-29 sync; contract §2.5: the switch lands with no dialog open).
     // A direct /data/records/#view-… link still opens the viewer (E11, P3-3 check 7); only the switch drops the hash.
     await page.goto('/game/records/#view-busan-mayor-award');

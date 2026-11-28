@@ -58,8 +58,6 @@ function props(overrides: Record<string, unknown> = {}): Record<string, unknown>
       cvHref: DOCUMENTS['resume-ko'],
       cvLabel: copy.contact.cvLabel,
       cvDocLabel: t('ko', 'nav.cvResume'),
-      jobFitHref: built(copy.contact.jobFitHref),
-      jobFitLabel: copy.contact.jobFitLabel,
     },
     artifact: { ...copy.artifact, href: built(copy.artifact.href) },
     credit: null,
@@ -120,7 +118,8 @@ describe('Hero.astro', () => {
     }
   });
 
-  it('P2-16 buttons (owner 2026-11-28, named: the CV first): a real "CV (PDF) ↓" button (fill) + research (line); job-fit text link first, then e-mail and GitHub chips', async () => {
+  // owner 2026-11-28 (named change): the job-fit text link that led the contact row left with its table
+  it('P2-16 buttons (owner 2026-11-28, named: the CV first): a real "CV (PDF) ↓" button (fill) + research (line); then the e-mail and GitHub chips (no job-fit link)', async () => {
     const ko = await renderAstro(Hero, { props: props() });
     const ctas = /<div class="hero__ctas"[^>]*>([\s\S]*?)<\/div>/.exec(ko)?.[1] ?? '';
     const buttons = ctas.match(/<a\b[^>]*>/g) ?? [];
@@ -133,8 +132,8 @@ describe('Hero.astro', () => {
 
     const links = /<ul class="hero__links"[^>]*>([\s\S]*?)<\/ul>/.exec(ko)?.[1] ?? '';
     const hrefs = [...links.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(['/game/records/#job-fit', `mailto:${SITE.email}`, 'https://github.com/Lunecid']);
-    expect(links).toMatch(/<a class="hero__jobfit" href="\/game\/records\/#job-fit"[^>]*>지원 요건 대응 보기 <span aria-hidden="true"[^>]*>→<\/span><\/a>/);
+    expect(hrefs).toEqual([`mailto:${SITE.email}`, 'https://github.com/Lunecid']);
+    expect(ko).not.toMatch(/hero__jobfit|#job-fit|지원 요건 대응/);
     expect(links.match(/class="hero__chip"/g)).toHaveLength(2);
     expect(links.match(/class="hero__chip-face cut cut--line"/g)).toHaveLength(2);
 
@@ -148,14 +147,12 @@ describe('Hero.astro', () => {
           cvHref: DOCUMENTS['resume-en'],
           cvLabel: 'CV (PDF)',
           cvDocLabel: t('en', 'nav.cvResume'),
-          jobFitHref: '/en/game/records/#job-fit',
-          jobFitLabel: 'See job requirements fit',
         },
         artifact: { ...resolveDeep(heroCopy.en, 'en', facts).artifact, href: '/en/game/research/cog-2026-engagement/' },
       }),
       url: '/en/game/',
     });
-    expect(en).toContain('href="/en/game/records/#job-fit"'); // already localized by the caller; not prefixed twice
+    expect(en).toContain('href="/en/game/research/"'); // already localized by the caller; not prefixed twice
     expect(en).not.toContain('/en/en/');
     expect(en).toMatch(/href="\/cv\/seongeun-baek-resume-en\.pdf" title="Résumé \(PDF\)"/);
     expect(en).toContain('href="/en/game/research/cog-2026-engagement/"');
@@ -247,20 +244,19 @@ describe('Hero.astro', () => {
   it('hero and main-menu copy use Korean-form known routes and ui labels in both languages', () => {
     for (const lang of ['ko', 'en'] as const) {
       const copy = heroCopy[lang];
-      const hrefs = [copy.ctas.primary.href, copy.contact.jobFitHref, copy.artifact.href, ...mainMenuCopy[lang].items.map((i) => i.href)];
+      const hrefs = [copy.ctas.primary.href, copy.artifact.href, ...mainMenuCopy[lang].items.map((i) => i.href)];
       for (const href of hrefs) {
         expect(href.startsWith('/en/'), href).toBe(false);
         expect(isKnownInternalHref(href, 'game'), href).toBe(true);
       }
       expect(mainMenuCopy[lang].items.map((i) => i.num)).toEqual(['01', '02', '03', '04']);
       expect(mainMenuCopy[lang].items.map((i) => i.href)).toEqual(['/research/', '/projects/', '/records/', '/player-log/']);
-      expect(copy.contact.jobFitLabel).toBe(t(lang, 'action.viewJobFit'));
+      expect(copy.contact).toEqual({ cvLabel: 'CV (PDF)' }); // owner 2026-11-28: no job-fit label or href
       expect(copy.contact.cvLabel).toBe('CV (PDF)');
       expect(copy.playerCard.photoAlt).toBe(t(lang, 'card.photoAlt'));
       // final fix 2 item 11: the romanized title card only on Korean pages (on /en/ it repeated the H1)
       expect(copy.roman).toBe(lang === 'ko' ? 'SEONGEUN BAEK' : null);
       expect(copy.label).toBe('[ PLAYER PROFILE ]');
-      expect(copy.contact.jobFitHref).toBe('/records/#job-fit');
     }
     expect(resolveDeep(heroCopy.ko, 'ko', facts).playerCard.badges).toEqual(['IEEE CoG 2026 ORAL', '최우수상 ×2']);
     // P2-16: the badge never truncates the award name

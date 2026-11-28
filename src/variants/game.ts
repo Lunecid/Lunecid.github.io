@@ -20,7 +20,6 @@ const GAME_CAPTIONS: Readonly<Record<CaptionKey, Localized>> = {
   achievements: fromUi('section.achievements'),
   inventory: fromUi('section.inventory'),
   skills: fromUi('section.skills'),
-  jobFit: fromUi('section.jobFit'),
   documents: fromUi('section.documents'),
   interests: fromUi('section.interests'),
   inProgress: fromUi('section.inProgress'),
@@ -73,7 +72,6 @@ export const gameVariant: Variant = {
     // A-17: equals today's end-month sort (tests/unit/resume-model.test.ts pins that).
     pdfProjectOrder: ['pub:cog-2026-engagement', 'project:youth-startup-location', 'project:school-zone-blindspots', 'project:kickick-park'],
   },
-  jobfit: 'game',
   documents: { resume: { ko: 'resume-ko', en: 'resume-en' }, academic: 'cv-academic', list: ['resume-ko', 'resume-en', 'cv-academic'] },
   nav: [
     { key: 'research', base: BASE_PATH.research },
@@ -88,8 +86,9 @@ export const gameVariant: Variant = {
       en: { title: 'Seongeun Baek · Game Data Analyst & Researcher', description: 'Portfolio of Seongeun Baek, game data analyst and researcher. Research, projects, résumé, and player log.' },
     },
     records: {
-      ko: { title: '기록·이력서 · 백성은', description: '학력, 수상, 자격, 기술, 게임사 데이터 분석가 지원 요건 대응표와 이력서 PDF.' },
-      en: { title: 'Records & CV · Seongeun Baek', description: 'Education, awards, certifications, skills, a job-requirements fit table, and résumé PDFs.' },
+      // owner 2026-11-28: the job-fit table left the page, so the description no longer names it
+      ko: { title: '기록·이력서 · 백성은', description: '학력, 수상, 자격, 기술과 이력서 PDF.' },
+      en: { title: 'Records & CV · Seongeun Baek', description: 'Education, awards, certifications, skills, and résumé PDFs.' },
     },
   },
 };

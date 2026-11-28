@@ -31,7 +31,6 @@ export const dataVariant: Variant = {
     recordsProjectsOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl'],
     pdfProjectOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'pub:cog-2026-engagement'],
   },
-  jobfit: 'data',
   documents: { resume: { ko: 'resume-data-ko', en: 'resume-data-en' }, academic: 'cv-academic', list: ['resume-data-ko', 'resume-data-en', 'cv-academic'] },
   nav: [
     { key: 'research', base: BASE_PATH.research },
@@ -50,7 +49,6 @@ export const dataVariant: Variant = {
     achievements: { ko: '성과', en: 'Recognition' },
     inventory: { ko: '이력', en: 'Background' },
     skills: { ko: '역량', en: 'Capabilities' },
-    jobFit: { ko: '직무 적합성', en: 'Role fit' },
     documents: { ko: '문서', en: 'Documents' },
     interests: { ko: '연구', en: 'Research' },
     inProgress: { ko: '연구', en: 'Research' },
@@ -72,7 +70,7 @@ export const dataVariant: Variant = {
       en: { title: 'Seongeun Baek · Data Analyst', description: 'Portfolio of Seongeun Baek, data analyst. Research, projects, and résumé.' },
     },
     records: {
-      ko: { title: '기록·이력서 · 백성은', description: '학력, 수상, 자격, 기술, 데이터 분석가 지원 요건 대응표와 이력서 PDF.' },
+      ko: { title: '기록·이력서 · 백성은', description: '학력, 수상, 자격, 기술과 이력서 PDF.' },
       en: gameVariant.pageMeta.records.en,
     },
     projects: {

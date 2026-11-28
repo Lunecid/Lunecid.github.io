@@ -6,8 +6,8 @@ import {
 
 describe('pageHref (R-5: the only builder of internal links)', () => {
   it('prefixes version pages with /en and /game|/data, keeping the hash', () => {
-    expect(pageHref('/records/#job-fit', { lang: 'ko', variant: 'game' })).toBe('/game/records/#job-fit');
-    expect(pageHref('/records/#job-fit', { lang: 'en', variant: 'data' })).toBe('/en/data/records/#job-fit');
+    expect(pageHref('/records/#awards', { lang: 'ko', variant: 'game' })).toBe('/game/records/#awards');
+    expect(pageHref('/records/#awards', { lang: 'en', variant: 'data' })).toBe('/en/data/records/#awards');
     expect(pageHref('/', { lang: 'en', variant: 'game' })).toBe('/en/game/');
     expect(pageHref('/research/cog-2026-engagement/', { lang: 'ko', variant: 'data' })).toBe('/data/research/cog-2026-engagement/');
   });
@@ -22,7 +22,7 @@ describe('pageHref (R-5: the only builder of internal links)', () => {
     expect(pageHref('/', { lang: 'en', variant: null })).toBe('/en/');
     const pdf = Object.values(DOCUMENTS)[0];
     expect(pageHref(pdf, { lang: 'en', variant: 'game' })).toBe(pdf);
-    for (const external of ['https://github.com/Lunecid', 'http://example.com/', 'mailto:todtjddms104204@pusan.ac.kr', '//cdn.example.com/x.js', '#job-fit']) {
+    for (const external of ['https://github.com/Lunecid', 'http://example.com/', 'mailto:todtjddms104204@pusan.ac.kr', '//cdn.example.com/x.js', '#awards']) {
       expect(pageHref(external, { lang: 'en', variant: 'data' }), external).toBe(external);
     }
   });

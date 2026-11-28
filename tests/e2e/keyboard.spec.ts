@@ -320,7 +320,7 @@ for (const route of ['/game/', '/game/records/']) {
     await settle(page);
     await page.keyboard.press('Tab'); // keyboard modality, so programmatic focus matches :focus-visible
     const rings = await page.evaluate(() => {
-      const panels = '.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet';
+      const panels = '.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet';
       const pick = (scope: string) =>
         Array.from(document.querySelectorAll<HTMLElement>(`${scope} a[href], ${scope} button`)).find((el) => {
           const r = el.getBoundingClientRect();

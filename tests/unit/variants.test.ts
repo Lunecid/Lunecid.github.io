@@ -21,7 +21,7 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
     for (const lang of ['ko', 'en'] as const) expect(NEUTRAL_IDENTITY.siteTitle[lang], lang).toBe(resolveFacts('{person.name}', lang, src));
   });
 
-  it('registry, prefixes, modules, layout, theme, job-fit ids, nav', () => {
+  it('registry, prefixes, modules, layout, theme, nav (owner 2026-11-28: no job-fit id, the table is gone)', () => {
     expect(Object.keys(VARIANTS)).toEqual([...VARIANT_IDS]);
     for (const id of VARIANT_IDS) {
       const v = getVariant(id);
@@ -29,7 +29,7 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
       expect(v.prefix).toBe(VARIANT_PREFIX[id]);
       expect(v.modules).toBe(VARIANT_MODULES[id]); // the same array, never a copy
       expect(v.layout).toBe(id === 'data' ? 'data' : 'base'); // P2-2 flipped data → 'data' (with the layout flip, contract §8.1 F-3)
-      expect(v.jobfit).toBe(id);
+      expect(v).not.toHaveProperty('jobfit');
     }
     expect(gameVariant.theme).toBe('hud');
     expect(dataVariant.theme).toBe('editorial');
@@ -98,10 +98,10 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
   it('pageMetaFor: version override first, else the common PAGE_META; tokens resolved', () => {
     expect(pageMetaFor('home', 'ko', 'game', facts)).toEqual({ title: '백성은 · 게임 데이터 분석가·연구자', description: '게임 데이터 분석가·연구자 백성은의 포트폴리오. 연구, 프로젝트, 이력서, 플레이 로그.' });
     expect(pageMetaFor('home', 'en', 'game', facts).title).toBe('Seongeun Baek · Game Data Analyst & Researcher');
-    expect(pageMetaFor('records', 'ko', 'game', facts).description).toBe('학력, 수상, 자격, 기술, 게임사 데이터 분석가 지원 요건 대응표와 이력서 PDF.');
+    expect(pageMetaFor('records', 'ko', 'game', facts).description).toBe('학력, 수상, 자격, 기술과 이력서 PDF.'); // owner 2026-11-28: the fit table is no longer named
     expect(pageMetaFor('home', 'ko', 'data', facts)).toEqual({ title: '백성은 · 데이터 분석가', description: '데이터 분석가 백성은의 포트폴리오. 연구, 프로젝트, 이력서.' });
     expect(pageMetaFor('home', 'en', 'data', facts)).toEqual({ title: 'Seongeun Baek · Data Analyst', description: 'Portfolio of Seongeun Baek, data analyst. Research, projects, and résumé.' });
-    expect(pageMetaFor('records', 'ko', 'data', facts)).toEqual({ title: '기록·이력서 · 백성은', description: '학력, 수상, 자격, 기술, 데이터 분석가 지원 요건 대응표와 이력서 PDF.' });
+    expect(pageMetaFor('records', 'ko', 'data', facts)).toEqual({ title: '기록·이력서 · 백성은', description: '학력, 수상, 자격, 기술과 이력서 PDF.' });
     expect(pageMetaFor('records', 'en', 'data', facts)).toEqual(pageMetaFor('records', 'en', 'game', facts));
     expect(pageMetaFor('projects', 'ko', 'data', facts).description).toBe('공공데이터 경진대회, 부산시·부산테크노파크 데이토리 랩(Datory Lab) 과제, 멀티캠퍼스 부트캠프 프로젝트와 연구에서 한 데이터 분석 사례 연구입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.');
     expect(pageMetaFor('projects', 'en', 'data', facts)).toEqual({ title: 'Projects · Seongeun Baek', description: 'Data analysis case studies from a public-data competition, a Busan Technopark Datory Lab task, a Multicampus bootcamp and research, with my role in each.' });
@@ -120,7 +120,7 @@ describe('captions (P2-4, spec §8 editorial table)', () => {
   const TWINS: Partial<Record<(typeof CAPTION_KEYS)[number], UiKey>> = {
     research: 'section.research', publications: 'section.publications', projects: 'section.projects', selectProject: 'section.selectProject',
     patchNotes: 'section.patchNotes', profile: 'section.profile', questLog: 'section.questLog', achievements: 'section.achievements',
-    inventory: 'section.inventory', skills: 'section.skills', jobFit: 'section.jobFit', documents: 'section.documents',
+    inventory: 'section.inventory', skills: 'section.skills', documents: 'section.documents',
     interests: 'section.interests', inProgress: 'section.inProgress', forLabs: 'section.forLabs', github: 'section.github',
     figures: 'section.figures', links: 'section.links', projectDetails: 'section.projectDetails', researchContribution: 'section.researchContribution',
   };
@@ -161,7 +161,7 @@ describe('the general version\'s final copy (P2-9, spec §10.1)', () => {
   it('page meta: home, records, projects and research are general; titles and descriptions name no trademark and stay ≤ 160 characters', () => {
     const expected = {
       home: { ko: ['백성은 · 데이터 분석가', '데이터 분석가 백성은의 포트폴리오. 연구, 프로젝트, 이력서.'], en: ['Seongeun Baek · Data Analyst', 'Portfolio of Seongeun Baek, data analyst. Research, projects, and résumé.'] },
-      records: { ko: ['기록·이력서 · 백성은', '학력, 수상, 자격, 기술, 데이터 분석가 지원 요건 대응표와 이력서 PDF.'] },
+      records: { ko: ['기록·이력서 · 백성은', '학력, 수상, 자격, 기술과 이력서 PDF.'] },
       projects: { ko: ['프로젝트 · 백성은', '공공데이터 경진대회, 부산시·부산테크노파크 데이토리 랩(Datory Lab) 과제, 멀티캠퍼스 부트캠프 프로젝트와 연구에서 한 데이터 분석 사례 연구입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.'], en: ['Projects · Seongeun Baek', 'Data analysis case studies from a public-data competition, a Busan Technopark Datory Lab task, a Multicampus bootcamp and research, with my role in each.'] },
       research: { ko: ['연구 · 백성은', '공개 경기 기록으로 교전 결과를 예측한 논문과 진행 중인 연구, 연구 관심사입니다.'], en: ['Research · Seongeun Baek', 'A paper that predicts engagement outcomes from public match records, work in progress, and research interests.'] },
     } as const;

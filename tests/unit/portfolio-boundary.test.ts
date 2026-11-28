@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { walk } from '../helpers/fs';
 
 const ROOT = process.cwd();
-const FACT_COLLECTIONS = ['projects', 'publications', 'news', 'resume', 'awards', 'jobfit'];
+const FACT_COLLECTIONS = ['projects', 'publications', 'news', 'resume', 'awards'];
 const ALLOWED = new Set(['src/lib/portfolio.ts', 'src/content.config.ts']);
 
 describe('portfolio boundary', () => {

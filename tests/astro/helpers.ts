@@ -29,8 +29,8 @@ export function readSource(repoRelPath: string): string {
 /**
  * Isolates one `<a … href="href">…</a>` block from `html`, stopping at that anchor's own closing tag (a lazy
  * match is safe as long as nothing is nested inside it besides spans — true for every evidence chip this is used
- * on). Shared by SkillList.test.ts and JobFitTable.test.ts (fix round 1 minor, P2-14): both check the same thing
- * — a link out to GitHub gets the aria-hidden ↗ mark, an internal /research/ or /projects/ link does not.
+ * on). Used by SkillList.test.ts (fix round 1 minor, P2-14): a link out to GitHub gets the aria-hidden ↗ mark, an
+ * internal /research/ or /projects/ link does not.
  */
 export function anchorBlock(html: string, href: string): string {
   const escaped = href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -10,7 +10,8 @@ const PAGES = [
   { base: '/', ids: ['featured-projects', 'research-highlight', 'patch-notes', 'hello'], fill: 1, badge: 1 },
   { base: '/projects/', ids: ['project-list'], fill: 0, badge: 0 },
   { base: '/projects/school-zone-blindspots/', ids: ['details', 'research-contribution', 'links'], fill: 0, badge: 1 },
-  { base: '/records/', ids: ['profile', 'education', 'publications', 'projects', 'awards', 'inventory', 'skills', 'job-fit', 'documents'], fill: 1, badge: 0 },
+  // owner 2026-11-28 (named change): 'job-fit' left the list with its section
+  { base: '/records/', ids: ['profile', 'education', 'publications', 'projects', 'awards', 'inventory', 'skills', 'documents'], fill: 1, badge: 0 },
 ] as const;
 const WIDTHS = [375, 768, 1280] as const;
 

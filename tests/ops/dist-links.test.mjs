@@ -53,7 +53,7 @@ test('a version page links only its own version (the version switch aside)', () 
 });
 
 test('the scanners catch planted links', () => {
-  assert.equal([...'<a href="/records/#job-fit">'.matchAll(OLD)].length, 1);
+  assert.equal([...'<a href="/records/#awards">'.matchAll(OLD)].length, 1);
   assert.equal([...'<a href="/game/records/">'.matchAll(OLD)].length, 0);
   assert.equal([...'{&quot;href&quot;:&quot;/en/projects/x/&quot;}'.matchAll(OLD)].length, 1);
   assert.equal([...'a.href = `/records/`;'.matchAll(OLD)].length, 1);

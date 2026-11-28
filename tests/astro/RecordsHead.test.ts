@@ -66,7 +66,8 @@ describe('RecordsHead.astro (P2-19: a short head, not the home profile again)', 
     expect(buttons.map((m) => m[3])).toEqual(gameDocs.map((d) => `${d.label.ko} · PDF`));
   });
 
-  it('an in-page bar: 학력 · 논문 · 수상 · 기술 · 지원 요건 대응 · PDF', async () => {
+  // owner 2026-11-28 (named change): the job-fit jump left the bar with its table
+  it('an in-page bar: 학력 · 논문 · 수상 · 기술 · PDF', async () => {
     const ko = await render('ko');
     const jumps = [...ko.matchAll(/<a class="rnav__link" href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
     expect(jumps).toEqual([
@@ -74,7 +75,6 @@ describe('RecordsHead.astro (P2-19: a short head, not the home profile again)', 
       ['#publications', '논문'],
       ['#awards', '수상'],
       ['#skills', '기술'],
-      ['#job-fit', '지원 요건 대응'],
       ['#documents', 'PDF'],
     ]);
     expect(ko).toMatch(/<nav class="rnav" aria-label="기록 바로 가기"/);
@@ -84,7 +84,6 @@ describe('RecordsHead.astro (P2-19: a short head, not the home profile again)', 
       'Publications',
       'Awards',
       'Skills',
-      'Job requirements fit',
       'PDF',
     ]);
   });

@@ -9,7 +9,6 @@ const PANELS: readonly (readonly [string, string])[] = [
   ['/game/records/', '.psum'],
   ['/game/records/', '.creds__table'],
   ['/game/records/', '.skills__table'],
-  ['/game/records/', '.jobfit__table'],
   ['/game/research/', '.pub__list'],
   ['/game/research/cog-2026-engagement/', '.paper-view__sheet'],
   ['/game/projects/school-zone-blindspots/', 'article.prose.read'],
@@ -84,10 +83,10 @@ test.describe('GP-3: white panels', () => {
           const s = getComputedStyle(el);
           const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim() !== '');
           if (hasText && bad.includes(s.color)) offenders.push(`${el.tagName}.${el.getAttribute('class') ?? ''} ${s.color}`);
-          if (el.tagName === 'A' && (el.matches('a:not([class]), .jobfit__ev, .creds__ev'))) {
+          if (el.tagName === 'A' && (el.matches('a:not([class]), .creds__ev'))) {
             const r = el.getBoundingClientRect();
             if (r.width === 0) continue;
-            links.push({ color: s.color, line: s.textDecorationLine, strip: s.backgroundImage.includes('linear-gradient'), chip: el.matches('.jobfit__ev, .creds__ev') });
+            links.push({ color: s.color, line: s.textDecorationLine, strip: s.backgroundImage.includes('linear-gradient'), chip: el.matches('.creds__ev') });
           }
         }
         return { offenders, links };
@@ -101,25 +100,24 @@ test.describe('GP-3: white panels', () => {
     }
     // the strip exists somewhere (records publications and summaries hold plain links)
     await page.goto('/game/records/', { waitUntil: 'load' });
-    const strips = await page.locator('.creds__table a:not([class]), .rec__pubs a:not([class]), .psum a:not([class]), .jobfit__table a:not([class])').evaluateAll((els) =>
+    const strips = await page.locator('.creds__table a:not([class]), .rec__pubs a:not([class]), .psum a:not([class])').evaluateAll((els) =>
       els.filter((el) => getComputedStyle(el).backgroundImage.includes('255, 230, 0')).length,
     );
-    const chips = await page.locator('.jobfit__ev').count();
-    expect(strips + chips).toBeGreaterThan(0);
+    expect(strips).toBeGreaterThan(0); // owner 2026-11-28: the job-fit evidence chips, counted here too, left with the table
   });
 
   test('GP-3: focus inside a panel: 2px ink ring + yellow halo, not clipped by the chamfer', async ({ page }) => {
     await page.goto('/game/records/', { waitUntil: 'load' });
     await settle(page);
     await page.keyboard.press('Tab');
-    for (const sel of ['.jobfit__table', '.rec__pubs', '.creds__table']) {
+    for (const sel of ['.rec__pubs', '.creds__table']) {
       const target = page.locator(`${sel} a[href], ${sel} button`).first();
       await target.scrollIntoViewIfNeeded();
       await target.evaluate((el) => (el as HTMLElement).focus());
       const ring = await target.evaluate((el) => {
         const s = getComputedStyle(el);
         const r = el.getBoundingClientRect();
-        const panel = el.closest('.jobfit__table, .rec__pubs, .creds__table')!.getBoundingClientRect();
+        const panel = el.closest('.rec__pubs, .creds__table')!.getBoundingClientRect();
         const reach = 2 + 2 + 5; // offset + ring + halo
         return {
           ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`, halo: s.boxShadow,
@@ -133,26 +131,7 @@ test.describe('GP-3: white panels', () => {
     }
   });
 
-  test('GP-3: job-fit statuses differ at a glance and none is yellow', async ({ page }) => {
-    await page.goto('/game/records/', { waitUntil: 'load' });
-    const look = (status: string) =>
-      page.locator(`#job-fit .jobfit__status--${status}`).first().evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { bg: s.backgroundColor, color: s.color, border: s.borderTopStyle, borderColor: s.borderTopColor };
-      });
-    const [met, partial, progress, later] = await Promise.all(['met', 'partial', 'in-progress', 'later'].map(look));
-    expect(met).toEqual({ bg: 'rgb(224, 244, 246)', color: 'rgb(0, 111, 128)', border: 'solid', borderColor: 'rgb(0, 111, 128)' });
-    expect(partial.color).toBe(INK);
-    expect(partial.borderColor).toBe('rgb(133, 133, 127)');
-    expect(partial.bg).not.toBe(met.bg);
-    expect(progress.border).toBe('dashed');
-    expect(progress.color).toBe('rgb(85, 85, 79)');
-    expect(later.border).toBe('solid');
-    for (const s of [met, partial, progress, later]) {
-      expect([s.bg, s.color, s.borderColor]).not.toContain(YELLOW);
-      expect([s.bg, s.color, s.borderColor]).not.toContain('rgb(255, 225, 74)');
-    }
-  });
+  // 'GP-3: job-fit statuses differ at a glance and none is yellow' left with the table: owner 2026-11-28.
 
   test('GP-3: dark lists stay dark: education, awards, documents', async ({ page }) => {
     await page.goto('/game/records/', { waitUntil: 'load' });

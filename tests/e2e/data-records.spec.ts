@@ -24,11 +24,12 @@ for (const route of [dataPath('/records/'), dataPath('/records/', 'en'), dataPat
   });
 }
 
-test('general records: the page-language data résumé is the one filled button; the job-fit statuses are text', async ({ page }) => {
+// owner 2026-11-28 (named change): the job-fit section left the page, so the last check is that it is not there
+test('general records: the page-language data résumé is the one filled button; no job-fit section', async ({ page }) => {
   await page.goto(dataPath('/records/'), { waitUntil: 'networkidle' });
   await expect(page.locator('main .ed-btn--fill')).toHaveCount(1);
   await expect(page.locator('#profile .ed-btn--fill')).toHaveAttribute('href', /seongeun-baek-resume-data-ko\.pdf$/);
-  await expect(page.locator('#job-fit')).toBeVisible();
+  await expect(page.locator('#job-fit')).toHaveCount(0);
 });
 
 test('general research: the lab block has the neutral title and the Academic CV link', async ({ page }) => {
@@ -60,7 +61,7 @@ test('DS-7: sidebar sticky ≥ 734, stacked on phones; contents links land below
         return { href: (a as HTMLAnchorElement).hash, toc: a.querySelector('.ed-toc__n')?.textContent ?? '', shown: n ? String(openers.indexOf(n) + 1).padStart(2, '0') : 'none' };
       });
     });
-    expect(pairs.map((p) => p.href)).toEqual(['#education', '#publications', '#awards', '#skills', '#job-fit', '#documents']);
+    expect(pairs.map((p) => p.href)).toEqual(['#education', '#publications', '#awards', '#skills', '#documents']);
     for (const p of pairs) expect(p.toc, p.href).toBe(p.shown);
     const navH = await page.locator('.data-nav').evaluate((el) => el.getBoundingClientRect().height);
     for (const href of ['#awards', '#documents']) {

@@ -24,11 +24,6 @@ export interface FactSource {
   readonly values: ReadonlyMap<string, Localized>;
 }
 
-/** Job-fit table scope (§3.2 `table.*`). */
-export interface FactContext {
-  table?: { count: number; years: string };
-}
-
 /** CA-5: format phrases, shared by {pub.<id>.format} and the CoG card sticker. */
 export const FORMAT_PHRASE: Readonly<Record<Lang, Readonly<Record<PublicationFrontmatter['format'], string>>>> = {
   ko: { Oral: '구두 발표', Poster: '포스터 발표', Journal: '학술지 논문', Workshop: '워크숍 논문' },
@@ -45,7 +40,6 @@ export const FACT_TOKEN_PATTERNS: readonly string[] = [
   'project.<slug>.title', 'project.<slug>.fact.<key>',
   'cert.<id>.short', 'cert.<id>.name',
   'case.<key>',
-  'table.count', 'table.years',
 ];
 
 /** CA-5: the education entry with expected: true, else the one with the latest end month. */
@@ -134,25 +128,19 @@ export class UnknownFactTokenError extends Error {
   }
 }
 
-function lookup(path: string, arg: string | undefined, lang: Lang, src: FactSource, ctx: FactContext | undefined): string | undefined {
-  if (path === 'table.count') return arg === undefined && ctx?.table ? formatNumber(ctx.table.count, lang) : undefined;
-  if (path === 'table.years') return arg === undefined && ctx?.table ? ctx.table.years : undefined;
+function lookup(path: string, arg: string | undefined, lang: Lang, src: FactSource): string | undefined {
   return src.values.get(arg === undefined ? path : `${path}:${arg}`)?.[lang];
 }
 
 /** Replaces every token; throws UnknownFactTokenError on an unknown token and on a stray '{' or '}'. */
-export function resolveFacts(text: string, lang: Lang, src: FactSource, ctx?: FactContext): string {
+export function resolveFacts(text: string, lang: Lang, src: FactSource): string {
   const stray = /[{}]/.exec(text.replace(FACT_TOKEN, ''));
   if (stray) throw new UnknownFactTokenError(stray[0], text);
   return text.replace(FACT_TOKEN, (whole: string, path: string, arg: string | undefined) => {
-    const value = lookup(path, arg, lang, src, ctx);
+    const value = lookup(path, arg, lang, src);
     if (value === undefined) throw new UnknownFactTokenError(whole, text);
     return value;
   });
-}
-
-export function factResolver(src: FactSource, lang: Lang, ctx?: FactContext): (text: string) => string {
-  return (text) => resolveFacts(text, lang, src, ctx);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -169,13 +157,13 @@ function mapStrings(value: unknown, fn: (text: string, key: string | null) => st
 }
 
 /** Resolves every string leaf of a copy object (arrays and plain objects; other values untouched). */
-export function resolveDeep<T>(value: T, lang: Lang, src: FactSource, ctx?: FactContext): T {
-  return mapStrings(value, (text) => resolveFacts(text, lang, src, ctx), null) as T;
+export function resolveDeep<T>(value: T, lang: Lang, src: FactSource): T {
+  return mapStrings(value, (text) => resolveFacts(text, lang, src), null) as T;
 }
 
 /** CA-6: a string under a 'ko'/'en' key (or in an array under one) resolves in that language; other strings stay. */
-export function resolveLocalizedDeep<T>(value: T, src: FactSource, ctx?: FactContext): T {
-  return mapStrings(value, (text, key) => (key === 'ko' || key === 'en' ? resolveFacts(text, key, src, ctx) : text), null) as T;
+export function resolveLocalizedDeep<T>(value: T, src: FactSource): T {
+  return mapStrings(value, (text, key) => (key === 'ko' || key === 'en' ? resolveFacts(text, key, src) : text), null) as T;
 }
 
 /** Token names in `text` ('awards.count:top', 'person.name', …), in order. */

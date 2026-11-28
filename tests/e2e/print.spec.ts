@@ -115,7 +115,7 @@ test.describe('print (P-12)', () => {
       const low = (await inkContrastOnPaper(page, 'main :is(p, li, td, th, dt, dd, h1, h2, h3, h4, a, span, small, b, strong, figcaption):not([aria-hidden="true"], [aria-hidden="true"] *)')).filter((r) => r.text && r.ratio < 4.5);
       expect(low.slice(0, 8), `${route}: text under 4.5:1 on paper`).toEqual([]);
       const look = await page.evaluate(() => {
-        const panels = Array.from(document.querySelectorAll('.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .jobfit__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table'))
+        const panels = Array.from(document.querySelectorAll('.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table'))
           .map((el) => ({ clip: getComputedStyle(el).clipPath, top: getComputedStyle(el).borderTopWidth }));
         const strips = Array.from(document.querySelectorAll('main a')).filter((a) => getComputedStyle(a).backgroundImage.includes('255, 230, 0')).length;
         const marks = [['.hud-label', '::after'], ['.read-section', '::before'], ['.page-head', '::before'], ['.page-head', '::after'], ['.page-head__title', '::before']]

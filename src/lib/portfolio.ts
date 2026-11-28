@@ -1,15 +1,14 @@
 // src/lib/portfolio.ts — the common frame (B-8, spec §4.1, contract §1.4): the only reader of the fact collections
-// (projects, publications, news, resume, awards; jobfit from P1-6). Views, components, layouts and page files read
+// (projects, publications, news, resume, awards). Views, components, layouts and page files read
 // facts only through this module (tests/unit/portfolio-boundary.test.ts). The async readers are thin wrappers over
 // pure helpers that vitest covers; the build covers the collection reads.
 import type { ImageMetadata } from 'astro';
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import photo from '../assets/photo/photo-id.webp';
 import { DOCUMENTS, SITE, type DocumentId } from '../config';
-import type { AwardData, JobfitData, ResumeData } from '../content/schemas';
+import type { AwardData, ResumeData } from '../content/schemas';
 import type { Lang } from '../i18n/ui';
 import { splitEntryId, type Localized } from '../i18n/utils';
-import type { JobfitId } from '../types';
 import { VARIANT_IDS, type VariantId } from '../variants/ids';
 import { parseOrderItem, type OrderItem } from '../variants/types';
 import { buildFactSource, graduationEntry, type FactSource } from './facts';
@@ -153,12 +152,6 @@ export async function getAwards(): Promise<AwardData[]> {
 
 export async function getNews(): Promise<NewsEntry[]> {
   return getCollection('news');
-}
-
-/** The version's job-fit table, or null while its file is absent (the pending state, §2.6). */
-export async function getJobfit(id: JobfitId): Promise<JobfitData | null> {
-  const entry = await getEntry('jobfit', id);
-  return entry ? entry.data : null;
 }
 
 export interface DocumentEntry {

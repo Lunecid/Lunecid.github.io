@@ -153,5 +153,5 @@ const en = L === 'en';
       <p><strong>{t(L, 'records.skillsPrimary')}</strong> {model.skills.primary.join(' · ')}</p>
       {model.skills.familiar.length > 0 && <p><strong>{t(L, 'records.skillsFamiliar')}</strong> {model.skills.familiar.join(' · ')}</p>}
     </section>
-  )}{!en && <Fragment>{' '}<p class="print__foot">{t(L, 'jobfit.asOf')} {model.builtOn}</p></Fragment>}
+  )}{!en && <Fragment>{' '}<p class="print__foot">{t(L, 'records.asOf')} {model.builtOn}</p></Fragment>}
 </article>

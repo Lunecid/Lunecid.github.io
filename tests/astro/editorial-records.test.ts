@@ -4,11 +4,10 @@ import { describe, expect, it } from 'vitest';
 import AwardList from '../../src/components/records/AwardList.astro';
 import CredentialList from '../../src/components/records/CredentialList.astro';
 import EducationTimeline from '../../src/components/records/EducationTimeline.astro';
-import JobFitTable from '../../src/components/records/JobFitTable.astro';
 import ProjectSummaryList from '../../src/components/records/ProjectSummaryList.astro';
 import RecordsHead from '../../src/components/records/RecordsHead.astro';
 import SkillList from '../../src/components/records/SkillList.astro';
-import { jobfitSchema, resumeSchema } from '../../src/content/schemas';
+import { resumeSchema } from '../../src/content/schemas';
 import { parseYamlDocument } from '../../src/content/yaml-loader';
 import { loadFactSource } from '../helpers/fact-source';
 import { renderAstro } from './helpers';
@@ -16,7 +15,6 @@ import { renderAstro } from './helpers';
 const HUD = /(?<![\w-])(read-sec|read|lh-rows|lh-row|lh-idx|lh-chips|lh-chip|lh-tag|lh-table|lh-frame|bracket|btn|cut|badge|hud-label|award__medal)(?![\w-])/;
 const yaml = (rel: string): string => readFileSync(resolve(process.cwd(), rel), 'utf8');
 const resume = resumeSchema.parse(parseYamlDocument(yaml('src/data/resume.yaml'), 'resume'));
-const jobfit = jobfitSchema.parse(parseYamlDocument(yaml('src/data/jobfit.game.yaml'), 'game'));
 
 describe('records components on the general version (P2-8)', () => {
   // DS-7 (named rewrite of the P2-8 test): the v5 CV head — the photo in a white frame with the painted composition
@@ -43,10 +41,11 @@ describe('records components on the general version (P2-8)', () => {
     expect(html).not.toMatch(/ghost-art/); // the game's Miku watermark (GhostArt) stays in the game branch
   });
 
-  it('DS-7: the jump list keeps its six targets (recordJumps, shared by the game bar and the general sidebar)', async () => {
+  // owner 2026-11-28 (named change; was six): the job-fit target left with its table
+  it('DS-7: the jump list keeps its five targets (recordJumps, shared by the game bar and the general sidebar)', async () => {
     const { recordJumps } = await import('../../src/lib/records');
-    expect(recordJumps('ko').map((j) => j.href)).toEqual(['#education', '#publications', '#awards', '#skills', '#job-fit', '#documents']);
-    expect(recordJumps('en').map((j) => j.label)).toEqual(['Education', 'Publications', 'Awards', 'Skills', 'Job requirements fit', 'PDF']);
+    expect(recordJumps('ko').map((j) => j.href)).toEqual(['#education', '#publications', '#awards', '#skills', '#documents']);
+    expect(recordJumps('en').map((j) => j.label)).toEqual(['Education', 'Publications', 'Awards', 'Skills', 'PDF']);
   });
 
   it('EducationTimeline and ProjectSummaryList: list rows without mono columns or index numbers', async () => {
@@ -112,19 +111,6 @@ describe('records components on the general version (P2-8)', () => {
     expect(skills).toMatch(/<th colspan="2" scope="rowgroup" class="skills-ed__group"[^>]*><span class="ed-chip"[^>]*>/); // DS-7
     expect(skills).toMatch(/<a class="ed-link" href="https:\/\/github\.com\/Lunecid\/x"[^>]*>논문 코드 <span aria-hidden="true"[^>]*>↗<\/span><\/a>/);
     expect(skills).not.toMatch(HUD);
-  });
-
-  it('JobFitTable: the same table in editorial colours, frequencies right-aligned; the pending state on white', async () => {
-    // facts (CA-12): the component resolves the {table.*} and label tokens of jobfit.game.yaml itself.
-    const html = await renderAstro(JobFitTable, { props: { variant: 'data', lang: 'ko', data: jobfit, facts: loadFactSource() } });
-    expect(html).toMatch(/<section id="job-fit" class="jobfit jobfit--ed ed-sec"/);
-    expect(html.match(/role="rowheader"/g)).toHaveLength(jobfit.rows.length);
-    expect(html).not.toMatch(/read-sec|\{table\./);
-    expect(html).toMatch(/class="jobfit__ev-note"[^>]*>[^<]*예정/); // P-09 (G-022): the qualifier is visible, not only in a tooltip
-    const pending = await renderAstro(JobFitTable, { props: { variant: 'data', lang: 'ko', data: null, facts: loadFactSource() } });
-    expect(pending).toMatch(/<section id="job-fit" class="jobfit jobfit--ed ed-sec"/);
-    expect(pending).toContain('공고 조사를 마친 뒤 이 표를 채웁니다.');
-    expect(pending).toMatch(/<p class="jobfit__pending ed-pending"[^>]*>공고 조사를 마친 뒤 이 표를 채웁니다\.<\/p>/); // DS-7: the yellow painted strip
   });
 
   it('DS-7: sidebar stats come from award counts and the publication format only', async () => {

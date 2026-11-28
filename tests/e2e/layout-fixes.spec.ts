@@ -708,7 +708,7 @@ test.describe('P-08: records and profile fixes (F-046, F-058, F-059, F-063, F-07
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/game/records/', { waitUntil: 'networkidle' });
     const boxes = await page.locator('#profile .rnav__link').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as Rect));
-    expect(boxes).toHaveLength(6);
+    expect(boxes).toHaveLength(5); // owner 2026-11-28 (named change; was 6): the job-fit jump left with its table
     for (let i = 1; i < boxes.length; i++) {
       const [a, b] = [boxes[i - 1]!, boxes[i]!];
       const sameRow = Math.abs(a.top - b.top) < 1;
@@ -718,36 +718,4 @@ test.describe('P-08: records and profile fixes (F-046, F-058, F-059, F-063, F-07
   });
 });
 
-// Audit P-09 (P2-8, G-022): the job-fit qualifiers are visible without hover, on touch and on desktop.
-for (const [label, use] of [
-  ['1024 touch', { viewport: { width: 1024, height: 768 }, hasTouch: true }],
-  ['1440 mouse', { viewport: { width: 1440, height: 900 }, hasTouch: false }],
-] as const) {
-  test.describe(`P-09: job-fit notes visible at ${label}`, () => {
-    test.use(use);
-    // the general table is in its pending state until P3-1 adds jobfit.data.yaml (contract §2.6); its notes render
-    // through the same markup (tests/astro/editorial-records.test.ts renders the editorial branch with the game data)
-    for (const route of ['/game/records/', '/en/game/records/']) {
-      test(route, async ({ page }) => {
-        await page.goto(route, { waitUntil: 'networkidle' });
-        const ko = !route.startsWith('/en/');
-        const inProgress = page.locator('#job-fit .jobfit__ev-note', { hasText: ko ? '(예정)' : '(planned)' }); // the PUBG study (RESEARCH_STATUS.planned)
-        const graduation = page.locator('#job-fit .jobfit__ev-note', { hasText: ko ? /\(\d{4}년 \d{1,2}월 졸업 예정\)/ : /\(expected [A-Z][a-z]+ \d{4}\)/ });
-        await expect(inProgress).toBeVisible();
-        await expect(graduation).toBeVisible();
-        // the note grows its row by at most 24px
-        for (const note of [inProgress, graduation]) {
-          const growth = await note.evaluate((el) => {
-            const row = el.closest('tr')!;
-            const withNote = row.getBoundingClientRect().height;
-            (el as HTMLElement).style.display = 'none';
-            const without = row.getBoundingClientRect().height;
-            (el as HTMLElement).style.display = '';
-            return withNote - without;
-          });
-          expect(growth, route).toBeLessThanOrEqual(24);
-        }
-      });
-    }
-  });
-}
+// Audit P-09 (the job-fit notes visible without hover) left with the table: owner 2026-11-28.

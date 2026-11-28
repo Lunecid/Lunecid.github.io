@@ -169,6 +169,11 @@ html.js .site-ach__nojs { display: none; }
     font-weight: 400; overflow-wrap: anywhere;
   }
   :root[data-variant="game"] main a[href$=".pdf"]:not([href^="http"])::after { content: " (" var(--print-origin) attr(href) ")"; }
+  /* A link chip (.lh-chip) is a flex row, so its printed address is one more flex item: in a narrow cell it wrapped
+     beside the label and broke after a hyphen ("lol-engagement-" / "cog2026"), where a reader cannot tell whether the
+     hyphen belongs to the address. It drops to a line of its own instead. (Found 2026-11-28 when the job-fit table
+     left: its copy of the code link had kept the PDF-text test green over the skills table's chips.) */
+  :root[data-variant="game"] main a.lh-chip:is([href^="http"], [href$=".pdf"]) { flex-wrap: wrap; }
 
   /* G-028: no menu, a capped hero artifact, no secret achievements, brackets as thin black frames. */
   :root[data-variant="game"] nav.mm, :root[data-variant="game"] .mm-sec { display: none !important; }

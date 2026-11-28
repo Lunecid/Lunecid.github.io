@@ -9,8 +9,9 @@ import { kstIsoDate } from './kst';
 import { pageHref, paperBase, projectBase, type HrefContext } from './links';
 
 /**
- * The in-page jumps of /records/ (P2-19, F-098 (b): one Publications jump for PhD readers, the five recruiter links):
- * the game's bar under the head and, DS-7, the general version's sidebar contents.
+ * The in-page jumps of /records/ (P2-19, F-098 (b): one Publications jump for PhD readers, the recruiter links; owner
+ * 2026-11-28: four of them, the job-fit table is gone): the game's bar under the head and, DS-7, the general version's
+ * sidebar contents.
  */
 export function recordJumps(lang: Lang): { href: string; label: string }[] {
   return [
@@ -18,7 +19,6 @@ export function recordJumps(lang: Lang): { href: string; label: string }[] {
     { href: '#publications', label: lang === 'ko' ? '논문' : 'Publications' },
     { href: '#awards', label: t(lang, 'records.awards') },
     { href: '#skills', label: t(lang, 'records.skills') },
-    { href: '#job-fit', label: t(lang, 'jobfit.title') },
     { href: '#documents', label: 'PDF' },
   ];
 }

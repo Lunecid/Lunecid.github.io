@@ -1,7 +1,7 @@
-// Batch 5 pins in a real browser: the light HUD reading areas (P1-9), job-fit cards and table (P1-11, P2-18), case-study
-// figures in one reading column (P1-7), cartridge labels and stickers (P1-6, P2-23), the records head (P2-19) and the
-// re-cropped photo (P2-22).
-import { test, expect, box, horizontalOverflow, openAt, builtRoutes } from './helpers';
+// Batch 5 pins in a real browser: the light HUD reading areas (P1-9), case-study figures in one reading column (P1-7),
+// cartridge labels and stickers (P1-6, P2-23), the records head (P2-19) and the re-cropped photo (P2-22).
+// P1-11 / P2-18 (the job-fit cards and table) left with the table: owner 2026-11-28.
+import { test, expect, box, openAt, builtRoutes } from './helpers';
 
 test.describe('P1-9: the reading bands are light HUD, not rounded card grids', () => {
   for (const route of ['/game/research/', '/game/records/', '/en/game/records/', '/game/projects/', '/game/player-log/']) {
@@ -58,72 +58,6 @@ test.describe('P1-9: the reading bands are light HUD, not rounded card grids', (
     const rh = page.locator('#research-highlight');
     await expect(rh.locator('img')).toHaveCount(0);
     await expect(rh.locator('.chart__scroll--wide svg')).toBeVisible();
-  });
-});
-
-test.describe('P1-11 / P2-18: job-fit reads on a phone, fits as a table from 734px', () => {
-  for (const lang of ['ko', 'en'] as const) {
-    const route = lang === 'en' ? '/en/game/records/' : '/game/records/';
-    test(`${lang} 375px: one card per row, status on the first line, 44px evidence rows, nothing off-screen`, async ({ page }) => {
-      await openAt(page, route, 375, 812);
-      const overflow = await horizontalOverflow(page);
-      expect(overflow.scrollWidth, overflow.offenders.join(', ')).toBeLessThanOrEqual(overflow.width);
-      const rows = page.locator('#job-fit .jobfit__row');
-      expect(await rows.count()).toBe(13);
-      for (const row of await rows.all()) {
-        const [req, status, card] = await Promise.all([box(row.locator('.jobfit__req')), box(row.locator('.jobfit__status')), box(row)]);
-        expect(status.y, 'the badge is on the requirement line').toBeLessThan(req.y + req.height);
-        expect(status.x + status.width, 'the badge is inside the card').toBeLessThanOrEqual(card.x + card.width + 0.5);
-        expect(card.x + card.width).toBeLessThanOrEqual(375);
-      }
-      for (const link of await page.locator('#job-fit .jobfit__ev').all()) expect((await box(link)).height).toBeGreaterThanOrEqual(44);
-    });
-
-    for (const width of [768, 1068, 1440]) {
-      test(`${lang} ${width}px: a fixed-layout table; evidence links and badges stay inside their cells`, async ({ page }) => {
-        await openAt(page, route, width);
-        const table = page.locator('#job-fit table');
-        expect(await table.evaluate((el) => getComputedStyle(el).tableLayout)).toBe('fixed');
-        await expect(page.locator('#job-fit thead th').first()).toBeVisible();
-        const spill = await page.evaluate(() => {
-          const out: string[] = [];
-          for (const el of Array.from(document.querySelectorAll('#job-fit .jobfit__ev, #job-fit .jobfit__status'))) {
-            const cell = el.closest('td')!.getBoundingClientRect();
-            const r = el.getBoundingClientRect();
-            if (r.right > cell.right + 0.5) out.push(`${el.textContent} (${Math.round(r.right - cell.right)}px)`);
-          }
-          return out;
-        });
-        expect(spill).toEqual([]);
-        // one line of text per evidence link, but >= 44px tall (P2-24: a real touch target, via padding + a
-        // matching negative margin so the table's row rhythm does not visibly grow).
-        for (const link of await page.locator('#job-fit .jobfit__ev').all()) {
-          const linkBox = await box(link);
-          expect(linkBox.height, 'touch target height').toBeGreaterThanOrEqual(44);
-          expect(linkBox.height, 'still one line of text, not wrapped').toBeLessThan(60);
-        }
-      });
-    }
-  }
-
-  // Named change (GP-3): on the game palette the job-fit table is a white panel and its statuses are never yellow —
-  // met = deep cyan on its wash, partial = neutral outline, in progress = dashed, later = grey (game-panels.spec.ts holds
-  // the full check; the general version's case lives in data-records.spec.ts).
-  test('status badges differ at a glance: deep cyan on its wash, outlined, dashed, grey', async ({ page }) => {
-    await openAt(page, '/game/records/', 1440);
-    const look = (status: string) =>
-      page.locator(`#job-fit .jobfit__status--${status}`).first().evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { bg: s.backgroundColor, color: s.color, border: s.borderTopStyle, borderColor: s.borderTopColor };
-      });
-    const [met, partial, progress, later] = await Promise.all(['met', 'partial', 'in-progress', 'later'].map(look));
-    expect(met.bg).toBe('rgb(224, 244, 246)');
-    expect(met.color).toBe('rgb(0, 111, 128)');
-    expect(partial.borderColor).toBe('rgb(133, 133, 127)');
-    expect(partial.bg).not.toBe(met.bg);
-    expect(progress.border).toBe('dashed');
-    expect(progress.color).toBe('rgb(85, 85, 79)');
-    expect(later.color).toBe('rgb(85, 85, 79)');
   });
 });
 
@@ -263,7 +197,7 @@ test.describe('P2-19 / P2-22: the records head and the photo', () => {
     expect(photo.width).toBeLessThanOrEqual(120);
     expect(hello.x).toBeGreaterThan(photo.x + photo.width);
     await expect(page.locator('#profile .doc-btns a')).toHaveCount(3);
-    await expect(page.locator('#profile .rnav__link')).toHaveText(['학력', '논문', '수상', '기술', '지원 요건 대응', 'PDF']);
+    await expect(page.locator('#profile .rnav__link')).toHaveText(['학력', '논문', '수상', '기술', 'PDF']); // owner 2026-11-28: the job-fit jump left with its table
     // the head repeats no education list (QUEST LOG below is the only one)
     await expect(page.locator('#profile')).not.toContainText('나노메카트로닉스');
     expect(await page.locator('.rhead__photo').evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
