@@ -679,7 +679,9 @@
   will-change: transform;
 }
 @media (min-width: 734px) { .file--data { grid-area: 1 / 1; } }
-@media (min-width: 1068px) { .file--data { aspect-ratio: 1; } }
+/* desktop: the sheet at least square (u x u) and as tall as its words where they need more (side by side it is narrower,
+   so from 1068 to about 1600px they take more lines), so its focus ring, its lift shadow and its hit area are the paper's */
+@media (min-width: 1068px) { .file--data { min-height: var(--dw); } }
 .file--data .face {
   position: relative;
   z-index: 1;
@@ -1047,7 +1049,7 @@
 /* print: flat and untilted, above the game cover (ChooserView stacks the desk), a plain border instead of the paper
    (no texture, no deckle), no shadow, no stamp */
 @media print {
-  .file--data.file--data { width: 100%; margin: 0; aspect-ratio: auto; break-inside: avoid; }
+  .file--data.file--data { width: 100%; margin: 0; min-height: 0; break-inside: avoid; }
   .file--data.file--data > .face { transform: none; transition: none; border: 1px solid var(--pr-ink); }
   .file--data.file--data::before, .file--data .lift, .file--data .curl, .file--data .paper, .file--data .rstamp, .file--data .folder, .file--data .clip, .file--data .tab { display: none; }
   .file--data .feed::before { box-shadow: none; }

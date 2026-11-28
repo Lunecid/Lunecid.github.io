@@ -262,7 +262,8 @@ for (const [variant, hit] of [['game', '.file--game .cta__hit'], ['data', '.file
     await page.goto('/?choose');
     await page.waitForLoadState('networkidle');
     await clearLog(page);
-    await page.locator(hit).click({ position: { x: 30, y: 30 } });
+    // the printout is turned 3°: its hit box's corner lies off the paper, so the click lands further in (owner 2026-11-28)
+    await page.locator(hit).click({ position: variant === 'game' ? { x: 30, y: 30 } : { x: 80, y: 80 } });
     await expect(page).toHaveURL(new RegExp(`/${variant}/$`));
     const { types, anims } = await transitionInto(page, `/${variant}/`);
     expect(types).toContain('page');

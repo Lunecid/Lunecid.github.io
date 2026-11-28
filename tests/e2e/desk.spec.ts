@@ -588,6 +588,28 @@ test.describe('MO-34: the tablet', () => {
     }
   });
 
+  // owner 2026-11-28: side by side the sheet is narrower, so from 1068 to about 1600px its words outgrow the u × u square;
+  // the sheet grows with them (never under its square), so its focus ring and lift shadow wrap the whole paper
+  test('MO-34: the printout is at least square and as tall as its words at every desktop width (its ring wraps the CTA)', async ({ page }) => {
+    for (const [w, h] of [[1068, 800], [1280, 800], [1440, 900], [1600, 900], [1920, 1080]] as const) {
+      for (const route of ['/?choose', '/en/?choose']) {
+        await openAt(page, route, w, h);
+        const m = await page.evaluate(() => {
+          const file = document.querySelector<HTMLElement>('.file--data')!;
+          const face = file.querySelector<HTMLElement>(':scope > .face')!;
+          const words = [...face.querySelectorAll('.feed > *')].filter((el): el is HTMLElement => el instanceof HTMLElement).reduce((n, el) => Math.max(n, el.offsetTop + el.offsetHeight), 0);
+          const cta = face.querySelector<HTMLElement>('.cta__face')!;
+          let top = 0;
+          for (let el: HTMLElement | null = cta; el && el !== face; el = el.offsetParent as HTMLElement | null) top += el.offsetTop;
+          return { w: file.offsetWidth, h: file.offsetHeight, face: face.offsetHeight, words, ctaBottom: top + cta.offsetHeight };
+        });
+        expect(m.h, `${route} @${w}: at least square`).toBeGreaterThanOrEqual(m.w - 1);
+        expect(m.face, `${route} @${w}: the face holds its words`).toBeGreaterThanOrEqual(m.words - 1);
+        expect(m.face, `${route} @${w}: the ring's box holds the CTA`).toBeGreaterThan(m.ctaBottom);
+      }
+    }
+  });
+
   // owner 2026-11-28 (named change; was "revealed at …: the game CTA"): at rest, all four links on the desk
   for (const [width, height] of [[320, 640], [375, 812], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [2560, 1440]] as const) {
     test(`MO-34: at rest at ${width}: both version links and both résumé links fully visible (scrolled to) and hit-testable; no horizontal scroll`, async ({ page }) => {
