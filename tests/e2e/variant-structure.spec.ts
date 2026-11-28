@@ -20,6 +20,8 @@ const MODULE_OWNED = new Set(Object.keys(ANCHOR_MODULES));
 const DOCS: readonly string[] = Object.values(DOCUMENTS);
 const SHARED = new Set(['ko', 'en'].flatMap((lang) => SHARED_PATHS.map((p) => (lang === 'en' ? `/en${p}` : p))));
 const CHOOSER = new Set(['/', '/en/', '/?choose', '/en/?choose']);
+// the posted papers (a publication's `pdf`, public/papers/) are shared documents, like the résumé PDFs (owner 2026-11-28)
+const PAPERS: readonly string[] = readdirSync('src/content/publications').flatMap((f) => /^pdf:\s*"([^"]+)"/m.exec(readFileSync(join('src/content/publications', f), 'utf8'))?.[1] ?? []);
 
 test.describe('§4.3: no game-module trace on data pages', () => {
   for (const route of builtRoutes({ variant: 'data' })) {
@@ -117,7 +119,7 @@ test.describe('§12: every version page links only its own version (links anywhe
         // Built assets are no version page: the no-JS target of an a[href][data-viewer] trigger is its /_astro/ WebP.
         if (href.startsWith('/_astro/')) return false;
         const path = href.split('#')[0] ?? '';
-        if (CHOOSER.has(path) || SHARED.has(path) || DOCS.includes(path)) return false;
+        if (CHOOSER.has(path) || SHARED.has(path) || DOCS.includes(path) || PAPERS.includes(path)) return false;
         return !(path.startsWith(`/${own}/`) || path.startsWith(`/en/${own}/`));
       });
       expect(stray, `${route} links outside the ${own} version`).toEqual([]);

@@ -43,7 +43,8 @@ for (const { lang, route } of ROUTES) {
       await expect(page.locator('h1')).toHaveCount(1);
       expect(squash(await page.locator('h1').innerText())).toBe(PUB.title);
       for (const author of PUB.authors) await expect(page.locator('.paper__author-name', { hasText: author.name })).toBeVisible();
-      await expect(page.locator('.paper__affil').first()).toHaveText('Pusan National University');
+      // owner 2026-11-28 (named change): the affiliation as IEEE's record gives it, one part per line
+      await expect(page.locator('.paper__author').first().locator('.paper__affil')).toHaveText(['Graduate School of Data Science', 'Pusan National University', 'Busan, South Korea']);
       expect(squash(await page.locator('#abstract .paper__text').innerText())).toBe(squash(PUB.abstract));
       await expect(page.getByRole('heading', { level: 2, name: 'Abstract', exact: true })).toBeVisible();
       await expect(page.getByRole('heading', { level: 2, name: 'Index Terms', exact: true })).toBeVisible();
@@ -57,9 +58,11 @@ for (const { lang, route } of ROUTES) {
         await expect(koAbstract).toHaveCount(0);
         await expect(page.locator('main')).not.toContainText(PUB.abstractKo.slice(0, 20));
       }
-      // P-07 F-048 (owner decision 18): the page's one e-mail is the school address in the full-text request line under
-      // Code; the author blocks still carry none (D-15), so a second or another address fails here.
-      expect((await page.locator('main').innerText()).match(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}/gi)).toEqual([SITE.email]);
+      // P-07 F-048 (owner decision 18) asked for the full text by e-mail while no PDF was posted; owner 2026-11-28 (named
+      // change): the accepted manuscript is posted, its PDF line takes the request line's place, and the author blocks
+      // still carry no address (D-15), so any address in main fails here
+      await expect(page.locator('main a.paper__link[href="/papers/cog-2026-engagement.pdf"]')).toBeVisible();
+      expect((await page.locator('main').innerText()).match(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}/gi), `not even ${SITE.email}`).toBeNull();
       const title = await page.title();
       expect(containsTrademark(title), title).toBe(false);
     });

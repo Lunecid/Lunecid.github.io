@@ -136,7 +136,8 @@ describe('PublicationItem.astro', () => {
 
     const published = await render({ lang: 'ko', paper: { ...ko, pdf: '/papers/cog-2026.pdf', doi: '10.1109/CoG.2026.1' } });
     expect(published).not.toContain('pub__pending');
-    expect(published).toMatch(/<a[^>]*href="\/papers\/cog-2026\.pdf"[^>]*>PDF<\/a>/);
+    // owner 2026-11-28: visible "PDF", named for its file (one name, one destination on /records/)
+    expect(published).toMatch(/<a[^>]*href="\/papers\/cog-2026\.pdf"[^>]*type="application\/pdf"[^>]*>PDF<span class="sr-only"[^>]*> \(논문 저자 최종본\)<\/span><\/a>/);
     expect(published).toMatch(/<a[^>]*href="https:\/\/doi\.org\/10\.1109\/CoG\.2026\.1"[^>]*>DOI<\/a>/);
   });
 

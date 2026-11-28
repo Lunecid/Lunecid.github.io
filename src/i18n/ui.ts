@@ -137,6 +137,7 @@ export const ui = {
     'research.abstract': '초록',
     'research.bibtex': 'BibTeX',
     'research.pdf': 'PDF',
+    'research.pdfWhat': '(논문 저자 최종본)', // owner 2026-11-28: the paper's [PDF] button names its file (F-058: /records/ has a "PDF" jump)
     'research.doi': 'DOI',
     'research.code': 'Code',
     'research.oral': 'ORAL',
@@ -514,6 +515,7 @@ export const ui = {
     'research.abstract': 'Abstract',
     'research.bibtex': 'BibTeX',
     'research.pdf': 'PDF',
+    'research.pdfWhat': '(paper, accepted manuscript)',
     'research.doi': 'DOI',
     'research.code': 'Code',
     'research.oral': 'ORAL',

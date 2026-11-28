@@ -38,7 +38,9 @@ const bibtexId = `${idBase}-bibtex`;
   <button type="button" class="pub__btn" aria-expanded="false" aria-controls={bibtexId} data-disclosure>
     {t(lang, 'research.bibtex')}
   </button>
-  {paper.pdf && <a class="pub__btn" href={paper.pdf}>{t(lang, 'research.pdf')}</a>}
+  {/* owner 2026-11-28: the accepted manuscript; its name says which PDF (one name, one destination: /records/ has a
+      "PDF" jump to its documents), the visible label stays "PDF" (label in name) */}
+  {paper.pdf && <a class="pub__btn" href={paper.pdf} type="application/pdf">{t(lang, 'research.pdf')}<span class="sr-only"> {t(lang, 'research.pdfWhat')}</span></a>}
   {paper.doi && <a class="pub__btn" href={`https://doi.org/${paper.doi}`}>{t(lang, 'research.doi')}</a>}
   {pending && <span class="pub__pending">{pending}</span>}
   {paper.code && (

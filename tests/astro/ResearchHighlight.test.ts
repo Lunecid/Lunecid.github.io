@@ -81,7 +81,7 @@ describe('ResearchHighlight.astro', () => {
       props: { variant: 'game', lang: 'en', paper: { ...paper, pdf: '/papers/cog-2026.pdf', doi: '10.1109/CoG00000.2026.0000000', statusNote: null, titleGloss: null, abstractLang: 'en' }, nowPlaying: 'In preparation', figureLabel: 'FIG · CoG 2026 · AUC BY MODEL' },
     });
     expect(html).not.toContain('pub__pending');
-    expect(html).toMatch(/<a[^>]*href="\/papers\/cog-2026.pdf"[^>]*>PDF<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/papers\/cog-2026.pdf"[^>]*>PDF<span class="sr-only"[^>]*> \(paper, accepted manuscript\)<\/span><\/a>/); // owner 2026-11-28
     expect(html).toMatch(/<a[^>]*href="https:\/\/doi.org\/10.1109\/CoG00000.2026.0000000"[^>]*>DOI<\/a>/);
     expect(html).not.toContain('paper__gloss');
     expect(html).not.toContain('연구 하이라이트');
