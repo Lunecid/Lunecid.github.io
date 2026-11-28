@@ -14,17 +14,16 @@ venue: "IEEE Conference on Games (CoG 2026)"
 venueShort: "IEEE CoG 2026"
 year: 2026
 format: "Oral"
-status: "presented"
+status: "published"
 presentedAt: { venue: "Madrid, Spain", start: "2026-09-01", end: "2026-09-04" }
 # 논문 페이지 상태 줄(발표 형식 · 장소 · 날짜). presentedAt은 PDF가 쓴다(formatDateSpan, batch 3b P2-32).
 presentation:
   ko: "구두 발표 · 스페인 마드리드 · 2026.09.01–04"
   en: "Oral presentation · Madrid, Spain · Sep 1–4, 2026"
-statusNote:
-  ko: "IEEE Xplore 게재 예정"
-  en: "To appear in IEEE Xplore"
-doi: null
-pdf: null          # spec §8: accepted manuscript + IEEE notice + DOI, only after the DOI exists
+# IEEE Xplore 11778554 (owner, 2026-11-28). DOI as IEEE deposited it with Crossref (registered 2026-11-16); pages 1–4.
+# The "to appear" statusNote went with it: the DOI link takes its place on the cards, the paper page and the PDFs.
+doi: "10.1109/CoG67430.2026.11778554"
+pdf: null          # spec §8: accepted manuscript + IEEE notice + DOI; waits for the owner's accepted-manuscript file
 code: "https://github.com/Lunecid/lol-engagement-cog2026"
 caseStudy: "/research/cog-2026-engagement/"
 tldr:
@@ -39,7 +38,8 @@ bibtex: |
     month     = sep,
     address   = {Madrid, Spain},
     publisher = {IEEE},
-    note      = {Oral presentation. To appear in IEEE Xplore}
+    pages     = {1--4},
+    doi       = {10.1109/CoG67430.2026.11778554}
   }
 abstract: >-
   We study how much pre-engagement signal is recoverable from the public Riot API

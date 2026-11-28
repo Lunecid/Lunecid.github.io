@@ -25,4 +25,12 @@ describe('Resume (ko)', () => {
     expect(html).not.toMatch(/print__meta">케임브리지대학교 CCAIM\(Cambridge Centre for AI in Medicine\) · 온라인 참가 · /);
     expect(html).not.toMatch(/<img[\s>]/);
   });
+
+  it('the CoG paper\'s meta line (IEEE Xplore 11778554): 구두 발표 · DOI linked to doi.org · Code; no "게재 예정" note', async () => {
+    const html = await renderAstro(Resume, { props: { model } });
+    expect(html).toMatch(
+      /print__meta">구두 발표 · DOI <a href="https:\/\/doi\.org\/10\.1109\/CoG67430\.2026\.11778554">10\.1109\/CoG67430\.2026\.11778554<\/a> · <a href="https:\/\/github\.com\/Lunecid\/lol-engagement-cog2026">Code<\/a><\/p>/,
+    );
+    expect(html).not.toContain('게재 예정');
+  });
 });

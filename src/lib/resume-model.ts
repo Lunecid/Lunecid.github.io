@@ -50,7 +50,8 @@ export interface ResumeModel {
   tagline: string;
   researchInterests: string[];
   education: { school: string; degree: string; period: string; gpa: string; lab: string | null; thesis: string | null }[];
-  publications: { citation: string; note: string; code: string | null; abstract: string | null }[];
+  // doi: printed after the note as "DOI <doi>" linked to doi.org; the note's status text only while pdf and doi are null.
+  publications: { citation: string; note: string; doi: string | null; code: string | null; abstract: string | null }[];
   presentations: { title: string; venue: string; format: string; presentedAt: string }[];
   researchInProgress: string[];
   projects: { title: string; org: string; period: string; team: string; bullets: string[]; caseStudyHref: string | null; pageLabel: string | null }[];
@@ -71,7 +72,8 @@ export interface ResumeInputs {
     id: string;
     data: Pick<
       PublicationFrontmatter,
-      'title' | 'shortTitle' | 'authors' | 'venue' | 'venueShort' | 'year' | 'format' | 'statusNote' | 'code' | 'abstract' | 'presentedAt' | 'caseStudy'
+      | 'title' | 'shortTitle' | 'authors' | 'venue' | 'venueShort' | 'year' | 'format' | 'statusNote' | 'doi' | 'pdf' | 'code' | 'abstract'
+      | 'presentedAt' | 'caseStudy'
     >;
   }[];
   awards: AwardData[];
@@ -184,7 +186,11 @@ export function buildResumeModel(input: ResumeInputs): ResumeModel {
     })),
     publications: pubs.map((d) => ({
       citation: `${d.authors.map((a) => a.name).join(', ')}. “${d.title}.” ${d.venue}, ${d.year}.`,
-      note: [FORMAT_LABEL[lang][d.format], d.statusNote?.[lang]].filter((x): x is string => Boolean(x)).join(' · '),
+      // The status note ("to appear") only while the paper has neither a PDF nor a DOI: the web's rule (publications.ts).
+      note: [FORMAT_LABEL[lang][d.format], d.pdf === null && d.doi === null ? d.statusNote?.[lang] : undefined]
+        .filter((x): x is string => Boolean(x))
+        .join(' · '),
+      doi: d.doi,
       code: d.code,
       abstract: academic && academicExtras.abstract ? d.abstract : null,
     })),

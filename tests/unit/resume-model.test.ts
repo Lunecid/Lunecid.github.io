@@ -264,6 +264,21 @@ describe('buildResumeModel', () => {
     expect(cv.publications[0].citation).toContain('Seongeun Baek, Joonho Kwon.');
   });
 
+  it('the CoG paper prints its DOI and no "to appear" note (IEEE Xplore 11778554); a paper without PDF and DOI keeps it', () => {
+    for (const doc of DOCS) {
+      const model = buildResumeModel(inputs(doc));
+      expect(model.publications.map((p) => p.doi), doc).toEqual(['10.1109/CoG67430.2026.11778554']);
+      expect(model.publications[0].note, doc).not.toMatch(/게재 예정|to appear/i);
+    }
+    // The web's pending rule (publications.ts): with neither a PDF nor a DOI the status note follows the format label.
+    const note = { ko: 'IEEE Xplore 게재 예정', en: 'To appear in IEEE Xplore' };
+    const pending = publications.map((p) => ({ ...p, data: { ...p.data, doi: null, pdf: null, statusNote: note } }));
+    const ko = buildResumeModel(inputs('resume-ko', { publications: pending })).publications[0];
+    expect(ko.note).toBe('구두 발표 · IEEE Xplore 게재 예정');
+    expect(ko.doi).toBeNull();
+    expect(buildResumeModel(inputs('resume-en', { publications: pending })).publications[0].note).toBe('Oral presentation · To appear in IEEE Xplore');
+  });
+
   it('TOEIC is marked expired after 2026-12-15 only', () => {
     const toeic = resume.languages.find((l) => l.id === 'toeic');
     expect(toeic?.validUntil).toBeDefined();

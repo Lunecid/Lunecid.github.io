@@ -31,6 +31,14 @@ describe('CvAcademic', () => {
     expect(html).not.toMatch(/<img[\s>]/);
   });
 
+  it('the CoG paper\'s meta line (IEEE Xplore 11778554): format · DOI linked to doi.org · Code; no "to appear" note', async () => {
+    const html = await renderAstro(CvAcademic, { props: { model } });
+    expect(html).toMatch(
+      /print__meta">Oral presentation · DOI <a href="https:\/\/doi\.org\/10\.1109\/CoG67430\.2026\.11778554">10\.1109\/CoG67430\.2026\.11778554<\/a> · <a href="https:\/\/github\.com\/Lunecid\/lol-engagement-cog2026">Code<\/a><\/p>/,
+    );
+    expect(html).not.toMatch(/to appear/i);
+  });
+
   it('owner 2026-09-28: the removed course project is not in the Academic CV', async () => {
     const html = await renderAstro(CvAcademic, { props: { model } });
     expect(html).not.toMatch(/counseling-nlp|↗ project summary/);

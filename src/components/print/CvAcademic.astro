@@ -53,7 +53,7 @@ const h = model.header;
         {model.publications.map((p) => (
           <li class="print__item">
             <p>{p.citation}</p>
-            <p class="print__meta">{p.note}{p.code && <Fragment> · <a href={p.code}>Code</a></Fragment>}</p>
+            <p class="print__meta">{p.note}{p.doi && <Fragment> · {t(L, 'research.doi')}{' '}<a href={`https://doi.org/${p.doi}`}>{p.doi}</a></Fragment>}{p.code && <Fragment> · <a href={p.code}>Code</a></Fragment>}</p>
             {p.abstract && <p class="print__abstract">{p.abstract}</p>}
           </li>
         ))}

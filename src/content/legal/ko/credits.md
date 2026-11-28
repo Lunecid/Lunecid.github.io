@@ -60,7 +60,7 @@ updated: '2026-10-07'
 
 ## 연구 데이터
 
-CoG 2026 논문은 <span lang="en">Riot Games API</span>로 모은 공개 경기 데이터를 사용했습니다. 논문 PDF는 <span lang="en">IEEE Xplore</span>에 DOI가 나온 뒤 IEEE 저작권 문구를 붙인 저자 최종본으로 올립니다.
+CoG 2026 논문은 <span lang="en">Riot Games API</span>로 모은 공개 경기 데이터를 사용했습니다. 논문은 <span lang="en">IEEE Xplore</span>에 게재되었고, 논문 PDF는 IEEE 저작권 문구를 붙인 저자 최종본으로 올립니다.
 
 ## 배경음악
 

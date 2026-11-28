@@ -21,13 +21,15 @@ const publication = publicationSchema(z.string());
 const fullText = (path: string) => readFileSync(path, 'utf8');
 
 describe('publication', () => {
-  it('publication validates and has no pdf without doi', () => {
+  it('publication validates; published in IEEE Xplore with its DOI, no PDF yet (spec §8: the accepted manuscript)', () => {
     const result = publication.safeParse(readFrontmatter(PUB));
     expect(result.error?.issues ?? []).toEqual([]);
     const data = publication.parse(readFrontmatter(PUB));
+    expect(data.status).toBe('published');
+    // IEEE Xplore 11778554 (owner, 2026-11-28): the DOI as IEEE deposited it with Crossref.
+    expect(data.doi).toBe('10.1109/CoG67430.2026.11778554');
     expect(data.pdf).toBeNull();
-    expect(data.doi).toBeNull();
-    expect(data.statusNote).toEqual({ ko: 'IEEE Xplore 게재 예정', en: 'To appear in IEEE Xplore' });
+    expect(data.statusNote).toBeUndefined(); // the "to appear" note went with the DOI
     expect(data.format).toBe('Oral');
     expect(data.highlight).toBe(true);
     expect(data.authors.filter((a) => a.me).map((a) => a.name)).toEqual(['Seongeun Baek']);
@@ -45,6 +47,13 @@ describe('publication', () => {
     expect(data.presentation).toEqual({ ko: '구두 발표 · 스페인 마드리드 · 2026.09.01–04', en: 'Oral presentation · Madrid, Spain · Sep 1–4, 2026' });
     expect(data.shortTitle).toEqual({ ko: '리그 오브 레전드 교전 결과 예측', en: 'Predicting League of Legends engagement outcomes' });
     expect(data.bibtex).toContain('booktitle = {2026 IEEE Conference on Games (CoG)}');
+  });
+
+  it('BibTeX cites the published version: pages and DOI from the IEEE record, no "to appear" note', () => {
+    const { bibtex } = publication.parse(readFrontmatter(PUB));
+    expect(bibtex).toMatch(/pages\s*=\s*\{1--4\}/);
+    expect(bibtex).toMatch(/doi\s*=\s*\{10\.1109\/CoG67430\.2026\.11778554\}/);
+    expect(bibtex).not.toMatch(/to appear|note\s*=/i);
   });
 
   it('code link is the paper\'s code repository (lol-engagement-cog2026 since 2026-11-08)', () => {

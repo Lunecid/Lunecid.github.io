@@ -13,6 +13,9 @@ const file = fileURLToPath(new URL('../../src/content/publications/cog-2026-enga
 const parsed = publicationSchema(z.string()).parse(readFrontmatter(file));
 const thumb = { src: '/thumb.webp', width: 1600, height: 873, format: 'webp' } as ImageMetadata;
 
+/** The paper before IEEE Xplore had it (pdf and doi null, the "to appear" note): the pending rule's fixture. */
+const PENDING: Partial<typeof parsed> = { pdf: null, doi: null, statusNote: { ko: 'IEEE Xplore 게재 예정', en: 'To appear in IEEE Xplore' } };
+
 function entry(overrides: Partial<typeof parsed> = {}): CollectionEntry<'publications'> {
   return {
     id: 'cog-2026-engagement',
@@ -54,12 +57,15 @@ describe('toPaperCard', () => {
     expect(en.authors.map((a) => a.name)).toEqual(ko.authors.map((a) => a.name));
   });
 
-  it('statusNote shown when pdf and doi are null', () => {
-    expect(toPaperCard(entry(), { lang: 'ko', variant: 'game' }).statusNote).toBe('IEEE Xplore 게재 예정');
-    expect(toPaperCard(entry(), { lang: 'en', variant: 'game' }).statusNote).toBe('To appear in IEEE Xplore');
-    const withDoi = toPaperCard(entry({ doi: '10.1109/CoG00000.2026.0000000' }), { lang: 'ko', variant: 'game' });
+  it('statusNote shown only while pdf and doi are null; the CoG paper has its DOI (IEEE Xplore 11778554)', () => {
+    expect(toPaperCard(entry(PENDING), { lang: 'ko', variant: 'game' }).statusNote).toBe('IEEE Xplore 게재 예정');
+    expect(toPaperCard(entry(PENDING), { lang: 'en', variant: 'game' }).statusNote).toBe('To appear in IEEE Xplore');
+    const withDoi = toPaperCard(entry({ ...PENDING, doi: '10.1109/CoG00000.2026.0000000' }), { lang: 'ko', variant: 'game' });
     expect(withDoi.statusNote).toBeNull();
     expect(withDoi.doi).toBe('10.1109/CoG00000.2026.0000000');
+    const real = toPaperCard(entry(), { lang: 'ko', variant: 'game' });
+    expect(real.statusNote).toBeNull();
+    expect(real.doi).toBe('10.1109/CoG67430.2026.11778554');
     expect(toPaperCard(entry({ caseStudy: undefined }), { lang: 'en', variant: 'game' }).href).toBeNull();
   });
 });
@@ -103,9 +109,9 @@ describe('toPaperPage', () => {
     expect(JSON.stringify(ko.authors)).not.toContain('@');
     expect(ko.keywords).toEqual(['League of Legends', 'esports analytics', 'engagement-outcome prediction', 'public game telemetry']);
     expect(ko.presentation).toBe('구두 발표 · 스페인 마드리드 · 2026.09.01–04');
-    expect(ko.statusNote).toBe('IEEE Xplore 게재 예정');
+    expect(ko.statusNote).toBeNull(); // published: the DOI link replaces the "to appear" note
     expect(ko.code).toBe('https://github.com/Lunecid/lol-engagement-cog2026');
-    expect(ko.doi).toBeNull();
+    expect(ko.doi).toBe('10.1109/CoG67430.2026.11778554');
     expect(ko.pdf).toBeNull();
     expect(ko.bibtex).toBe(parsed.bibtex.trimEnd());
   });
@@ -116,7 +122,7 @@ describe('toPaperPage', () => {
     expect(en.abstractKo).toBeNull();
     expect(en.abstract).toBe(parsed.abstract);
     expect(en.presentation).toBe('Oral presentation · Madrid, Spain · Sep 1–4, 2026');
-    expect(en.statusNote).toBe('To appear in IEEE Xplore');
+    expect(en.statusNote).toBeNull();
   });
 
   it('falls back when optional data is missing and hides the status note once a DOI exists', () => {
@@ -128,7 +134,8 @@ describe('toPaperPage', () => {
     expect(bare.presentation).toBeNull();
     expect(bare.venueLine).toBe(parsed.venue);
     expect(bare.authors).toEqual([{ name: 'A', me: true, affiliation: [] }]);
-    expect(toPaperPage(entry({ doi: '10.1109/CoG00000.2026.0000000' }), 'en').statusNote).toBeNull();
+    expect(toPaperPage(entry(PENDING), 'en').statusNote).toBe('To appear in IEEE Xplore');
+    expect(toPaperPage(entry({ ...PENDING, doi: '10.1109/CoG00000.2026.0000000' }), 'en').statusNote).toBeNull();
   });
 });
 

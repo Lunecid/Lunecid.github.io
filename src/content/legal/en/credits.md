@@ -52,7 +52,7 @@ The account cards on the Player Log are built from the sources below. The notice
 
 ## Research data
 
-The CoG 2026 paper uses public match data collected through the Riot Games API. The paper PDF will be posted as the author's accepted manuscript, with the IEEE copyright notice, once its DOI is available on IEEE Xplore.
+The CoG 2026 paper uses public match data collected through the Riot Games API. The paper is published in IEEE Xplore; its PDF will be posted as the author's accepted manuscript, with the IEEE copyright notice.
 
 ## Music
 
