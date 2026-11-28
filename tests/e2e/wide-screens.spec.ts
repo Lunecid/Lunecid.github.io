@@ -134,11 +134,14 @@ test.describe('P2-16: hero copy lines', () => {
     });
   }
 
-  test('the second button is "CV (PDF) ↓" naming its document; the job-fit link comes first in the contact row', async ({ page }) => {
+  // owner 2026-11-28 (named change; was "the second button"): the CV is the first, filled button, the research link second
+  test('the first button is "CV (PDF) ↓" (filled) naming its document; the job-fit link comes first in the contact row', async ({ page }) => {
     await openAt(page, '/game/', 1440);
-    const cv = page.locator('.hero__ctas a').nth(1);
+    const cv = page.locator('.hero__ctas a').first();
     await expect(cv).toHaveAccessibleName('CV (PDF) — 이력서 (PDF)');
     await expect(cv).toHaveAttribute('href', '/cv/seongeun-baek-resume-ko.pdf');
+    await expect(cv).toHaveClass(/\bbtn--fill\b/);
+    await expect(page.locator('.hero__ctas a').nth(1)).toHaveAttribute('href', '/game/research/');
     const links = page.locator('.hero__links a');
     await expect(links.first()).toHaveAttribute('href', '/game/records/#job-fit');
     const [jobfit, mail, github] = await Promise.all([0, 1, 2].map((i) => box(links.nth(i))));
