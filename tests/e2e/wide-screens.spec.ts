@@ -119,8 +119,10 @@ test.describe('D-3 / P1-5: home cartridges', () => {
 
 test.describe('P2-16: hero copy lines', () => {
   for (const route of ['/game/', '/en/game/']) {
-    test(`STATUS value wraps under itself, not under the label (${route}, 375px and 1068px)`, async ({ page }) => {
-      for (const width of [375, 1068]) {
+    // Named change (owner 2026-12-10): the status names the GIST admission and fits one line from 1068px, so the second
+    // width is 900px, where it still wraps (it wraps from 375 to 900px in both languages)
+    test(`STATUS value wraps under itself, not under the label (${route}, 375px and 900px)`, async ({ page }) => {
+      for (const width of [375, 900]) {
         await openAt(page, route, width);
         const label = await box(page.locator('.hero__status-label'));
         const lefts = await page.locator('.hero__status-value').evaluate((el) => {

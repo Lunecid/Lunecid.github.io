@@ -55,7 +55,9 @@ describe('buildResumeModel', () => {
       expect(m.awards.map((a) => a.name), doc).toEqual(
         resume.awards.filter((a) => a.pdf[flag]).map((a) => awards.find((x) => x.id === a.ref)?.name[lang]),
       );
-      expect(m.education.map((e) => e.school), doc).toEqual(resume.education.filter((e) => e.pdf[flag]).map((e) => e.school[lang]));
+      // owner 2026-12-10: the admission (the GIST Ph.D.) heads the list where it is flagged, newest first
+      const admission = resume.admission && resume.admission.pdf[flag] ? [resume.admission.school[lang]] : [];
+      expect(m.education.map((e) => e.school), doc).toEqual([...admission, ...resume.education.filter((e) => e.pdf[flag]).map((e) => e.school[lang])]);
       expect(m.activities.map((a) => a.text), doc).toEqual(resume.activities.filter((a) => a.pdf[flag]).map((a) => a.text[lang]));
       expect(m.certifications.map((c) => c.name), doc).toEqual(resume.certifications.filter((c) => c.pdf[flag]).map((c) => c.name[lang]));
       expect(m.languages.map((l) => l.name), doc).toEqual(resume.languages.filter((l) => l.pdf[flag]).map((l) => l.name[lang]));
@@ -179,7 +181,24 @@ describe('buildResumeModel', () => {
     expect(line?.gpa).toBe(`${ms.gpa.value}/${ms.gpa.scale}`);
     expect(line?.period).toBe(formatPeriod(ms.start, ms.end, 'ko', { expected: true }));
     expect(line?.period).toContain('(졸업 예정)');
-    expect(buildResumeModel(inputs('resume-en')).education.map((e) => e.gpa)).toEqual(resume.education.filter((e) => e.pdf.en).map((e) => `${e.gpa.value}/${e.gpa.scale}`));
+    // the admission has no GPA (null), then the degrees' value/scale
+    expect(buildResumeModel(inputs('resume-en')).education.map((e) => e.gpa)).toEqual([
+      ...(resume.admission?.pdf.en ? [null] : []),
+      ...resume.education.filter((e) => e.pdf.en).map((e) => `${e.gpa.value}/${e.gpa.scale}`),
+    ]);
+  });
+
+  it('owner 2026-12-10: the GIST Ph.D. admission heads the education list of every document: its period, degree and lab, no GPA', () => {
+    expect(resume.admission).toBeDefined();
+    for (const doc of ['resume-ko', 'resume-en', 'cv-academic', 'resume-data-ko', 'resume-data-en'] as const) {
+      const m = buildResumeModel(inputs(doc));
+      const first = m.education[0];
+      expect(first?.gpa, doc).toBeNull();
+      expect(first?.thesis, doc).toBeNull();
+      expect(first?.period, doc).toBe(m.lang === 'ko' ? '2027.03 – (입학 예정)' : 'Mar 2027 – (incoming)');
+      expect(first?.school, doc).toBe(m.lang === 'ko' ? '광주과학기술원(GIST)' : 'Gwangju Institute of Science and Technology (GIST)');
+      expect(first?.lab, doc).toContain('CILab');
+    }
   });
 
   it('tagline in every document comes from the document\'s identity', () => {

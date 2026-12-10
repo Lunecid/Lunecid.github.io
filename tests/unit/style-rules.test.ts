@@ -259,7 +259,7 @@ function pxFontSizes(file: string, text: string): string[] {
   return out.sort();
 }
 
-const PX_FONT_BASELINE_MAX = 71; // owner 2026-11-28: 74 -> 71, the hero job-fit link and the job-fit table are gone
+const PX_FONT_BASELINE_MAX = 70; // owner 2026-11-28: 74 -> 71, the hero job-fit link and the job-fit table are gone; owner 2026-12-10: 71 -> 70, the education rows' 16px degree became the lineup's --fs-small
 const PX_FONT_BASELINE: Record<string, string[]> = {
   'src/components/data/DataNav.astro': ['.data-nav__name | 20px'],
   'src/components/home/HelloProfile.astro': ['.hello__title | 32px', '.hello__title | 40px'],
@@ -275,7 +275,6 @@ const PX_FONT_BASELINE: Record<string, string[]> = {
   'src/components/projects/ProjectAudience.astro': ['.audience__text | 16px'],
   'src/components/projects/ProjectCartridge.astro': ['.cart__label--text .cart__title | 16px', '.cart__label--text .cart__title | 18px', '.cart__plate-id | 13px', '.cart__plate-id | 16px', '.cart__plate-period | 13px', '.cart__plate-tag | 13px', '.cart__sticker | 12px', '.cart__summary | 13px', '.cart__title | 14px', '.cart__title | 16px'],
   'src/components/records/CredentialList.astro': ['.creds__primary | 16px'],
-  'src/components/records/EducationTimeline.astro': ['.timeline__degree | 16px'],
   'src/components/records/ProjectSummaryList.astro': ['.psum__summary | 16px'],
   'src/components/records/RecordsHead.astro': ['.rhead__hello | 28px', '.rhead__hello | 34px', '.rhead__hello | 40px', '.rhead__hello | min(34px, 9svh)', '.rhead__hello | min(40px, 9svh)'],
   'src/components/research/InProgressList.astro': ['.progress-list__body | 16px'],
@@ -455,7 +454,7 @@ describe('style rules over src/**', () => {
 
   it('F-030: item titles are set in --fs-sub', () => {
     const TITLES: [string, string][] = [
-      ['src/components/records/EducationTimeline.astro', '.timeline__school'],
+      ['src/components/records/EducationLineup.astro', '.lineup__school'],
       ['src/components/records/ProjectSummaryList.astro', '.psum__title'],
       ['src/components/records/AwardList.astro', '.award__title'],
       ['src/components/research/InProgressList.astro', '.progress-list__name'],

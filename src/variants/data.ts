@@ -14,6 +14,8 @@ export const dataVariant: Variant = {
     headline: { ko: '데이터 분석가', en: 'Data Analyst' },
     siteTitle: { ko: '백성은 · 데이터 분석가', en: 'Seongeun Baek · Data Analyst' },
     tagline: { ko: '질문을 데이터로 바꾸고, 결과를 결정으로 잇습니다.', en: 'I turn questions into data, and results into decisions.' },
+    // B-10 (owner): the general version's home status names the graduation only, never the Ph.D. — still so after the
+    // GIST admission (2026-12-10); the education lineup lists it as a record
     status: { ko: '{person.graduation} 석사 졸업 예정', en: 'M.S. expected {person.graduation}' },
     about: {
       ko: '부산대학교 데이터사이언스전문대학원 석사과정에 재학하고 있습니다. 공공데이터 경진대회에서 주제 제안부터 데이터 처리, 예측 모델, 공간 매핑, 시각화까지 전 과정을 함께했고, 팀 프로젝트에서는 주제 선정과 데이터 수집·전처리, 시각화, 웹페이지 구현을 맡았습니다. 공개 경기 기록으로 교전 결과를 예측한 연구를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다.',

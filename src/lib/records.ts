@@ -3,8 +3,8 @@
 import type { AwardData, ProjectFrontmatter, ResumeData } from '../content/schemas';
 import { AWARD_LEVEL_MEDAL } from '../data/award-levels';
 import type { Lang } from '../i18n/ui';
-import { formatDate, formatPeriod, formatYm, t } from '../i18n/utils';
-import type { CertificateId } from '../types';
+import { formatAdmission, formatDate, formatPeriod, formatYm, t } from '../i18n/utils';
+import type { CertificateId, EmblemId } from '../types';
 import { kstIsoDate } from './kst';
 import { pageHref, paperBase, projectBase, type HrefContext } from './links';
 
@@ -91,12 +91,44 @@ export function evidenceLabel(
   return label;
 }
 
-/** One education line for the profile blocks (home #hello, /records/ #profile): school · degree · period (P2-29). */
-export function educationLine(
-  e: Pick<ResumeData['education'][number], 'school' | 'degree' | 'start' | 'end' | 'expected'>,
-  lang: Lang,
-): string {
-  return `${e.school[lang]} · ${e.degree[lang]} · ${formatPeriod(e.start, e.end, lang, { expected: e.expected })}`;
+/** A step of the education lineup: 'done' (graduated), 'current' (the expected degree), 'incoming' (the admission). */
+export type EducationState = 'done' | 'current' | 'incoming';
+export interface EducationStep {
+  id: string;
+  emblem: EmblemId;
+  school: string;
+  degree: string;
+  period: string;
+  state: EducationState;
+  gpa: string | null;
+  lab: { text: string; href: string } | null;
+  thesis: string | null;
+}
+
+/**
+ * The education lineup (owner 2026-12-10: the schools in order, each with its mark): the degrees oldest first, then the
+ * admission (the GIST Ph.D. from March 2027), which has no GPA and no end. /records/ #education and home #hello.
+ */
+export function educationSteps(resume: Pick<ResumeData, 'education' | 'admission'>, lang: Lang): EducationStep[] {
+  const degrees: EducationStep[] = [...resume.education]
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((e) => ({
+      id: e.id,
+      emblem: e.emblem,
+      school: e.school[lang],
+      degree: e.degree[lang],
+      period: formatPeriod(e.start, e.end, lang, { expected: e.expected }),
+      state: e.expected ? 'current' : 'done',
+      gpa: `${e.gpa.value}/${e.gpa.scale}`,
+      lab: e.lab ? { text: e.lab[lang], href: e.lab.href } : null,
+      thesis: e.thesis ? e.thesis[lang] : null,
+    }));
+  const a = resume.admission;
+  if (!a) return degrees;
+  return [
+    ...degrees,
+    { id: a.id, emblem: a.emblem, school: a.school[lang], degree: a.degree[lang], period: formatAdmission(a.start, lang), state: 'incoming', gpa: null, lab: { text: a.lab[lang], href: a.lab.href }, thesis: null },
+  ];
 }
 
 /** Activity date display (schema rule): end → period, 'YYYY' → as is, 'YYYY-MM' → formatYm. */

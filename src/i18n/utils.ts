@@ -8,6 +8,7 @@ export const LOCALES: readonly Lang[] = ['ko', 'en'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 const MONTHS_EN_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
 const EXPECTED_SUFFIX: Localized = { ko: ' (졸업 예정)', en: ' (expected)' };
+const INCOMING_SUFFIX: Localized = { ko: '(입학 예정)', en: '(incoming)' };
 const PLACEHOLDER = /\{(\w+)\}/g;
 
 export function otherLang(lang: Lang): Lang {
@@ -96,6 +97,11 @@ export function formatPeriod(start: string, end: string | null | undefined, lang
   const to = end === null || end === undefined ? t(lang, 'records.present') : formatYm(end, lang);
   const suffix = opts?.expected === true ? EXPECTED_SUFFIX[lang] : '';
   return `${formatYm(start, lang)} – ${to}${suffix}`;
+}
+
+/** owner 2026-12-10: a degree not begun yet — '2027-03' -> ko '2027.03 – (입학 예정)', en 'Mar 2027 – (incoming)'. */
+export function formatAdmission(start: string, lang: Lang): string {
+  return `${formatYm(start, lang)} – ${INCOMING_SUFFIX[lang]}`;
 }
 
 /**

@@ -53,6 +53,7 @@ documents:
 
 education:
   - id: ms-pnu
+    emblem: pnu
     school:
       ko: 부산대학교 데이터사이언스전문대학원
       en: Graduate School of Data Science, Pusan National University
@@ -74,6 +75,7 @@ education:
       pdf: { ko: false, en: false, academic: true }
     pdf: { ko: true, en: true, academic: true }
   - id: bs-pnu
+    emblem: pnu
     school:
       ko: 부산대학교
       en: Pusan National University
@@ -85,6 +87,26 @@ education:
     expected: false
     gpa: { value: '3.18', scale: '4.5' }
     pdf: { ko: true, en: true, academic: true }
+
+# 진학 예정(owner 2026-12-10): GIST AI학과 박사과정, 2027년 3월(봄학기) 입학, CILab(김경중 교수 연구실).
+# 이름은 각 공식 사이트 표기 그대로다: gist.ac.kr 교육 > 대학·학과 > AI대학 > AI학과(Department of AI),
+# cilab.gist.ac.kr "CILab GIST – Cognition & Intelligence Lab at GIST", 김경중 교수 소속 "Department of AI, GIST".
+# education과 따로 둔다: education의 expected 항목(석사)이 {person.graduation}과 PDF의 졸업 예정 날짜를 정하기 때문이다.
+admission:
+  id: phd-gist
+  emblem: gist
+  school:
+    ko: 광주과학기술원(GIST)
+    en: Gwangju Institute of Science and Technology (GIST)
+  degree:
+    ko: AI학과 박사과정
+    en: Ph.D. program, Department of AI
+  start: '2027-03'
+  lab:
+    ko: CILab(Cognition & Intelligence Lab) · 김경중 교수 연구실
+    en: CILab (Cognition & Intelligence Lab) · Prof. Kyung-Joong Kim
+    href: https://cilab.gist.ac.kr/hp/
+  pdf: { ko: true, en: true, academic: true }
 
 # 논문 본문 정보(제목·저자·학회·초록·BibTeX)는 publications 컬렉션에 있다. 여기서는 참조와 PDF 포함 여부만 둔다.
 publications:

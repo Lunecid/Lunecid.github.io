@@ -1,7 +1,7 @@
 import type { DocumentId } from '../config';
 import type { AwardData, ProjectFrontmatter, PublicationFrontmatter, ResumeData } from '../content/schemas';
 import type { Lang } from '../i18n/ui';
-import { formatDate, formatDateSpan, formatPeriod, formatYm, t } from '../i18n/utils';
+import { formatAdmission, formatDate, formatDateSpan, formatPeriod, formatYm, t } from '../i18n/utils';
 import { BASE_PATH, type VariantId } from '../variants/ids';
 import { pageHref, projectBase } from './links';
 import { isExpired } from './records';
@@ -49,7 +49,8 @@ export interface ResumeModel {
   header: { name: string; headline: string; email: string; github: string; site: { href: string; label: string }; location: string; affiliation: string };
   tagline: string;
   researchInterests: string[];
-  education: { school: string; degree: string; period: string; gpa: string; lab: string | null; thesis: string | null }[];
+  // gpa: null for the admission (owner 2026-12-10: the GIST Ph.D. from March 2027), listed first: newest first
+  education: { school: string; degree: string; period: string; gpa: string | null; lab: string | null; thesis: string | null }[];
   // doi: printed after the note as "DOI <doi>" linked to doi.org; the note's status text only while pdf and doi are null.
   publications: { citation: string; note: string; doi: string | null; code: string | null; abstract: string | null }[];
   presentations: { title: string; venue: string; format: string; presentedAt: string }[];
@@ -176,14 +177,19 @@ export function buildResumeModel(input: ResumeInputs): ResumeModel {
     },
     tagline: input.identity.tagline,
     researchInterests: p.researchInterests.pdf[flag] ? p.researchInterests.items.map((i) => i[lang]) : [],
-    education: flagged(resume.education).map((e) => ({
+    education: [
+      ...(resume.admission && resume.admission.pdf[flag]
+        ? [{ school: resume.admission.school[lang], degree: resume.admission.degree[lang], period: formatAdmission(resume.admission.start, lang), gpa: null, lab: resume.admission.lab[lang], thesis: null }]
+        : []),
+      ...flagged(resume.education).map((e) => ({
       school: e.school[lang],
       degree: e.degree[lang],
       period: formatPeriod(e.start, e.end, lang, { expected: e.expected }),
       gpa: `${e.gpa.value}/${e.gpa.scale}`,
       lab: e.lab ? e.lab[lang] : null,
       thesis: e.thesis && e.thesis.pdf[flag] ? e.thesis[lang] : null,
-    })),
+      })),
+    ],
     publications: pubs.map((d) => ({
       citation: `${d.authors.map((a) => a.name).join(', ')}. “${d.title}.” ${d.venue}, ${d.year}.`,
       // The status note ("to appear") only while the paper has neither a PDF nor a DOI: the web's rule (publications.ts).

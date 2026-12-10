@@ -3,12 +3,16 @@ import { join } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import HelloProfile from '../../src/components/home/HelloProfile.astro';
+import { resumeSchema } from '../../src/content/schemas';
+import { parseYamlDocument } from '../../src/content/yaml-loader';
+import { educationSteps } from '../../src/lib/records';
 import { renderAstro } from './helpers';
 
 const resume = load(readFileSync(new URL('../../src/data/resume.yaml', import.meta.url), 'utf8')) as {
   skills: { primary: { name: string }[]; familiar: { name: string }[] };
 };
 const primary = resume.skills.primary.map((skill) => skill.name);
+const parsed = resumeSchema.parse(parseYamlDocument(readFileSync(new URL('../../src/data/resume.yaml', import.meta.url), 'utf8'), 'resume'));
 
 const HAS_GHOST = existsSync(join(process.cwd(), 'src/assets/ghost/miku-v6.webp')); // GhostArt renders nothing without its asset
 
@@ -17,7 +21,8 @@ const base = {
   variant: 'game' as const,
   about: '부산대학교 데이터사이언스전문대학원 석사과정에서 게임 데이터를 연구하고 있습니다.',
   location: '부산 · Busan, South Korea',
-  education: ['부산대학교 데이터사이언스전문대학원 데이터사이언스학과 석사과정 · 2025.03 – 2027.02 (졸업 예정)'],
+  // owner 2026-12-10: the schools as a compact lineup (src/lib/records.ts educationSteps)
+  education: educationSteps(parsed, 'ko'),
   skills: primary,
   records: ['IEEE CoG 2026 구두 발표', '최우수상 ×2 · 장려상 ×1', 'ADsP · CDS 빅데이터 2급'],
   contact: {
@@ -63,6 +68,15 @@ describe('HelloProfile.astro', () => {
     expect(html).toMatch(
       /<a(?=[^>]*href="\/cv\/seongeun-baek-resume-ko\.pdf")(?=[^>]*title="이력서 \(PDF\)")(?=[^>]*download)[^>]*>CV \(PDF\) <span(?=[^>]*aria-hidden="true")[^>]*>↓<\/span><span class="sr-only"[^>]*> — 이력서 \(PDF\)<\/span><\/a>/,
     );
+  });
+
+  it('education is the compact lineup of the schools, oldest first and the admission last, in both versions', async () => {
+    for (const variant of ['game', 'data'] as const) {
+      const html = await renderAstro(HelloProfile, { props: { ...base, variant } });
+      expect(html, variant).toMatch(new RegExp(`<ol class="lineup lineup--${variant} lineup--compact"`));
+      expect([...html.matchAll(/data-education="([^"]+)"/g)].map((m) => m[1]), variant).toEqual(['bs-pnu', 'ms-pnu', 'phd-gist']);
+      expect(html, variant).toContain('2027.03 – (입학 예정)');
+    }
   });
 
   it('skills are the primary list (no SQL)', async () => {

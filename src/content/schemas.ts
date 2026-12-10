@@ -2,7 +2,7 @@
 // Plain module (no astro:* imports) so Vitest can import it; content.config.ts passes image() in,
 // tests pass z.string().
 import { z } from 'astro/zod';
-import { ACHIEVEMENT_TRIGGERS, AWARD_LEVELS, CERTIFICATE_IDS, CHARACTER_IDS, GAME_IDS, NOTICE_KEYS, TEAM_TINTS } from '../types';
+import { ACHIEVEMENT_TRIGGERS, AWARD_LEVELS, CERTIFICATE_IDS, CHARACTER_IDS, EMBLEM_IDS, GAME_IDS, NOTICE_KEYS, TEAM_TINTS } from '../types';
 import { DOCUMENTS, type DocumentId } from '../config';
 import { containsTrademark } from '../lib/seo';
 import { TAG_KEYS, TAGS_EN, TAGS_KO } from './tags';
@@ -229,11 +229,23 @@ export const resumeSchema = z.object({
   documents: z.array(z.object({ id: z.enum(DOCUMENT_IDS), label: localized, href: z.string().regex(/^\/cv\/[a-z0-9-]+\.pdf$/) })).length(DOCUMENT_IDS.length),
   education: z.array(z.object({
     id: slug, school: localized, degree: localized, start: isoMonth, end: isoMonth, expected: z.boolean(),
+    // the school's official mark in the education lineup (src/assets/emblems/<emblem>.svg; src/data/emblems.ts)
+    emblem: z.enum(EMBLEM_IDS),
     gpa: z.object({ value: z.string(), scale: z.string() }),
     lab: z.object({ ko: z.string(), en: z.string(), href: z.url() }).optional(),
     thesis: z.object({ ko: z.string(), en: z.string(), pdf: pdfFlags }).optional(),
     pdf: pdfFlags,
   })).min(1),
+  // The next degree, not begun yet (owner 2026-12-10: the GIST Ph.D. from March 2027). Kept out of `education`, whose
+  // `expected` entry is the M.S. that {person.graduation} and the résumés' "expected" date name; no end, no GPA.
+  admission: z
+    .object({
+      id: slug, school: localized, degree: localized, start: isoMonth, emblem: z.enum(EMBLEM_IDS),
+      lab: z.object({ ko: z.string(), en: z.string(), href: z.url() }),
+      pdf: pdfFlags,
+    })
+    .strict()
+    .optional(),
   publications: z.array(z.object({ ref: slug, pdf: pdfFlags })),
   researchInProgress: z.array(z.object({ id: slug, text: localized, pdf: pdfFlags })),
   // resume: an optional PDF-only résumé-style bullet override (batch 3b P1-20/P2-32); when absent the PDF falls

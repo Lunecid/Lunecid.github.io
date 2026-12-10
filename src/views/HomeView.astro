@@ -19,7 +19,7 @@ import Folio from '../components/data/Folio.astro';
 import { ui, type Lang } from '../i18n/ui';
 import { t } from '../i18n/utils';
 import { homeHref, pageHref } from '../lib/links';
-import { educationLine, todayIso } from '../lib/records';
+import { educationSteps, todayIso } from '../lib/records';
 import { guideLine, guidePlate, guideUpdated, guideYearsOf } from '../lib/guide';
 import { rankedTiers } from '../lib/game-records';
 import { DOCUMENTS, SITE } from '../config';
@@ -101,7 +101,7 @@ const guide = editorial
   ? guidePlate(guideYearsOf(allWorks), guideLine(lang, [['works', allWorks.length], ['awards', (await getAwards()).length]]), guideUpdated(lang, todayIso(new Date())))
   : [];
 
-const education = resumeData.education.map((e) => educationLine(e, lang));
+const education = educationSteps(resumeData, lang); // owner 2026-12-10: the schools as a lineup (compact)
 const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.en}` : profile.location.en;
 ---
 

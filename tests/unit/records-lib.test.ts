@@ -8,7 +8,7 @@ import {
   activityDate,
   awardItems,
   credentialItems,
-  educationLine,
+  educationSteps,
   evidenceHref,
   evidenceLabel,
   isExpired,
@@ -106,11 +106,20 @@ describe('records helpers', () => {
     expect(medal['cds-encouragement-award']).toEqual({ tier: 'silver', label: { ko: '장려', en: 'Honorable Mention' } }); // P2-29
   });
 
-  it('educationLine separates school, degree and period (P2-29)', () => {
-    const ms = resume.education.find((e) => e.id === 'ms-pnu');
-    if (!ms) throw new Error('ms-pnu missing');
-    expect(educationLine(ms, 'en')).toBe('Graduate School of Data Science, Pusan National University · M.S. in Data Science · Mar 2025 – Feb 2027 (expected)');
-    expect(educationLine(ms, 'ko')).toBe('부산대학교 데이터사이언스전문대학원 · 데이터사이언스학과 석사과정 · 2025.03 – 2027.02 (졸업 예정)');
+  // Named change (owner 2026-12-10): educationLine (one text line per degree for the profile) gave way to educationSteps,
+  // the lineup's steps: the degrees oldest first, then the GIST Ph.D. admission
+  it('educationSteps: the degrees oldest first, then the admission; states, periods, GPA, lab and thesis', () => {
+    const ko = educationSteps(resume, 'ko');
+    expect(ko.map((s) => [s.id, s.emblem, s.state])).toEqual([['bs-pnu', 'pnu', 'done'], ['ms-pnu', 'pnu', 'current'], ['phd-gist', 'gist', 'incoming']]);
+    expect(ko.map((s) => s.period)).toEqual(['2017.02 – 2025.02', '2025.03 – 2027.02 (졸업 예정)', '2027.03 – (입학 예정)']);
+    expect(ko.map((s) => s.gpa)).toEqual(['3.18/4.5', '4.1/4.5', null]);
+    expect(ko[2]).toMatchObject({ school: '광주과학기술원(GIST)', degree: 'AI학과 박사과정', thesis: null, lab: { href: 'https://cilab.gist.ac.kr/hp/' } });
+    expect(ko[1]?.thesis).toMatch(/^석사 학위논문\(진행 중\)/);
+    const en = educationSteps(resume, 'en');
+    expect(en.map((s) => s.period)).toEqual(['Feb 2017 – Feb 2025', 'Mar 2025 – Feb 2027 (expected)', 'Mar 2027 – (incoming)']);
+    expect(en[2]).toMatchObject({ school: 'Gwangju Institute of Science and Technology (GIST)', degree: 'Ph.D. program, Department of AI' });
+    // without an admission the lineup is the degrees alone
+    expect(educationSteps({ education: resume.education }, 'ko').map((s) => s.id)).toEqual(['bs-pnu', 'ms-pnu']);
   });
 
   it('activityDate shows a year, a month or a month range', () => {

@@ -1,0 +1,131 @@
+---
+// The education lineup (owner 2026-12-10: "내가 어떤 커리어를 쌓았는지 학교들 아이콘을 나타내고 라인업을 만들어야"): the
+// schools in order, oldest first and the degree not begun yet last (src/lib/records.ts educationSteps), each with its
+// school's official mark (src/data/emblems.ts: provenance and terms; the owner chose both official marks).
+// mode 'full' (/records/ #education): from 734px the steps stand side by side, joined by a rule with an arrowhead that
+// turns dashed into the admission; on phones they stack and the rule runs down from mark to mark. The step keeps every
+// fact of the old rows (period, school, degree, GPA, lab link, thesis line).
+// mode 'compact' (home #hello, the profile's narrow facts column): always stacked, the mark, the school, the degree and
+// the period.
+// The mark is decorative (alt=""): the school's name is printed beside it. It sits on white, as both schools' rules ask
+// (GIST: "바탕에 색을 두지 않음을 원칙"), at its own proportions (width and height attributes from the viewBox).
+import gist from '../../assets/emblems/gist.svg?url';
+import pnu from '../../assets/emblems/pnu.svg?url';
+import { EMBLEMS } from '../../data/emblems';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import type { EducationStep } from '../../lib/records';
+import type { EmblemId } from '../../types';
+import type { VariantId } from '../../variants/ids';
+
+interface Props {
+  lang: Lang;
+  variant: VariantId;
+  steps: EducationStep[];
+  mode?: 'full' | 'compact';
+  /** The school's heading level in 'full' mode (the section heading is an h2). */
+  headingLevel?: 3 | 4;
+}
+
+const { lang, variant, steps, mode = 'full', headingLevel = 3 } = Astro.props;
+const SRC: Record<EmblemId, string> = { pnu, gist };
+const MARK_H = 48;
+const School = headingLevel === 4 ? 'h4' : 'h3';
+const theme = variant === 'data' ? 'data' : 'game';
+---
+<ol class:list={['lineup', `lineup--${theme}`, `lineup--${mode}`]} role="list" style={`--steps: ${steps.length}`}>
+  {steps.map((step) => (
+    <li class:list={['lineup__step', `lineup__step--${step.state}`]} data-education={step.id} data-state={step.state}>
+      <span class="lineup__mark"><img src={SRC[step.emblem]} alt="" width={Math.round(MARK_H * EMBLEMS[step.emblem].aspect)} height={MARK_H} decoding="async" loading="lazy" /></span>
+      {mode === 'full' ? (
+        <div class="lineup__text">
+          <p class="lineup__when tnum">{step.period}</p>
+          <School class="lineup__school">{step.school}</School>
+          <p class="lineup__degree">{step.degree}</p>
+          {step.gpa && <p class="lineup__meta">{t(lang, 'records.gpa')} <span class="tnum">{step.gpa}</span></p>}
+          {step.lab && <p class="lineup__meta lineup__meta--stack"><span class="lineup__k">{t(lang, 'records.lab')}</span><a class:list={{ hit: theme === 'data' }} href={step.lab.href}>{step.lab.text}</a></p>}
+          {step.thesis && <p class="lineup__meta lineup__meta--stack"><span class="lineup__k">{t(lang, 'records.thesis')}</span>{step.thesis}</p>}
+        </div>
+      ) : (
+        <div class="lineup__text">
+          <p class="lineup__school">{step.school}</p>
+          <p class="lineup__degree">{step.degree}</p>
+          <p class="lineup__when tnum">{step.period}</p>
+        </div>
+      )}
+    </li>
+  ))}
+</ol>
+
+<style>
+  .lineup--game {
+    --lineup-frame: var(--read-line);
+    --lineup-rule: var(--read-line-strong);
+    --lineup-text: var(--read-text);
+    --lineup-muted: var(--read-muted);
+  }
+  .lineup--data {
+    --lineup-frame: var(--ed-line);
+    --lineup-rule: var(--ed-ink);
+    --lineup-text: var(--ed-ink);
+    --lineup-muted: var(--ed-ink-2);
+  }
+  .lineup { --mark: 56px; --gap: 22px; display: grid; row-gap: var(--gap); margin-top: 24px; }
+  .lineup__step { position: relative; display: grid; grid-template-columns: var(--mark) minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  /* the mark on white, framed by a hairline; the admission's frame is dashed (not begun yet) */
+  .lineup__mark {
+    display: grid; place-items: center; width: var(--mark); height: var(--mark);
+    background: #fff; border: 1px solid var(--lineup-frame);
+  }
+  .lineup__mark img { display: block; width: auto; height: calc(var(--mark) - 18px); max-width: calc(var(--mark) - 10px); }
+  .lineup__step--incoming .lineup__mark { border-style: dashed; border-color: var(--lineup-rule); }
+  /* the rule from one mark down to the next (phones, compact); dashed into the admission */
+  .lineup__step:not(:last-child)::after {
+    content: ""; position: absolute; left: calc(var(--mark) / 2 - 1px); top: calc(var(--mark) + 6px); bottom: calc(var(--gap) * -1 + 6px);
+    border-left: 2px solid var(--lineup-rule);
+  }
+  .lineup__step:has(+ .lineup__step--incoming)::after { border-left-style: dashed; }
+  .lineup__text { min-width: 0; }
+  .lineup__when { font-size: var(--fs-label); font-weight: 600; line-height: 1.6; color: var(--lineup-muted); font-variant-numeric: tabular-nums; }
+  .lineup--game .lineup__when { font-family: var(--font-mono); }
+  .lineup--game .lineup__when:lang(ko) { font-family: var(--font-sans); } /* "(졸업 예정)": no mono-width space in Hangul (P1-10) */
+  .lineup__school { margin-top: 2px; font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; color: var(--lineup-text); }
+  .lineup--data .lineup__school { font-weight: 800; }
+  .lineup__degree { margin-top: 2px; font-size: var(--fs-small); line-height: 1.6; color: var(--lineup-text); }
+  .lineup__meta { margin-top: 4px; font-size: var(--fs-meta); line-height: 1.6; color: var(--lineup-muted); }
+  .lineup--data .lineup__meta { font-size: var(--fs-label); font-weight: 600; }
+  .lineup__meta .tnum { font-weight: 600; color: var(--lineup-text); }
+  /* a long value (the lab, the thesis) under its term, as on a museum label: never a term stranded at a line's end */
+  .lineup__meta--stack { margin-top: 8px; }
+  .lineup__k { display: block; font-weight: 600; color: var(--lineup-muted); }
+  /* P2-24: a real 44px target (game); the general version's .hit draws its own 44px box */
+  .lineup--game .lineup__meta a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+  /* the profile's facts column: smaller marks, the school over the degree and the period */
+  .lineup--compact { --mark: 40px; --gap: 16px; margin-top: 10px; }
+  .lineup--compact .lineup__step { column-gap: 12px; }
+  .lineup--compact .lineup__mark img { height: calc(var(--mark) - 12px); max-width: calc(var(--mark) - 8px); }
+  .lineup--compact .lineup__school { margin-top: 0; font-size: var(--fs-small); line-height: 1.45; }
+  .lineup--compact .lineup__degree { font-size: var(--fs-small); line-height: 1.5; }
+  .lineup--compact .lineup__when { margin-top: 2px; }
+
+  /* side by side: the rule leaves each mark at its middle and runs into the next column, an arrowhead at its end */
+  @media (min-width: 734px) {
+    .lineup--full { grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); column-gap: var(--gap); align-items: start; }
+    .lineup--full .lineup__step { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+    .lineup--full .lineup__step:not(:last-child)::after {
+      left: calc(var(--mark) + 8px); right: calc(var(--gap) * -1 + 12px); top: calc(var(--mark) / 2 - 1px); bottom: auto;
+      border-left: 0; border-top: 2px solid var(--lineup-rule);
+    }
+    .lineup--full .lineup__step:has(+ .lineup__step--incoming)::after { border-left-style: none; border-top-style: dashed; }
+    .lineup--full .lineup__step:not(:first-child)::before {
+      content: ""; position: absolute; left: -12px; top: calc(var(--mark) / 2 - 6px);
+      border: 6px solid transparent; border-left: 8px solid var(--lineup-rule); border-right: 0;
+    }
+  }
+  @media (forced-colors: active) {
+    .lineup__mark { forced-color-adjust: none; border-color: CanvasText; }
+    .lineup__step:not(:last-child)::after { border-color: CanvasText; }
+    .lineup__step:not(:first-child)::before { border-left-color: CanvasText; }
+  }
+</style>

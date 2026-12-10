@@ -9,6 +9,7 @@ import RecordsHead from '../../src/components/records/RecordsHead.astro';
 import SkillList from '../../src/components/records/SkillList.astro';
 import { resumeSchema } from '../../src/content/schemas';
 import { parseYamlDocument } from '../../src/content/yaml-loader';
+import { educationSteps } from '../../src/lib/records';
 import { loadFactSource } from '../helpers/fact-source';
 import { renderAstro } from './helpers';
 
@@ -49,14 +50,16 @@ describe('records components on the general version (P2-8)', () => {
   });
 
   it('EducationTimeline and ProjectSummaryList: list rows without mono columns or index numbers', async () => {
-    const edu = await renderAstro(EducationTimeline, { props: { variant: 'data', lang: 'ko', items: resume.education } });
-    // DS-7 (named): a timeline with square marks (ed-tl), titles in SB Sans
+    const edu = await renderAstro(EducationTimeline, { props: { variant: 'data', lang: 'ko', steps: educationSteps(resume, 'ko') } });
+    // Named change (owner 2026-12-10): the education rows became the lineup of the schools with their marks (ed-tl
+    // timeline → .lineup); titles in SB Sans, the admission as the last step
+    const steps = resume.education.length + (resume.admission ? 1 : 0);
     expect(edu).toMatch(/<section id="education" class="rec ed-sec"/);
-    expect(edu).toMatch(/<ol class="ed-tl" role="list"/);
-    expect(edu.match(/<li class="ed-tl__item"/g)).toHaveLength(resume.education.length);
-    expect(edu.match(/<h3 class="ed-tl__title"/g)).toHaveLength(resume.education.length);
+    expect(edu).toMatch(/<ol class="lineup lineup--data lineup--full" role="list"/);
+    expect(edu.match(/<li class="lineup__step/g)).toHaveLength(steps);
+    expect(edu.match(/<h3 class="lineup__school"/g)).toHaveLength(steps);
     expect(edu).not.toMatch(/data-serif/);
-    expect(edu.match(/· <a class="hit" href=/g)?.length ?? 0).toBe(resume.education.filter((e) => e.lab).length); // lab links: 44px hit area
+    expect(edu.match(/<a class="hit" href=/g)?.length ?? 0).toBe(resume.education.filter((e) => e.lab).length + (resume.admission ? 1 : 0)); // lab links: 44px hit area
     expect(edu).not.toMatch(HUD);
     const psum = await renderAstro(ProjectSummaryList, {
       props: { variant: 'data', lang: 'ko', items: [{ href: '/data/projects/kickick-park/', title: '킥킥파크', period: '2024.01 – 2024.03', org: '멀티캠퍼스', team: '5인 팀', summary: '요약입니다.' }] },

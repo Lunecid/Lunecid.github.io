@@ -10,6 +10,9 @@ export const NOTICE_KEYS = ['cognosphere', 'zzz-fan-guide', 'fan-content', 'riot
 export type NoticeKey = (typeof NOTICE_KEYS)[number];
 export const CERTIFICATE_IDS = ['busan-mayor-award', 'cds-encouragement-award', 'multicampus-grand-award'] as const;
 export type CertificateId = (typeof CERTIFICATE_IDS)[number];
+/** The schools' official marks in the education lineup (src/assets/emblems/<id>.svg; provenance: src/data/emblems.ts). */
+export const EMBLEM_IDS = ['pnu', 'gist'] as const;
+export type EmblemId = (typeof EMBLEM_IDS)[number];
 export const ACHIEVEMENT_TRIGGERS = ['open-abstract', 'finish-cog-story', 'open-certificate', 'visit-all-sections', 'switch-language', 'bgm-on', 'konami'] as const;
 export type AchievementTrigger = (typeof ACHIEVEMENT_TRIGGERS)[number];
 export const GAME_IDS = ['zzz', 'genshin', 'lol', 'tft', 'dnf', 'cyphers', 'eternal-return', 'hearthstone', 'football-manager', 'steam'] as const;

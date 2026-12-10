@@ -1,7 +1,7 @@
 ---
 title: Credits
 lang: en
-updated: '2026-11-28'
+updated: '2026-12-10'
 ---
 
 Sources and rights notices for the images, data, music, and fonts used on this site. Game-related images are used as fan content, and this site is not officially affiliated with any game company.
@@ -79,6 +79,7 @@ The body font, “SB Sans”, is a subset of Pretendard (SIL Open Font License 1
 - Research and project figures were made by me or by teams I was part of. Figures based on public data list their data sources in each case study.
 - For team projects, other members' names are left out; only the team size and my role are given.
 - The certificate images are awards I received, with the date of birth and other team members' names hidden.
+- The school marks in the education entries are the identity files Pusan National University and the Gwangju Institute of Science and Technology (GIST) publish (the PNU symbol mark, basic form; the GIST symbol mark), used unaltered and only to show my degrees. They are not used commercially and come down at once if either school asks.
 
 ## Built with
 
@@ -90,4 +91,4 @@ The text, photos, and design of this site are © Seongeun Baek. The source code 
 
 Questions about rights: todtjddms104204@pusan.ac.kr
 
-Last updated: November 28, 2026
+Last updated: December 10, 2026

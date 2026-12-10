@@ -1,85 +1,27 @@
 ---
 // BACKGROUND (owner 2026-11-28: one label, one meaning — QUEST LOG names the growth timeline on /research/ only; the
-// caption key was questLog): education on /records/ (spec §9.1 학력) as light-HUD rows (P1-9): the period in a mono column on the
-// left (with "졸업 예정"/"expected"), then school, degree, GPA as value/scale (same string as the PDFs), and the lab
-// link and thesis line when present. Hairlines between rows instead of a drawn timeline with dots.
+// caption key was questLog): education on /records/ (spec §9.1 학력). Owner 2026-12-10: the schools as a lineup, each with
+// its official mark, oldest first and the GIST Ph.D. (from March 2027) last (EducationLineup, mode 'full'); every fact of
+// the former rows stays (period with "졸업 예정"/"입학 예정", school, degree, GPA as value/scale as in the PDFs, the lab link,
+// the thesis line).
 import SectionHead from '../hud/SectionHead.astro';
-import type { ResumeData } from '../../content/schemas';
+import EducationLineup from './EducationLineup.astro';
 import type { Lang } from '../../i18n/ui';
-import { formatPeriod, t } from '../../i18n/utils';
+import { t } from '../../i18n/utils';
+import type { EducationStep } from '../../lib/records';
 import { captionFor, getVariant, type VariantId } from '../../variants';
 
 interface Props {
   lang: Lang;
   variant: VariantId;
-  items: ResumeData['education'];
+  steps: EducationStep[];
 }
 
-const { lang, variant, items } = Astro.props;
-const rows = items.map((e) => ({
-  id: e.id,
-  period: formatPeriod(e.start, e.end, lang, { expected: e.expected }),
-  school: e.school[lang],
-  degree: e.degree[lang],
-  gpa: `${e.gpa.value}/${e.gpa.scale}`,
-  lab: e.lab ? { text: e.lab[lang], href: e.lab.href } : null,
-  thesis: e.thesis ? e.thesis[lang] : null,
-}));
+const { lang, variant, steps } = Astro.props;
 ---
 <section id="education" class:list={['rec', variant === 'data' ? 'ed-sec' : 'read-sec']} aria-labelledby="education-title">
   <div class="container">
     <SectionHead variant={variant} id="education-title" caption={captionFor(getVariant(variant), 'background', lang)} title={t(lang, 'records.education')} />
-    {variant === 'data' ? (
-      <ol class="ed-tl" role="list">
-        {rows.map((row) => (
-          <li class="ed-tl__item" data-education={row.id}>
-            <p class="ed-tl__when tnum">{row.period}</p>
-            <h3 class="ed-tl__title">{row.school}</h3>
-            <p class="ed-tl__body">{row.degree}</p>
-            <p class="ed-tl__meta">{t(lang, 'records.gpa')} <span class="tnum">{row.gpa}</span></p>
-            {row.lab && <p class="ed-tl__meta">{t(lang, 'records.lab')} · <a class="hit" href={row.lab.href}>{row.lab.text}</a></p>}
-            {row.thesis && <p class="ed-tl__meta">{t(lang, 'records.thesis')} · {row.thesis}</p>}
-          </li>
-        ))}
-      </ol>
-    ) : (
-    <ol class="timeline lh-rows" role="list">
-      {rows.map((row) => (
-        <li class="timeline__item" data-education={row.id}>
-          <p class="timeline__period tnum">{row.period}</p>
-          <div class="timeline__body">
-            <h3 class="timeline__school">{row.school}</h3>
-            <p class="timeline__degree">{row.degree}</p>
-            <p class="timeline__gpa">{t(lang, 'records.gpa')} <span class="tnum">{row.gpa}</span></p>
-            {row.lab && (
-              <p class="timeline__lab">{t(lang, 'records.lab')} · <a href={row.lab.href}>{row.lab.text}</a></p>
-            )}
-            {row.thesis && <p class="timeline__thesis">{t(lang, 'records.thesis')} · {row.thesis}</p>}
-          </div>
-        </li>
-      ))}
-    </ol>
-    )}
+    <EducationLineup lang={lang} variant={variant} steps={steps} mode="full" />
   </div>
 </section>
-
-<style>
-  .timeline { margin-top: 24px; }
-  .timeline__item { display: grid; gap: 6px; padding-block: 16px; border-bottom: 1px solid var(--read-line); }
-  .timeline__period { font: 600 var(--fs-label)/1.6 var(--font-mono); color: var(--read-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .timeline__period:lang(ko) { font-family: var(--font-sans); } /* "(졸업 예정)": no mono-width space in Hangul (P1-10); tabular-nums kept above */
-  .timeline__body { min-width: 0; }
-  .timeline__school { font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; color: var(--read-text); }
-  .timeline__degree { font-size: 16px; line-height: 1.6; }
-  .timeline__gpa,
-  .timeline__lab,
-  .timeline__thesis { margin-top: 4px; font-size: var(--fs-meta); line-height: 1.6; color: var(--read-muted); }
-  .timeline__gpa .tnum { font-weight: 600; color: var(--read-text); }
-  /* P2-24: a real 44px target, not padding cancelled by a negative margin (that shrinks the flow footprint
-     without shrinking the rendered/hit-tested box, so the enlarged box silently overlaps neighbouring text). */
-  .timeline__lab a { display: inline-flex; align-items: center; min-height: var(--tap); }
-  @media (min-width: 734px) {
-    .timeline__item { grid-template-columns: 16em minmax(0, 1fr); column-gap: 24px; padding-block: 20px; }
-    .timeline__period { padding-top: 3px; }
-  }
-</style>

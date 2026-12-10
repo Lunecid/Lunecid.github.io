@@ -46,19 +46,23 @@ export const gameVariant: Variant = {
     headline: { ko: '게임 데이터 분석가 · 연구자', en: 'Game Data Analyst · Researcher' },
     siteTitle: { ko: '백성은 · 게임 데이터 분석가·연구자', en: 'Seongeun Baek · Game Data Analyst & Researcher' },
     tagline: { ko: '플레이어를 예측하는 데서 멈추지 않고, 이해하는 데이터를 만듭니다.', en: 'Beyond predicting players: building data that explains them.' },
+    // owner 2026-12-10: the Ph.D. is decided (GIST, Department of AI, from March 2027), so the line that prepared for
+    // both a job and a Ph.D. gives way to the admission (resume.yaml admission; {person.admission})
     status: {
-      ko: '{person.graduation} 석사 졸업 예정 · 게임 데이터 분석가 채용과 박사과정 진학을 함께 준비하고 있습니다.',
-      en: 'M.S. expected {person.graduation} · Pursuing game data analyst roles and Ph.D. programs in parallel.',
+      ko: '{person.graduation} 석사 졸업 예정 · {person.admission} GIST AI학과 박사과정 진학 예정',
+      en: 'M.S. expected {person.graduation} · Starting a Ph.D. in AI at GIST in {person.admission}',
     },
     about: {
       ko: '부산대학교 데이터사이언스전문대학원 석사과정에서 게임 데이터를 연구하고 있습니다. 리그 오브 레전드의 공개 경기 기록(Riot API)으로 교전 결과를 예측한 연구를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다. 공공데이터 경진대회와 팀 프로젝트에서는 공간 데이터 분석과 예측 모델을 맡았습니다.',
       en: 'I am an M.S. student at the Graduate School of Data Science, Pusan National University, working on game data. I presented a study that predicts the outcome of kill-conditioned engagements in League of Legends from public match records (Riot API) as an oral paper at {pub.cog-2026-engagement.venueShort}. In public-data competitions and team projects, I worked on spatial data analysis and predictive models.',
     },
+    // owner 2026-12-10: the body's closing sentences say where the Ph.D. starts (CILab, GIST) instead of "preparing to
+    // apply"; the title stays the contract's
     labNote: {
       title: { ko: '게임 연구실 교수님께', en: 'For game research labs' },
       body: {
-        ko: '공개 게임 데이터로 재현할 수 있는 벤치마크를 만들고, 무엇을 예측할 수 있고 무엇은 할 수 없는지까지 재는 연구를 이어 가고 싶습니다. 대규모 경기 로그의 수집과 정제, 시간 순서를 지킨 평가, 결과의 한계를 글로 정리하는 일을 직접 해 왔고, 그 결과를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다. {person.graduation} 석사 졸업 예정이며 박사과정 진학을 준비하고 있습니다. 연구 주제나 면담에 관해서는 이메일로 연락해 주세요.',
-        en: 'I want to keep building reproducible benchmarks from public game data and measuring what can be predicted and what cannot. I have done the large-scale match log collection and cleaning, the time-ordered evaluation, and the write-up of limitations myself, and gave an oral presentation of the results at {pub.cog-2026-engagement.venueShort}. I expect to finish my master’s in {person.graduation} and am preparing to apply to Ph.D. programs. Please email me about research topics or a meeting.',
+        ko: '공개 게임 데이터로 재현할 수 있는 벤치마크를 만들고, 무엇을 예측할 수 있고 무엇은 할 수 없는지까지 재는 연구를 이어 가고 싶습니다. 대규모 경기 로그의 수집과 정제, 시간 순서를 지킨 평가, 결과의 한계를 글로 정리하는 일을 직접 해 왔고, 그 결과를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다. {person.graduation} 석사 졸업 후 {person.admission}부터 GIST AI학과 CILab(김경중 교수 연구실)에서 박사과정을 시작합니다. 공동 연구나 질문은 이메일로 연락해 주세요.',
+        en: 'I want to keep building reproducible benchmarks from public game data and measuring what can be predicted and what cannot. I have done the large-scale match log collection and cleaning, the time-ordered evaluation, and the write-up of limitations myself, and gave an oral presentation of the results at {pub.cog-2026-engagement.venueShort}. After my master’s ({person.graduation}), I will start a Ph.D. at CILab (Prof. Kyung-Joong Kim), Department of AI, GIST, in {person.admission}. Please email me about collaboration or questions.',
       },
     },
   },

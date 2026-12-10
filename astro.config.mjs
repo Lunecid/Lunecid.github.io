@@ -88,8 +88,10 @@ export default defineConfig({
     resolve: { alias: { '@generated': GENERATED_DIR } },
     // The game palette's edge strokes (src/styles/edge/) and the paint tiles (src/styles/paint/) stay files: a tier that
     // hides a stroke must not download it inlined in the shared sheet, a tile is cached once for the chooser and the
-    // general version, and base64 noise would cost the chooser sheet's byte budget. Everything else keeps Vite's limit.
-    build: { assetsInlineLimit: (file) => (/[\\/]src[\\/]styles[\\/](edge|paint)[\\/]/.test(file) ? false : undefined) },
+    // general version, and base64 noise would cost the chooser sheet's byte budget. The schools' marks (src/assets/emblems/,
+    // owner 2026-12-10) stay files too: both cached once for the home and records pages, never one inlined and one not.
+    // Everything else keeps Vite's limit.
+    build: { assetsInlineLimit: (file) => (/[\\/]src[\\/](styles[\\/](edge|paint)|assets[\\/]emblems)[\\/]/.test(file) ? false : undefined) },
   },
   fonts: [
     {

@@ -11,9 +11,11 @@ import GhostArt from '../hud/GhostArt.astro';
 import SectionLabel from '../hud/SectionLabel.astro';
 import SectionHead from '../hud/SectionHead.astro';
 import PaintMark from '../data/PaintMark.astro';
+import EducationLineup from '../records/EducationLineup.astro';
 import photo from '../../assets/photo/photo-id.webp';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
+import type { EducationStep } from '../../lib/records';
 import { fitWidths, sourceSize } from '../../lib/images';
 import { captionFor, getVariant } from '../../variants';
 import type { VariantId } from '../../variants/ids';
@@ -28,7 +30,8 @@ interface Props {
   tagline?: string;
   status?: string;
   location: string;
-  education: string[];
+  /** owner 2026-12-10: the schools as a lineup with their marks (src/lib/records.ts educationSteps). */
+  education: EducationStep[];
   skills: string[];
   records: string[];
   /** cvDocLabel names the PDF the CV link opens (D-7): the link's title and, visually hidden, part of its name. */
@@ -93,9 +96,7 @@ const heads = {
     </div>
     <div class="hello__facts">
       <Sub class="hello__h">{heads.education.text}{lang === 'ko' && <span lang="en">{heads.education.deco}</span>}</Sub>
-      <ul class="hello__list" role="list">
-        {education.map((line) => <li>{line}</li>)}
-      </ul>
+      <EducationLineup lang={lang} variant={variant} steps={education} mode="compact" />
       <Sub class="hello__h">{heads.skills.text}{lang === 'ko' && <span lang="en">{heads.skills.deco}</span>}</Sub>
       <ul class="hello__chips" role="list">
         {skills.map((skill) => <li lang="en">{skill}</li>)}
@@ -134,7 +135,7 @@ const heads = {
       </div>
       <div class="hello-ed__facts">
         <Sub class="hello-ed__h">{heads.education.text}</Sub>
-        <ul class="hello-ed__list" role="list">{education.map((line) => <li>{line}</li>)}</ul>
+        <EducationLineup lang={lang} variant={variant} steps={education} mode="compact" />
         <Sub class="hello-ed__h">{heads.skills.text}</Sub>
         <p class="ed-body" lang="en">{skills.join(' · ')}</p>
         <Sub class="hello-ed__h">{heads.records.text}</Sub>

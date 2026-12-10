@@ -37,7 +37,7 @@ const h = model.header;
         {model.education.map((e) => (
           <li class="print__item">
             <p class="print__row"><strong>{e.school}</strong><span class="print__date">{e.period}</span></p>
-            <p>{e.degree} · {t(L, 'records.gpa')} {e.gpa}</p>
+            <p>{e.gpa === null ? e.degree : `${e.degree} · ${t(L, 'records.gpa')} ${e.gpa}`}</p>
             {e.lab && <p class="print__meta">{e.lab}</p>}
             {e.thesis && <p class="print__meta">{e.thesis}</p>}
           </li>

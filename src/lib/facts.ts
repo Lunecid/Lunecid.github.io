@@ -32,7 +32,7 @@ export const FORMAT_PHRASE: Readonly<Record<Lang, Readonly<Record<PublicationFro
 
 /** Every token name the resolver accepts, as patterns (docs and lint). */
 export const FACT_TOKEN_PATTERNS: readonly string[] = [
-  'person.name', 'person.graduation', 'person.graduationShort', 'person.affiliation',
+  'person.name', 'person.graduation', 'person.graduationShort', 'person.affiliation', 'person.admission',
   'edu.<id>.school', 'edu.<id>.degree', 'edu.<id>.startYear',
   'awards.count:<level>', 'awards.name:<level>',
   'award.<id>.name', 'award.<id>.contest', 'award.<id>.year',
@@ -65,6 +65,8 @@ export function buildFactSource(input: FactInputs): FactSource {
   const grad = graduationEntry(resume.education);
   put('person.graduation', { ko: formatYmLong(grad.end, 'ko'), en: formatYmLong(grad.end, 'en') });
   put('person.graduationShort', { ko: formatYmLong(grad.end, 'ko'), en: formatYm(grad.end, 'en') });
+  // owner 2026-12-10: the GIST Ph.D. start ('2027년 3월' / 'March 2027'), the status lines' and the lab note's date
+  if (resume.admission) put('person.admission', { ko: formatYmLong(resume.admission.start, 'ko'), en: formatYmLong(resume.admission.start, 'en') });
   for (const e of resume.education) {
     put(`edu.${e.id}.school`, e.school);
     put(`edu.${e.id}.degree`, e.degree);

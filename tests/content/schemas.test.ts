@@ -73,7 +73,7 @@ const validResume = {
     { id: 'resume-data-ko', label: L('국문 이력서', 'Korean résumé'), href: '/cv/seongeun-baek-resume-data-ko.pdf' },
     { id: 'resume-data-en', label: L('영문 Resume', 'Résumé'), href: '/cv/seongeun-baek-resume-data-en.pdf' },
   ],
-  education: [{ id: 'ms-pnu', school: L('부산대학교', 'Pusan National University'), degree: L('석사', 'M.S.'), start: '2025-03', end: '2027-02', expected: true, gpa: { value: '4.0', scale: '4.5' }, pdf: flags }],
+  education: [{ id: 'ms-pnu', emblem: 'pnu', school: L('부산대학교', 'Pusan National University'), degree: L('석사', 'M.S.'), start: '2025-03', end: '2027-02', expected: true, gpa: { value: '4.0', scale: '4.5' }, pdf: flags }],
   publications: [{ ref: 'cog-2026-engagement', pdf: flags }],
   researchInProgress: [],
   projects: [{ ref: 'kickick-park', pdf: flags }],
@@ -305,6 +305,19 @@ describe('gameRecordSchema', () => {
 });
 
 describe('resumeSchema', () => {
+  // owner 2026-12-10: the GIST Ph.D. as the optional `admission` (no end, no GPA); every education entry names its mark
+  it('admission is optional and strict: start month, the school mark, the lab link; no end or GPA', () => {
+    const admission = { id: 'phd-gist', emblem: 'gist', school: L('광주과학기술원(GIST)', 'GIST'), degree: L('AI학과 박사과정', 'Ph.D. program, Department of AI'), start: '2027-03', lab: { ko: 'CILab', en: 'CILab', href: 'https://cilab.gist.ac.kr/hp/' }, pdf: flags };
+    expect(resumeSchema.safeParse(validResume).success).toBe(true);
+    expect(resumeSchema.safeParse({ ...validResume, admission }).success).toBe(true);
+    expect(resumeSchema.safeParse({ ...validResume, admission: { ...admission, end: '2031-02' } }).success).toBe(false);
+    expect(resumeSchema.safeParse({ ...validResume, admission: { ...admission, gpa: { value: '4.0', scale: '4.5' } } }).success).toBe(false);
+    expect(resumeSchema.safeParse({ ...validResume, admission: { ...admission, emblem: 'kaist' } }).success).toBe(false);
+    expect(resumeSchema.safeParse({ ...validResume, admission: { ...admission, start: '2027-3' } }).success).toBe(false);
+    const { emblem: _emblem, ...noEmblem } = validResume.education[0]!;
+    expect(resumeSchema.safeParse({ ...validResume, education: [noEmblem] }).success).toBe(false);
+  });
+
   it('resumeSchema requires school email and one document per DOCUMENTS key with /cv/*.pdf hrefs', () => {
     expect(resumeSchema.safeParse(validResume).success).toBe(true);
     expect(resumeSchema.safeParse({ ...validResume, profile: { ...validResume.profile, email: 'someone@example.com' } }).success).toBe(false);
