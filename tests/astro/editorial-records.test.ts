@@ -52,7 +52,7 @@ describe('records components on the general version (P2-8)', () => {
   it('EducationTimeline and ProjectSummaryList: list rows without mono columns or index numbers', async () => {
     const edu = await renderAstro(EducationTimeline, { props: { variant: 'data', lang: 'ko', steps: educationSteps(resume, 'ko') } });
     // Named change (owner 2026-12-10): the education rows became the lineup of the schools with their marks (ed-tl
-    // timeline → .lineup); titles in SB Sans, the admission as the last step
+    // timeline → .lineup); titles in SB Sans; owner 2026-12-11: newest first, the admission as the first step
     const steps = resume.education.length + (resume.admission ? 1 : 0);
     expect(edu).toMatch(/<section id="education" class="rec ed-sec"/);
     expect(edu).toMatch(/<ol class="lineup lineup--data lineup--full" role="list"/);

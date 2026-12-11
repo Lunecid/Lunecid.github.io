@@ -16,17 +16,20 @@ const render = (lang: Lang, variant: 'game' | 'data' = 'game') => renderAstro(Ed
 const order = (html: string): string[] => [...html.matchAll(/data-education="([^"]+)"/g)].map((m) => m[1] ?? '');
 
 // Named change (owner 2026-12-10: "학교들 아이콘을 나타내고 라인업"): the education rows became a lineup of the schools,
-// oldest first, the GIST Ph.D. admission last, each step with its school's official mark; every fact of the rows stays.
+// each step with its school's official mark; every fact of the rows stays. Named change (owner 2026-12-11: "학력은
+// 이전버전처럼 위에서 아래로 내려가는 방식이 나은데?"): top to bottom at every width, newest first as the former rows were,
+// the GIST Ph.D. admission on top.
 describe('EducationTimeline.astro (the education lineup)', () => {
-  it('BACKGROUND heading; the steps oldest first, the admission last; GPA, expected graduation and the incoming period', async () => {
+  it('BACKGROUND heading; the admission first, then the degrees newest first; GPA, expected graduation and the incoming period', async () => {
     const ko = await render('ko');
     expect(ko).toMatch(/<section(?=[^>]*\bid="education")[^>]*>/);
     // owner 2026-11-28 (named): the education caption is BACKGROUND; QUEST LOG names the growth timeline only
     expect(ko).toContain('BACKGROUND');
     expect(ko).not.toContain('QUEST LOG');
     expect(ko).toMatch(/<h2[^>]*>학력<\/h2>/);
-    expect(order(ko)).toEqual(['bs-pnu', 'ms-pnu', 'phd-gist']);
-    expect(ko).toMatch(/<ol class="lineup lineup--game lineup--full"[^>]*role="list"[^>]*style="--steps: 3"/);
+    expect(order(ko)).toEqual(['phd-gist', 'ms-pnu', 'bs-pnu']);
+    expect(ko).toMatch(/<ol class="lineup lineup--game lineup--full" role="list"[^>]*>/);
+    expect(ko).not.toMatch(/<ol class="lineup[^>]*style=/); // owner 2026-12-11: no --steps column count, the steps stack
     expect(ko).toContain('4.1/4.5');
     expect(ko).toContain('3.18/4.5');
     expect(ko).toContain('2025.03 – 2027.02 (졸업 예정)');
@@ -36,7 +39,7 @@ describe('EducationTimeline.astro (the education lineup)', () => {
     expect(ko).toContain('AI학과 박사과정');
     // the admission has no GPA: two GPA lines for three steps
     expect(ko.match(/학점 <span class="tnum"/g)).toHaveLength(2);
-    expect([...ko.matchAll(/data-state="([^"]+)"/g)].map((m) => m[1])).toEqual(['done', 'current', 'incoming']);
+    expect([...ko.matchAll(/data-state="([^"]+)"/g)].map((m) => m[1])).toEqual(['incoming', 'current', 'done']);
     const en = await render('en');
     expect(en).toContain('Mar 2025 – Feb 2027 (expected)');
     expect(en).toContain('Mar 2027 – (incoming)');
@@ -49,8 +52,8 @@ describe('EducationTimeline.astro (the education lineup)', () => {
     const ko = await render('ko');
     const imgs = [...ko.matchAll(/<span class="lineup__mark"[^>]*><img src="([^"]+)" alt="" width="(\d+)" height="48"/g)];
     expect(imgs).toHaveLength(3);
-    expect(imgs.map((m) => /pnu|gist/.exec(m[1] ?? '')?.[0])).toEqual(['pnu', 'pnu', 'gist']);
-    expect(imgs.map((m) => Number(m[2]))).toEqual([49, 49, 51]); // 48 × the viewBox aspect (181.96/176.92, 253.48/236.44)
+    expect(imgs.map((m) => /pnu|gist/.exec(m[1] ?? '')?.[0])).toEqual(['gist', 'pnu', 'pnu']);
+    expect(imgs.map((m) => Number(m[2]))).toEqual([51, 49, 49]); // 48 × the viewBox aspect (253.48/236.44, 181.96/176.92)
     expect(ko).not.toMatch(/<img[^>]*alt="[^"]+"[^>]*lineup|lineup__mark"[^>]*><img[^>]*alt="[^"]/);
   });
 
@@ -67,7 +70,7 @@ describe('EducationTimeline.astro (the education lineup)', () => {
     const html = await render('ko', 'data');
     expect(html).toMatch(/<section id="education" class="rec ed-sec"/);
     expect(html).toMatch(/<ol class="lineup lineup--data lineup--full"/);
-    expect(order(html)).toEqual(['bs-pnu', 'ms-pnu', 'phd-gist']);
+    expect(order(html)).toEqual(['phd-gist', 'ms-pnu', 'bs-pnu']);
     expect(html.match(/<a class="hit" href=/g)).toHaveLength(2);
     expect(html).not.toMatch(/(?<![\w-])(read-sec|lh-rows|timeline__)/);
   });
@@ -75,17 +78,20 @@ describe('EducationTimeline.astro (the education lineup)', () => {
   it('compact mode (home #hello): the mark, the school, the degree and the period; no GPA, lab or thesis', async () => {
     const html = await renderAstro(EducationLineup, { props: { variant: 'game', lang: 'ko', steps: educationSteps(resume, 'ko'), mode: 'compact' } });
     expect(html).toMatch(/<ol class="lineup lineup--game lineup--compact"/);
-    expect(order(html)).toEqual(['bs-pnu', 'ms-pnu', 'phd-gist']);
+    expect(order(html)).toEqual(['phd-gist', 'ms-pnu', 'bs-pnu']);
     expect(html).not.toMatch(/<h[34]|lineup__meta|학점/);
     expect(html).toMatch(/<p class="lineup__school"[^>]*>부산대학교<\/p>\s*<p class="lineup__degree"[^>]*>나노메카트로닉스공학과 학사<\/p>\s*<p class="lineup__when tnum"[^>]*>2017\.02 – 2025\.02<\/p>/);
   });
 
-  it('the stylesheet: the period keeps tabular-nums, the admission frame and the rule into it are dashed, side by side from 734px', () => {
+  it('the stylesheet: the period keeps tabular-nums, the admission frame and the rule out of it are dashed, stacked at every width', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/components/records/EducationLineup.astro'), 'utf8').replace(/\s+/g, ' ');
     expect(src).toMatch(/\.lineup__when \{[^}]*font-variant-numeric: tabular-nums/);
     expect(src).toMatch(/\.lineup__step--incoming \.lineup__mark \{[^}]*border-style: dashed/);
-    expect(src).toMatch(/\.lineup__step:has\(\+ \.lineup__step--incoming\)::after \{ border-left-style: dashed; \}/);
-    expect(src).toMatch(/@media \(min-width: 734px\) \{ \.lineup--full \{ grid-template-columns: repeat\(var\(--steps\), minmax\(0, 1fr\)\)/);
+    // the dashed override matches the base rule's specificity (0,2,1) and comes after it
+    expect(src).toMatch(/\.lineup__step--incoming:not\(:last-child\)::after \{ border-left-style: dashed; \}/);
+    // owner 2026-12-11: no side-by-side row at any width; the one rule runs down from mark to mark
+    expect(src).not.toMatch(/grid-template-columns: repeat\(|--steps|border-top: 2px/);
+    expect(src).toMatch(/\.lineup__step:not\(:last-child\)::after \{[^}]*border-left: 2px solid var\(--lineup-rule\)/);
     // the marks sit on white (GIST: no background colour under the mark)
     expect(src).toMatch(/\.lineup__mark \{[^}]*background: #fff/);
   });

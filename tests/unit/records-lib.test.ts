@@ -107,19 +107,21 @@ describe('records helpers', () => {
   });
 
   // Named change (owner 2026-12-10): educationLine (one text line per degree for the profile) gave way to educationSteps,
-  // the lineup's steps: the degrees oldest first, then the GIST Ph.D. admission
-  it('educationSteps: the degrees oldest first, then the admission; states, periods, GPA, lab and thesis', () => {
+  // the lineup's steps. Named change (owner 2026-12-11: "학력은 이전버전처럼 위에서 아래로 내려가는 방식이 나은데?"): newest
+  // first as the former rows and the PDFs list them, the GIST Ph.D. admission on top
+  it('educationSteps: the admission first, then the degrees newest first; states, periods, GPA, lab and thesis', () => {
     const ko = educationSteps(resume, 'ko');
-    expect(ko.map((s) => [s.id, s.emblem, s.state])).toEqual([['bs-pnu', 'pnu', 'done'], ['ms-pnu', 'pnu', 'current'], ['phd-gist', 'gist', 'incoming']]);
-    expect(ko.map((s) => s.period)).toEqual(['2017.02 – 2025.02', '2025.03 – 2027.02 (졸업 예정)', '2027.03 – (입학 예정)']);
-    expect(ko.map((s) => s.gpa)).toEqual(['3.18/4.5', '4.1/4.5', null]);
-    expect(ko[2]).toMatchObject({ school: '광주과학기술원(GIST)', degree: 'AI학과 박사과정', thesis: null, lab: { href: 'https://cilab.gist.ac.kr/hp/' } });
+    expect(ko.map((s) => [s.id, s.emblem, s.state])).toEqual([['phd-gist', 'gist', 'incoming'], ['ms-pnu', 'pnu', 'current'], ['bs-pnu', 'pnu', 'done']]);
+    expect(ko.map((s) => s.period)).toEqual(['2027.03 – (입학 예정)', '2025.03 – 2027.02 (졸업 예정)', '2017.02 – 2025.02']);
+    expect(ko.map((s) => s.gpa)).toEqual([null, '4.1/4.5', '3.18/4.5']);
+    expect(ko[0]).toMatchObject({ school: '광주과학기술원(GIST)', degree: 'AI학과 박사과정', thesis: null, lab: { href: 'https://cilab.gist.ac.kr/hp/' } });
     expect(ko[1]?.thesis).toMatch(/^석사 학위논문\(진행 중\)/);
     const en = educationSteps(resume, 'en');
-    expect(en.map((s) => s.period)).toEqual(['Feb 2017 – Feb 2025', 'Mar 2025 – Feb 2027 (expected)', 'Mar 2027 – (incoming)']);
-    expect(en[2]).toMatchObject({ school: 'Gwangju Institute of Science and Technology (GIST)', degree: 'Ph.D. program, Department of AI' });
-    // without an admission the lineup is the degrees alone
-    expect(educationSteps({ education: resume.education }, 'ko').map((s) => s.id)).toEqual(['bs-pnu', 'ms-pnu']);
+    expect(en.map((s) => s.period)).toEqual(['Mar 2027 – (incoming)', 'Mar 2025 – Feb 2027 (expected)', 'Feb 2017 – Feb 2025']);
+    expect(en[0]).toMatchObject({ school: 'Gwangju Institute of Science and Technology (GIST)', degree: 'Ph.D. program, Department of AI' });
+    // without an admission the lineup is the degrees alone, newest first whatever the data order
+    expect(educationSteps({ education: resume.education }, 'ko').map((s) => s.id)).toEqual(['ms-pnu', 'bs-pnu']);
+    expect(educationSteps({ education: [...resume.education].reverse() }, 'ko').map((s) => s.id)).toEqual(['ms-pnu', 'bs-pnu']);
   });
 
   it('activityDate shows a year, a month or a month range', () => {

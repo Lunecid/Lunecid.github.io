@@ -106,12 +106,14 @@ export interface EducationStep {
 }
 
 /**
- * The education lineup (owner 2026-12-10: the schools in order, each with its mark): the degrees oldest first, then the
- * admission (the GIST Ph.D. from March 2027), which has no GPA and no end. /records/ #education and home #hello.
+ * The education lineup (owner 2026-12-10: the schools in order, each with its mark), newest first as the former rows and
+ * the PDFs list them (owner 2026-12-11: "학력은 이전버전처럼 위에서 아래로 내려가는 방식이 나은데?"): the admission (the
+ * GIST Ph.D. from March 2027, no GPA and no end) on top, then the degrees, latest start first. /records/ #education and
+ * home #hello.
  */
 export function educationSteps(resume: Pick<ResumeData, 'education' | 'admission'>, lang: Lang): EducationStep[] {
   const degrees: EducationStep[] = [...resume.education]
-    .sort((a, b) => a.start.localeCompare(b.start))
+    .sort((a, b) => b.start.localeCompare(a.start))
     .map((e) => ({
       id: e.id,
       emblem: e.emblem,
@@ -126,8 +128,8 @@ export function educationSteps(resume: Pick<ResumeData, 'education' | 'admission
   const a = resume.admission;
   if (!a) return degrees;
   return [
-    ...degrees,
     { id: a.id, emblem: a.emblem, school: a.school[lang], degree: a.degree[lang], period: formatAdmission(a.start, lang), state: 'incoming', gpa: null, lab: { text: a.lab[lang], href: a.lab.href }, thesis: null },
+    ...degrees,
   ];
 }
 

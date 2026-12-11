@@ -70,11 +70,12 @@ describe('HelloProfile.astro', () => {
     );
   });
 
-  it('education is the compact lineup of the schools, oldest first and the admission last, in both versions', async () => {
+  // Named change (owner 2026-12-11): newest first, the admission on top, as the former profile list was
+  it('education is the compact lineup of the schools, the admission first and the degrees newest first, in both versions', async () => {
     for (const variant of ['game', 'data'] as const) {
       const html = await renderAstro(HelloProfile, { props: { ...base, variant } });
       expect(html, variant).toMatch(new RegExp(`<ol class="lineup lineup--${variant} lineup--compact"`));
-      expect([...html.matchAll(/data-education="([^"]+)"/g)].map((m) => m[1]), variant).toEqual(['bs-pnu', 'ms-pnu', 'phd-gist']);
+      expect([...html.matchAll(/data-education="([^"]+)"/g)].map((m) => m[1]), variant).toEqual(['phd-gist', 'ms-pnu', 'bs-pnu']);
       expect(html, variant).toContain('2027.03 – (입학 예정)');
     }
   });
