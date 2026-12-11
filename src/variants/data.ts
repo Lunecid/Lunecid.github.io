@@ -29,7 +29,8 @@ export const dataVariant: Variant = {
   orders: {
     homeFeatured: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park'],
     // owner 2026-10-08: resort-menu-demand (LG Aimers) before the two course projects, as in the game version
-    projectsOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'pub:cog-2026-engagement', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl'],
+    // owner 2026-12-10: the ACM SAC 2027 paper right after the CoG paper
+    projectsOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'pub:cog-2026-engagement', 'pub:sac-2027-evaluation-units', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl'],
     recordsProjectsOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl'],
     pdfProjectOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'pub:cog-2026-engagement'],
   },

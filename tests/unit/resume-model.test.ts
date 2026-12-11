@@ -262,15 +262,22 @@ describe('buildResumeModel', () => {
     }
   });
 
-  it('academic extras follow ACADEMIC_EXTRAS (abstract, CoG 2026 oral presentation in Madrid)', () => {
+  // owner 2026-12-10 (named change): the ACM SAC 2027 paper is listed first (resume.yaml, newest first); its talk in
+  // Gwangju is still ahead, so the presentation line says "(upcoming)"
+  it('academic extras follow ACADEMIC_EXTRAS (abstracts; the SAC 2027 talk upcoming, the CoG 2026 oral presentation in Madrid)', () => {
     const cv = buildResumeModel(inputs('cv-academic'));
-    if (ACADEMIC_EXTRAS.abstract) expect(cv.publications[0].abstract).toMatch(/^We study how much pre-engagement signal/);
-    else expect(cv.publications[0].abstract).toBeNull();
+    if (ACADEMIC_EXTRAS.abstract) {
+      expect(cv.publications[0].abstract).toMatch(/^What an AUC rewards depends on which pairs it compares/);
+      expect(cv.publications[1].abstract).toMatch(/^We study how much pre-engagement signal/);
+    } else expect(cv.publications[0].abstract).toBeNull();
     if (ACADEMIC_EXTRAS.presentations) {
-      expect(cv.presentations).toHaveLength(1);
-      expect(cv.presentations[0].presentedAt).toContain('Madrid');
-      expect(cv.presentations[0].format).toBe('Oral presentation');
-      expect(cv.presentations[0].title).toMatch(/^Kill-Conditioned Engagement Outcome Prediction/);
+      expect(cv.presentations).toHaveLength(2);
+      expect(cv.presentations[0].presentedAt).toBe('Gwangju, Republic of Korea · Apr 5–9, 2027');
+      expect(cv.presentations[0].format).toBe('Oral presentation (upcoming)');
+      expect(cv.presentations[0].title).toMatch(/^Which Pairs Does AUC Compare\?/);
+      expect(cv.presentations[1].presentedAt).toContain('Madrid');
+      expect(cv.presentations[1].format).toBe('Oral presentation');
+      expect(cv.presentations[1].title).toMatch(/^Kill-Conditioned Engagement Outcome Prediction/);
     } else {
       expect(cv.presentations).toEqual([]);
     }
@@ -286,8 +293,10 @@ describe('buildResumeModel', () => {
   it('the CoG paper prints its DOI and no "to appear" note (IEEE Xplore 11778554); a paper without PDF and DOI keeps it', () => {
     for (const doc of DOCS) {
       const model = buildResumeModel(inputs(doc));
-      expect(model.publications.map((p) => p.doi), doc).toEqual(['10.1109/CoG67430.2026.11778554']);
-      expect(model.publications[0].note, doc).not.toMatch(/게재 예정|to appear/i);
+      // owner 2026-12-10 (named change): the ACM SAC 2027 paper first, without a DOI (not registered yet), with its note
+      expect(model.publications.map((p) => p.doi), doc).toEqual([null, '10.1109/CoG67430.2026.11778554']);
+      expect(model.publications[1].note, doc).not.toMatch(/게재 예정|to appear/i);
+      expect(model.publications[0].note, doc).toMatch(/게재 예정\(ACM SAC '27 프로시딩\)|To appear in the proceedings of ACM SAC '27/);
     }
     // The web's pending rule (publications.ts): with neither a PDF nor a DOI the status note follows the format label.
     const note = { ko: 'IEEE Xplore 게재 예정', en: 'To appear in IEEE Xplore' };
@@ -344,7 +353,7 @@ describe('buildResumeModel', () => {
     expect(() => buildResumeModel(inputs('resume-ko', { projects: projects.filter((p) => p.slug !== 'school-zone-blindspots') }))).toThrow(
       /unknown project ref: school-zone-blindspots/,
     );
-    expect(() => buildResumeModel(inputs('resume-en', { publications: [] }))).toThrow(/unknown publication ref: cog-2026-engagement/);
+    expect(() => buildResumeModel(inputs('resume-en', { publications: [] }))).toThrow(/unknown publication ref: sac-2027-evaluation-units/);
     expect(() => buildResumeModel(inputs('cv-academic', { awards: awards.filter((a) => a.id !== 'busan-mayor-award') }))).toThrow(
       /unknown award ref: busan-mayor-award/,
     );

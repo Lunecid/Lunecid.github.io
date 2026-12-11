@@ -5,7 +5,7 @@ import type { Lang } from '../i18n/ui';
 import { formatPeriod, LOCALES, splitEntryId, t, type UiKey } from '../i18n/utils';
 import { chooserCopy } from '../data/copy/chooser';
 import type { PageKey } from '../data/copy/pages';
-import { captionFor, getVariant, NEUTRAL_IDENTITY, pageMetaFor, type CaptionKey } from '../variants';
+import { captionFor, getVariant, NEUTRAL_IDENTITY, pageMetaFor, paperMetaFor, type CaptionKey } from '../variants';
 import type { OgArtifact, OgInput, OgTemplate } from './og';
 import type { FactSource } from './facts';
 import { bibtexField } from './publications';
@@ -16,11 +16,13 @@ import { containsTrademark, ogSlugFor } from './seo';
 export interface OgSources {
   /** artifact: the project's cover figure, or its metadata plate when it has none (P2-36). */
   projects: { lang: Lang; slug: string; title: string; summary: string; artifact?: OgArtifact }[];
-  papers: { lang: Lang; slug: string }[]; // paper pages: title/subtitle come from PAGE_META (paper titles name a game)
+  /** Paper pages: title/subtitle come from PAPER_META (paper titles name a game); artifact: that paper's title block. */
+  papers: { lang: Lang; slug: string; artifact?: OgArtifact }[];
   /**
-   * P2-36 artifacts of the fixed pages and the paper pages (build only; the unit tests leave them out): the ID photo
-   * (home, records and the other fixed pages), the paper's title block (/research/ and the paper page) and the first
-   * project's figure (/projects/: the school-zone risk heatmap; the CoG card's label is an inline chart since fix round 1).
+   * P2-36 artifacts of the fixed pages (build only; the unit tests leave them out): the ID photo (home, records and the
+   * other fixed pages), the highlighted paper's title block (/research/) and the first project's figure (/projects/:
+   * the school-zone risk heatmap; the CoG card's label is an inline chart since fix round 1). A paper page shows its own
+   * paper's title block (papers[].artifact; owner 2026-12-10: there are two paper pages), else this one.
    */
   artifacts?: { photo?: OgArtifact; paper?: OgArtifact; projects?: OgArtifact };
   facts: FactSource;
@@ -43,7 +45,7 @@ const FIXED: Readonly<Record<string, { key: PageKey; eyebrow: string; artifact: 
 /** `{ artifact }` when there is one, `{}` otherwise (cards without an artifact stay text-only). */
 const withArtifact = (artifact: OgArtifact | undefined): { artifact?: OgArtifact } => (artifact ? { artifact } : {});
 
-/** Paper cards use the research-story PAGE_META title without ' · 백성은' / ' · Seongeun Baek' (§5.11). */
+/** Paper cards use the paper's PAPER_META title without ' · 백성은' / ' · Seongeun Baek' (§5.11). */
 function withoutName(title: string, lang: Lang): string {
   const suffix = NAME_SUFFIX[lang];
   return title.endsWith(suffix) ? title.slice(0, -suffix.length) : title;
@@ -102,8 +104,8 @@ function withTemplate(og: Omit<OgInput, 'template'>, route: string, src: OgSourc
 /**
  * One OG card per route in allRoutes() (read through parseRoute), keyed by ogSlugFor(route). The chooser: its
  * page meta. Fixed pages: the page meta of the route's version (null for shared pages) + description. Projects:
- * frontmatter title + summary. Paper pages: the version's 'research-story' meta title (without the name suffix) +
- * description. Throws when a route has no source entry or when a title names a
+ * frontmatter title + summary. Paper pages: the paper's PAPER_META title (without the name suffix) + description.
+ * Throws when a route has no source entry or when a title names a
  * game trademark (OG titles never do; frontmatter titles may, as body text).
  */
 export function buildOgMap(src: OgSources): Record<string, OgInput> {
@@ -129,9 +131,10 @@ export function buildOgMap(src: OgSources): Record<string, OgInput> {
         if (!project) throw new Error(`og: no project entry ${lang}/${slug}`);
         og = { eyebrow: 'PROJECT', title: project.title, subtitle: project.summary, ...withArtifact(project.artifact) };
       } else {
-        if (!src.papers.some((p) => p.lang === lang && p.slug === slug)) throw new Error(`og: no paper entry ${lang}/${slug}`);
-        const meta = pageMetaFor('research-story', lang, variant, src.facts);
-        og = { eyebrow: 'RESEARCH', title: withoutName(meta.title, lang), subtitle: meta.description, ...withArtifact(src.artifacts?.paper) };
+        const paper = src.papers.find((p) => p.lang === lang && p.slug === slug);
+        if (!paper) throw new Error(`og: no paper entry ${lang}/${slug}`);
+        const meta = paperMetaFor(slug, lang, src.facts);
+        og = { eyebrow: 'RESEARCH', title: withoutName(meta.title, lang), subtitle: meta.description, ...withArtifact(paper.artifact ?? src.artifacts?.paper) };
       }
     }
     if (containsTrademark(og.title)) throw new Error(`og: title names a game trademark (${route}): ${og.title}`);
@@ -153,17 +156,18 @@ function sourceFile(image: ImageMetadata): string {
 /** Collections → buildOgMap (used by src/pages/og/[...slug].png.ts at build time). */
 export async function getOgPages(): Promise<Record<string, OgInput>> {
   const [projects, papers] = await Promise.all([Promise.all([getProjects('ko'), getProjects('en')]).then((l) => l.flat()), getPaperPages()]);
-  const paper = papers[0];
-  const paperArtifact: OgArtifact | undefined = paper
-    ? {
-        kind: 'paper',
-        venue: bibtexField(paper.data.bibtex, 'booktitle') ?? paper.data.venue,
-        title: paper.data.title,
-        authors: paper.data.authors.map((a) => a.name).join(', '),
-        // one affiliation part never breaks inside (no-break spaces): the line wraps only between parts
-        ...(paper.data.authors[0]?.affiliation ? { affiliation: paper.data.authors[0].affiliation.map((part) => part.replaceAll(' ', '\u00a0')).join(', ') } : {}),
-      }
-    : undefined;
+  /** A paper's title block: venue line, title, authors and the first author's affiliation. */
+  const titleBlock = (paper: (typeof papers)[number]): OgArtifact => ({
+    kind: 'paper',
+    venue: bibtexField(paper.data.bibtex, 'booktitle') ?? paper.data.venue,
+    title: paper.data.title,
+    authors: paper.data.authors.map((a) => a.name).join(', '),
+    // one affiliation part never breaks inside (no-break spaces): the line wraps only between parts
+    ...(paper.data.authors[0]?.affiliation ? { affiliation: paper.data.authors[0].affiliation.map((part) => part.replaceAll(' ', '\u00a0')).join(', ') } : {}),
+  });
+  // /research/ shows the highlighted paper (the home's research highlight), whatever the collection order
+  const highlighted = papers.find((p) => p.data.highlight) ?? papers[0];
+  const paperArtifact: OgArtifact | undefined = highlighted ? titleBlock(highlighted) : undefined;
   return buildOgMap({
     projects: projects.map((entry) => {
       const { lang, slug } = splitEntryId(entry.id);
@@ -173,7 +177,7 @@ export async function getOgPages(): Promise<Record<string, OgInput>> {
         : { kind: 'plate', id: slug.toUpperCase(), period: formatPeriod(period.start, period.end, lang), ...(tags[0] ? { tag: tags[0] } : {}) };
       return { lang, slug, title: entry.data.title, summary: entry.data.summary, artifact };
     }),
-    papers: papers.flatMap((entry) => LOCALES.map((lang) => ({ lang, slug: entry.id }))),
+    papers: papers.flatMap((entry) => LOCALES.map((lang) => ({ lang, slug: entry.id, artifact: titleBlock(entry) }))),
     facts: await getFactSource(),
     artifacts: {
       photo: { kind: 'photo', path: sourceFile(photo) },

@@ -15,7 +15,7 @@ export const RESEARCH_STATUS = {
 } as const;
 const S = RESEARCH_STATUS;
 
-/** The label in front of a tentative title (owner, 2026-10-06: the PUBG study's title is a working one). */
+/** The label in front of a tentative title (owner, 2026-10-06; the PUBG study had one until its paper was accepted). */
 export const WORKING_TITLE = { ko: '가제', en: 'Working title' } as const;
 // owner, 2026-10-06: the M.S. thesis title (Korean exact; the English is a draft translation for the owner's review)
 const THESIS = {
@@ -25,8 +25,6 @@ const THESIS = {
     en: 'A Study on Defining and Predicting Engagement Value Based on Win-Probability Change in League of Legends',
   },
 } as const;
-// owner, 2026-10-06: the PUBG study's working title ("이런 느낌": tentative), the same in both languages
-const PUBG_WORKING_TITLE = 'Surviving a Shrinking Habitat: Phase-Conditioned Elimination Hazards from Large-Scale Battle Royale Telemetry';
 
 export const researchPage = {
   intro: {
@@ -65,6 +63,8 @@ export const researchPage = {
     },
   ],
 
+  // owner 2026-12-10: the PUBG study (planned since 2026-10-06) left this list: its paper was accepted at ACM SAC 2027 and
+  // is listed with the publications (src/content/publications/sac-2027-evaluation-units.md).
   ongoing: [
     {
       id: 'cog-journal',
@@ -89,19 +89,6 @@ export const researchPage = {
         ko: '공개 경기 기록(Riot API)으로 교전을 구성하고, 교전 전후 추정 승리 확률의 변화로 교전의 가치를 정의한 뒤, 교전 전 정보로 그 변화를 예측합니다.',
         en: 'Builds engagements from public match records (Riot API), defines an engagement’s value as the change in estimated win probability across it, and predicts that change from pre-engagement information.',
       },
-      href: null,
-    },
-    {
-      id: 'pubg-survival',
-      state: 'planned',
-      status: S.planned,
-      title: { ko: 'PUBG 시공간 그래프 생존 모델', en: 'PUBG spatiotemporal graph survival model' },
-      workTitle: { text: { ko: PUBG_WORKING_TITLE, en: PUBG_WORKING_TITLE }, tentative: true },
-      body: {
-        ko: '배틀그라운드 경기를 시간 단계별 그래프(플레이어, 팀, 자기장)로 만들고, 플레이어가 언제 탈락할지 위험도를 예측하는 생존 모델을 만들 계획입니다.',
-        en: 'Represents each PUBG match as a sequence of graphs (players, teams, the play zone) and plans to build a survival model that predicts each player’s elimination risk over time.',
-      },
-      // Not linked yet: PUBG_Lab stays unlinked until the owner marks the repository ready.
       href: null,
     },
   ],

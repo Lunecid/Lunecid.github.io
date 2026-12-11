@@ -55,7 +55,8 @@ describe('MainMenu.astro', () => {
     expect(items.slice(1).some((tag) => tag.includes('data-selected'))).toBe(false);
     // F-029: caption is middot nowrap units; visible text stays the same.
     expect(html).toMatch(/mm__cap-part[^>]*>League of Legends engagement prediction ·</);
-    expect(html).toMatch(/mm__cap-part[^>]*>PUBG survival model</);
+    // owner 2026-12-10 (named change): the PUBG work is now the ACM SAC 2027 elimination-prediction paper
+    expect(html).toMatch(/mm__cap-part[^>]*>PUBG elimination prediction</);
     expect(html).not.toContain('aria-current'); // ▶ is data-selected, not the current page
   });
 

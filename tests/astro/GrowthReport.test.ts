@@ -33,9 +33,10 @@ describe('GrowthReport.astro (general version)', () => {
     expect(html).toContain('<b>206,442</b> 경기');
     expect(html).toContain('<b>약 100만</b> 교전');
     expect(html).toMatch(/class="gd-dot gd-dot--approx"/);
-    // the open slots, statuses as the owner answered
+    // the open slots, statuses as the owner answered. owner 2026-12-10 (named change): the planned PUBG slot left with
+    // the ACM SAC 2027 paper, so no 예정 slot is painted
     expect(html.match(/class="gd-paint gd-paint--y gd-paint--s" data-paint-text>진행 중</g)).toHaveLength(4);
-    expect(html.match(/class="gd-paint gd-paint--y gd-paint--s" data-paint-text>예정</g)).toHaveLength(2);
+    expect(html).not.toMatch(/class="gd-paint gd-paint--y gd-paint--s" data-paint-text>예정</);
   });
 
   it("team lane and cards keep teammates' tools as 팀원 담당; LG Aimers shows its page's team (owner 2026-10-08)", async () => {
@@ -69,10 +70,11 @@ describe('GrowthReport.astro (general version)', () => {
     }
   });
 
-  it('the open slots show the thesis title and the PUBG working title under their short labels', async () => {
+  // owner 2026-12-10 (named change): the PUBG working title left with the planned slot (now the ACM SAC 2027 paper)
+  it('the open slots show the thesis title under its short label; no working title is left', async () => {
     const html = await render('ko');
     expect(html).toMatch(/class="gd-fut__sub"[^>]*>리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구</);
-    expect(html).toMatch(/class="gd-fut__sub"[^>]*>가제: Surviving a Shrinking Habitat/);
+    expect(html).not.toMatch(/가제:|Surviving a Shrinking Habitat/);
     const table = /<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '';
     expect(table).toContain('석사 학위논문<br>리그오브레전드에서');
   });

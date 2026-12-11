@@ -86,7 +86,8 @@ export function buildFactSource(input: FactInputs): FactSource {
 
   for (const { id, data } of input.publications) {
     put(`pub.${id}.venueShort`, same(data.venueShort));
-    put(`pub.${id}.venueAbbr`, same(data.venueShort.replace(/^IEEE /, '')));
+    // the short venue without its society: 'IEEE CoG 2026' → 'CoG 2026', 'ACM SAC 2027' → 'SAC 2027'
+    put(`pub.${id}.venueAbbr`, same(data.venueShort.replace(/^(IEEE|ACM) /, '')));
     put(`pub.${id}.year`, same(String(data.year)));
     put(`pub.${id}.format`, { ko: FORMAT_PHRASE.ko[data.format], en: FORMAT_PHRASE.en[data.format] });
     if (data.shortTitle) put(`pub.${id}.shortTitle`, data.shortTitle);

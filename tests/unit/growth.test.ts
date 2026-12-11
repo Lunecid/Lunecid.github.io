@@ -75,7 +75,12 @@ describe('growth infographic data (GR-1)', () => {
         const led = lang === 'ko' ? s.role.text.includes('주도') : /^Led\b/.test(s.role.text);
         expect(s.role.level === 3, s.id).toBe(led);
       }
-      const firstAuthor = inputs[lang].publications.filter((p) => p.data.authors[0]?.me).map((p) => p.id);
+      // owner 2026-12-10 (named exception): the ACM SAC 2027 paper is not a growth step yet; its work period, team line and
+      // role level are the owner's to set (resume.yaml publicationProject holds the CoG paper only)
+      const NOT_ON_TIMELINE = ['sac-2027-evaluation-units'];
+      const firstAuthor = inputs[lang].publications
+        .filter((p) => p.data.authors[0]?.me && !NOT_ON_TIMELINE.includes(p.id))
+        .map((p) => p.id);
       expect(model[lang].steps.filter((s) => s.role.level === 4).map((s) => s.id)).toEqual(firstAuthor);
       expect(model[lang].steps.at(-1)?.role.level).toBe(4);
     }
@@ -156,17 +161,18 @@ describe('growth infographic data (GR-1)', () => {
     expect(model.en.scaleTicks.map((t) => t.label)).toEqual(['10K', '100K', '1M']);
   });
 
-  it('future slots: titles from research-page.ts ongoing, statuses from RESEARCH_STATUS (진행 중, 진행 중, 예정)', () => {
+  // owner 2026-12-10 (named change): the planned PUBG slot left with the ACM SAC 2027 paper, so two slots remain
+  it('future slots: titles from research-page.ts ongoing, statuses from RESEARCH_STATUS (진행 중, 진행 중)', () => {
     for (const lang of LANGS) {
       const future = model[lang].future;
-      expect(future.map((f) => f.status)).toEqual([RESEARCH_STATUS.inProgress[lang], RESEARCH_STATUS.inProgress[lang], RESEARCH_STATUS.planned[lang]]);
+      expect(future.map((f) => f.status)).toEqual([RESEARCH_STATUS.inProgress[lang], RESEARCH_STATUS.inProgress[lang]]);
       const journal = researchPage.ongoing.find((o) => o.id === 'cog-journal');
       expect(future[0]?.title).toBe(resolveFacts(journal?.title[lang] ?? '', lang, inputs[lang].facts));
       const thesis = researchPage.ongoing.find((o) => o.id === 'ms-thesis');
       expect(thesis?.title[lang].startsWith(`${future[1]?.title}:`)).toBe(true);
-      expect(future[2]?.title).toBe(growthFuture[2]?.label?.[lang]);
+      expect(growthFuture).toHaveLength(2);
     }
-    expect(model.ko.future.map((f) => f.status)).toEqual(['진행 중', '진행 중', '예정']);
+    expect(model.ko.future.map((f) => f.status)).toEqual(['진행 중', '진행 중']);
   });
 
   it('collaboration stages group the steps with a known team by role level (LG Aimers since its page, owner 2026-10-08)', () => {

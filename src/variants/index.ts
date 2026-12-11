@@ -1,5 +1,5 @@
 // src/variants/index.ts — the version registry and lookups. Views read a version only through Astro.props.variant.
-import { PAGE_META, type CommonPageKey, type PageKey } from '../data/copy/pages';
+import { PAGE_META, PAPER_META, type CommonPageKey, type PageKey } from '../data/copy/pages';
 import type { Lang } from '../i18n/ui';
 import type { Localized } from '../i18n/utils';
 import { resolveFacts, type FactSource } from '../lib/facts';
@@ -41,6 +41,16 @@ export function pageMetaFor(key: PageKey, lang: Lang, variant: VariantId | null,
   const common = key in PAGE_META ? PAGE_META[key as CommonPageKey] : undefined;
   const text = own?.[lang] ?? common?.[lang];
   if (!text) throw new Error(`pageMetaFor: no meta for '${key}' (${variant ?? 'neutral'})`);
+  return { title: resolveFacts(text.title, lang, facts), description: resolveFacts(text.description, lang, facts) };
+}
+
+/**
+ * A paper page's meta (/research/<id>/, owner 2026-12-10: one per paper since the second paper page): PAPER_META[id],
+ * tokens resolved. Throws for a publication without an entry, so a new paper page cannot borrow another paper's text.
+ */
+export function paperMetaFor(id: string, lang: Lang, facts: FactSource): PageMetaText {
+  const text = (PAPER_META as Readonly<Record<string, Localized<{ title: string; description: string }>>>)[id]?.[lang];
+  if (!text) throw new Error(`paperMetaFor: no meta for the paper '${id}' (src/data/copy/pages.ts PAPER_META)`);
   return { title: resolveFacts(text.title, lang, facts), description: resolveFacts(text.description, lang, facts) };
 }
 

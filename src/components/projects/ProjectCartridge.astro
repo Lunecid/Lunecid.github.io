@@ -250,8 +250,14 @@ const sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal;
      next to it: the whole row at two columns (tablet), the last two cells at four columns (CoG + five projects). */
   @media (min-width: 734px) {
     .cart-grid > .cart--wide:first-child ~ .cart:last-child:nth-child(even) { grid-column: span 2; }
+    /* Two wide cards first (/projects/ since the ACM SAC 2027 paper, owner 2026-12-10): the papers fill their own rows
+       at two columns and six projects fill three more, so the even-last rule above stands down. */
+    .cart-grid > .cart--wide:first-child + .cart--wide ~ .cart:last-child { grid-column: auto; }
   }
   @media (min-width: 1068px) {
     .cart-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    /* At four columns the two papers share the first row and the last two cards take two columns each, so the six
+       projects fill a row of four and a row of two (the game projectsOrder keeps linked case studies there, F-062). */
+    .cart-grid > .cart--wide:first-child + .cart--wide ~ .cart:nth-last-child(-n + 2) { grid-column: span 2; }
   }
 </style>

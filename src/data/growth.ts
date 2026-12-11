@@ -148,13 +148,12 @@ export const growthSteps: readonly GrowthStepDef[] = [
 ];
 
 /** Open slots after the timeline: titles and statuses from research-page.ts ongoing (statuses: RESEARCH_STATUS, owner
- *  ruling 2026-10-06). The PUBG slot keeps the owner's short label instead of the study's working title. */
+ *  ruling 2026-10-06). `label` replaces the item's title with a short one (the PUBG slot used it until owner
+ *  2026-12-10: its paper was accepted at ACM SAC 2027, so the study left the ongoing list and this slot with it). */
 export const growthFuture: readonly { id: string; ongoing: string; label?: Localized }[] = [
   { id: 'cog-journal', ongoing: 'cog-journal' },
   // the short label (석사 학위논문 / M.S. thesis), its title under it
   { id: 'ms-thesis', ongoing: 'ms-thesis' },
-  // owner, 2026-10-06: a short label; the working title shows under it
-  { id: 'pubg', ongoing: 'pubg-survival', label: { ko: '배틀그라운드 연구', en: 'PUBG study' } },
 ];
 
 export const growthCopy = {

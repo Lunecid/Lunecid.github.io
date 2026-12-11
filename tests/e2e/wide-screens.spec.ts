@@ -56,14 +56,16 @@ test.describe('D-2 XL steps: the section container widens; every band keeps one 
     expect((await box(page.locator('.prose.read > p').first())).width).toBeCloseTo(38 * 17, 0);
   });
 
-  test('/game/projects/ at 1920px: four columns, CoG + six projects fill two complete rows', async ({ page }) => {
+  // owner 2026-12-10 (named change): + the ACM SAC 2027 paper card. Two papers (two columns each) share the first row,
+  // four projects fill the second and the last two projects take two columns each: three complete rows.
+  test('/game/projects/ at 1920px: four columns, CoG + SAC + six projects fill three complete rows', async ({ page }) => {
     await openAt(page, '/game/projects/', 1920);
     const grid = await box(page.locator('#project-grid'));
     const cards = await Promise.all((await page.locator('#project-grid .cart').all()).map(box));
-    expect(cards).toHaveLength(7); // CoG (two columns) + six projects = 8 cells (owner 2026-10-08: resort-menu-demand)
+    expect(cards).toHaveLength(8); // CoG + SAC (two columns each) + six projects, the last two at two columns = 12 cells
     const rows = new Map<number, Box[]>();
     for (const c of cards) rows.set(Math.round(c.y), [...(rows.get(Math.round(c.y)) ?? []), c]);
-    expect(rows.size).toBe(2);
+    expect(rows.size).toBe(3);
     for (const row of rows.values()) {
       const right = Math.max(...row.map((c) => c.x + c.width));
       expect(right, 'each row reaches the grid\'s right edge').toBeCloseTo(grid.x + grid.width, 0);
@@ -71,17 +73,20 @@ test.describe('D-2 XL steps: the section container widens; every band keeps one 
   });
 
   // P-07 acceptance (F-062, owner decision 13): a double-width project slot holds a linked case study, not a card without a
-  // page. With seven cards (owner 2026-10-08) both rows fill at four columns and no project card spans two; the last card is
-  // still a linked case study.
+  // page. owner 2026-12-10 (named change): with the two paper cards on the first row, the last two project cards span two
+  // columns at four columns; both are linked case studies (the page-less card sits before them in the game projectsOrder).
   for (const width of [1440, 1920]) {
-    test(`/game/projects/ at ${width}px: no project card spans two columns, and the last one is a linked case study`, async ({ page }) => {
+    test(`/game/projects/ at ${width}px: the last two project cards span two columns, and both are linked case studies`, async ({ page }) => {
       await openAt(page, '/game/projects/', width);
       const projects = page.locator('#project-grid .cart:not(.cart--wide)');
       const widths = await projects.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
       const single = Math.min(...widths);
       const doubles = widths.map((w, i) => (w > 1.5 * single ? i : -1)).filter((i) => i >= 0);
-      expect(doubles, 'no project card spans two columns').toEqual([]);
-      for (const i of doubles) await expect(projects.nth(i)).not.toHaveClass(/cart--static/);
+      expect(doubles, 'the last two project cards span two columns').toEqual([widths.length - 2, widths.length - 1]);
+      for (const i of doubles) {
+        await expect(projects.nth(i)).not.toHaveClass(/cart--static/);
+        await expect(projects.nth(i).locator('.cart__link')).toHaveCount(1);
+      }
       await expect(projects.last().locator('.cart__link')).toHaveCount(1);
       await expect(projects.last()).not.toHaveClass(/cart--static/);
     });

@@ -109,22 +109,20 @@ admission:
   pdf: { ko: true, en: true, academic: true }
 
 # 논문 본문 정보(제목·저자·학회·초록·BibTeX)는 publications 컬렉션에 있다. 여기서는 참조와 PDF 포함 여부만 둔다.
+# 순서는 PDF에 적히는 순서다(최신순). owner 2026-12-10: ACM SAC 2027 정규 논문(구두 발표 예정) 채택.
 publications:
+  - ref: sac-2027-evaluation-units
+    pdf: { ko: true, en: true, academic: true }
   - ref: cog-2026-engagement
     pdf: { ko: true, en: true, academic: true }
 
-# 진행 중인 연구(Academic CV 전용). 상태는 research-page.ts RESEARCH_STATUS와 같다(소유자 결정 2026-10-06: 저널 확장·학위논문 진행 중, PUBG 예정).
+# 진행 중인 연구(Academic CV 전용). 상태는 research-page.ts RESEARCH_STATUS와 같다(소유자 결정 2026-10-06: 저널 확장·학위논문 진행 중).
+# owner 2026-12-10: 예정이던 PUBG 연구는 ACM SAC 2027 논문으로 채택되어 위 publications로 옮겼다.
 researchInProgress:
   - id: cog-journal-extension
     text:
       ko: CoG 2026 논문의 저널 확장판(진행 중)
       en: Journal extension of the CoG 2026 paper (in progress)
-    pdf: { ko: false, en: false, academic: true }
-  - id: pubg-spatiotemporal
-    text:
-      # 가제: research-page.ts ongoing[pubg-survival].workTitle과 같다(owner, 2026-10-06)
-      ko: 'PUBG 시공간 그래프 기반 생존 분석(예정) — 가제: Surviving a Shrinking Habitat: Phase-Conditioned Elimination Hazards from Large-Scale Battle Royale Telemetry'
-      en: 'Spatiotemporal graph survival modeling in PUBG (planned) — working title: Surviving a Shrinking Habitat: Phase-Conditioned Elimination Hazards from Large-Scale Battle Royale Telemetry'
     pdf: { ko: false, en: false, academic: true }
 
 # 이력서 PDF의 첫 프로젝트: CoG 논문(P1-20). projects 컬렉션이 아니라 publications를 가리키므로 별도 필드로 둔다

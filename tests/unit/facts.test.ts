@@ -28,6 +28,11 @@ describe('fact tokens (R-4, contract §3)', () => {
     expect(both('{pub.cog-2026-engagement.format}')).toEqual(['구두 발표', 'oral presentation']);
     expect(both('{pub.cog-2026-engagement.fact.window}')).toEqual(['30초', '30 seconds']);
     expect(both('{pub.cog-2026-engagement.fact.matchesShort}')).toEqual(['20.6만 경기', '206K matches']);
+    // owner 2026-12-10: the ACM SAC 2027 paper; venueAbbr drops a leading "ACM " the way it drops "IEEE "
+    expect(both('{pub.sac-2027-evaluation-units.venueShort}')).toEqual(['ACM SAC 2027', 'ACM SAC 2027']);
+    expect(both('{pub.sac-2027-evaluation-units.venueAbbr}')).toEqual(['SAC 2027', 'SAC 2027']);
+    expect(both('{pub.sac-2027-evaluation-units.format}')).toEqual(['구두 발표', 'oral presentation']);
+    expect(both('{pub.sac-2027-evaluation-units.fact.matches}')).toEqual(['13,948', '13,948']);
     expect(both('{project.kickick-park.title}')).toEqual(['킥킥파크', 'KickKick Park']);
     // CA-8 dropped (site-v1 e92f8f0): no project carries `facts`, so a project fact is unknown on the committed data.
     expect(() => resolveFacts('{project.kickick-park.fact.tableauFigures}', 'ko', src)).toThrow(UnknownFactTokenError);

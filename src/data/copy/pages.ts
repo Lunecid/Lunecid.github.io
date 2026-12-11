@@ -17,6 +17,37 @@ export type PageKey =
 
 export type CommonPageKey = Exclude<PageKey, 'home' | 'records'>;
 
+/**
+ * The paper pages' meta (/research/<id>/), one entry per publication with a page (variants/index.ts paperMetaFor).
+ * Owner 2026-12-10: the ACM SAC 2027 paper is the second paper page, so the page meta moved here from the single
+ * 'research-story' entry (which stays the CoG paper's, below). Titles never name a game: they become the <title> and
+ * the OG card title (§5.11, og-pages.ts). A paper without a PDF says so (no "PDF" in its description).
+ */
+export const PAPER_META = {
+  'cog-2026-engagement': {
+    ko: {
+      title: '교전 결과 예측 논문 · 백성은',
+      description: '교전 직전 {pub.cog-2026-engagement.fact.window}의 공개 경기 기록으로 교전 뒤 이득을 예측한 {pub.cog-2026-engagement.venueShort} 구두 발표 논문의 초록, BibTeX, PDF.',
+    },
+    en: {
+      title: 'Engagement Outcome Prediction Paper · Seongeun Baek',
+      description: 'Abstract, BibTeX and PDF of an {pub.cog-2026-engagement.venueShort} oral paper that predicts engagement outcomes from {pub.cog-2026-engagement.fact.window} of public match records.',
+    },
+  },
+  'sac-2027-evaluation-units': {
+    ko: {
+      title: '탈락 예측의 평가 단위 논문 · 백성은',
+      description: '배틀로얄 경기의 팀 탈락 예측에서 AUC가 비교하는 팀 쌍에 따라 손실 함수와 모델 구조의 결론이 달라짐을 보인 {pub.sac-2027-evaluation-units.venueShort} 논문(구두 발표 예정)의 초록과 BibTeX.',
+    },
+    en: {
+      title: 'Evaluation Units in Elimination Prediction Paper · Seongeun Baek',
+      // short enough for four lines on the OG card, like the CoG description (the title names the task)
+      description: 'Abstract and BibTeX of an {pub.sac-2027-evaluation-units.venueShort} oral paper (to appear) showing that the team pairs an AUC compares change design conclusions.',
+    },
+  },
+} as const satisfies Record<string, Localized<{ title: string; description: string }>>;
+export type PaperMetaId = keyof typeof PAPER_META;
+
 /** /stats/ meta for both states: 'offline' while GOATCOUNTER.code is null (nothing collected), else 'collecting'. */
 export const STATS_META: Record<'offline' | 'collecting', Localized<{ title: string; description: string }>> = {
   offline: {
@@ -66,16 +97,8 @@ export const PAGE_META: Record<CommonPageKey, Localized<{ title: string; descrip
       description: 'Research on player decisions and team play from game logs: publications, ongoing work, and interests.',
     },
   },
-  'research-story': {
-    ko: {
-      title: '교전 결과 예측 논문 · 백성은',
-      description: '교전 직전 {pub.cog-2026-engagement.fact.window}의 공개 경기 기록으로 교전 뒤 이득을 예측한 {pub.cog-2026-engagement.venueShort} 구두 발표 논문의 초록, BibTeX, PDF.',
-    },
-    en: {
-      title: 'Engagement Outcome Prediction Paper · Seongeun Baek',
-      description: 'Abstract, BibTeX and PDF of an {pub.cog-2026-engagement.venueShort} oral paper that predicts engagement outcomes from {pub.cog-2026-engagement.fact.window} of public match records.',
-    },
-  },
+  // the first paper page's meta (each paper page reads its own: PAPER_META above, variants/index.ts paperMetaFor)
+  'research-story': PAPER_META['cog-2026-engagement'],
   projects: {
     ko: {
       title: '프로젝트 · 백성은',

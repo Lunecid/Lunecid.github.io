@@ -16,7 +16,7 @@ import type { Lang } from '../i18n/ui';
 import { t } from '../i18n/utils';
 import type { NoticeKey } from '../types';
 import type { VariantId } from '../variants/ids';
-import { BASE_PATH, getVariant, pageMetaFor } from '../variants';
+import { BASE_PATH, getVariant, paperMetaFor } from '../variants';
 import { getFactSource, getPerson } from '../lib/portfolio';
 
 interface Props {
@@ -34,7 +34,8 @@ const { lang, variant, entry, layout: Layout } = Astro.props;
 const v = getVariant(variant);
 const facts = await getFactSource();
 const paper = toPaperPage(entry, lang);
-const meta = pageMetaFor('research-story', lang, variant, facts);
+// each paper page has its own meta (owner 2026-12-10: the second paper page; src/data/copy/pages.ts PAPER_META)
+const meta = paperMetaFor(entry.id, lang, facts);
 // P2-5: the general version sets the sheet on the white page with a thin rule; the game keeps the HUD grid and frame.
 const editorial = v.theme === 'editorial';
 // The Korean serif (Korean title gloss, 국문 초록, footnote) is set up on the Korean page only; the build subsets

@@ -234,18 +234,20 @@ test.describe('growth infographic (GR)', () => {
     }
   }
 
-  // owner 2026-10-06: the thesis title and the PUBG working title (one source: research-page.ts ongoing)
+  // owner 2026-10-06: the thesis title (one source: research-page.ts ongoing). owner 2026-12-10 (named change): the PUBG
+  // working title left with the planned slot (the study is the ACM SAC 2027 paper now), so no working title is shown
   const THESIS = { ko: '리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구', en: 'A Study on Defining and Predicting Engagement Value Based on Win-Probability Change in League of Legends' };
   const PUBG = 'Surviving a Shrinking Habitat';
   for (const route of PAGES) {
-    test(`GR titles ${route} @375: the thesis title and the PUBG working title show in the growth slots and the in-progress list without overflow`, async ({ page }) => {
+    test(`GR titles ${route} @375: the thesis title shows in the growth slots and the in-progress list without overflow; no working title`, async ({ page }) => {
       const lang = route.startsWith('/en/') ? 'en' : 'ko';
       await openAt(page, route, 375);
       await scrollThrough(page);
       for (const scope of ['#growth', '#in-progress']) {
         const text = await page.locator(scope).innerText();
         expect(text, scope).toContain(THESIS[lang]);
-        expect(text, scope).toContain(`${lang === 'ko' ? '가제' : 'Working title'}: ${PUBG}`);
+        expect(text, scope).not.toContain(PUBG);
+        expect(text, scope).not.toContain(`${lang === 'ko' ? '가제' : 'Working title'}:`);
       }
       const sticking = await page.evaluate(() => {
         const out: string[] = [];

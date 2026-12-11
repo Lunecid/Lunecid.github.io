@@ -1,7 +1,7 @@
 // Converts staged sources into the committed src/assets/** files (WebP q85, max 1600px wide, metadata stripped).
-// Sources: the staging root (ASSET_STAGING), the LOL_teamfight repo (LOL_ROOT) and, for figures this repo draws itself,
-// the repo (root: 'repo', sources under scripts/assets/sources/). The first two default to absolute paths, so the script
-// works from a git worktree. Character art stays PNG with alpha and is optional.
+// Sources: the staging root (ASSET_STAGING), the LOL_teamfight repo (LOL_ROOT) and, for figures this repo draws itself
+// or renders from a paper PDF, the repo (root: 'repo', sources under scripts/assets/sources/). The first two default to
+// absolute paths, so the script works from a git worktree. Character art stays PNG with alpha and is optional.
 import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -38,6 +38,10 @@ export const JOBS = [
   // CoG 2026 research figures (content-research §1), flattened onto white
   { id: 'cog-label-horizon', root: 'lol', src: FIG1, out: 'src/assets/research/cog-2026/label-horizon.webp', format: 'webp', flatten: true },
   { id: 'cog-kill-gap-kde', root: 'lol', src: 'config/fight_boundary/temporal_kde_pooled.png', out: 'src/assets/research/cog-2026/kill-gap-kde.webp', format: 'webp', flatten: true },
+  // ACM SAC 2027 paper (owner 2026-12-10): its Fig. 1, rendered from the camera-ready PDF (page 2, 450 dpi with
+  // pdftoppm) and cropped to the figure's ink without the caption; committed under scripts/assets/sources/ like the
+  // figures this repo draws, because the paper's sources are not in a local folder this pipeline reads
+  { id: 'sac-running-example', root: 'repo', src: 'scripts/assets/sources/sac-running-example.png', out: 'src/assets/research/sac-2027/running-example.webp', format: 'webp', flatten: true },
   // Redacted certificates and the ID photo
   { id: 'cert-busan-mayor-award', src: 'certs/busan-mayor-award.jpg', out: 'src/assets/certificates/busan-mayor-award.webp', format: 'webp' },
   { id: 'cert-cds-encouragement-award', src: 'certs/cds-encouragement-award.jpg', out: 'src/assets/certificates/cds-encouragement-award.webp', format: 'webp' },

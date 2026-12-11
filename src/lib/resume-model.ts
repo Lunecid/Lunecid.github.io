@@ -74,7 +74,7 @@ export interface ResumeInputs {
     data: Pick<
       PublicationFrontmatter,
       | 'title' | 'shortTitle' | 'authors' | 'venue' | 'venueShort' | 'year' | 'format' | 'statusNote' | 'doi' | 'pdf' | 'code' | 'abstract'
-      | 'presentedAt' | 'caseStudy'
+      | 'presentedAt' | 'caseStudy' | 'status'
     >;
   }[];
   awards: AwardData[];
@@ -207,7 +207,8 @@ export function buildResumeModel(input: ResumeInputs): ResumeModel {
             .map((d) => ({
               title: d.title,
               venue: d.venue,
-              format: FORMAT_LABEL.en.Oral,
+              // an accepted paper's talk is still ahead (owner 2026-12-10: ACM SAC 2027, April 2027): say so, not "presented"
+              format: d.status === 'accepted' ? `${FORMAT_LABEL.en.Oral} (upcoming)` : FORMAT_LABEL.en.Oral,
               // One formatter for every CV date (P2-32): the venue name plus formatDateSpan, not a bare string.
               presentedAt: d.presentedAt ? `${d.presentedAt.venue} · ${formatDateSpan(d.presentedAt.start, d.presentedAt.end, 'en')}` : '',
             }))

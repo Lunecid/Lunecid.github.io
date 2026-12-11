@@ -61,7 +61,7 @@ export interface MainMenuCopy {
 export const mainMenuCopy: Localized<MainMenuCopy> = {
   ko: {
     items: [
-      { num: '01', href: '/research/', title: t('ko', 'nav.research'), caption: '리그 오브 레전드 교전 예측 · PUBG 생존 모델' },
+      { num: '01', href: '/research/', title: t('ko', 'nav.research'), caption: '리그 오브 레전드 교전 예측 · 배틀그라운드 탈락 예측' },
       { num: '02', href: '/projects/', title: t('ko', 'nav.projects'), caption: '{awards.name:top} ×{awards.count:top} · 웹 서비스' },
       { num: '03', href: '/records/', title: t('ko', 'nav.records'), caption: '학력 · 수상 · 자격 · 이력서' },
       { num: '04', href: '/player-log/', title: t('ko', 'nav.playerLog'), caption: '좋아하는 게임 · 업적 · 숨은 요소' },
@@ -70,7 +70,7 @@ export const mainMenuCopy: Localized<MainMenuCopy> = {
   },
   en: {
     items: [
-      { num: '01', href: '/research/', title: t('en', 'nav.research'), caption: 'League of Legends engagement prediction · PUBG survival model' },
+      { num: '01', href: '/research/', title: t('en', 'nav.research'), caption: 'League of Legends engagement prediction · PUBG elimination prediction' },
       { num: '02', href: '/projects/', title: t('en', 'nav.projects'), caption: '{awards.name:top} ×{awards.count:top} · web service' },
       { num: '03', href: '/records/', title: t('en', 'nav.records'), caption: 'Education · awards · certifications · CV' },
       { num: '04', href: '/player-log/', title: t('en', 'nav.playerLog'), caption: 'Games I play · achievements · hidden extras' },

@@ -79,9 +79,11 @@ test('JOBS cover exactly the file map outputs', async () => {
     'src/assets/projects/school-zone-blindspots/yeonsan-unprotected.webp',
     'src/assets/projects/youth-startup-location/cluster-zscore-heatmap.webp',
   ]);
+  // owner 2026-12-10 (named change): the ACM SAC 2027 paper's Fig. 1, its card and paper-page figure
   assert.deepEqual(outs.filter((o) => o.startsWith('src/assets/research/')).sort(), [
     'src/assets/research/cog-2026/kill-gap-kde.webp',
     'src/assets/research/cog-2026/label-horizon.webp',
+    'src/assets/research/sac-2027/running-example.webp',
   ]);
   assert.deepEqual(outs.filter((o) => /certificates|photo|characters|ghost/.test(o)).sort(), [
     'src/assets/certificates/busan-mayor-award.webp',
@@ -104,13 +106,14 @@ test('JOBS cover exactly the file map outputs', async () => {
   }
 });
 
-test("root: 'repo' sources are committed under scripts/assets/sources/ (figures this repo draws)", async () => {
+// owner 2026-12-10 (named change): + sac-running-example, the ACM SAC 2027 paper's Fig. 1 rendered from its PDF
+test("root: 'repo' sources are committed under scripts/assets/sources/ (figures this repo draws or renders from a paper PDF)", async () => {
   const { JOBS } = await import(SCRIPT);
   const repoJobs = JOBS.filter((j) => j.root === 'repo');
-  assert.deepEqual(repoJobs.map((j) => j.id), ['kbo-slump-attendance', 'resort-menu-pipeline']);
+  assert.deepEqual(repoJobs.map((j) => j.id), ['kbo-slump-attendance', 'resort-menu-pipeline', 'sac-running-example']);
   for (const j of repoJobs) {
     assert.ok(j.src.startsWith('scripts/assets/sources/'), `${j.id}: ${j.src}`);
-    assert.ok(existsSync(join(ROOT, j.src)), `${j.src} missing: run its drawing script (scripts/assets/kbo-slump-chart.mjs, scripts/assets/manim/resort_menu_pipeline.py)`);
+    assert.ok(existsSync(join(ROOT, j.src)), `${j.src} missing: run its drawing script (scripts/assets/kbo-slump-chart.mjs, scripts/assets/manim/resort_menu_pipeline.py) or render the paper figure again (see the sac-running-example job)`);
   }
 });
 

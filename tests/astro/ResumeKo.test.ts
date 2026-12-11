@@ -31,6 +31,9 @@ describe('Resume (ko)', () => {
     expect(html).toMatch(
       /print__meta">구두 발표 · DOI <a href="https:\/\/doi\.org\/10\.1109\/CoG67430\.2026\.11778554">10\.1109\/CoG67430\.2026\.11778554<\/a> · <a href="https:\/\/github\.com\/Lunecid\/lol-engagement-cog2026">Code<\/a><\/p>/,
     );
-    expect(html).not.toContain('게재 예정');
+    // owner 2026-12-10 (named change): the ACM SAC 2027 paper keeps its 게재 예정 note (no DOI yet); the CoG entry has none
+    const cog = html.slice(html.indexOf('Kill-Conditioned Engagement Outcome Prediction'));
+    expect(cog.slice(0, cog.indexOf('</li>'))).not.toContain('게재 예정');
+    expect(html).toMatch(/print__meta">구두 발표 · 게재 예정\(ACM SAC &#39;27 프로시딩\)<\/p>/);
   });
 });

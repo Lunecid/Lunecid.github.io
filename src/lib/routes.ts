@@ -25,8 +25,9 @@ export type ProjectSlug = (typeof PROJECT_SLUGS)[number];
  * (the LG Aimers hackathon) was added as one the same day, from the team's deck and the submission code.
  */
 export const PROJECT_PAGE_SLUGS = ['school-zone-blindspots', 'kickick-park', 'youth-startup-location', 'kbo-attendance', 'resort-menu-demand'] as const satisfies readonly ProjectSlug[];
-/** Paper pages at /research/<slug>/ (publication ids with a caseStudy page; abstract-only since D-15). */
-export const STORY_SLUGS = ['cog-2026-engagement'] as const;
+/** Paper pages at /research/<slug>/ (publication ids with a caseStudy page; abstract-only since D-15). The ACM SAC 2027
+ *  paper got its page on 2026-12-10 (owner: accepted as a regular paper, oral presentation). */
+export const STORY_SLUGS = ['cog-2026-engagement', 'sac-2027-evaluation-units'] as const;
 
 const LANGS: readonly Lang[] = ['ko', 'en'];
 
@@ -124,6 +125,7 @@ export const ANCHORS: Readonly<Record<string, readonly string[]>> = {
   '/': ['main-menu', 'featured-projects', 'research-highlight', 'patch-notes', 'hello'], // the version home, not the chooser
   '/research/': ['interests', 'publications', 'in-progress', 'for-labs'],
   '/research/cog-2026-engagement/': ['abstract', 'bibtex'],
+  '/research/sac-2027-evaluation-units/': ['abstract', 'bibtex'],
   '/projects/': ['project-list'],
   '/records/': ['profile', 'education', 'publications', 'projects', 'awards', 'activities', 'certifications', 'languages', 'training', 'skills', 'documents'],
   '/player-log/': ['membership', 'favorite-games', 'game-achievements', 'site-achievements'],

@@ -230,11 +230,15 @@ test('every character a built page can render is in the subset font file that pa
   assert.deepEqual(failures, []);
 });
 
-test('the Korean paper page loads the Korean serif and no other page does', () => {
+// owner 2026-12-10 (named change): the ACM SAC 2027 paper has Korean paper pages too, so two papers × two versions
+test('the Korean paper pages load the Korean serif and no other page does', () => {
   const withSerif = builtPages()
     .filter((p) => fontFaces(new JSDOM(readFileSync(p.file, 'utf8')).window.document).some((f) => f.family === SERIF_KO_FAMILY))
     .map((p) => p.route);
-  assert.deepEqual(withSerif.sort(), ['/data/research/cog-2026-engagement/', '/game/research/cog-2026-engagement/']);
+  assert.deepEqual(withSerif.sort(), [
+    '/data/research/cog-2026-engagement/', '/data/research/sac-2027-evaluation-units/',
+    '/game/research/cog-2026-engagement/', '/game/research/sac-2027-evaluation-units/',
+  ]);
 });
 
 // MO-29 (named): the Korean heading face ("SB Serif KR Head", P2-3) left the site once no page declared it (data pages
@@ -307,7 +311,9 @@ test('DS-1: data pages declare and preload the display face; no game or neutral 
       if (preloads.some((u) => /sb-display/.test(u))) wrong.push(`${p.route}: preloads the display face`);
     }
   }
-  assert.equal(data, 20, 'the 20 general-version pages'); // owner 2026-10-08: + /data/projects/kbo-attendance/ and resort-menu-demand/ (ko, en)
+  // owner 2026-10-08: + /data/projects/kbo-attendance/ and resort-menu-demand/ (ko, en). owner 2026-12-10 (named change):
+  // + /data/research/sac-2027-evaluation-units/ (ko, en)
+  assert.equal(data, 22, 'the 22 general-version pages');
   assert.deepEqual(wrong, []);
 });
 

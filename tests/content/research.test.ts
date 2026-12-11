@@ -38,6 +38,43 @@ describe('publication', () => {
     expect(isKnownInternalHref(data.caseStudy ?? '', 'game')).toBe(true);
   });
 
+  // owner 2026-12-10: the ACM SAC 2027 paper (regular paper, oral presentation), from the camera-ready.
+  it('the ACM SAC 2027 paper validates: accepted, oral, no DOI or PDF until ACM registers the DOI, no code link', () => {
+    const SAC = 'src/content/publications/sac-2027-evaluation-units.md';
+    const result = publication.safeParse(readFrontmatter(SAC));
+    expect(result.error?.issues ?? []).toEqual([]);
+    const data = publication.parse(readFrontmatter(SAC));
+    expect(data.title).toBe('Which Pairs Does AUC Compare? The Evaluation Unit Changes Design Conclusions in Battle-Royale Elimination Prediction');
+    expect(data.titleKo).toBeUndefined(); // no official Korean title
+    expect([data.venueShort, data.year, data.format, data.status]).toEqual(['ACM SAC 2027', 2027, 'Oral', 'accepted']);
+    expect(data.presentedAt).toEqual({ venue: 'Gwangju, Republic of Korea', start: '2027-04-05', end: '2027-04-09' });
+    // the talk is ahead: the status line says so
+    expect(data.presentation?.ko).toMatch(/^구두 발표 예정 · /);
+    expect(data.presentation?.en).toMatch(/^Oral presentation \(upcoming\) · /);
+    // the DOI ACM assigned is not registered yet (doi.org 404 on 2026-12-10): no DOI, no PDF (spec §8), a "to appear" note
+    expect([data.doi, data.pdf]).toEqual([null, null]);
+    expect(data.statusNote).toEqual({ ko: "게재 예정(ACM SAC '27 프로시딩)", en: "To appear in the proceedings of ACM SAC '27" });
+    expect(data.bibtex).not.toMatch(/\bdoi\s*=/);
+    expect(data.bibtex).toMatch(/note\s*=\s*\{To appear\}/);
+    expect(data.bibtex).toMatch(/booktitle\s*=\s*\{Proceedings of the 42nd ACM\/SIGAPP Symposium on Applied Computing \(SAC '27\)\}/);
+    // PUBG_Lab stays unlinked until the owner marks it ready (src/data/github-repos.ts), though the paper prints it
+    expect(data.code).toBeNull();
+    expect(fullText(SAC)).not.toMatch(/github\.com\/Lunecid\/PUBG_Lab/);
+    expect(data.highlight).toBe(false); // the CoG paper stays the home's research highlight
+    expect(data.authors.map((a) => [a.name, a.me, a.affiliation])).toEqual([
+      ['Seongeun Baek', true, ['Major in Data Science Convergence', 'Pusan National University', 'South Korea']],
+      ['Joonho Kwon', false, ['Department of Data Science', 'Pusan National University', 'South Korea']],
+    ]);
+    expect(data.keywords).toEqual(['landmark prediction', 'evaluation metrics', 'survival analysis', 'spatiotemporal telemetry', 'esports analytics']);
+    // the abstract as the camera-ready prints it (its first and last sentences; the line-break hyphen of "cross-entropy" restored)
+    expect(data.abstract).toMatch(/^What an AUC rewards depends on which pairs it compares\./);
+    expect(data.abstract).toMatch(/Such models should also be evaluated within the groups a decision concerns\.$/);
+    expect(data.abstract).toContain('level; cross-entropy does. With inputs, network, and horizon matched, cross-entropy’s advantage over Cox is 0.008 AUC larger');
+    expect(data.caseStudy).toBe('/research/sac-2027-evaluation-units/');
+    expect(isKnownInternalHref(data.caseStudy ?? '', 'game')).toBe(true);
+    expect(data.facts).toEqual({ matches: { ko: '13,948', en: '13,948' }, samples: { ko: '817,766', en: '817,766' }, cohorts: { ko: '11', en: '11' } });
+  });
+
   it('paper page data (D-15): IEEE keywords, affiliations without e-mail, presentation lines, short title', () => {
     const data = publication.parse(readFrontmatter(PUB));
     // Verbatim from the IEEEkeywords block of LOL_teamfight/paper/abstract.tex.
@@ -148,7 +185,8 @@ describe('research page copy', () => {
     expect(problems).toEqual([]);
     expect(researchPage.interests).toHaveLength(3);
     const ongoing = new Map<string, string | null>(researchPage.ongoing.map((o) => [o.id, o.href]));
-    expect(ongoing.get('pubg-survival')).toBeNull();
+    // owner 2026-12-10 (named change): the PUBG study left the list — its paper was accepted at ACM SAC 2027
+    expect(ongoing.has('pubg-survival')).toBe(false);
     // Owner, 2026-09-28: the course project removed from the site is never listed as ongoing.
     expect(ongoing.has('counseling-nlp')).toBe(false);
     expect(JSON.stringify(researchPage.ongoing)).not.toMatch(/집계한 결과만|aggregate results only/);
@@ -156,14 +194,17 @@ describe('research page copy', () => {
     expect(researchPage).not.toHaveProperty('forLabs');
     expect(readFileSync('src/views/ResearchView.astro', 'utf8')).toMatch(/mailto:\$\{SITE\.email\}/);
     // contract §5.17: the PUBG repository is not linked anywhere, not even in a comment
-    expect(readFileSync('src/data/research-page.ts', 'utf8')).not.toMatch(/github\.com\/Lunecid\/PUBG_Lab/);
+    for (const file of ['src/data/research-page.ts', 'src/content/publications/sac-2027-evaluation-units.md']) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/github\.com\/Lunecid\/PUBG_Lab/);
+    }
   });
 });
 
 describe('final review fix 1 item 6: PUBG_Lab stays unlinked, and the public source never talks about its credentials', () => {
   it('the exclusion logic stays and no comment in src/, scripts/, docs/ or .github/ mentions a password or credential', () => {
     expect(GITHUB_EXCLUDED).toContain('PUBG_Lab');
-    expect(researchPage.ongoing.find((o) => o.id === 'pubg-survival')?.href).toBeNull();
+    // owner 2026-12-10 (named change): the study is now the ACM SAC 2027 paper, which links no code
+    expect(publication.parse(readFrontmatter('src/content/publications/sac-2027-evaluation-units.md')).code).toBeNull();
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const path = `${dir}/${entry.name}`;
@@ -192,7 +233,11 @@ describe('final review fix 1: one wording per research fact across pages', () =>
 
   it('item 13: the home NOW PLAYING line gives each ongoing item the status the research page gives it', () => {
     // "준비 중: a · b / 진행 중: c" → one status per group; statuses come from researchPage.ongoing (the research page's wording).
-    const match: Record<string, RegExp> = { 'cog-journal': /저널|journal/i, 'ms-thesis': /석사|M\.S\./, 'pubg-survival': /PUBG/ };
+    const match: Record<string, RegExp> = { 'cog-journal': /저널|journal/i, 'ms-thesis': /석사|M\.S\./ };
+    // owner 2026-12-10 (named change): the planned PUBG group became the accepted ACM SAC 2027 paper's upcoming talk
+    expect(homeCopy.ko.researchNowPlaying).toMatch(/ \/ 발표 예정: \{pub\.sac-2027-evaluation-units\.venueShort\} 정규 논문$/);
+    expect(homeCopy.en.researchNowPlaying).toMatch(/ \/ Upcoming talk: \{pub\.sac-2027-evaluation-units\.venueShort\} regular paper$/);
+    for (const lang of langs) expect(homeCopy[lang].researchNowPlaying, lang).not.toMatch(/PUBG|예정: PUBG|Planned/);
     for (const lang of langs) {
       const groups = homeCopy[lang].researchNowPlaying.split(' / ').map((group) => {
         const at = group.indexOf(': ');
@@ -220,15 +265,17 @@ describe('final review fix 1: one wording per research fact across pages', () =>
 });
 
 // Owner ruling 2026-10-06: one status per ongoing item everywhere — journal extension and M.S. thesis 진행 중 / In
-// progress, the PUBG study 예정 / Planned. research-page.ts holds the state; everything else reads or matches it.
+// progress (the PUBG study, 예정 / Planned until owner 2026-12-10, became the accepted ACM SAC 2027 paper). research-page.ts
+// holds the state; everything else reads or matches it.
 describe('ongoing research statuses: one source (owner ruling 2026-10-06)', () => {
   const langs = ['ko', 'en'] as const;
   const stateOf = (id: string) => researchPage.ongoing.find((o) => o.id === id)?.state;
   const paren = (state: keyof typeof RESEARCH_STATUS) => ({ ko: `(${RESEARCH_STATUS[state].ko})`, en: `(${RESEARCH_STATUS[state].en.toLowerCase()})` });
 
-  it('the ongoing list: journal and thesis in progress, the PUBG study planned; each status starts with its state label', () => {
+  it('the ongoing list: journal and thesis in progress; each status starts with its state label', () => {
     expect(RESEARCH_STATUS).toEqual({ inProgress: { ko: '진행 중', en: 'In progress' }, planned: { ko: '예정', en: 'Planned' } });
-    expect(researchPage.ongoing.map((o) => [o.id, o.state])).toEqual([['cog-journal', 'inProgress'], ['ms-thesis', 'inProgress'], ['pubg-survival', 'planned']]);
+    // owner 2026-12-10 (named change): the planned PUBG study left the list (its paper was accepted at ACM SAC 2027)
+    expect(researchPage.ongoing.map((o) => [o.id, o.state])).toEqual([['cog-journal', 'inProgress'], ['ms-thesis', 'inProgress']]);
     for (const o of researchPage.ongoing) for (const lang of langs) expect(o.status[lang].split(' · ')[0], `${o.id} ${lang}`).toBe(RESEARCH_STATUS[o.state][lang]);
   });
 
@@ -247,15 +294,17 @@ describe('ongoing research statuses: one source (owner ruling 2026-10-06)', () =
     for (const lang of langs) {
       expect(thesis?.[lang]).toContain(paren(stateOf('ms-thesis')!)[lang]);
       expect(rip['cog-journal-extension']?.[lang]).toContain(paren(stateOf('cog-journal')!)[lang]);
-      expect(rip['pubg-spatiotemporal']?.[lang]).toContain(paren(stateOf('pubg-survival')!)[lang]);
     }
+    // owner 2026-12-10 (named change): the PUBG line left the Academic CV's in-progress list with the study
+    expect(Object.keys(rip)).toEqual(['cog-journal-extension']);
     for (const file of ['src/data/resume.yaml', 'src/data/research-page.ts', 'src/data/copy/home.ts']) {
       expect(readFileSync(file, 'utf8').replace(/#.*$/gm, ''), file).not.toMatch(/준비 중|[Ii]n preparation/);
     }
   });
 });
 
-// Owner facts 2026-10-06: the M.S. thesis title and the PUBG study's working title live once, on the ongoing items.
+// Owner facts 2026-10-06: the M.S. thesis title lives once, on the ongoing item (the PUBG study's working title went with
+// the study on 2026-12-10: its paper was accepted at ACM SAC 2027 under its own title).
 describe('ongoing work titles: one source (owner, 2026-10-06)', () => {
   const langs = ['ko', 'en'] as const;
   type L = { ko: string; en: string };
@@ -264,27 +313,27 @@ describe('ongoing work titles: one source (owner, 2026-10-06)', () => {
   const THESIS_KO = '리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구';
   const PUBG = 'Surviving a Shrinking Habitat: Phase-Conditioned Elimination Hazards from Large-Scale Battle Royale Telemetry';
 
-  it('research-page.ts holds the thesis title (ko exact, en draft) and the PUBG working title, marked tentative', () => {
+  it('research-page.ts holds the thesis title (ko exact, en draft); no working title is left', () => {
     const thesis = item('ms-thesis');
     expect(thesis.workTitle?.text.ko).toBe(THESIS_KO);
     expect(thesis.workTitle?.text.en).toBe('A Study on Defining and Predicting Engagement Value Based on Win-Probability Change in League of Legends');
     expect(thesis.workTitle?.tentative).toBe(false);
     for (const lang of langs) expect(thesis.title[lang]).toBe(`${thesis.label?.[lang]}: ${thesis.workTitle?.text[lang]}`);
     expect(thesis.label).toEqual({ ko: '석사 학위논문', en: 'M.S. thesis' });
-    const pubg = item('pubg-survival');
-    expect(pubg.workTitle).toEqual({ text: { ko: PUBG, en: PUBG }, tentative: true });
+    // owner 2026-12-10 (named change): the PUBG item and its working title are gone; the label stays for the next one
+    expect(researchPage.ongoing.map((o): string => o.id)).not.toContain('pubg-survival');
+    expect(researchPage.ongoing.filter((o) => (o as Ongoing).workTitle?.tentative).map((o) => o.id)).toEqual([]);
     expect(WORKING_TITLE).toEqual({ ko: '가제', en: 'Working title' });
-    expect(pubg.state).toBe('planned');
+    expect(readFileSync('src/data/research-page.ts', 'utf8')).not.toContain(PUBG);
   });
 
   it('resume.yaml (records, the PDFs) carries the same titles', () => {
     const resume = resumeSchema.parse(parseYamlDocument(readFileSync('src/data/resume.yaml', 'utf8'), 'resume'));
     const thesis = resume.education.find((e) => e.id === 'ms-pnu')?.thesis;
-    const pubg = resume.researchInProgress.find((r) => r.id === 'pubg-spatiotemporal')?.text;
-    for (const lang of langs) {
-      expect(thesis?.[lang].endsWith(` — ${item('ms-thesis').workTitle!.text[lang]}`), lang).toBe(true);
-      expect(pubg?.[lang].endsWith(` — ${lang === 'ko' ? WORKING_TITLE.ko : WORKING_TITLE.en.toLowerCase()}: ${PUBG}`), lang).toBe(true);
-    }
+    for (const lang of langs) expect(thesis?.[lang].endsWith(` — ${item('ms-thesis').workTitle!.text[lang]}`), lang).toBe(true);
+    // owner 2026-12-10 (named change): the PUBG working title left resume.yaml with the study
+    expect(resume.researchInProgress.find((r) => r.id === 'pubg-spatiotemporal')).toBeUndefined();
+    expect(readFileSync('src/data/resume.yaml', 'utf8')).not.toContain(PUBG);
   });
 
   it('the growth slots keep the short labels and show the titles under them', () => {
@@ -293,9 +342,8 @@ describe('ongoing work titles: one source (owner, 2026-10-06)', () => {
       const thesis = future.find((f) => f.id === 'ms-thesis');
       expect(thesis?.title).toBe(item('ms-thesis').label?.[lang]);
       expect(thesis?.sub).toBe(item('ms-thesis').workTitle?.text[lang]);
-      const pubg = future.find((f) => f.id === 'pubg');
-      expect(pubg?.title).toBe(lang === 'ko' ? '배틀그라운드 연구' : 'PUBG study');
-      expect(pubg?.sub).toBe(`${WORKING_TITLE[lang]}: ${PUBG}`);
+      // owner 2026-12-10 (named change): the PUBG slot left with the study (its paper was accepted at ACM SAC 2027)
+      expect(future.map((f) => f.id)).toEqual(['cog-journal', 'ms-thesis']);
       expect(future.find((f) => f.id === 'cog-journal')?.sub).toBeNull();
     }
   });
@@ -303,13 +351,13 @@ describe('ongoing work titles: one source (owner, 2026-10-06)', () => {
 
 describe('a planned item reads as planned (owner ruling 2026-10-06)', () => {
   it('no 예정 / Planned item describes work in progress', () => {
-    const planned = researchPage.ongoing.filter((o) => o.state === 'planned');
-    expect(planned.map((o) => o.id)).toEqual(['pubg-survival']);
+    const planned = researchPage.ongoing.filter((o) => (o.state as string) === 'planned');
+    // owner 2026-12-10 (named change): no planned item is left (the PUBG study's paper was accepted at ACM SAC 2027);
+    // the rule below still holds for the next planned item
+    expect(planned.map((o) => o.id)).toEqual([]);
     for (const o of planned) {
       expect(o.body.ko, o.id).not.toMatch(/고 있습니다/);
       expect(o.body.en, o.id).not.toMatch(/\bis building\b|\bbuilds\b/);
     }
-    expect(planned[0]?.body.ko).toContain('생존 모델을 만들 계획입니다');
-    expect(planned[0]?.body.en).toContain('plans to build a survival model');
   });
 });

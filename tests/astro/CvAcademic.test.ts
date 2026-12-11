@@ -36,7 +36,12 @@ describe('CvAcademic', () => {
     expect(html).toMatch(
       /print__meta">Oral presentation · DOI <a href="https:\/\/doi\.org\/10\.1109\/CoG67430\.2026\.11778554">10\.1109\/CoG67430\.2026\.11778554<\/a> · <a href="https:\/\/github\.com\/Lunecid\/lol-engagement-cog2026">Code<\/a><\/p>/,
     );
-    expect(html).not.toMatch(/to appear/i);
+    // owner 2026-12-10 (named change): the ACM SAC 2027 paper, listed first, keeps its "to appear" note (no DOI yet);
+    // the CoG entry has none
+    const cog = html.slice(html.indexOf('Kill-Conditioned Engagement Outcome Prediction'));
+    expect(cog.slice(0, cog.indexOf('</li>'))).not.toMatch(/to appear/i);
+    expect(html).toMatch(/print__meta">Oral presentation · To appear in the proceedings of ACM SAC &#39;27<\/p>/);
+    expect(html.indexOf('Which Pairs Does AUC Compare?')).toBeLessThan(html.indexOf('Kill-Conditioned Engagement Outcome Prediction'));
   });
 
   it('owner 2026-09-28: the removed course project is not in the Academic CV', async () => {

@@ -64,7 +64,8 @@ describe('route table after the move (contract §2.1)', () => {
       expect(isKnownInternalHref('/projects/seoul-apartment-automl/', v)).toBe(false);
       expect(isKnownInternalHref('/projects/kbo-attendance/', v)).toBe(true);
     }
-    expect(STORY_SLUGS).toEqual(['cog-2026-engagement']);
+    // owner 2026-12-10 (named change): the ACM SAC 2027 paper has its own paper page
+    expect(STORY_SLUGS).toEqual(['cog-2026-engagement', 'sac-2027-evaluation-units']);
   });
 
   it("isKnownInternalHref(…, 'game') accepts '/records/#awards' and the document PDFs and rejects '/records/#nope', '/nope/' and the removed '/records/#job-fit'", () => {
@@ -109,11 +110,12 @@ describe('version ids (src/variants/ids.ts)', () => {
 });
 
 describe('route table v2 (final names, A-2)', () => {
-  it('variantBasePaths: game 9, data 8 — static pages, then paper pages, then project pages', () => {
+  // owner 2026-12-10 (named change): game 9 → 10, data 8 → 9 with the ACM SAC 2027 paper page
+  it('variantBasePaths: game 10, data 9 — static pages, then paper pages, then project pages', () => {
     const game = variantBasePaths('game');
     expect(game).toEqual([
       '/', '/research/', '/projects/', '/records/', '/player-log/',
-      '/research/cog-2026-engagement/',
+      '/research/cog-2026-engagement/', '/research/sac-2027-evaluation-units/',
       ...PROJECT_PAGE_SLUGS.map((slug) => `/projects/${slug}/`),
     ]);
     expect(game).toHaveLength(VARIANT_STATIC_PATHS.game.length + STORY_SLUGS.length + PROJECT_PAGE_SLUGS.length);
