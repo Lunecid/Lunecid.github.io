@@ -34,7 +34,6 @@ export interface IdentityCopy {
   tagline: Localized; // hero slogan, records head, PDF tagline
   status: Localized; // hero STATUS line, records head
   about: Localized; // profile bio
-  labNote: { title: Localized; body: Localized }; // research page #for-labs block
 }
 
 export interface VariantDocuments {
@@ -50,7 +49,7 @@ export interface VariantNavItem {
 
 export const CAPTION_KEYS = [
   'research', 'publications', 'projects', 'selectProject', 'patchNotes', 'profile', 'background', 'achievements',
-  'inventory', 'skills', 'documents', 'interests', 'inProgress', 'forLabs', 'github', 'figures', 'links',
+  'inventory', 'skills', 'documents', 'interests', 'inProgress', 'github', 'figures', 'links',
   'projectDetails', 'researchContribution', 'pageResearch', 'pageProjects', 'pageRecords', 'heroLabel', 'nowPlaying',
 ] as const;
 export type CaptionKey = (typeof CAPTION_KEYS)[number];

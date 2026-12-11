@@ -123,7 +123,7 @@ export function legacyRedirects(): LegacyRedirect[] {
 /** Section ids that always render (data-independent), keyed by base path (version pages) or shared path. */
 export const ANCHORS: Readonly<Record<string, readonly string[]>> = {
   '/': ['main-menu', 'featured-projects', 'research-highlight', 'patch-notes', 'hello'], // the version home, not the chooser
-  '/research/': ['interests', 'publications', 'in-progress', 'for-labs'],
+  '/research/': ['interests', 'publications', 'in-progress'], // owner 2026-12-11: #for-labs left both versions
   '/research/cog-2026-engagement/': ['abstract', 'bibtex'],
   '/research/sac-2027-evaluation-units/': ['abstract', 'bibtex'],
   '/projects/': ['project-list'],

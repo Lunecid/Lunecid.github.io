@@ -32,10 +32,11 @@ test('general records: the page-language data résumé is the one filled button;
   await expect(page.locator('#job-fit')).toHaveCount(0);
 });
 
-test('general research: the lab block has the neutral title and the Academic CV link', async ({ page }) => {
+// owner 2026-12-11 (named change, "블록 없애"): the lab block left both versions; the Academic CV stays under the header
+test('general research: no lab block; the Academic CV link under the header', async ({ page }) => {
   await page.goto(dataPath('/research/'), { waitUntil: 'networkidle' });
-  await expect(page.locator('#for-labs-title')).toHaveText('연구실 안내');
-  await expect(page.locator('#for-labs a[href$="seongeun-baek-cv-academic.pdf"]')).toHaveCount(1);
+  await expect(page.locator('#for-labs')).toHaveCount(0);
+  await expect(page.locator('.research-cv a[href$="seongeun-baek-cv-academic.pdf"]')).toHaveCount(1);
 });
 
 test('DS-7: sidebar sticky ≥ 734, stacked on phones; contents links land below the nav; the résumé is the one filled button', async ({ page }) => {
@@ -82,12 +83,13 @@ test('DS-7: sidebar sticky ≥ 734, stacked on phones; contents links land below
 // (GR: the growth infographic is the first section),
 // the interests as plain cards, the ongoing work as 진행 중 bands (status on yellow paint, text cell beside it).
 for (const lang of ['ko', 'en'] as const) {
-  test(`DS-8 ${lang}: /data/research/ — folios between the sections, five rails, interest cards, 진행 중 bands on paint`, async ({ page }) => {
+  // owner 2026-12-11 (named): four sections since the lab block left (folios and rails 5 → 4)
+  test(`DS-8 ${lang}: /data/research/ — folios between the sections, four rails, interest cards, 진행 중 bands on paint`, async ({ page }) => {
     await page.goto(dataPath('/research/', lang), { waitUntil: 'networkidle' });
-    await expect(page.locator('main .ed-folio')).toHaveCount(5);
+    await expect(page.locator('main .ed-folio')).toHaveCount(4);
     await expect(page.locator('footer .ed-folio')).toHaveCount(1);
-    await expect(page.locator('main .ed-rail')).toHaveCount(5);
-    for (const id of ['growth', 'interests', 'publications', 'in-progress', 'for-labs']) {
+    await expect(page.locator('main .ed-rail')).toHaveCount(4);
+    for (const id of ['growth', 'interests', 'publications', 'in-progress']) {
       // each section follows a folio (the first one closes the page head)
       const prev = await page.locator(`#${id}`).evaluate((el) => el.previousElementSibling?.querySelector('.ed-folio') !== null || el.previousElementSibling?.classList.contains('ed-folio'));
       expect(prev, `#${id} follows a folio`).toBe(true);

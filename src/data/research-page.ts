@@ -6,7 +6,7 @@
 // Ongoing statuses: one source for the whole site (owner ruling 2026-10-06) — `state` picks the label from
 // RESEARCH_STATUS; the growth infographic, the home NOW PLAYING line and resume.yaml follow it
 // (tests/content/research.test.ts).
-// The #for-labs block text is version copy: identity.labNote in src/variants/{game,data}.ts (R-3); the e-mail is SITE.email.
+// The #for-labs block (identity.labNote) left both versions on 2026-12-11 (owner: "블록 없애").
 
 /** The ongoing statuses (owner ruling 2026-10-06): 진행 중 / In progress, 예정 / Planned. */
 export const RESEARCH_STATUS = {

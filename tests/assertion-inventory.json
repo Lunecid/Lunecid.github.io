@@ -279,7 +279,7 @@
   "tests/unit/target-cue.test.ts": 27,
   "tests/unit/tokens.test.ts": 226,
   "tests/unit/toolchain.test.ts": 122,
-  "tests/unit/variants.test.ts": 74,
+  "tests/unit/variants.test.ts": 70,
   "tests/unit/view-transitions-css.test.ts": 19,
   "tests/unit/waveform.test.ts": 17,
   "tests/unit/yaml-loader.test.ts": 28

@@ -171,8 +171,6 @@ function versionCopy(variant: Variant, lang: Lang): (readonly [string, string])[
     [identity.tagline[lang], shown.tagline],
     [identity.status[lang], shown.status],
     [identity.about[lang], shown.about],
-    [identity.labNote.title[lang], shown.labNote.title],
-    [identity.labNote.body[lang], shown.labNote.body],
     [chooserCopy[lang][variant.id].title, chooser.title],
     [chooserCopy[lang][variant.id].evidence, chooser.evidence],
   ];

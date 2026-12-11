@@ -20,7 +20,7 @@ export function getVariant(id: VariantId): Variant {
   return VARIANTS[id];
 }
 
-export type ResolvedIdentity = { [K in keyof IdentityCopy]: K extends 'labNote' ? { title: string; body: string } : string };
+export type ResolvedIdentity = { [K in keyof IdentityCopy]: string };
 
 export function resolveIdentity(variant: Variant, lang: Lang, facts: FactSource): ResolvedIdentity {
   const r = (text: Localized): string => resolveFacts(text[lang], lang, facts);
@@ -31,7 +31,6 @@ export function resolveIdentity(variant: Variant, lang: Lang, facts: FactSource)
     tagline: r(identity.tagline),
     status: r(identity.status),
     about: r(identity.about),
-    labNote: { title: r(identity.labNote.title), body: r(identity.labNote.body) },
   };
 }
 

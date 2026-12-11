@@ -21,10 +21,6 @@ export const dataVariant: Variant = {
       ko: '부산대학교 데이터사이언스전문대학원 석사과정에 재학하고 있습니다. 공공데이터 경진대회에서 주제 제안부터 데이터 처리, 예측 모델, 공간 매핑, 시각화까지 전 과정을 함께했고, 팀 프로젝트에서는 주제 선정과 데이터 수집·전처리, 시각화, 웹페이지 구현을 맡았습니다. 공개 경기 기록으로 교전 결과를 예측한 연구를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다.',
       en: 'I am an M.S. student at the Graduate School of Data Science, Pusan National University. In a public-data competition I took part in the whole process, from proposing the topic to data processing, the predictive model, spatial mapping and visualization; in team projects I handled topic selection, data collection and preprocessing, visualization and building a website. I presented a study that predicts engagement outcomes from public match records as an oral paper at {pub.cog-2026-engagement.venueShort}.',
     },
-    labNote: {
-      title: { ko: '연구실 안내', en: 'For research labs' },
-      body: gameVariant.identity.labNote.body, // B-10: the block stays, only the title is neutral
-    },
   },
   orders: {
     homeFeatured: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park'],
@@ -55,7 +51,6 @@ export const dataVariant: Variant = {
     documents: { ko: '문서', en: 'Documents' },
     interests: { ko: '연구', en: 'Research' },
     inProgress: { ko: '연구', en: 'Research' },
-    forLabs: { ko: '연락', en: 'Contact' },
     github: { ko: '코드', en: 'Code' },
     figures: { ko: '자료', en: 'Materials' },
     links: { ko: '자료', en: 'Materials' },

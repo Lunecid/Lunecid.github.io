@@ -192,7 +192,13 @@ describe('research page copy', () => {
     expect(JSON.stringify(researchPage.ongoing)).not.toMatch(/집계한 결과만|aggregate results only/);
     for (const [id, href] of ongoing) if (href !== null) expect(isKnownInternalHref(href, 'game'), id).toBe(true);
     expect(researchPage).not.toHaveProperty('forLabs');
-    expect(readFileSync('src/views/ResearchView.astro', 'utf8')).toMatch(/mailto:\$\{SITE\.email\}/);
+    // owner 2026-12-11 (named change, "블록 없애"): the #for-labs block and its e-mail chip left the research page; both
+    // versions' footers carry the e-mail on every page
+    const view = readFileSync('src/views/ResearchView.astro', 'utf8');
+    expect(view).not.toMatch(/id="for-labs"|labNote/);
+    for (const footer of ['src/components/hud/SiteFooter.astro', 'src/components/data/DataFooter.astro']) {
+      expect(readFileSync(footer, 'utf8'), footer).toMatch(/href=\{`mailto:\$\{person\.email\}`\}/);
+    }
     // contract §5.17: the PUBG repository is not linked anywhere, not even in a comment
     for (const file of ['src/data/research-page.ts', 'src/content/publications/sac-2027-evaluation-units.md']) {
       expect(readFileSync(file, 'utf8'), file).not.toMatch(/github\.com\/Lunecid\/PUBG_Lab/);

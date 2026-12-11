@@ -61,14 +61,8 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
     expect(en.about).toBe(
       'I am an M.S. student at the Graduate School of Data Science, Pusan National University, working on game data. I presented a study that predicts the outcome of kill-conditioned engagements in League of Legends from public match records (Riot API) as an oral paper at IEEE CoG 2026. A study showing that the evaluation unit changes design conclusions in battle-royale elimination prediction was accepted to ACM SAC 2027 as a regular paper. In public-data competitions and team projects, I worked on spatial data analysis and predictive models.',
     );
-    expect(ko.labNote.title).toBe('게임 연구실 교수님께');
-    expect(en.labNote.title).toBe('For game research labs');
-    expect(ko.labNote.body).toBe(
-      '공개 게임 데이터로 재현할 수 있는 벤치마크를 만들고, 무엇을 예측할 수 있고 무엇은 할 수 없는지까지 재는 연구를 이어 가고 싶습니다. 대규모 경기 로그의 수집과 정제, 시간 순서를 지킨 평가, 결과의 한계를 글로 정리하는 일을 직접 해 왔고, 그 결과를 IEEE CoG 2026에서 구두 발표했습니다. 2027년 2월 석사 졸업 후 2027년 3월부터 GIST AI학과 CILab(김경중 교수 연구실)에서 박사과정을 시작합니다. 공동 연구나 질문은 이메일로 연락해 주세요.',
-    );
-    expect(en.labNote.body).toBe(
-      'I want to keep building reproducible benchmarks from public game data and measuring what can be predicted and what cannot. I have done the large-scale match log collection and cleaning, the time-ordered evaluation, and the write-up of limitations myself, and gave an oral presentation of the results at IEEE CoG 2026. After my master’s (February 2027), I will start a Ph.D. at CILab (Prof. Kyung-Joong Kim), Department of AI, GIST, in March 2027. Please email me about collaboration or questions.',
-    );
+    // owner 2026-12-11 (named): the research page's lab note ("블록 없애") left both versions
+    expect(ko).not.toHaveProperty('labNote');
   });
 
   it('data identity follows B-10, B-12, A-31 and the owner\'s about wording (P2-9)', () => {
@@ -81,8 +75,7 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
     expect(ko.status).not.toMatch(/박사/);
     expect(ko.about).toContain('IEEE CoG 2026에서 구두 발표했습니다.');
     expect(en.about).toContain('as an oral paper at IEEE CoG 2026.');
-    expect([ko.labNote.title, en.labNote.title]).toEqual(['연구실 안내', 'For research labs']);
-    expect(dataVariant.identity.labNote.body).toBe(gameVariant.identity.labNote.body);
+    expect(dataVariant.identity).not.toHaveProperty('labNote'); // owner 2026-12-11: the lab note left both versions
     expect(Object.keys(dataVariant.captions)).toEqual([...CAPTION_KEYS]); // A-30 replaced by the §8 table (P2-4)
     expect(Object.keys(gameVariant.captions)).toEqual([...CAPTION_KEYS]);
     expect(captionFor(gameVariant, 'selectProject', 'ko')).toBe('SELECT YOUR PROJECT');
@@ -123,7 +116,7 @@ describe('captions (P2-4, spec §8 editorial table)', () => {
     research: 'section.research', publications: 'section.publications', projects: 'section.projects', selectProject: 'section.selectProject',
     patchNotes: 'section.patchNotes', profile: 'section.profile', background: 'section.background', achievements: 'section.achievements',
     inventory: 'section.inventory', skills: 'section.skills', documents: 'section.documents',
-    interests: 'section.interests', inProgress: 'section.inProgress', forLabs: 'section.forLabs', github: 'section.github',
+    interests: 'section.interests', inProgress: 'section.inProgress', github: 'section.github',
     figures: 'section.figures', links: 'section.links', projectDetails: 'section.projectDetails', researchContribution: 'section.researchContribution',
   };
 

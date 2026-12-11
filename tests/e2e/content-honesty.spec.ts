@@ -51,17 +51,15 @@ test.describe('D-7: the nav CV button opens the document that fits the page', ()
   }
 
   for (const route of ['/game/research/', '/en/game/research/']) {
-    test(`${route} links the Academic CV under the header and in #for-labs`, async ({ page }) => {
+    // owner 2026-12-11 (named change, "블록 없애"): the #for-labs block left; the header link is the one Academic CV link
+    test(`${route} links the Academic CV under the header`, async ({ page }) => {
       await page.goto(route);
       const headerCv = page.locator(`.page-head a[href="${DOCUMENTS['cv-academic']}"]`);
-      const forLabsCv = page.locator(`#for-labs a[href="${DOCUMENTS['cv-academic']}"]`);
       await expect(headerCv).toHaveText(/Academic CV \(PDF\)/);
-      await expect(forLabsCv).toHaveText(/Academic CV \(PDF\)/);
+      await expect(page.locator('#for-labs')).toHaveCount(0);
       // D-7: a real download, not a same-tab navigation to the PDF viewer.
-      for (const link of [headerCv, forLabsCv]) {
-        await expect(link).toHaveAttribute('download', '');
-        await expect(link).toHaveAttribute('title', 'Academic CV (PDF)');
-      }
+      await expect(headerCv).toHaveAttribute('download', '');
+      await expect(headerCv).toHaveAttribute('title', 'Academic CV (PDF)');
       // Owner, 2026-09-28: the removed course project (linked to a paper under review) never appears as ongoing work.
       await expect(page.locator('#in-progress')).not.toContainText(/상담|counseling/i);
     });
