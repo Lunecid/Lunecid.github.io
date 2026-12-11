@@ -195,6 +195,7 @@ export const ui = {
     // 최근 소식(PATCH NOTES) 종류
     'news.kind.research': '연구',
     'news.kind.award': '수상',
+    'news.kind.education': '학업',
     'news.kind.site': '사이트',
 
     // 기록·이력서
@@ -563,6 +564,7 @@ export const ui = {
     // News (PATCH NOTES) kinds
     'news.kind.research': 'Research',
     'news.kind.award': 'Award',
+    'news.kind.education': 'Education',
     'news.kind.site': 'Site',
 
     // Records and résumé

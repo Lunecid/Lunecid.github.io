@@ -143,7 +143,8 @@ export function publicationSchema<TImage extends z.ZodType>(image: TImage) {
 export const newsSchema = z.object({
   date: isoDate,
   dateEnd: isoDate.optional(),
-  kind: z.enum(['research', 'award', 'site']),
+  // owner 2026-12-11: 'education' for the Ph.D. admission (and later degree news), shown as 학업 / Education
+  kind: z.enum(['research', 'award', 'education', 'site']),
   title: localized,
   // PATCH NOTES row title (P1-9): a few words, the only part of the row that is a link; `title` stays the sentence.
   short: localized.optional(),

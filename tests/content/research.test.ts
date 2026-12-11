@@ -163,6 +163,10 @@ describe('news', () => {
     expect(award.href).toBe('/projects/school-zone-blindspots/');
     const oral = newsSchema.parse(readFrontmatter('src/content/news/2026-09-01-cog-2026-oral.md'));
     expect(oral.dateEnd).toBe('2026-09-04');
+    // owner 2026-12-11 "합격 뉴스는 내 메일 참고": dated by the GIST final-admission e-mail, linked to the education lineup
+    const admitted = newsSchema.parse(readFrontmatter('src/content/news/2026-12-04-gist-phd-admitted.md'));
+    expect(admitted).toMatchObject({ date: '2026-12-04', kind: 'education', href: '/records/#education' });
+    expect(admitted.short).toEqual({ ko: 'GIST AI학과 박사과정 합격', en: 'Admitted to the Ph.D. program at GIST' });
   });
 });
 

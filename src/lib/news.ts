@@ -50,6 +50,7 @@ function patchVersions<T extends NewsLike>(entries: readonly T[]): Map<T, string
 const KIND_KEY = {
   research: 'news.kind.research',
   award: 'news.kind.award',
+  education: 'news.kind.education',
   site: 'news.kind.site',
 } as const satisfies Record<NewsData['kind'], UiKey>;
 
