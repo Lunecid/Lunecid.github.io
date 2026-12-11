@@ -128,15 +128,10 @@ researchInProgress:
 # 이력서 PDF의 첫 프로젝트: CoG 논문(P1-20). projects 컬렉션이 아니라 publications를 가리키므로 별도 필드로 둔다
 # (이 프로젝트 목록은 /records/ 프로젝트 요약도 함께 읽으므로 그 구조는 그대로 둔다 — src/lib/records.ts).
 # Academic CV는 이미 publications/researchInProgress로 초록·발표를 자세히 보여 주므로 여기서는 뺀다(academic: false).
-# team·period는 논문 자체 필드가 아니라 이력서 표시용이며, 사실은 논문(공저 2인)과 지도교수 협업 구조(D-15 이전 삭제된
-# 사례 연구 본문의 details.기간, git show ae864ff^:src/content/research/ko/cog-2026-engagement.md)에서 가져왔다.
+# 행의 기간과 팀 줄은 논문 파일의 work에서 읽는다(owner 2026-12-11: 논문마다 한 곳에 둔다; 성장 기록도 같은 값을 읽는다).
 publicationProject:
   pub: cog-2026-engagement
   pdf: { ko: true, en: true, academic: false }
-  team:
-    ko: 제1저자 · 지도교수 공동연구
-    en: First author · co-authored with advisor
-  period: { start: '2026-02', end: '2026-09' }
   resume:
     ko:
       - Riot API 공개 경기 기록에서 한국 서버 마스터 이상 20만 6,442경기를 수집해, 연속된 세 패치에 걸친 약 100만 개의 교전 데이터를 구성함.

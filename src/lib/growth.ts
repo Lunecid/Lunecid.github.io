@@ -6,14 +6,14 @@ import { overallAuc } from '../data/research/cog-2026';
 import { RESEARCH_STATUS, WORKING_TITLE, researchPage } from '../data/research-page';
 import type { Lang } from '../i18n/ui';
 import { formatDate, formatYm, type Localized } from '../i18n/utils';
-import { FORMAT_PHRASE, resolveFacts, type FactSource } from './facts';
+import { resolveFacts, talkPhrase, type FactSource } from './facts';
 
 export interface GrowthInputs {
   /** One language's projects (slug + frontmatter). */
   projects: readonly { slug: string; data: ProjectFrontmatter | Omit<ProjectFrontmatter, 'cover' | 'figures'> }[];
   awards: readonly AwardData[];
-  resume: Pick<ResumeData, 'activities' | 'publicationProject' | 'education' | 'profile'>;
-  publications: readonly { id: string; data: Pick<PublicationFrontmatter, 'shortTitle' | 'venueShort' | 'format' | 'presentation' | 'authors'> }[];
+  resume: Pick<ResumeData, 'activities' | 'education' | 'profile'>;
+  publications: readonly { id: string; data: Pick<PublicationFrontmatter, 'shortTitle' | 'venueShort' | 'format' | 'status' | 'presentation' | 'authors' | 'work'> }[];
   facts: FactSource;
 }
 
@@ -169,25 +169,31 @@ function stepFrom(def: GrowthStepDef, input: GrowthInputs, lang: Lang, copy: Gro
 
   const { id } = def.source;
   const pub = input.publications.find((x) => x.id === id)?.data;
-  const pp = input.resume.publicationProject;
-  if (!pub || pp?.pub !== id) throw new Error(`growth: publication ${id} needs resume.yaml publicationProject`);
+  if (!pub) throw new Error(`growth: no publication ${id}`);
+  // the period and team line live with the paper (owner 2026-12-11; the résumé's paper row reads the same block)
+  const { work } = pub;
+  if (!work) throw new Error(`growth: publication ${id} needs work (period, team) in its frontmatter`);
   const lab = input.resume.education.find((e) => e.expected)?.lab?.[lang];
-  const best = overallAuc.find((r) => r.highlight);
   const [, ...where] = (pub.presentation?.[lang] ?? '').split(' · ');
+  // only a step whose paper has the results table (research/cog-2026.ts) gets its pairing count and best model
+  const best = def.pairings ? overallAuc.find((r) => r.highlight) : undefined;
+  const methodText = def.pairings ? `${growthPairings[lang](overallAuc.length)} + ${res(def.methodText) ?? ''}${best ? ` (${best.model})` : ''}` : res(def.methodText);
   return {
     ...base,
-    start: pp.period.start,
-    end: pp.period.end,
-    period: span(pp.period.start, pp.period.end, lang),
+    start: work.period.start,
+    end: work.period.end,
+    period: span(work.period.start, work.period.end, lang),
     title: pub.shortTitle?.[lang] ?? '',
     sub: pub.venueShort,
     org: lab ?? '',
     type: res(def.type) ?? '',
-    team: { size: pub.authors.length, label: pp.team[lang] },
+    // solo work (owner 2026-12-11, the SAC study) is one person; otherwise every author worked on it
+    team: { size: work.solo ? 1 : pub.authors.length, label: work.team[lang] },
     role: role(res(def.roleText) ?? ''),
     teamPart: { label: copy.coAuthor, text: input.resume.profile.advisor[lang] },
-    method: method(`${growthPairings[lang](overallAuc.length)} + ${res(def.methodText) ?? ''}${best ? ` (${best.model})` : ''}`),
-    award: { kind: 'talk', name: `${pub.venueShort} ${FORMAT_PHRASE[lang][pub.format]}`, sub: where.length ? where.join(' · ') : null },
+    method: method(methodText),
+    // an accepted paper's talk is still ahead: '구두 발표 예정' (talkPhrase, as on its card and paper page)
+    award: { kind: 'talk', name: `${pub.venueShort} ${talkPhrase(pub, lang)}`, sub: where.length ? where.join(' · ') : null },
   };
 }
 

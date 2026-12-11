@@ -30,6 +30,17 @@ export const FORMAT_PHRASE: Readonly<Record<Lang, Readonly<Record<PublicationFro
   en: { Oral: 'oral presentation', Poster: 'poster presentation', Journal: 'journal article', Workshop: 'workshop paper' },
 };
 
+/** UPCOMING_TALK: the words that mark a talk still ahead (an accepted paper's oral or poster presentation). */
+const UPCOMING_TALK: Readonly<Record<Lang, (phrase: string) => string>> = { ko: (p) => `${p} 예정`, en: (p) => `${p} (upcoming)` };
+
+/** The format phrase of a paper's card line: '구두 발표', or '구두 발표 예정' while an accepted paper's talk is ahead
+ *  (the paper cards, and since owner 2026-12-11 the growth infographic's talk mark). */
+export function talkPhrase(d: Pick<PublicationFrontmatter, 'format' | 'status'>, lang: Lang): string {
+  const phrase = FORMAT_PHRASE[lang][d.format];
+  const talk = d.format === 'Oral' || d.format === 'Poster';
+  return d.status === 'accepted' && talk ? UPCOMING_TALK[lang](phrase) : phrase;
+}
+
 /** Every token name the resolver accepts, as patterns (docs and lint). */
 export const FACT_TOKEN_PATTERNS: readonly string[] = [
   'person.name', 'person.graduation', 'person.graduationShort', 'person.affiliation', 'person.admission',

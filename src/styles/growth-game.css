@@ -123,14 +123,15 @@
 /* ── desktop: the climbing path ── */
 @media (min-width: 1000px) {
   :root[data-variant="game"] .gq-map {
-    grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: auto var(--gq-band) auto auto auto 1fr;
+    /* --gq-cols: one column per step plus one (GrowthQuestLog.astro; 9 since the eighth step, owner 2026-12-11) */
+    grid-template-columns: repeat(var(--gq-cols, 8), minmax(0, 1fr)); grid-template-rows: auto var(--gq-band) auto auto auto 1fr;
     column-gap: 0; row-gap: 0;
   }
   :root[data-variant="game"] .gq-q { margin-right: 16px; }
   :root[data-variant="game"] .gq-q::before { display: none; }
   :root[data-variant="game"] .gq-q--top { grid-row: 1; grid-column: var(--c) / span 2; align-self: end; }
   :root[data-variant="game"] .gq-q--bot { grid-row: 3 / 7; grid-column: var(--c) / span 2; align-self: start; }
-  :root[data-variant="game"] .gq-q--lock { grid-row: var(--r); grid-column: 8; align-self: start; margin: 0 0 10px; }
+  :root[data-variant="game"] .gq-q--lock { grid-row: var(--r); grid-column: var(--gq-cols, 8); align-self: start; margin: 0 0 10px; }
   :root[data-variant="game"] .gq-path { display: block; grid-row: 2; grid-column: 1 / -1; width: 100%; height: var(--gq-band); overflow: visible; }
   :root[data-variant="game"] .gq-path line { vector-effect: non-scaling-stroke; }
   /* the star field behind the path: tiny fixed dots (--x %, --y px), a few of them twinkling */
@@ -151,6 +152,8 @@
     font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; letter-spacing: .12em; color: var(--read-muted);
   }
   :root[data-variant="game"] .gq-mark--start { transform: none; margin-left: 0; }
+  /* over the first node when the first card hangs below the band (its stem runs down from the node) */
+  :root[data-variant="game"] .gq-mark--up { margin-top: -6px; }
   :root[data-variant="game"] .gq-tip {
     position: absolute; z-index: 3; bottom: calc(100% + 4px); left: 0; display: block; width: max-content; max-width: 260px;
     padding: 7px 10px; font-size: var(--fs-min); line-height: 1.45; text-align: left; white-space: normal;

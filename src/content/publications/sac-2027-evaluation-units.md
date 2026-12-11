@@ -96,4 +96,13 @@ facts:
   samples: { ko: "817,766", en: "817,766" }
   cohorts: { ko: "12", en: "12" }
   primaryCohorts: { ko: "11", en: "11" }
+# 작업 기간과 팀 줄(성장 기록): 논문 자체 필드가 아니다. owner 2026-12-11: "작업 기간은 논문에 나온 게임 패치버전부터 논문
+# 제출일까지, 혼자 진행함". 시작은 논문 3.1절의 첫 게임 버전 40.2(참고문헌 [17] PUBG PC 패치 노트: 2026년 3월 10일), 끝은
+# EasyChair 제출 확인 메일(SAC 2027 submission 479, 2026-10-11 수신)이다. 지도교수는 공저자로 지도했다(solo: 혼자 수행).
+work:
+  period: { start: '2026-03', end: '2026-10' }
+  team:
+    ko: 단독 수행 · 지도교수 공저
+    en: Solo work · advisor as co-author
+  solo: true
 ---

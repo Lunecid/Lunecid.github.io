@@ -85,7 +85,8 @@ describe('buildResumeModel', () => {
   it('A-17: the game pdfProjectOrder yields exactly the old end-month (newest first) order in every game document', () => {
     const endOf = (title: string, lang: 'ko' | 'en'): string => {
       const pub = publications.find((x) => (x.data.shortTitle?.[lang] ?? x.data.title) === title);
-      if (pub && resume.publicationProject?.pub === pub.id) return resume.publicationProject.period.end;
+      // owner 2026-12-11: the paper row's period is the publication's work block
+      if (pub && resume.publicationProject?.pub === pub.id && pub.data.work) return pub.data.work.period.end;
       const p = projects.find((x) => x.lang === lang && x.data.title === title);
       if (!p) throw new Error(title);
       return p.data.period.end;

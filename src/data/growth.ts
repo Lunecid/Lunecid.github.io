@@ -2,7 +2,8 @@
 // quest log on the game version, research-report lanes on the general version. This file holds only what the sources
 // do not: which source each step reads, the ordinal levels, and the copy. Every fact (period, team, role sentence,
 // teammates' tools, award, rank, numbers, titles, statuses' items) is derived by src/lib/growth.ts from the project
-// frontmatter, awards.yaml, resume.yaml, the publications, research-page.ts and research/cog-2026.ts.
+// frontmatter, awards.yaml, resume.yaml, the publications (a paper's period and team: its `work` block), research-page.ts
+// and research/cog-2026.ts.
 // Copy holds facts only as tokens (tests/unit/fact-lint.test.ts scans this module).
 import type { Localized } from '../i18n/utils';
 import type { ProjectSlug } from '../lib/routes';
@@ -18,7 +19,8 @@ import type { ProjectSlug } from '../lib/routes';
  * Method: modelling sophistication as the site describes each step; null when the modelling was the teammates' part
  * (shown as such, never as a level).
  *   1 = visualisation-centred · 2 = a trained model with spatial cross-validation · 3 = a demand-forecasting
- *   competition with a leaderboard rank · 4 = model–representation pairings under a chronological patch holdout
+ *   competition with a leaderboard rank · 4 = model–representation pairings under a chronological patch holdout (the
+ *   SAC paper: losses, structure and inputs compared under a split by game version, owner 2026-12-11)
  * tests/unit/growth.test.ts pins level 3 ⇔ 주도 and level 4 ⇔ first author.
  */
 export type GrowthLevel = 1 | 2 | 3 | 4;
@@ -29,7 +31,7 @@ export type GrowthSource =
   /** resume.yaml activities[id]; `page`: the project page that states the team and the role sentence (both read from
    *  its frontmatter, as for a project step), while the title, task and rank stay the activity line's. */
   | { kind: 'activity'; id: string; page?: ProjectSlug }
-  /** publications/<id>.md with resume.yaml publicationProject */
+  /** publications/<id>.md; its `work` block gives the period and the team line (owner 2026-12-11) */
   | { kind: 'paper'; id: string };
 
 /** A quantity on the log-scale lane: a fact token (braces included) whose value is a number on the site ("240,064", "약 100만"). */
@@ -47,6 +49,9 @@ export interface GrowthStepDef {
   roleText?: Localized;
   /** Method lane text where method is not null. */
   methodText?: Localized;
+  /** A paper step whose results table is research/cog-2026.ts: its pairing count goes in front of methodText and its
+   *  best model after it. */
+  pairings?: boolean;
   /** The modelling or analysis that was not the owner's (from the summary / role sentence), and whose it was. */
   teamNote?: Localized;
   teamNoteBy?: 'teamPart' | 'teamWork';
@@ -59,6 +64,7 @@ export interface GrowthStepDef {
 }
 
 const COG = 'cog-2026-engagement';
+const SAC = 'sac-2027-evaluation-units';
 const ZONE = 'school-zone-blindspots';
 
 /** Chronological (period start, then end); src/lib/growth.ts checks the order. */
@@ -138,10 +144,30 @@ export const growthSteps: readonly GrowthStepDef[] = [
     method: 4,
     // the builder puts the pairing count (research/cog-2026.ts overallAuc) and the best model in front of / after this
     methodText: { ko: `시간순 패치 홀드아웃 · 최고 AUC {pub.${COG}.fact.bestAuc}`, en: `chronological patch holdout · best AUC {pub.${COG}.fact.bestAuc}` },
+    pairings: true,
     data: { ko: '공개 경기 기록(Riot API)', en: 'Public match records (Riot API)' },
     scale: [
       { token: `{pub.${COG}.fact.matches}`, unit: { ko: '경기', en: 'matches' } },
       { token: `{pub.${COG}.fact.engagements}`, unit: { ko: '교전', en: 'engagements' } },
+    ],
+    type: { ko: '연구', en: 'Research' },
+  },
+  {
+    // owner 2026-12-11: on the timeline from the paper's first game version (40.2) to the submission, done alone
+    id: SAC,
+    source: { kind: 'paper', id: SAC },
+    role: 4,
+    roleText: {
+      // the paper: §3.1 (public matches, telemetry from the PUBG API [8]), §3.2 (split by game version), Table 1 (totals)
+      ko: `공개 경기 기록(PUBG API) {pub.${SAC}.fact.matches}경기에서 팀-단계 표본 {pub.${SAC}.fact.samples}개를 만들고, 같은 모델을 경기 안 AUC와 단계 안 AUC로 평가해 설계 결론을 비교했습니다.`,
+      en: `Built {pub.${SAC}.fact.samples} team–phase samples from {pub.${SAC}.fact.matches} public matches (PUBG API) and compared design conclusions under an AUC within matches and an AUC within phases.`,
+    },
+    method: 4,
+    methodText: { ko: '평가 단위(경기 안·단계 안) AUC 비교 · 게임 버전 시간순 분할', en: 'AUC by evaluation unit (within matches, within phases) · chronological split by game version' },
+    data: { ko: '공개 경기 기록(PUBG API)', en: 'Public match records (PUBG API)' },
+    scale: [
+      { token: `{pub.${SAC}.fact.matches}`, unit: { ko: '경기', en: 'matches' } },
+      { token: `{pub.${SAC}.fact.samples}`, unit: { ko: '표본', en: 'samples' } },
     ],
     type: { ko: '연구', en: 'Research' },
   },
@@ -162,12 +188,13 @@ export const growthCopy = {
   captionData: { ko: '성장 기록', en: 'Growth' },
   lede: {
     // owner ruling 2026-10-06: the first role is the chart's level 2 ("모델링을 제외한 전 과정"), never "one part"
-    ko: `처음에는 팀 파이프라인에서 모델링을 뺀 단계들을 맡았고, 공모전에서는 팀의 문제 정의와 분석 방향을 이끌었으며, 지금은 지도교수와 함께 쓴 {pub.${COG}.venueShort} 논문의 제1저자입니다.`,
-    en: `At first I took every stage of a team pipeline except the modeling; in a competition I led the team’s problem framing and analysis direction; and now I am the first author of a {pub.${COG}.venueShort} paper written with my advisor.`,
+    // owner 2026-12-11: the SAC study was done alone (the advisor co-authored it)
+    ko: `처음에는 팀 파이프라인에서 모델링을 뺀 단계들을 맡았고, 공모전에서는 팀의 문제 정의와 분석 방향을 이끌었으며, 지금은 지도교수와 함께 쓴 {pub.${COG}.venueShort} 논문과 혼자 수행한 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
+    en: `At first I took every stage of a team pipeline except the modeling; in a competition I led the team’s problem framing and analysis direction; and now I am the first author of a {pub.${COG}.venueShort} paper written with my advisor and of a {pub.${SAC}.venueShort} paper whose study I carried out alone.`,
   },
   ledeData: {
-    ko: '프로젝트와 연구를 역할·방법·데이터·협업 네 갈래로 나란히 놓았습니다. 역할은 팀 파이프라인의 여러 단계를 맡는 데서 팀의 문제 정의 주도로, 다시 지도교수와의 공동 연구 제1저자로 옮겨 갔습니다.',
-    en: 'Projects and research side by side in four lanes: role, method, data and collaboration. The role moved from several stages of a team pipeline to leading a team’s problem framing, and then to first author of joint research with my advisor.',
+    ko: '프로젝트와 연구를 역할·방법·데이터·협업 네 갈래로 나란히 놓았습니다. 역할은 팀 파이프라인의 여러 단계를 맡는 데서 팀의 문제 정의 주도로, 다시 지도교수와의 공동 연구 제1저자로 옮겨 갔고, 가장 최근 연구는 혼자 수행했습니다.',
+    en: 'Projects and research side by side in four lanes: role, method, data and collaboration. The role moved from several stages of a team pipeline to leading a team’s problem framing, and then to first author of joint research with my advisor; the latest study I carried out alone.',
   },
   role: {
     1: { ko: '한 단계 담당', en: 'One stage' },
@@ -231,23 +258,26 @@ export const growthCopy = {
     kicker: { ko: 'PARTY LOG', en: 'PARTY LOG' },
     // owner 2026-10-08: stage 1 now also holds LG Aimers, where the owner built the whole pipeline, so no "some"
     title: { ko: '팀 파이프라인의 단계에서, 팀의 방향으로, 제1저자로', en: 'From stages of a team pipeline, to its direction, to first author' },
+    // owner 2026-12-11: the SAC study was solo, so "every quest" no longer holds
     lede: {
-      ko: '모든 퀘스트는 파티 플레이였습니다. 내가 맡은 부분과 팀원이 맡은 부분을 프로젝트 페이지에 적힌 그대로 나눴습니다. 팀원의 작업은 내 기술로 적지 않습니다.',
-      en: 'Every quest was party play. My part and my teammates’ part are split as the project pages state them; teammates’ work is never listed as my skill.',
+      ko: `혼자 수행한 {pub.${SAC}.venueShort} 논문을 빼면 모든 퀘스트는 파티 플레이였습니다. 내가 맡은 부분과 팀원이 맡은 부분을 프로젝트 페이지에 적힌 그대로 나눴습니다. 팀원의 작업은 내 기술로 적지 않습니다.`,
+      en: `Every quest but the {pub.${SAC}.venueShort} paper, which I carried out alone, was party play. My part and my teammates’ part are split as the project pages state them; teammates’ work is never listed as my skill.`,
     },
     stage: { ko: 'STAGE', en: 'STAGE' },
   },
   collab: {
     title: { ko: '협업 속에서 맡은 일', en: 'My part within the team' },
+    // owner 2026-12-11: the SAC study was solo, so "every project" no longer holds
     lede: {
-      ko: '모든 프로젝트는 팀 작업이었습니다. 내가 맡은 부분과 팀원이 맡은 부분을 나눠 적었고, 팀원의 작업은 ‘팀원 담당’으로 표시합니다.',
-      en: 'Every project was team work. My part and the team’s part are listed separately; teammates’ work is marked “Team’s part”.',
+      ko: `혼자 수행한 {pub.${SAC}.venueShort} 논문을 빼면 모든 프로젝트는 팀 작업이었습니다. 내가 맡은 부분과 팀원이 맡은 부분을 나눠 적었고, 팀원의 작업은 ‘팀원 담당’으로 표시합니다.`,
+      en: `Every project but the {pub.${SAC}.venueShort} paper, which I carried out alone, was team work. My part and the team’s part are listed separately; teammates’ work is marked “Team’s part”.`,
     },
   },
   stages: {
     1: { ko: '팀 파이프라인의 단계를 맡았습니다', en: 'I took on stages of a team pipeline' },
     2: { ko: '팀의 문제 정의와 분석 방향을 이끌었습니다', en: 'I led a team’s problem framing and analysis direction' },
-    3: { ko: '지도교수와의 공동 연구, 제1저자', en: 'Joint research with my advisor, as first author' },
+    // owner 2026-12-11: stage 3 also holds the SAC study, done alone, so no longer "joint research with my advisor"
+    3: { ko: '제1저자로 연구를 수행했습니다', en: 'I carried out research as first author' },
   },
   table: {
     toggle: { ko: '표로 보기', en: 'View as table' },

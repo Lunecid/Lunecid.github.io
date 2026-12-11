@@ -4,7 +4,7 @@ import type { ImageMetadata } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import { tagLabel } from '../content/tags';
 import type { Lang } from '../i18n/ui';
-import { FORMAT_PHRASE } from './facts';
+import { FORMAT_PHRASE, talkPhrase } from './facts';
 import { pageHref, type HrefContext } from './links';
 import { glue, middotLine, type CartridgeProps } from './projects';
 import { CASE_ID } from '../data/research/cog-2026-case';
@@ -116,15 +116,8 @@ export function toPaperPage(entry: CollectionEntry<'publications'>, lang: Lang):
   };
 }
 
-/** UPCOMING_TALK: the words that mark a talk still ahead (an accepted paper's oral or poster presentation). */
-const UPCOMING_TALK: Readonly<Record<Lang, (phrase: string) => string>> = { ko: (p) => `${p} 예정`, en: (p) => `${p} (upcoming)` };
-
-/** The format phrase of a paper's card line: '구두 발표', or '구두 발표 예정' while an accepted paper's talk is ahead. */
-export function talkPhrase(d: Pick<CollectionEntry<'publications'>['data'], 'format' | 'status'>, lang: Lang): string {
-  const phrase = FORMAT_PHRASE[lang][d.format];
-  const talk = d.format === 'Oral' || d.format === 'Poster';
-  return d.status === 'accepted' && talk ? UPCOMING_TALK[lang](phrase) : phrase;
-}
+// talkPhrase moved to ./facts (next to FORMAT_PHRASE) so the growth infographic can say an upcoming talk too; re-exported.
+export { talkPhrase };
 
 /**
  * The CoG card on home and /projects/ (A-16; views built it by hand from src/data/copy/home.ts until P1-7b): title =

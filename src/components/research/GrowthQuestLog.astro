@@ -22,13 +22,20 @@ const { copy, steps, future, stages } = model;
 const total = steps.length + future.length;
 const no = (i: number) => `Q${String(i + 1).padStart(2, '0')}`;
 
-// Desktop path geometry: x in % of the map width (card i starts at column i of 8), y in px inside the 168 px band.
+// Desktop grid: card i spans columns i + 1 and i + 2 of n + 1 (n steps), alternating above and below the band. The
+// alternation counts back from the last card, which always hangs above the band, so the open slots stack in the free
+// cells under it (column n + 1); with an even number of steps the first card hangs below (owner 2026-12-11: the eighth
+// step, the SAC paper; seven steps keep the first card above, as before).
+const COLS = steps.length + 1;
+const above = (i: number): boolean => (steps.length - 1 - i) % 2 === 0;
+// Desktop path geometry: x in % of the map width (card i starts at column i of COLS), y in px inside the 168 px band.
 const BAND = 168;
 const Y_TOP = 26;
 const Y_BOT = BAND - 26;
+const COL = 100 / COLS;
 const xOf = (i: number): number => {
-  if (i < steps.length) return (i + 0.22) * 12.5;
-  const x0 = (steps.length - 1 + 0.22) * 12.5;
+  if (i < steps.length) return (i + 0.22) * COL;
+  const x0 = (steps.length - 1 + 0.22) * COL;
   return x0 + ((i - steps.length + 1) * (97.6 - x0)) / future.length;
 };
 const yOf = (i: number): number => Y_BOT - (i * (Y_BOT - Y_TOP)) / (total - 1);
@@ -69,14 +76,14 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
       <li><span class="gq-pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span>{copy.legend.levels}</li>
     </ul>
 
-    <div class="gq-map" data-gr-fig data-gr-live style={`--gq-band: ${BAND}px`}>
+    <div class="gq-map" data-gr-fig data-gr-live style={`--gq-band: ${BAND}px; --gq-cols: ${COLS}`}>
       <div class="gq-sky" aria-hidden="true">
         {SKY.map((st) => <i class:list={[{ tw: st.tw }]} style={`--x: ${st.x}; --y: ${st.y}; --s: ${st.s}px; --d: ${st.d}s`}></i>)}
       </div>
       <svg class="gq-path" data-gr-band viewBox={`0 0 1000 ${BAND}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {steps.map((_, i) => {
           const p = pts[i]!;
-          const y2 = i % 2 === 0 ? 0 : BAND;
+          const y2 = above(i) ? 0 : BAND;
           return <line class="gq-stem" data-gr-path data-gr-i={i} x1={r1(p.x * 10)} y1={r1(p.y)} x2={r1(p.x * 10)} y2={y2} style={`transform-origin: ${r1(p.x * 10)}px ${r1(p.y)}px`} />;
         })}
         {pts.slice(1).map((p, k) => {
@@ -84,7 +91,8 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
           return <line class:list={['gq-seg', { 'gq-seg--lock': k + 1 >= steps.length }]} data-gr-path data-gr-i={k + 1} x1={r1(a.x * 10)} y1={r1(a.y)} x2={r1(p.x * 10)} y2={r1(p.y)} style={`transform-origin: ${r1(a.x * 10)}px ${r1(a.y)}px`} />;
         })}
       </svg>
-      <span class="gq-mark gq-mark--start" aria-hidden="true" style={`--x: ${r1(pts[0]!.x)}; --y: ${r1(pts[0]!.y)}`}>{copy.start} {steps[0]?.period.split('–')[0]}</span>
+      {/* under the first node, or over it when the first card hangs below (its stem runs down from the node) */}
+      <span class:list={['gq-mark gq-mark--start', { 'gq-mark--up': !above(0) }]} aria-hidden="true" style={`--x: ${r1(pts[0]!.x)}; --y: ${r1(pts[0]!.y)}`}>{copy.start} {steps[0]?.period.split('–')[0]}</span>
       <span class="gq-mark gq-mark--next" aria-hidden="true" style={`--x: ${r1(pts[steps.length]!.x)}; --y: ${r1(pts[steps.length]!.y)}`}>{copy.next}</span>
 
       {steps.map((s, i) => (
@@ -94,7 +102,7 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
             <span class="gq-node__pop" aria-hidden="true"><b class="gq-glow"></b>{s.award && <b class="gq-glint"></b>}<i></i></span>
             <span class="gq-tip" aria-hidden="true"><b>{no(i)} · {s.title}</b>{s.period} · Lv.{s.role.level} {s.role.name}</span>
           </a>
-          <article class:list={['gq-q', i % 2 === 0 ? 'gq-q--top' : 'gq-q--bot', { 'gq-q--pre': i === steps.length - 1 }]} id={`gr-q-${s.id}`} data-gr-i={i} style={`--c: ${i + 1}`} aria-labelledby={`gr-qt-${s.id}`}>
+          <article class:list={['gq-q', above(i) ? 'gq-q--top' : 'gq-q--bot', { 'gq-q--pre': i === steps.length - 1 }]} id={`gr-q-${s.id}`} data-gr-i={i} style={`--c: ${i + 1}`} aria-labelledby={`gr-qt-${s.id}`}>
             <p class="gq-q__meta"><span class="gq-q__no">{no(i)}</span><span>{s.period}</span></p>
             <h3 class="gq-q__t" id={`gr-qt-${s.id}`}>{s.title}</h3>
             {s.sub && <p class="gq-q__sub">{s.sub}</p>}

@@ -100,4 +100,12 @@ facts:
   neuralRange: { ko: "0.569–0.581", en: "0.569–0.581" }
   # the growth infographic's data lane: the abstract's "약 100만 개" and the resume's "~1M" (owner, 2026-10-06: keep this wording)
   engagements: { ko: "약 100만", en: "~1M" }
+# 작업 기간과 팀 줄(이력서 PDF의 논문 행, 성장 기록): 논문 자체 필드가 아니다. 사실은 논문(공저 2인)과 지도교수 협업 구조
+# (D-15 이전 삭제된 사례 연구 본문의 details.기간, git show ae864ff^:src/content/research/ko/cog-2026-engagement.md)에서
+# 가져왔다(2026-12-11까지 resume.yaml publicationProject에 있었다).
+work:
+  period: { start: '2026-02', end: '2026-09' }
+  team:
+    ko: 제1저자 · 지도교수 공동연구
+    en: First author · co-authored with advisor
 ---

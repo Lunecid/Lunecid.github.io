@@ -28,10 +28,12 @@ describe('GrowthReport.astro (general version)', () => {
     expect(html).toMatch(/<p class="gd-paint gd-paint--r" data-paint-text>최우수상<small>멀티캠퍼스 · 2024\.03\.12<\/small><\/p>/);
     expect(html).toMatch(/<p class="gd-paint gd-paint--y" data-paint-text>817팀 중 32위 · 상위 4%<\/p>/);
     expect(html).toMatch(/class="gd-paint gd-paint--b" data-paint-text/);
-    // the scale lane: only the two studies with numbers, as the site writes them
+    // the scale lane: only the studies with numbers, as the site writes them (owner 2026-12-11: the SAC paper is the third)
     expect(html).toContain('<b>240,064</b> 지점');
     expect(html).toContain('<b>206,442</b> 경기');
     expect(html).toContain('<b>약 100만</b> 교전');
+    expect(html).toContain('<b>13,948</b> 경기');
+    expect(html).toContain('<b>817,766</b> 표본');
     expect(html).toMatch(/class="gd-dot gd-dot--approx"/);
     // the open slots, statuses as the owner answered. owner 2026-12-10 (named change): the planned PUBG slot left with
     // the ACM SAC 2027 paper, so no 예정 slot is painted

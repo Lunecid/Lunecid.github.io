@@ -74,7 +74,7 @@ export interface ResumeInputs {
     data: Pick<
       PublicationFrontmatter,
       | 'title' | 'shortTitle' | 'authors' | 'venue' | 'venueShort' | 'year' | 'format' | 'statusNote' | 'doi' | 'pdf' | 'code' | 'abstract'
-      | 'presentedAt' | 'caseStudy' | 'status'
+      | 'presentedAt' | 'caseStudy' | 'status' | 'work'
     >;
   }[];
   awards: AwardData[];
@@ -136,11 +136,13 @@ export function buildResumeModel(input: ResumeInputs): ResumeModel {
   const pubRow = (): ResumeModel['projects'][number] => {
     if (!pp) throw new Error('resume-model: no publicationProject');
     const d = publication(pp.pub);
+    // the period and team line live with the paper (owner 2026-12-11), as the growth infographic reads them
+    if (!d.work) throw new Error(`resume-model: publication ${pp.pub} has no work (period, team) in its frontmatter`);
     return {
       title: d.shortTitle ? d.shortTitle[lang] : d.title,
       org: `${d.venueShort} · ${FORMAT_LABEL[lang][d.format]}`,
-      period: formatPeriod(pp.period.start, pp.period.end, lang),
-      team: pp.team[lang],
+      period: formatPeriod(d.work.period.start, d.work.period.end, lang),
+      team: d.work.team[lang],
       bullets: pp.resume[lang],
       caseStudyHref: caseStudyLink(d.caseStudy),
       pageLabel: d.caseStudy ? PAGE_LINK_LABEL[lang].paper : null,

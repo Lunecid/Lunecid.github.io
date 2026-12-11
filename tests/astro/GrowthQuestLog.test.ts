@@ -18,11 +18,12 @@ describe('GrowthQuestLog.astro (game version)', () => {
   });
 
   // owner 2026-12-10 (named change): three locked slots → two (the planned PUBG slot left with the ACM SAC 2027 paper)
-  it('seven quest cards and two locked slots, each with a focusable node that links to its card', async () => {
+  // owner 2026-12-11 (named change): the SAC paper is the eighth quest card
+  it('eight quest cards and two locked slots, each with a focusable node that links to its card', async () => {
     const html = await render('ko');
     const all = cards(html);
     expect(all.filter((c) => /class="[^"]*gq-q--lock/.test(c))).toHaveLength(2);
-    expect(all.filter((c) => /class="gq-q gq-q--(top|bot)/.test(c))).toHaveLength(7);
+    expect(all.filter((c) => /class="gq-q gq-q--(top|bot)/.test(c))).toHaveLength(8);
     for (const s of model.ko.steps) {
       expect(html).toMatch(new RegExp(`<a[^>]*class="gq-node[^"]*"[^>]*href="#gr-q-${s.id}"`));
       expect(html).toContain(`id="gr-q-${s.id}"`);
@@ -30,7 +31,7 @@ describe('GrowthQuestLog.astro (game version)', () => {
     for (const f of model.ko.future) expect(html).toMatch(new RegExp(`href="#gr-q-${f.id}"[^>]*aria-label="${f.title}, ${f.status}"`));
     // every node has a visible tooltip twin (hover and keyboard focus) and an accessible name
     const nodes = [...html.matchAll(/<a[^>]*class="gq-node[^"]*"[^>]*>([\s\S]*?)<\/a>/g)];
-    expect(nodes).toHaveLength(9);
+    expect(nodes).toHaveLength(10);
     for (const n of nodes) {
       expect(n[0]).toMatch(/aria-label="[^"]+"/);
       expect(n[1]).toMatch(/class="gq-tip"[^>]*aria-hidden="true"/);
@@ -56,6 +57,28 @@ describe('GrowthQuestLog.astro (game version)', () => {
     const cog = cards(html).find((c) => c.includes('id="gr-q-cog-2026-engagement"')) ?? '';
     expect(cog).toContain('Lv.4');
     expect(cog).toMatch(/<dt>공저자<\/dt><dd>권준호 교수<\/dd>/);
+    // owner 2026-12-11: the SAC study was done alone — one person in its party, the advisor as the co-author
+    const sac = cards(html).find((c) => c.includes('id="gr-q-sac-2027-evaluation-units"')) ?? '';
+    expect(sac).toMatch(/class="gq-party"[^>]*role="img"[^>]*aria-label="단독 수행 · 지도교수 공저"/);
+    expect(sac.match(/<use href="#gq-pp"/g)).toHaveLength(1);
+    expect(sac).not.toContain('#gq-po');
+    expect(sac).toMatch(/<dt>공저자<\/dt><dd>권준호 교수<\/dd>/);
+    expect(sac).toMatch(/class="gq-ach"[\s\S]*ACM SAC 2027 구두 발표 예정/);
+  });
+
+  // owner 2026-12-11: with eight steps the alternation counts back from the last card, which hangs above the band so the
+  // open slots stack under it; the grid has one column per step plus one
+  it('desktop grid: one column per step plus one; the last card above the band; the first card below with START over it', async () => {
+    const html = await render('ko');
+    expect(html).toMatch(/class="gq-map"[^>]*style="--gq-band: 168px; --gq-cols: 9"/);
+    const steps = cards(html).filter((c) => /class="gq-q gq-q--(top|bot)/.test(c));
+    const sides = steps.map((c) => (/class="gq-q gq-q--top/.test(c) ? 'top' : 'bot'));
+    expect(sides).toEqual(['bot', 'top', 'bot', 'top', 'bot', 'top', 'bot', 'top']);
+    expect(steps.at(-1)).toMatch(/gq-q--pre/);
+    expect(html).toMatch(/class="gq-mark gq-mark--start gq-mark--up"/);
+    const css = readSource('src/styles/growth-game.css');
+    expect(css).toContain('grid-template-columns: repeat(var(--gq-cols, 8), minmax(0, 1fr))');
+    expect(css).toMatch(/\.gq-q--lock \{[^}]*grid-column: var\(--gq-cols, 8\)/);
   });
 
   it('the party log is a white panel grouping the steps by stage; the table view lists every step', async () => {
@@ -64,7 +87,7 @@ describe('GrowthQuestLog.astro (game version)', () => {
     expect(html.match(/class="gq-stage gq-stage--\d"/g)).toHaveLength(3);
     expect(html).toMatch(/<details class="gq-tv"[^>]*>\s*<summary[^>]*>[\s\S]*표로 보기/);
     const table = /<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '';
-    expect(table.match(/<th scope="row">/g)).toHaveLength(9); // owner 2026-12-10 (named change): 7 steps + 2 open slots
+    expect(table.match(/<th scope="row">/g)).toHaveLength(10); // owner 2026-12-11 (named change): 8 steps + 2 open slots
     expect(table).toContain('<caption>');
     expect(html).toMatch(/class="gq-tv__scroll"[^>]*tabindex="0"[^>]*role="region"/);
   });

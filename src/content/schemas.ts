@@ -136,8 +136,14 @@ export function publicationSchema<TImage extends z.ZodType>(image: TImage) {
       // The CoG card on home and /projects/ (A-16; was the CoG card copy of src/data/copy/home.ts, removed in P1-7b): tag keys and the tool line.
       card: z.object({ tags: z.array(z.enum(TAG_KEYS)).max(4), tools: z.array(z.string().min(1)).min(1) }).strict().optional(),
       facts: facts.optional(),
+      // How the work behind the paper was done: site metadata, not a field of the paper. The period runs from the first
+      // data to the submission; `team` is the line shown for it; `solo` marks work the owner did alone (the co-author
+      // supervised), so the growth infographic draws one person. The growth infographic and the résumé's paper row read
+      // it (owner 2026-12-11: the SAC study ran from game version 40.2 to the submission, done alone).
+      work: z.object({ period: z.object({ start: isoMonth, end: isoMonth }), team: localized, solo: z.boolean().optional() }).strict().optional(),
     })
-    .refine((d) => d.pdf === null || d.doi !== null, { message: 'pdf requires doi (spec §8)' });
+    .refine((d) => d.pdf === null || d.doi !== null, { message: 'pdf requires doi (spec §8)' })
+    .refine((d) => d.work === undefined || d.work.period.start <= d.work.period.end, { message: 'work.period ends before it starts' });
 }
 
 export const newsSchema = z.object({
@@ -264,8 +270,7 @@ export const resumeSchema = z.object({
     .object({
       pub: slug,
       pdf: pdfFlags,
-      team: localized,
-      period: z.object({ start: isoMonth, end: isoMonth }),
+      // the row's period and team line come from the publication's `work` (owner 2026-12-11: one home per paper)
       resume: z.object({ ko: z.array(z.string().min(1)).min(2).max(3), en: z.array(z.string().min(1)).min(2).max(3) }),
     })
     .optional(),

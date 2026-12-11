@@ -6,7 +6,7 @@ import { overallAuc } from '../../src/data/research/cog-2026';
 import { RESEARCH_STATUS, researchPage } from '../../src/data/research-page';
 import type { Lang } from '../../src/i18n/ui';
 import { formatYm } from '../../src/i18n/utils';
-import { FORMAT_PHRASE, resolveFacts } from '../../src/lib/facts';
+import { FORMAT_PHRASE, resolveFacts, talkPhrase } from '../../src/lib/facts';
 import { buildGrowth, parseSiteNumber, type GrowthModel } from '../../src/lib/growth';
 import { loadGrowthInputs } from '../helpers/growth-inputs';
 
@@ -25,9 +25,10 @@ const project = (lang: Lang, slug: string) => {
 };
 
 describe('growth infographic data (GR-1)', () => {
-  it('seven steps from the Seoul apartment project to the CoG paper, in time order, same ids and levels in both languages', () => {
+  // owner 2026-12-11 (named change): the ACM SAC 2027 paper joins the timeline after the CoG paper (eight steps)
+  it('eight steps from the Seoul apartment project to the SAC paper, in time order, same ids and levels in both languages', () => {
     for (const lang of LANGS) {
-      expect(model[lang].steps.map((s) => s.id)).toEqual(['seoul-apartment-automl', 'kickick-park', 'kbo-attendance', 'school-zone-blindspots', 'youth-startup-location', 'lg-aimers-7', 'cog-2026-engagement']);
+      expect(model[lang].steps.map((s) => s.id)).toEqual(['seoul-apartment-automl', 'kickick-park', 'kbo-attendance', 'school-zone-blindspots', 'youth-startup-location', 'lg-aimers-7', 'cog-2026-engagement', 'sac-2027-evaluation-units']);
       const starts = model[lang].steps.map((s) => s.start);
       expect([...starts].sort()).toEqual(starts);
     }
@@ -75,11 +76,10 @@ describe('growth infographic data (GR-1)', () => {
         const led = lang === 'ko' ? s.role.text.includes('주도') : /^Led\b/.test(s.role.text);
         expect(s.role.level === 3, s.id).toBe(led);
       }
-      // owner 2026-12-10 (named exception): the ACM SAC 2027 paper is not a growth step yet; its work period, team line and
-      // role level are the owner's to set (resume.yaml publicationProject holds the CoG paper only)
-      const NOT_ON_TIMELINE = ['sac-2027-evaluation-units'];
+      // owner 2026-12-11: the SAC paper is on the timeline now, so every first-author paper is a level-4 step (the
+      // 2026-12-10 exception list is gone)
       const firstAuthor = inputs[lang].publications
-        .filter((p) => p.data.authors[0]?.me && !NOT_ON_TIMELINE.includes(p.id))
+        .filter((p) => p.data.authors[0]?.me)
         .map((p) => p.id);
       expect(model[lang].steps.filter((s) => s.role.level === 4).map((s) => s.id)).toEqual(firstAuthor);
       expect(model[lang].steps.at(-1)?.role.level).toBe(4);
@@ -123,14 +123,16 @@ describe('growth infographic data (GR-1)', () => {
     expect(step('ko', 'lg-aimers-7').role.text).toContain('예측 파이프라인 전체');
   });
 
-  it('the CoG step: period and team from resume.yaml publicationProject, co-author = the advisor, numbers from the facts', () => {
+  // owner 2026-12-11 (named change): a paper's period and team line moved from resume.yaml publicationProject to the
+  // publication's own `work` block, the one home the résumé's paper row also reads
+  it('the CoG step: period and team from the publication\'s work block, co-author = the advisor, numbers from the facts', () => {
     const facts = inputs.ko.facts;
     for (const lang of LANGS) {
       const s = step(lang, 'cog-2026-engagement');
-      const pp = inputs[lang].resume.publicationProject;
       const pub = inputs[lang].publications.find((p) => p.id === 'cog-2026-engagement')?.data;
-      expect(s.start).toBe(pp?.period.start);
-      expect(s.team).toEqual({ size: pub?.authors.length, label: pp?.team[lang] });
+      expect([s.start, s.end]).toEqual([pub?.work?.period.start, pub?.work?.period.end]);
+      expect(s.team).toEqual({ size: pub?.authors.length, label: pub?.work?.team[lang] });
+      expect(pub?.work?.solo).toBeUndefined();
       expect(s.teamPart).toEqual({ label: growthCopy.coAuthor[lang], text: inputs[lang].resume.profile.advisor[lang] });
       const coauthor = pub?.authors.find((a) => !a.me);
       expect(s.teamPart?.text).toContain(lang === 'ko' ? coauthor?.nameKo : coauthor?.name);
@@ -144,6 +146,42 @@ describe('growth infographic data (GR-1)', () => {
     }
   });
 
+  it('the SAC step (owner 2026-12-11): game version 40.2 to the submission, done alone; its own method line; the talk upcoming', () => {
+    const facts = inputs.ko.facts;
+    for (const lang of LANGS) {
+      const s = step(lang, 'sac-2027-evaluation-units');
+      const pub = inputs[lang].publications.find((p) => p.id === 'sac-2027-evaluation-units')?.data;
+      // the paper's first game version 40.2 (patch notes 2026-03-10) to the EasyChair submission (2026-10-11)
+      expect([s.start, s.end]).toEqual(['2026-03', '2026-10']);
+      expect(s.period).toBe(`${formatYm('2026-03', lang)}–${formatYm('2026-10', lang)}`);
+      // solo: one person drawn although the paper has two authors; the advisor stays the co-author
+      expect(pub?.work?.solo).toBe(true);
+      expect(pub?.authors).toHaveLength(2);
+      expect(s.team).toEqual({ size: 1, label: pub?.work?.team[lang] });
+      expect(s.team?.label).toMatch(lang === 'ko' ? /^단독 수행/ : /^Solo work/);
+      expect(s.teamPart).toEqual({ label: growthCopy.coAuthor[lang], text: inputs[lang].resume.profile.advisor[lang] });
+      expect(s.role).toMatchObject({ level: 4, name: growthCopy.role[4][lang] });
+      expect(s.role.text).toContain(resolveFacts('{pub.sac-2027-evaluation-units.fact.matches}', lang, facts));
+      expect(s.role.text).toContain(resolveFacts('{pub.sac-2027-evaluation-units.fact.samples}', lang, facts));
+      // no CoG results in its method line (the pairing count and the best model belong to the CoG step)
+      expect(s.method?.level).toBe(4);
+      expect(s.method?.text).not.toContain(String(overallAuc.length));
+      expect(s.method?.text).not.toMatch(/LightGBM|0\.675/);
+      expect(s.method?.text).toMatch(lang === 'ko' ? /경기 안·단계 안/ : /within matches, within phases/);
+      // the talk is in April 2027: the mark says it is upcoming, as the paper's card does
+      expect(s.award?.name).toBe(`${pub?.venueShort} ${talkPhrase({ format: 'Oral', status: 'accepted' }, lang)}`);
+      expect(s.award?.name).toMatch(lang === 'ko' ? /구두 발표 예정$/ : /\(upcoming\)$/);
+      expect(pub?.presentation?.[lang]).toContain(s.award?.sub);
+      expect(s.title).toBe(pub?.shortTitle?.[lang]);
+    }
+    expect(step('ko', 'sac-2027-evaluation-units').team?.label).toBe('단독 수행 · 지도교수 공저');
+    // copy that said every quest or project was team work names the solo paper (it would be untrue otherwise)
+    for (const lang of LANGS) {
+      for (const text of [model[lang].copy.party.lede, model[lang].copy.collab.lede]) expect(text, lang).toMatch(lang === 'ko' ? /혼자 수행한 ACM SAC 2027 논문을 빼면/ : /but the ACM SAC 2027 paper, which I carried out alone/);
+      expect(model[lang].copy.stages[3], lang).not.toMatch(/공동 연구|Joint research/);
+    }
+  });
+
   it('the log-scale lane plots only numbers the site states, parsed from the fact strings', () => {
     expect(parseSiteNumber('240,064')).toBe(240064);
     expect(parseSiteNumber('약 100만')).toBe(1_000_000);
@@ -154,6 +192,7 @@ describe('growth infographic data (GR-1)', () => {
       expect(plotted).toEqual([
         ['school-zone-blindspots', [[240064, false]]],
         ['cog-2026-engagement', [[206442, false], [1_000_000, true]]],
+        ['sac-2027-evaluation-units', [[13948, false], [817766, false]]],
       ]);
       expect(model[lang].scaleTicks.map((t) => t.value)).toEqual([1e4, 1e5, 1e6]);
     }
@@ -181,7 +220,7 @@ describe('growth infographic data (GR-1)', () => {
       expect(stages).toEqual([
         [1, ['seoul-apartment-automl', 'kickick-park', 'kbo-attendance', 'youth-startup-location', 'lg-aimers-7']],
         [2, ['school-zone-blindspots']],
-        [3, ['cog-2026-engagement']],
+        [3, ['cog-2026-engagement', 'sac-2027-evaluation-units']],
       ]);
       expect(model[lang].stages[0]?.years).toBe('2023–2025');
     }

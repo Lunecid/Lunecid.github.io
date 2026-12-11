@@ -197,9 +197,8 @@ test.describe('growth infographic (GR)', () => {
       await summary.focus();
       await page.keyboard.press('Enter');
       await expect(page.locator('#growth details table')).toBeVisible();
-      // owner 2026-12-10 (named): nine rows, seven steps and two open slots; the planned PUBG slot left when its paper was
-      // accepted at ACM SAC 2027
-      expect(await page.locator('#growth details tbody th[scope="row"]').count()).toBe(9);
+      // owner 2026-12-11 (named): ten rows, eight steps (the ACM SAC 2027 paper joined the timeline) and two open slots
+      expect(await page.locator('#growth details tbody th[scope="row"]').count()).toBe(10);
     });
   }
 
