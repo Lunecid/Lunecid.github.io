@@ -167,7 +167,8 @@ describe('PublicationItem.astro', () => {
   it('links the paper page only when href is set', async () => {
     const html = await render({ lang: 'ko', paper: ko });
     expect(html.match(/href="\/game\/research\/cog-2026-engagement\/"/g)).toHaveLength(2); // title + 논문 페이지 button
-    expect(html).toMatch(/<a[^>]*href="\/game\/research\/cog-2026-engagement\/"[^>]*>논문 페이지<\/a>/);
+    // the paper's venue names the link for assistive technology (two papers since 2026-12-10: one name, one destination)
+    expect(html).toMatch(/<a[^>]*href="\/game\/research\/cog-2026-engagement\/"[^>]*>논문 페이지<span class="sr-only"[^>]*> \(IEEE CoG 2026\)<\/span><\/a>/);
     const plain = await render({ lang: 'ko', paper: { ...ko, href: null } });
     expect(plain).not.toContain('/research/cog-2026-engagement/');
     expect(plain).toMatch(/<h3[^>]*class="pub__title"[^>]*>Kill-Conditioned/);

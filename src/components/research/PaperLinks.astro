@@ -31,7 +31,9 @@ const abstractId = `${idBase}-abstract`;
 const bibtexId = `${idBase}-bibtex`;
 ---
 <div class="pub__links" data-screen-only>
-  {paper.href && <a class="pub__btn" href={paper.href}>{t(lang, 'action.paperPage')}</a>}
+  {/* 2026-12-10: two papers list a "논문 페이지" link each, so its name says which paper (one name, one destination,
+      F-058); the visible label stays (label in name) */}
+  {paper.href && <a class="pub__btn" href={paper.href}>{t(lang, 'action.paperPage')}<span class="sr-only"> ({paper.venueShort})</span></a>}
   <button type="button" class="pub__btn" aria-expanded="false" aria-controls={abstractId} data-trigger="open-abstract" data-disclosure>
     {t(lang, 'research.abstract')}
   </button>
