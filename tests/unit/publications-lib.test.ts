@@ -57,6 +57,27 @@ describe('toPaperCard', () => {
     expect(en.authors.map((a) => a.name)).toEqual(ko.authors.map((a) => a.name));
   });
 
+  // owner 2026-12-11: "논문이 일반버전에서 강조해야할 점(일반화된 함의)와 게임버전에서 강조해야할 점을 나눠서 설명 분화"
+  it('the summary by version: tldrData on the general version where the paper has one, tldr otherwise', () => {
+    const sacFile = fileURLToPath(new URL('../../src/content/publications/sac-2027-evaluation-units.md', import.meta.url));
+    const sac = publicationSchema(z.string()).parse(readFrontmatter(sacFile));
+    const sacEntry = { id: 'sac-2027-evaluation-units', collection: 'publications', data: { ...sac, thumbnail: { ...sac.thumbnail, src: thumb } } } as unknown as CollectionEntry<'publications'>;
+    for (const lang of ['ko', 'en'] as const) {
+      expect(toPaperCard(sacEntry, { lang, variant: 'game' }).tldr).toBe(sac.tldr[lang]);
+      expect(toPaperCard(sacEntry, { lang, variant: 'data' }).tldr).toBe(sac.tldrData?.[lang]);
+      // the game version reads it as PUBG match review; the general one by its implication, naming no game
+      expect(sac.tldr[lang]).toMatch(/PUBG/);
+      expect(sac.tldrData?.[lang]).not.toMatch(/PUBG/);
+      expect(sac.tldrData?.[lang]).toMatch(lang === 'ko' ? /그룹 안/ : /within groups?/);
+      // the CoG paper has no general summary of its own: the same line on both versions
+      expect(toPaperCard(entry(), { lang, variant: 'data' }).tldr).toBe(parsed.tldr[lang]);
+    }
+    expect(parsed.tldrData).toBeUndefined();
+    // honest scope: the decomposition applies to other grouped tasks, the evidence is one game (the paper, §8.1 and §9)
+    expect(sac.tldrData?.ko).toContain('실증은 게임 하나에서 했습니다');
+    expect(sac.tldrData?.en).toContain('the evidence comes from one game');
+  });
+
   it('statusNote shown only while pdf and doi are null; the CoG paper has its DOI (IEEE Xplore 11778554)', () => {
     expect(toPaperCard(entry(PENDING), { lang: 'ko', variant: 'game' }).statusNote).toBe('IEEE Xplore 게재 예정');
     expect(toPaperCard(entry(PENDING), { lang: 'en', variant: 'game' }).statusNote).toBe('To appear in IEEE Xplore');

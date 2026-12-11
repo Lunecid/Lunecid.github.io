@@ -133,7 +133,7 @@ export function buildOgMap(src: OgSources): Record<string, OgInput> {
       } else {
         const paper = src.papers.find((p) => p.lang === lang && p.slug === slug);
         if (!paper) throw new Error(`og: no paper entry ${lang}/${slug}`);
-        const meta = paperMetaFor(slug, lang, src.facts);
+        const meta = paperMetaFor(slug, lang, variant, src.facts);
         og = { eyebrow: 'RESEARCH', title: withoutName(meta.title, lang), subtitle: meta.description, ...withArtifact(paper.artifact ?? src.artifacts?.paper) };
       }
     }

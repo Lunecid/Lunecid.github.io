@@ -48,6 +48,17 @@ export const PAPER_META = {
 } as const satisfies Record<string, Localized<{ title: string; description: string }>>;
 export type PaperMetaId = keyof typeof PAPER_META;
 
+/**
+ * The general version's description of a paper page where it reads the paper by its general implication (owner
+ * 2026-12-11: "일반버전에서 강조해야할 점(일반화된 함의)"); the title stays PAPER_META's. Others use PAPER_META on both.
+ */
+export const PAPER_META_DATA: Partial<Record<PaperMetaId, Localized<{ description: string }>>> = {
+  'sac-2027-evaluation-units': {
+    ko: { description: '평가 지표가 비교하는 쌍이 결정이 비교하는 쌍과 다르면 모델 설계의 결론이 바뀐다는 것을 보인 {pub.sac-2027-evaluation-units.venueShort} 논문(구두 발표 예정)의 초록과 BibTeX.' },
+    en: { description: 'Abstract and BibTeX of an {pub.sac-2027-evaluation-units.venueShort} oral paper (to appear) showing that design conclusions change when a metric compares other pairs than the decision does.' },
+  },
+};
+
 /** /stats/ meta for both states: 'offline' while GOATCOUNTER.code is null (nothing collected), else 'collecting'. */
 export const STATS_META: Record<'offline' | 'collecting', Localized<{ title: string; description: string }>> = {
   offline: {

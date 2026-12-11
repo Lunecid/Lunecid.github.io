@@ -35,7 +35,7 @@ const v = getVariant(variant);
 const facts = await getFactSource();
 const paper = toPaperPage(entry, lang);
 // each paper page has its own meta (owner 2026-12-10: the second paper page; src/data/copy/pages.ts PAPER_META)
-const meta = paperMetaFor(entry.id, lang, facts);
+const meta = paperMetaFor(entry.id, lang, variant, facts);
 // P2-5: the general version sets the sheet on the white page with a thin rule; the game keeps the HUD grid and frame.
 const editorial = v.theme === 'editorial';
 // The Korean serif (Korean title gloss, 국문 초록, footnote) is set up on the Korean page only; the build subsets

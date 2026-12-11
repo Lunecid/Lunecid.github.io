@@ -30,9 +30,16 @@ pdf: null
 # 논문은 코드 저장소 주소를 적지만, PUBG_Lab은 주인이 준비됐다고 할 때까지 링크하지 않는다(src/data/github-repos.ts).
 code: null
 caseStudy: "/research/sac-2027-evaluation-units/"
+# owner 2026-12-11: "논문이 일반버전에서 강조해야할 점(일반화된 함의)와 게임버전에서 강조해야할 점을 나눠서 설명 분화".
+# tldr = 게임 버전(PUBG 경기 리뷰: 분석가가 비교하는 쌍, 한 경기 안에서 입력이 손실보다 컸다 — 초록, 8.1절, 9절),
+# tldrData = 일반 버전(그룹을 합친 AUC가 그룹 안 결정이 쓰지 않는 능력을 보상한다; 분해는 기저 위험이 다른 그룹 일반에
+# 적용되지만 실증은 게임 하나 — 초록, 8.1절 "Three questions for other tasks", 9절 "other grouped tasks remain to be tested").
 tldr:
-  ko: "배틀로얄 경기의 팀 탈락 예측에서, 여러 경기를 합쳐 계산한 AUC와 같은 경기 안의 AUC가 손실 함수와 모델 구조에 대해 서로 다른 결론을 낸다는 것을 보였습니다. 교차 엔트로피와 팀 간 어텐션의 이득은 같은 경기 안에서 AUC 0.003 이하로 줄었고, 입력의 이득은 두 기준에서 모두 유지됐습니다."
-  en: "Shows that in battle-royale elimination prediction an AUC pooled across matches and an AUC within matches lead to different conclusions about losses and model structure: the gains from cross-entropy and from attention across teams shrink to 0.003 AUC or less within matches, while input gains hold on both."
+  ko: "PUBG 경기 리뷰에서 분석가는 한 경기의 생존 팀들을 단계가 끝나는 시점에 비교하지만, 탈락 예측 모델은 보통 여러 경기의 팀을 합쳐 평가합니다. 같은 경기 안에서 AUC를 재면 교차 엔트로피와 팀 간 어텐션의 이득은 0.003 이하로 줄고, 자기장·이동·경쟁 입력의 이득(0.016)은 그대로 남았습니다. 한 경기 안의 팀 순위에는 손실 함수보다 입력이 더 크게 작용했습니다."
+  en: "In PUBG match review, analysts compare the surviving teams of one match at the end of a phase, yet elimination predictors are usually evaluated on teams pooled across matches. Measured within matches, the gains from cross-entropy and from attention across teams shrink to 0.003 AUC or less, while zone, movement and competition inputs keep their 0.016 gain: within a match, the inputs mattered more than the loss."
+tldrData:
+  ko: "여러 그룹의 구성원에게 점수를 매기는 모델을 그룹을 합친 AUC로 평가하면, 한 그룹 안의 결정에는 쓰이지 않는 그룹 간 구별 능력까지 보상하게 됩니다. 배틀로얄 경기 데이터에서 손실 함수와 모델 구조의 우위는 그룹(경기) 안에서 AUC 0.003 이하로 줄었고, 입력의 이득은 두 기준 모두에서 유지됐습니다. 결정이 그룹 안에서 내려진다면 그룹 안 AUC를 함께 보고해야 합니다. 이 분해는 병동의 환자, 검색어별 항목처럼 기저 위험이 다른 그룹에도 적용되며, 실증은 게임 하나에서 했습니다."
+  en: "When a model scores the members of many groups, an AUC pooled across groups also rewards telling groups apart, which a decision within one group does not use. On battle-royale match data, the advantages of a loss and of a model structure shrank to 0.003 AUC or less within groups (matches), while input gains held on both. When decisions are made within groups, within-group AUC should be reported beside the pooled one. The decomposition applies to any groups that differ in base risk, such as the patients of a ward or the items for a query; the evidence comes from one game."
 bibtex: |
   @inproceedings{baek2027whichpairs,
     author    = {Baek, Seongeun and Kwon, Joonho},

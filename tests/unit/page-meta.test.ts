@@ -7,7 +7,8 @@ import { PROJECT_PAGE_SLUGS } from '../../src/lib/routes';
 import { readFrontmatter } from '../content/helpers';
 import { loadFactSource } from '../helpers/fact-source';
 import type { Localized } from '../../src/i18n/utils';
-import { pageMetaFor, type PageMetaText } from '../../src/variants';
+import { pageMetaFor, paperMetaFor, type PageMetaText } from '../../src/variants';
+import { PAPER_META, PAPER_META_DATA } from '../../src/data/copy/pages';
 import { dataVariant } from '../../src/variants/data';
 import { gameVariant } from '../../src/variants/game';
 
@@ -35,6 +36,11 @@ const RESOLVED_META: [string, Localized<PageMetaText>][] = [
   ...(['home', 'records'] as const).flatMap((key) => (['game', 'data'] as const).map((variant): [string, Localized<PageMetaText>] => [
     `${variant}.${key}`,
     { ko: pageMetaFor(key, 'ko', variant, facts), en: pageMetaFor(key, 'en', variant, facts) },
+  ])),
+  // the paper pages on each version (owner 2026-12-11: the general version may read a paper by its general implication)
+  ...Object.keys(PAPER_META).flatMap((id) => (['game', 'data'] as const).map((variant): [string, Localized<PageMetaText>] => [
+    `${variant}.paper.${id}`,
+    { ko: paperMetaFor(id, 'ko', variant, facts), en: paperMetaFor(id, 'en', variant, facts) },
   ])),
 ];
 
@@ -76,6 +82,19 @@ describe('PAGE_META', () => {
     // The check really catches a Riot mention in a description (fix round 1: "(Riot API)" had slipped in).
     expect(containsTrademark('공개 경기 기록(Riot API)으로 교전 뒤 이득을 예측')).toBe(true);
     expect(containsTrademark('from 30 seconds of public match records (Riot API).')).toBe(true);
+  });
+
+  it('paper pages: the general version reads the SAC paper by its implication; titles stay the same on both versions', () => {
+    expect(Object.keys(PAPER_META_DATA)).toEqual(['sac-2027-evaluation-units']);
+    for (const lang of LANGS) {
+      const game = paperMetaFor('sac-2027-evaluation-units', lang, 'game', facts);
+      const data = paperMetaFor('sac-2027-evaluation-units', lang, 'data', facts);
+      expect(data.title).toBe(game.title);
+      expect(data.description).not.toBe(game.description);
+      expect(game.description).toMatch(lang === 'ko' ? /배틀로얄/ : /team pairs/);
+      expect(data.description).toMatch(lang === 'ko' ? /결정이 비교하는 쌍/ : /than the decision does/);
+      expect(paperMetaFor('cog-2026-engagement', lang, 'data', facts)).toEqual(paperMetaFor('cog-2026-engagement', lang, 'game', facts));
+    }
   });
 
   it('descriptions are at most 160 characters', () => {

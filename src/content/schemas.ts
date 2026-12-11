@@ -126,6 +126,9 @@ export function publicationSchema<TImage extends z.ZodType>(image: TImage) {
       code: z.url().nullable(),
       caseStudy: z.string().optional(), // '/research/<id>/': the paper page (abstract only since D-15; the key predates it)
       tldr: localized,
+      // The general version's summary where the paper should be read differently there (owner 2026-12-11: "일반버전에서
+      // 강조해야할 점(일반화된 함의)"): `tldr` then stays the game version's (toPaperCard picks by version).
+      tldrData: localized.optional(),
       bibtex: z.string().min(1),
       abstract: z.string().min(1),
       abstractKo: z.string().min(1),

@@ -51,7 +51,8 @@ export function toPaperCard(entry: CollectionEntry<'publications'>, ctx: HrefCon
     venueShort: d.venueShort,
     year: d.year,
     oral: d.format === 'Oral',
-    tldr: d.tldr[lang],
+    // owner 2026-12-11: the general version reads a paper's general implication where it has one (tldrData)
+    tldr: (ctx.variant === 'data' && d.tldrData ? d.tldrData : d.tldr)[lang],
     abstract: lang === 'ko' ? d.abstractKo : d.abstract,
     abstractLang: lang,
     bibtex: d.bibtex.trimEnd(),

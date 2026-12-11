@@ -18,8 +18,9 @@ export const dataVariant: Variant = {
     // GIST admission (2026-12-10); the education lineup lists it as a record
     status: { ko: '{person.graduation} 석사 졸업 예정', en: 'M.S. expected {person.graduation}' },
     about: {
-      ko: '부산대학교 데이터사이언스전문대학원 석사과정에 재학하고 있습니다. 공공데이터 경진대회에서 주제 제안부터 데이터 처리, 예측 모델, 공간 매핑, 시각화까지 전 과정을 함께했고, 팀 프로젝트에서는 주제 선정과 데이터 수집·전처리, 시각화, 웹페이지 구현을 맡았습니다. 공개 경기 기록으로 교전 결과를 예측한 연구를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다.',
-      en: 'I am an M.S. student at the Graduate School of Data Science, Pusan National University. In a public-data competition I took part in the whole process, from proposing the topic to data processing, the predictive model, spatial mapping and visualization; in team projects I handled topic selection, data collection and preprocessing, visualization and building a website. I presented a study that predicts engagement outcomes from public match records as an oral paper at {pub.cog-2026-engagement.venueShort}.',
+      // owner 2026-12-11: the ACM SAC 2027 paper in its general implication (the game version names PUBG instead)
+      ko: '부산대학교 데이터사이언스전문대학원 석사과정에 재학하고 있습니다. 공공데이터 경진대회에서 주제 제안부터 데이터 처리, 예측 모델, 공간 매핑, 시각화까지 전 과정을 함께했고, 팀 프로젝트에서는 주제 선정과 데이터 수집·전처리, 시각화, 웹페이지 구현을 맡았습니다. 공개 경기 기록으로 교전 결과를 예측한 연구를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다. 평가 지표가 비교하는 쌍이 결정이 비교하는 쌍과 다르면 모델 설계의 결론이 바뀐다는 연구는 {pub.sac-2027-evaluation-units.venueShort} 정규 논문으로 채택되었습니다.',
+      en: 'I am an M.S. student at the Graduate School of Data Science, Pusan National University. In a public-data competition I took part in the whole process, from proposing the topic to data processing, the predictive model, spatial mapping and visualization; in team projects I handled topic selection, data collection and preprocessing, visualization and building a website. I presented a study that predicts engagement outcomes from public match records as an oral paper at {pub.cog-2026-engagement.venueShort}. A study showing that design conclusions change when a metric compares other pairs than the decision it serves was accepted to {pub.sac-2027-evaluation-units.venueShort} as a regular paper.',
     },
   },
   orders: {
@@ -76,8 +77,9 @@ export const dataVariant: Variant = {
       en: { title: 'Projects · Seongeun Baek', description: 'Data analysis case studies from a public-data competition, a Busan Technopark Datory Lab task, a Multicampus bootcamp and research, with my role in each.' },
     },
     research: {
-      ko: { title: '연구 · 백성은', description: '공개 경기 기록으로 교전 결과를 예측한 논문과 진행 중인 연구, 연구 관심사입니다.' },
-      en: { title: 'Research · Seongeun Baek', description: 'A paper that predicts engagement outcomes from public match records, work in progress, and research interests.' },
+      // owner 2026-12-11: both papers, the SAC one by its general implication
+      ko: { title: '연구 · 백성은', description: '공개 경기 기록으로 교전 결과를 예측한 논문, 평가 단위가 모델 설계의 결론을 바꾼다는 논문, 진행 중인 연구와 연구 관심사입니다.' },
+      en: { title: 'Research · Seongeun Baek', description: 'Papers on engagement outcome prediction and on how the evaluation unit changes design conclusions, plus work in progress and research interests.' },
     },
   },
 };

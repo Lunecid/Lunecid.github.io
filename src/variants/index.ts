@@ -1,5 +1,5 @@
 // src/variants/index.ts — the version registry and lookups. Views read a version only through Astro.props.variant.
-import { PAGE_META, PAPER_META, type CommonPageKey, type PageKey } from '../data/copy/pages';
+import { PAGE_META, PAPER_META, PAPER_META_DATA, type CommonPageKey, type PageKey, type PaperMetaId } from '../data/copy/pages';
 import type { Lang } from '../i18n/ui';
 import type { Localized } from '../i18n/utils';
 import { resolveFacts, type FactSource } from '../lib/facts';
@@ -45,12 +45,14 @@ export function pageMetaFor(key: PageKey, lang: Lang, variant: VariantId | null,
 
 /**
  * A paper page's meta (/research/<id>/, owner 2026-12-10: one per paper since the second paper page): PAPER_META[id],
- * tokens resolved. Throws for a publication without an entry, so a new paper page cannot borrow another paper's text.
+ * tokens resolved; on the general version its PAPER_META_DATA description where it has one (owner 2026-12-11). Throws
+ * for a publication without an entry, so a new paper page cannot borrow another paper's text.
  */
-export function paperMetaFor(id: string, lang: Lang, facts: FactSource): PageMetaText {
+export function paperMetaFor(id: string, lang: Lang, variant: VariantId, facts: FactSource): PageMetaText {
   const text = (PAPER_META as Readonly<Record<string, Localized<{ title: string; description: string }>>>)[id]?.[lang];
   if (!text) throw new Error(`paperMetaFor: no meta for the paper '${id}' (src/data/copy/pages.ts PAPER_META)`);
-  return { title: resolveFacts(text.title, lang, facts), description: resolveFacts(text.description, lang, facts) };
+  const general = variant === 'data' ? PAPER_META_DATA[id as PaperMetaId]?.[lang] : undefined;
+  return { title: resolveFacts(text.title, lang, facts), description: resolveFacts((general ?? text).description, lang, facts) };
 }
 
 export function captionFor(variant: Variant, key: CaptionKey, lang: Lang): string {
