@@ -79,7 +79,14 @@ test.describe('growth infographic (GR)', () => {
     // a module script delays DOMContentLoaded, so wait for the parsed path and two painted frames instead
     await page.goto(gamePath('/research/'), { waitUntil: 'commit' });
     await page.waitForSelector('#growth .gq-node:last-of-type', { state: 'attached' });
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    // 2026-12-11 (named change): the SAC paper's step made the map nine columns, so the top cards are narrower and the
+    // tallest (the SAC card, 630 px at 1280) puts the band at 1337 px, past 85 % of this 1500 px viewport. As in the
+    // lanes test below, the band is brought on screen before the reveal script runs.
+    await page.evaluate(() => {
+      const band = document.querySelector('#growth .gq-path')!;
+      scrollTo({ top: scrollY + band.getBoundingClientRect().top - 300, behavior: 'instant' });
+      return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
     const read = () => page.evaluate(() => {
       const band = document.querySelector('#growth .gq-path')!.getBoundingClientRect();
       const lines = Array.from(document.querySelectorAll<SVGLineElement>('#growth .gq-path line'));

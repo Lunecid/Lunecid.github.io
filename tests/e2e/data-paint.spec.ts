@@ -78,6 +78,15 @@ for (const route of PAGES) {
 
 // Deferred textures (DS-9 ruling): the painted fields render flat (the tiles' mean colour) and the tiles attach after
 // the load event, so they never compete with the first render; the hover stroke's tile waits for a hover or a focus.
+// 2026-12-11 (named change, DS-9 harness race): headless Chromium sends a trusted pointerover from its resting mouse at
+// (0, 0) after the first layout (on header.data-nav, 70–130 ms in). The paint script attaches the hover stroke on the
+// first pointerover, so the stroke tile loaded with no hover whenever its listener was attached by then: both stroke
+// tests failed in that day's full run, and the load test below shares the race (its tile pattern takes yh too). These
+// tests are about a person's pointer, so that one event is kept from the page; their own hover and Tab are untouched.
+const keepRestingPointerOut = (page: import('@playwright/test').Page) =>
+  page.addInitScript(() => {
+    window.addEventListener('pointerover', (e) => { if (e.clientX === 0 && e.clientY === 0) e.stopImmediatePropagation(); }, { capture: true });
+  });
 const tileRequests = (page: import('@playwright/test').Page) =>
   page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
@@ -89,6 +98,7 @@ const tileRequests = (page: import('@playwright/test').Page) =>
 
 for (const base of ['/', '/projects/', '/projects/school-zone-blindspots/', '/records/', '/research/', '/research/cog-2026-engagement/']) {
   test(`DS-9 ${dataPath(base)}: no texture tile is requested before the load event; they attach after it`, async ({ page }) => {
+    await keepRestingPointerOut(page);
     await page.goto(dataPath(base), { waitUntil: 'load' });
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-paint-tex'));
     await page.waitForLoadState('networkidle');
@@ -103,6 +113,7 @@ for (const via of ['hover', 'focus'] as const) {
   test(`DS-9: the hover stroke's tile is requested only after the first ${via}`, async ({ page }) => {
     // The yh tile is also a field's (the footer sign-off's yellow cell, on every page): the field tiles are kept from
     // attaching here (idle time never comes), so any yh request can only be the stroke's.
+    await keepRestingPointerOut(page);
     await page.addInitScript(() => {
       window.requestIdleCallback = (() => 0) as typeof window.requestIdleCallback;
     });

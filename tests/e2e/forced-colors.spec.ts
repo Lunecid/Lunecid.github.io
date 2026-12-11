@@ -150,7 +150,15 @@ test.describe('N14: forced colours', () => {
     const idleBg = await tags.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor);
     await tags.nth(1).click();
     await expect(tags.nth(1)).toHaveAttribute('aria-pressed', 'true');
-    expect(await tags.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor), 'pressed tag differs').not.toBe(idleBg);
+    // 2026-12-11 (named change): the button's colours ease over --dur-hover and the click starts a view transition
+    // that holds the next frames, so a read right after the click still saw the idle colour (failed in that day's full
+    // run; a standalone run read it 4 times in 4). The pressed colour is read once the button's transitions have ended.
+    const pressedBg = await tags.nth(1).evaluate(async (el) => {
+      const easing = () => el.getAnimations().filter((a) => a instanceof CSSTransition);
+      for (let anims = easing(); anims.length > 0; anims = easing()) await Promise.allSettled(anims.map((a) => a.finished));
+      return getComputedStyle(el).backgroundColor;
+    });
+    expect(pressedBg, 'pressed tag differs').not.toBe(idleBg);
   });
 
   test('T1: the general cue line is drawn in CanvasText under forced colors', async ({ page }) => {
