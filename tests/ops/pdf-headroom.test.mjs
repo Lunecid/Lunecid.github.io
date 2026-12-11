@@ -45,3 +45,11 @@ test('HEADROOM_BUDGETS cover the four résumés', () => {
   assert.deepEqual(HEADROOM_BUDGETS['resume-data-ko'], { pages: 2, minFreePercent: 5 });
   assert.equal(HEADROOM_BUDGETS['cv-academic'], undefined);
 });
+
+// 2026-12-11 (named change): the publish run failed build:pdf (resume-en -1% free) because CI's Chromium 153 hints glyph
+// advances to whole pixels and Chromium 158 here does not; unhinted layout (geometricPrecision) measures the same in both.
+test('the print pages lay text out unhinted (text-rendering: geometricPrecision under print media)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const layout = readFileSync('src/layouts/PrintLayout.astro', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(layout, /@media print\s*\{\s*body\.print__body\s*\{[^}]*text-rendering:\s*geometricPrecision\s*;?[^}]*\}\s*\}/);
+});

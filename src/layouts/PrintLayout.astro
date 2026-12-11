@@ -30,6 +30,12 @@ const { lang, title } = Astro.props;
     margin: 0; font-family: var(--font-print); font-size: 10pt; font-weight: 400; line-height: 1.45;
     letter-spacing: 0; word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
   }
+  /* 2026-12-11 (named change, the publish run's build:pdf): the PDFs lay out alike in every Chromium. Hinting rounds
+     glyph advances to whole pixels; CI's Chromium 153 hints by default and set the English one-pagers about 5% wider
+     than Chromium 158 (three lines wrapped: resume-en -1% free in CI, 3.5% here). geometricPrecision places glyphs
+     unhinted, at their outline advances (SVG 1.1 text-rendering), so both measure 992 of 1028 px. A PDF is vector
+     type, so hinting, a screen-raster aid, buys it nothing. */
+  @media print { body.print__body { text-rendering: geometricPrecision; } }
   .print__page { max-width: 182mm; margin: 0 auto; }
   @media screen { .print__page { padding: 12mm 14mm; } }
   :where(.print) :is(h1, h2, p, ul) { margin: 0; } /* zero specificity: the .print__* rules below win */
