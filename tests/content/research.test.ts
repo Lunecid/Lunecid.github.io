@@ -6,7 +6,7 @@ import { newsSchema, publicationSchema, resumeSchema } from '../../src/content/s
 import { parseYamlDocument } from '../../src/content/yaml-loader';
 import { homeCopy } from '../../src/data/copy/home';
 import { CHANCE_AUC, figureCopy, overallAuc } from '../../src/data/research/cog-2026';
-import { GITHUB_EXCLUDED } from '../../src/data/github-repos';
+import { GITHUB_EXCLUDED, GITHUB_FIRST } from '../../src/data/github-repos';
 import { RESEARCH_STATUS, WORKING_TITLE, researchPage } from '../../src/data/research-page';
 import { buildGrowth } from '../../src/lib/growth';
 import { loadGrowthInputs } from '../helpers/growth-inputs';
@@ -15,6 +15,8 @@ import { findDates, listMarkdown, readFrontmatter, resolveFromFile } from './hel
 
 const PUB = 'src/content/publications/cog-2026-engagement.md';
 const CODE_URL = 'https://github.com/Lunecid/lol-engagement-cog2026';
+/** The ACM SAC 2027 paper's code, as the paper prints it (linked since owner 2026-12-11). */
+const SAC_CODE_URL = 'https://github.com/Lunecid/PUBG_Lab';
 const publication = publicationSchema(z.string());
 
 const fullText = (path: string) => readFileSync(path, 'utf8');
@@ -39,7 +41,7 @@ describe('publication', () => {
   });
 
   // owner 2026-12-10: the ACM SAC 2027 paper (regular paper, oral presentation), from the camera-ready.
-  it('the ACM SAC 2027 paper validates: accepted, oral, no DOI or PDF until ACM registers the DOI, no code link', () => {
+  it('the ACM SAC 2027 paper validates: accepted, oral, no DOI or PDF until ACM registers the DOI, its code PUBG_Lab linked', () => {
     const SAC = 'src/content/publications/sac-2027-evaluation-units.md';
     const result = publication.safeParse(readFrontmatter(SAC));
     expect(result.error?.issues ?? []).toEqual([]);
@@ -57,9 +59,10 @@ describe('publication', () => {
     expect(data.bibtex).not.toMatch(/\bdoi\s*=/);
     expect(data.bibtex).toMatch(/note\s*=\s*\{To appear\}/);
     expect(data.bibtex).toMatch(/booktitle\s*=\s*\{Proceedings of the 42nd ACM\/SIGAPP Symposium on Applied Computing \(SAC '27\)\}/);
-    // PUBG_Lab stays unlinked until the owner marks it ready (src/data/github-repos.ts), though the paper prints it
-    expect(data.code).toBeNull();
-    expect(fullText(SAC)).not.toMatch(/github\.com\/Lunecid\/PUBG_Lab/);
+    // owner 2026-12-11 (named change, "이거도 홈페이지에 추가하고 연결하자"): the code repository the paper prints, PUBG_Lab,
+    // is linked — before, it stayed unlinked until the owner marked it ready
+    expect(data.code).toBe(SAC_CODE_URL);
+    expect(fullText(SAC).match(/github\.com\/Lunecid\/PUBG_Lab/g)).toHaveLength(1); // the code field, nowhere else
     expect(data.highlight).toBe(false); // the CoG paper stays the home's research highlight
     expect(data.authors.map((a) => [a.name, a.me, a.affiliation])).toEqual([
       ['Seongeun Baek', true, ['Major in Data Science Convergence', 'Pusan National University', 'South Korea']],
@@ -203,18 +206,20 @@ describe('research page copy', () => {
     for (const footer of ['src/components/hud/SiteFooter.astro', 'src/components/data/DataFooter.astro']) {
       expect(readFileSync(footer, 'utf8'), footer).toMatch(/href=\{`mailto:\$\{person\.email\}`\}/);
     }
-    // contract §5.17: the PUBG repository is not linked anywhere, not even in a comment
-    for (const file of ['src/data/research-page.ts', 'src/content/publications/sac-2027-evaluation-units.md']) {
-      expect(readFileSync(file, 'utf8'), file).not.toMatch(/github\.com\/Lunecid\/PUBG_Lab/);
-    }
+    // contract §5.17 until 2026-12-11: the PUBG repository was linked nowhere. owner 2026-12-11 (named change): the SAC
+    // paper links it (its `code`, checked above); the research page's own data still names no repository
+    expect(readFileSync('src/data/research-page.ts', 'utf8')).not.toMatch(/github\.com\/Lunecid\/PUBG_Lab/);
+    expect(publication.parse(readFrontmatter('src/content/publications/sac-2027-evaluation-units.md')).code).toBe(SAC_CODE_URL);
   });
 });
 
-describe('final review fix 1 item 6: PUBG_Lab stays unlinked, and the public source never talks about its credentials', () => {
-  it('the exclusion logic stays and no comment in src/, scripts/, docs/ or .github/ mentions a password or credential', () => {
-    expect(GITHUB_EXCLUDED).toContain('PUBG_Lab');
-    // owner 2026-12-10 (named change): the study is now the ACM SAC 2027 paper, which links no code
-    expect(publication.parse(readFrontmatter('src/content/publications/sac-2027-evaluation-units.md')).code).toBeNull();
+describe('final review fix 1 item 6: the public source never talks about PUBG_Lab credentials (linked since 2026-12-11)', () => {
+  it('PUBG_Lab is listed and linked, and no comment in src/, scripts/, docs/ or .github/ mentions a password or credential', () => {
+    // owner 2026-12-11 (named change, "이거도 홈페이지에 추가하고 연결하자"): PUBG_Lab left the exclusions and leads the
+    // GitHub list (the papers' code, newest paper first); the ACM SAC 2027 paper links it as its code
+    expect(GITHUB_EXCLUDED).not.toContain('PUBG_Lab');
+    expect(GITHUB_FIRST[0]).toBe('PUBG_Lab');
+    expect(publication.parse(readFrontmatter('src/content/publications/sac-2027-evaluation-units.md')).code).toBe(SAC_CODE_URL);
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const path = `${dir}/${entry.name}`;

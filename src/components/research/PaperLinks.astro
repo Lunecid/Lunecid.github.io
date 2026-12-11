@@ -44,10 +44,14 @@ const bibtexId = `${idBase}-bibtex`;
       "PDF" jump to its documents), the visible label stays "PDF" (label in name) */}
   {paper.pdf && <a class="pub__btn" href={paper.pdf} type="application/pdf">{t(lang, 'research.pdf')}<span class="sr-only"> {t(lang, 'research.pdfWhat')}</span></a>}
   {paper.doi && <a class="pub__btn" href={`https://doi.org/${paper.doi}`}>{t(lang, 'research.doi')}</a>}
-  {pending && <span class="pub__pending">{pending}</span>}
+  {/* owner 2026-12-11: both papers link their code since the SAC paper's PUBG_Lab joined, so its name says which
+      paper's code (one name, one destination, F-058); the visible label stays "Code" (label in name) */}
   {paper.code && (
-    <a class="pub__btn" href={paper.code}>{t(lang, 'research.code')} <span aria-hidden="true">↗</span></a>
+    <a class="pub__btn" href={paper.code}>{t(lang, 'research.code')}<span class="sr-only"> ({paper.venueShort})</span> <span aria-hidden="true">↗</span></a>
   )}
+  {/* 2026-12-11 (named change, the SAC row gained Code): the dashed status note comes after every button, so when the
+      row wraps the note — not a lone button — starts the next line */}
+  {pending && <span class="pub__pending">{pending}</span>}
 </div>
 <div id={abstractId} class="pub__panel">
   {/* Fix round 3 item 3: a no-JS-only caption, since the toggle button that would otherwise name this panel

@@ -131,6 +131,9 @@ describe('PublicationItem.astro', () => {
   it('pending label instead of PDF/DOI', async () => {
     const html = await render({ lang: 'ko', paper: ko });
     expect(html).toMatch(/<span(?=[^>]*class="pub__pending")[^>]*>PDF · IEEE Xplore 게재 예정<\/span>/);
+    // 2026-12-11 (named change, the SAC row gained Code): the dashed note follows every button of the row, Code included
+    const row = html.slice(html.indexOf('class="pub__links"'), html.indexOf('class="pub__panel"'));
+    expect(row.indexOf('class="pub__pending"')).toBeGreaterThan(row.lastIndexOf('class="pub__btn"'));
     expect(html).not.toMatch(/<a[^>]*>PDF<\/a>/);
     expect(html).not.toContain('doi.org');
 
@@ -144,6 +147,9 @@ describe('PublicationItem.astro', () => {
   it('Code link to the tag', async () => {
     const html = await render({ lang: 'ko', paper: ko });
     expect(html).toMatch(/<a[^>]*href="https:\/\/github\.com\/Lunecid\/LOL_teamfight_Lab\/tree\/v1\.0-cog2026"[^>]*>Code/);
+    // owner 2026-12-11 (named change): both papers link their code since PUBG_Lab joined, so the paper's venue names the
+    // link for assistive technology (one name, one destination, F-058); the visible label stays "Code ↗" (label in name)
+    expect(html).toMatch(/<a[^>]*href="https:\/\/github\.com\/Lunecid\/LOL_teamfight_Lab\/tree\/v1\.0-cog2026"[^>]*>Code<span class="sr-only"[^>]*> \(IEEE CoG 2026\)<\/span> <span aria-hidden="true"[^>]*>↗<\/span><\/a>/);
     const noCode = await render({ lang: 'ko', paper: { ...ko, code: null } });
     expect(noCode).not.toContain('LOL_teamfight_Lab');
   });

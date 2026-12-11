@@ -27,8 +27,9 @@ statusNote:
   en: "To appear in the proceedings of ACM SAC '27"
 doi: null
 pdf: null
-# 논문은 코드 저장소 주소를 적지만, PUBG_Lab은 주인이 준비됐다고 할 때까지 링크하지 않는다(src/data/github-repos.ts).
-code: null
+# owner 2026-12-11: 논문이 적는 코드 저장소(PUBG_Lab, MIT, 2026-12-04 공개 정리본)를 "홈페이지에 추가하고 연결하자".
+# 카드·논문 페이지·이력서의 Code 링크가 여기를 가리키고, /projects/의 GitHub 목록도 이 저장소를 싣는다(src/data/github-repos.ts).
+code: "https://github.com/Lunecid/PUBG_Lab"
 caseStudy: "/research/sac-2027-evaluation-units/"
 # owner 2026-12-11: "논문이 일반버전에서 강조해야할 점(일반화된 함의)와 게임버전에서 강조해야할 점을 나눠서 설명 분화".
 # tldr = 게임 버전(PUBG 경기 리뷰: 분석가가 비교하는 쌍, 한 경기 안에서 입력이 손실보다 컸다 — 초록, 8.1절, 9절),

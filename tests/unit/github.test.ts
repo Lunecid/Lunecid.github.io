@@ -26,9 +26,12 @@ const pin = (name: string, overrides: Partial<GitHubPinned> = {}): GitHubPinned 
 });
 
 describe('githubRepoList (P1-17)', () => {
-  it('the site lists: PUBG_Lab, AudioSync, Child_Abuse and TIL excluded (with the reason in a comment), the CoG code first', () => {
-    expect([...GITHUB_EXCLUDED].sort()).toEqual(['AudioSync', 'Child_Abuse', 'PUBG_Lab', 'TIL']);
-    expect(GITHUB_FIRST).toEqual(['lol-engagement-cog2026']);
+  it('the site lists: AudioSync, Child_Abuse and TIL excluded (with the reason in a comment), the papers\' code first', () => {
+    // owner 2026-12-11 (named change, "이거도 홈페이지에 추가하고 연결하자"): PUBG_Lab, the ACM SAC 2027 paper's code, left
+    // the exclusions; the papers' code leads, newest paper first (CA-10: SAC 2027, then CoG 2026)
+    expect([...GITHUB_EXCLUDED].sort()).toEqual(['AudioSync', 'Child_Abuse', 'TIL']);
+    expect(GITHUB_FIRST).toEqual(['PUBG_Lab', 'lol-engagement-cog2026']);
+    expect(GITHUB_DESCRIPTIONS['PUBG_Lab']).toEqual({ ko: 'ACM SAC 2027 논문 코드', en: 'Code for the ACM SAC 2027 paper' });
     expect(GITHUB_DESCRIPTIONS['lol-engagement-cog2026']?.en).toBe('Code for the IEEE CoG 2026 paper');
     for (const [name, text] of Object.entries(GITHUB_DESCRIPTIONS)) expect(text.en, name).not.toMatch(/[가-힣]/);
     // fix round 1: the public KickKick service keeps fixed points per photo; the model was trained elsewhere, so the
@@ -46,7 +49,8 @@ describe('githubRepoList (P1-17)', () => {
       repo('gone', '2026-09-24T00:00:00Z', { archived: true }),
       repo('AudioSync', '2026-07-01T00:00:00Z'),
     ];
-    expect(githubRepoList({ repos, pinned: null }, 'ko').map((r) => r.name)).toEqual(['lol-engagement-cog2026', 'newest', 'old']);
+    // owner 2026-12-11 (named change): PUBG_Lab is no longer excluded and leads (GITHUB_FIRST); AudioSync stays out
+    expect(githubRepoList({ repos, pinned: null }, 'ko').map((r) => r.name)).toEqual(['PUBG_Lab', 'lol-engagement-cog2026', 'newest', 'old']);
     const many = Array.from({ length: 10 }, (_, i) => repo(`r${i}`, `2026-01-${String(10 + i)}T00:00:00Z`));
     expect(githubRepoList({ repos: many, pinned: null }, 'ko')).toHaveLength(GITHUB_MAX_REPOS);
   });
@@ -68,7 +72,8 @@ describe('githubRepoList (P1-17)', () => {
     const repos = [repo('a', '2026-09-26T00:00:00Z'), repo('b', '2026-09-25T00:00:00Z'), repo('lol-engagement-cog2026', '2026-09-01T00:00:00Z')];
     const pinned = [pin('b', { stars: 3 }), pin('lol-engagement-cog2026'), pin('PUBG_Lab')];
     const list = githubRepoList({ repos, pinned }, 'ko');
-    expect(list.map((r) => r.name)).toEqual(['lol-engagement-cog2026', 'b', 'a']);
+    // owner 2026-12-11 (named change): the pinned PUBG_Lab is listed now, first (GITHUB_FIRST)
+    expect(list.map((r) => r.name)).toEqual(['PUBG_Lab', 'lol-engagement-cog2026', 'b', 'a']);
     expect(list.find((r) => r.name === 'b')?.stars).toBe(3);
   });
 

@@ -34,6 +34,7 @@ describe('Resume (ko)', () => {
     // owner 2026-12-10 (named change): the ACM SAC 2027 paper keeps its 게재 예정 note (no DOI yet); the CoG entry has none
     const cog = html.slice(html.indexOf('Kill-Conditioned Engagement Outcome Prediction'));
     expect(cog.slice(0, cog.indexOf('</li>'))).not.toContain('게재 예정');
-    expect(html).toMatch(/print__meta">구두 발표 · 게재 예정\(ACM SAC &#39;27 프로시딩\)<\/p>/);
+    // owner 2026-12-11 (named change): its code, PUBG_Lab, follows the note
+    expect(html).toMatch(/print__meta">구두 발표 · 게재 예정\(ACM SAC &#39;27 프로시딩\) · <a href="https:\/\/github\.com\/Lunecid\/PUBG_Lab">Code<\/a><\/p>/);
   });
 });

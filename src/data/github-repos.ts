@@ -6,14 +6,18 @@ import type { Localized } from '../i18n/utils';
 /**
  * Never shown in the section.
  * - AudioSync: unrelated to this portfolio.
- * - PUBG_Lab: not shown until the owner marks the repository ready. Remove it from this list only then.
  * - Child_Abuse: code of a manuscript under double-anonymised review; not shown until the review has ended (owner decides).
  * - TIL: owner decision 17 (F-096) — hide from the public GitHub list.
+ * owner 2026-12-11 (named change, "홈페이지에 추가하고 연결하자"): PUBG_Lab, the ACM SAC 2027 paper's code, left this list.
  */
-export const GITHUB_EXCLUDED: readonly string[] = ['AudioSync', 'PUBG_Lab', 'Child_Abuse', 'TIL'];
+export const GITHUB_EXCLUDED: readonly string[] = ['AudioSync', 'Child_Abuse', 'TIL'];
 
-/** Shown first, in this order, when present in the fetched data. */
-export const GITHUB_FIRST: readonly string[] = ['lol-engagement-cog2026']; // the CoG 2026 code (was LOL_teamfight_Lab until 2026-11-08)
+/**
+ * Shown first, in this order, when present in the fetched data: the papers' code, newest paper first like every paper
+ * list on the site (CA-10: year descending) — PUBG_Lab (ACM SAC 2027, owner 2026-12-11), then lol-engagement-cog2026
+ * (IEEE CoG 2026; was LOL_teamfight_Lab until 2026-11-08).
+ */
+export const GITHUB_FIRST: readonly string[] = ['PUBG_Lab', 'lol-engagement-cog2026'];
 
 /**
  * Descriptions written on the site from facts on the pages the repositories belong to (the GitHub descriptions are
@@ -21,6 +25,10 @@ export const GITHUB_FIRST: readonly string[] = ['lol-engagement-cog2026']; // th
  * description on /en/ only when that description has no Hangul.
  */
 export const GITHUB_DESCRIPTIONS: Readonly<Record<string, Localized>> = {
+  PUBG_Lab: {
+    ko: 'ACM SAC 2027 논문 코드',
+    en: 'Code for the ACM SAC 2027 paper',
+  },
   // the new repository has no v1.0-cog2026 tag (only main), so the description names none
   'lol-engagement-cog2026': {
     ko: 'IEEE CoG 2026 논문 코드',

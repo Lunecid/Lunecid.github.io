@@ -130,7 +130,7 @@ describe('GitHubSection.astro', () => {
     expect(html).toContain('repo-1');
   });
 
-  it('P1-17: hides 0-star counts, excludes AudioSync and PUBG_Lab, puts the CoG code first with a site-side description', async () => {
+  it('P1-17: hides 0-star counts, excludes AudioSync, puts the papers\' code first with site-side descriptions', async () => {
     const data = fixture({
       pinned: null,
       repos: [
@@ -144,8 +144,11 @@ describe('GitHubSection.astro', () => {
     });
     const ko = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'game', data } });
     const names = [...ko.matchAll(/class="gh__name"[^>]*>([^<]+)</g)].map((m) => m[1]);
-    expect(names).toEqual(['lol-engagement-cog2026', 'MultiCamp_Final', 'busan-school-zone-blindspots', 'new-repo']);
-    expect(ko).not.toMatch(/PUBG_Lab|AudioSync/);
+    // owner 2026-12-11 (named change, "이거도 홈페이지에 추가하고 연결하자"): PUBG_Lab (the ACM SAC 2027 paper's code) is
+    // listed, first — the papers' code leads, newest paper first; AudioSync stays out
+    expect(names).toEqual(['PUBG_Lab', 'lol-engagement-cog2026', 'MultiCamp_Final', 'busan-school-zone-blindspots', 'new-repo']);
+    expect(ko).not.toContain('AudioSync');
+    expect(ko).toContain('ACM SAC 2027 논문 코드'); // its site-side description (GitHub's own is empty here)
     expect(ko).not.toContain('별 0');
     expect(ko).toContain('별 2');
     expect(ko).toContain('IEEE CoG 2026 논문 코드');
@@ -160,6 +163,7 @@ describe('GitHubSection.astro', () => {
     const text = en.replace(/<script\b[\s\S]*?<\/script>/g, '');
     expect(text).not.toMatch(/[가-힣]/); // no Hangul on /en/
     expect(text).toContain('Code for the IEEE CoG 2026 paper');
+    expect(text).toContain('Code for the ACM SAC 2027 paper');
     expect(text).not.toContain('0 stars');
     expect(text).toContain('2 stars');
   });

@@ -125,7 +125,8 @@ test.describe('D-4 and P1-8: project cards and case studies', () => {
       for (const slug of ['kbo-attendance', 'resort-menu-demand']) await expect(page.locator(`#project-grid a[href$="/projects/${slug}/"]`)).toHaveCount(1);
       const github = page.locator('#github');
       if ((await github.count()) > 0) {
-        await expect(github).not.toContainText(/PUBG_Lab|AudioSync|TIL/);
+        // owner 2026-12-11 (named change): PUBG_Lab, the ACM SAC 2027 paper's code, is listed now; the other two stay out
+        await expect(github).not.toContainText(/AudioSync|TIL/);
         if (route.startsWith('/en/')) expect(await github.innerText()).not.toMatch(/[가-힣]/);
       }
     });

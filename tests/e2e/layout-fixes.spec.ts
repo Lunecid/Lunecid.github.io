@@ -667,6 +667,25 @@ test.describe('P-08: records and profile fixes (F-046, F-058, F-059, F-063, F-07
     }
   });
 
+  // owner 2026-12-11 (named change): the ACM SAC 2027 paper links its code (PUBG_Lab) as the CoG paper does, so both
+  // cards on /research/ carry a "Code" link; each name says its paper (sr-only venue), and the census covers the page
+  test('F-058: the link-name census on /research/ shows unique names with both papers\' Code links', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const route of ['/game/research/', '/en/game/research/', '/data/research/', '/en/data/research/']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      const census = await page.locator('main').evaluate((main) => {
+        const byName = new Map<string, Set<string>>();
+        for (const a of Array.from(main.querySelectorAll('a[href]'))) {
+          const name = (a.getAttribute('aria-label') ?? a.textContent ?? '').replace(/\s+/g, ' ').trim();
+          byName.set(name, (byName.get(name) ?? new Set()).add(a.getAttribute('href') ?? ''));
+        }
+        return [...byName].filter(([, hrefs]) => hrefs.size > 1).map(([name, hrefs]) => `${name}: ${[...hrefs].join(' | ')}`);
+      });
+      expect(census, route).toEqual([]);
+      await expect(page.locator('main a[href="https://github.com/Lunecid/PUBG_Lab"]'), route).toHaveAccessibleName('Code (ACM SAC 2027)');
+    }
+  });
+
   test('F-063: no rounded element in the home light band (#hello)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const route of ['/game/', '/en/game/']) {
