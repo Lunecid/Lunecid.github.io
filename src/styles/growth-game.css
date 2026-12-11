@@ -78,14 +78,17 @@
   background: repeating-linear-gradient(to bottom, var(--hud-line) 0 6px, transparent 6px 11px);
 }
 :root[data-variant="game"] .gq-q:target { border-color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
-:root[data-variant="game"] .gq-q__meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; line-height: 1.4; color: var(--read-muted); }
+/* the number and the period are atoms: on a narrow card the period takes its own line rather than either being split
+   (body's overflow-wrap: anywhere lets a flex item shrink to one character, which split "Q0" / "2" and "Lv." / "3") */
+:root[data-variant="game"] .gq-q__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; line-height: 1.4; color: var(--read-muted); }
+:root[data-variant="game"] .gq-q__meta > span { white-space: nowrap; }
 :root[data-variant="game"] .gq-q__no { color: var(--hl2); letter-spacing: .08em; }
 :root[data-variant="game"] .gq-q__t { margin-top: 6px; font-size: var(--fs-body); font-weight: 800; line-height: 1.35; color: var(--hud-strong); }
 :root[data-variant="game"] .gq-q__sub { margin-top: 2px; font-size: var(--fs-caption); font-weight: 600; line-height: 1.5; }
 :root[data-variant="game"] .gq-q__org { margin-top: 4px; font-size: var(--fs-min); line-height: 1.5; color: var(--read-muted); }
 :root[data-variant="game"] .gq-q__row { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 :root[data-variant="game"] .gq-badge { display: inline-flex; align-items: stretch; font-size: var(--fs-min); line-height: 1; border: 1px solid var(--hud-line); }
-:root[data-variant="game"] .gq-badge b { padding: 5px 6px; font-family: var(--font-mono); font-weight: 700; color: var(--hud-bg); background: var(--read-text); }
+:root[data-variant="game"] .gq-badge b { padding: 5px 6px; font-family: var(--font-mono); font-weight: 700; white-space: nowrap; color: var(--hud-bg); background: var(--read-text); }
 :root[data-variant="game"] .gq-badge span { padding: 5px 7px; font-weight: 700; color: var(--hud-strong); }
 :root[data-variant="game"] .gq-party { display: inline-flex; align-items: center; gap: 3px; }
 :root[data-variant="game"] .gq-party svg { display: block; width: 15px; height: 17px; }
@@ -112,6 +115,8 @@
 }
 :root[data-variant="game"] .gq-ach::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 5px; transform: rotate(45deg); background: var(--gold-ink); pointer-events: none; }
 :root[data-variant="game"] .gq-ach small { display: block; font-size: var(--fs-min); font-weight: 600; }
+/* no lone last word in a badge ("ACM SAC 2027 구두 발표" / "예정"): CSS Text 4 text-wrap: pretty, where supported */
+:root[data-variant="game"] .gq-ach span { text-wrap: pretty; }
 :root[data-variant="game"] .gq-ach--rank { color: var(--hl2); background: transparent; box-shadow: inset 0 0 0 1.5px var(--hl2); }
 :root[data-variant="game"] .gq-ach--rank::before { background: var(--hl2); }
 :root[data-variant="game"] .gq-q--lock { padding: 10px 12px; background: transparent; border: 1.5px dashed var(--hud-line); }
@@ -152,8 +157,9 @@
     font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; letter-spacing: .12em; color: var(--read-muted);
   }
   :root[data-variant="game"] .gq-mark--start { transform: none; margin-left: 0; }
-  /* over the first node when the first card hangs below the band (its stem runs down from the node) */
-  :root[data-variant="game"] .gq-mark--up { margin-top: -6px; }
+  /* over the first node when the first card hangs below the band (its stem runs down from the node); 16 px up keeps the
+     label's end clear of the first segment where the path climbs most steeply (the band at its narrowest, 1000 px) */
+  :root[data-variant="game"] .gq-mark--up { margin-top: -16px; }
   :root[data-variant="game"] .gq-tip {
     position: absolute; z-index: 3; bottom: calc(100% + 4px); left: 0; display: block; width: max-content; max-width: 260px;
     padding: 7px 10px; font-size: var(--fs-min); line-height: 1.45; text-align: left; white-space: normal;

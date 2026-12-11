@@ -25,8 +25,8 @@ describe('GrowthReport.astro (general version)', () => {
     }
     expect(html.match(/<a[^>]*class="gd-mk/g)).toHaveLength(model.ko.steps.length);
     expect(html.match(/class="gd-tip" aria-hidden="true"/g)).toHaveLength(model.ko.steps.length);
-    expect(html).toMatch(/<p class="gd-paint gd-paint--r" data-paint-text>최우수상<small>멀티캠퍼스 · 2024\.03\.12<\/small><\/p>/);
-    expect(html).toMatch(/<p class="gd-paint gd-paint--y" data-paint-text>817팀 중 32위 · 상위 4%<\/p>/);
+    expect(html).toMatch(/<p class="gd-paint gd-paint--r" data-paint-text>최우수상<small>멀티캠퍼스\u00a0· 2024\.03\.12<\/small><\/p>/);
+    expect(html).toMatch(/<p class="gd-paint gd-paint--y" data-paint-text>817팀 중 32위\u00a0· 상위\u00a04%<\/p>/);
     expect(html).toMatch(/class="gd-paint gd-paint--b" data-paint-text/);
     // the scale lane: only the studies with numbers, as the site writes them (owner 2026-12-11: the SAC paper is the third)
     expect(html).toContain('<b>240,064</b> 지점');
@@ -39,6 +39,30 @@ describe('GrowthReport.astro (general version)', () => {
     // the ACM SAC 2027 paper, so no 예정 slot is painted
     expect(html.match(/class="gd-paint gd-paint--y gd-paint--s" data-paint-text>진행 중</g)).toHaveLength(4);
     expect(html).not.toMatch(/class="gd-paint gd-paint--y gd-paint--s" data-paint-text>예정</);
+  });
+
+  // owner 2026-12-11 (named change, the SAC paper made eight columns): the lanes' result cells write the short form
+  // (growth.ts GrowthAward.lane: no parenthesis, a talk's month); the small cards keep the full one
+  it('lanes: result cells in the short form, the small cards in the full one; a label beside a neighbour moves above', async () => {
+    const html = await render('ko');
+    const lanes = /<div class="gd-lanes"[\s\S]*?<div class="gd-vrole">/.exec(html)?.[0] ?? '';
+    const cards = /<div class="gd-sm" data-gr-fig>[\s\S]*$/.exec(html)?.[0] ?? '';
+    expect(lanes.match(/class="gd-c gd-c--res"/g)).toHaveLength(model.ko.steps.length);
+    expect(lanes).toContain('data-paint-text>최우수상<small>부산광역시\u00a0· 2025.07.11</small>');
+    expect(lanes).not.toContain('(부산광역시장상)');
+    expect(lanes).toContain('data-paint-text>IEEE CoG 2026 구두 발표<small>스페인 마드리드\u00a0· 2026.09</small>');
+    expect(lanes).toContain('data-paint-text>ACM SAC 2027 구두 발표 예정<small>대한민국 광주\u00a0· 2027.04</small>');
+    expect(cards).toContain('data-paint-text>최우수상(부산광역시장상)<small>부산광역시\u00a0· 2025.07.11</small>');
+    expect(cards).toContain('<small>스페인 마드리드\u00a0· 2026.09.01–\u206004</small>');
+    expect(cards).toContain('<small>대한민국 광주\u00a0· 2027.04.05–\u206009</small>');
+    // the scale lane: the SAC samples sit at the CoG engagements' height in the previous column, so their label moves
+    // above the dot (on the left it would lie between the two dots); every other label stays on the left
+    for (const lang of ['ko', 'en'] as const) {
+      const fig = /<div class="gd-lanes"[\s\S]*?<div class="gd-vrole">/.exec(await render(lang))?.[0] ?? '';
+      const moved = [...fig.matchAll(/<span class="gd-dot[^"]*gd-dot--([tb])"[\s\S]*?<b>([^<]+)<\/b>/g)].map((m) => [m[1], m[2]]);
+      expect(moved, lang).toEqual([['t', '817,766']]);
+      expect(fig.match(/class="gd-dot[^"]*"/g), lang).toHaveLength(5);
+    }
   });
 
   it("team lane and cards keep teammates' tools as 팀원 담당; LG Aimers shows its page's team (owner 2026-10-08)", async () => {

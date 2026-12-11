@@ -52,7 +52,7 @@ describe('GrowthQuestLog.astro (game version)', () => {
     const lg = cards(html).find((c) => c.includes('id="gr-q-lg-aimers-7"')) ?? '';
     // owner 2026-10-08: the project page states a team of three and the role sentence
     expect(lg).toMatch(/class="gq-party"[^>]*role="img"[^>]*aria-label="3인 팀"/);
-    expect(lg).toMatch(/class="gq-ach gq-ach--rank"[\s\S]*817팀 중 32위 · 상위 4%/);
+    expect(lg).toMatch(/class="gq-ach gq-ach--rank"[\s\S]*817팀 중 32위\u00a0· 상위\u00a04%/);
     expect(lg).toContain('예측 파이프라인 전체');
     const cog = cards(html).find((c) => c.includes('id="gr-q-cog-2026-engagement"')) ?? '';
     expect(cog).toContain('Lv.4');

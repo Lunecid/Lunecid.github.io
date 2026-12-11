@@ -1,16 +1,17 @@
 ---
 /**
  * The growth infographic, general version: a research-report figure (owner-approved prototype 2026-10-06, Mondrian
- * v5.1). From 1000 px, lanes side by side per project — result (painted fields), role (a step chart), method, data scale
- * (log scale, only numbers the site states), source and team — with the open slots in a last column. Below 1000 px, a
- * vertical role chart and one small card per project. Then the collaboration figure and the table view.
+ * v5.1). From 1180 px (the container at its full width: eight projects and the slots column need it; growth-data.css),
+ * lanes side by side per project — result (painted fields), role (a step chart), method, data scale (log scale, only
+ * numbers the site states), source and team — with the open slots in a last column. Below, a vertical role chart and
+ * one small card per project. Then the collaboration figure and the table view.
  * Charts: SVG lines (preserveAspectRatio none, non-scaling strokes) under HTML marks placed by percentage x and px y, so
  * nothing is measured in the browser. Markers on the role lane are links to their project's column (hover and focus
  * show a tooltip). Rules: src/styles/growth-data.css (imported by data-site.css); motion: src/scripts/growth-reveal.ts.
  * No scoped style block: the general version's rules live in its external sheet.
  */
 import SectionHead from '../hud/SectionHead.astro';
-import type { GrowthModel, GrowthStep } from '../../lib/growth';
+import type { GrowthModel, GrowthScalePoint, GrowthStep } from '../../lib/growth';
 import { GROWTH_LEVELS, type GrowthLevel } from '../../data/growth';
 
 interface Props {
@@ -39,6 +40,17 @@ const roleSegs = steps.slice(1).flatMap((s, k) => {
 const SCALE_H = 180;
 const [lo, hi] = scaleDomain;
 const yScale = (v: number) => r1(SCALE_H - 18 - ((Math.log10(v) - lo) / (hi - lo)) * (SCALE_H - 64));
+// A label sits left of its dot. When the previous column has a dot at about the same height, a left label would lie
+// between the two dots and read as the neighbour's (owner 2026-12-11: the SAC samples beside the CoG engagements), so
+// it moves above its dot, or below when its step's other point is above (the arrow runs there). NEAR: half a label
+// line (8 px) and half a dot with its halo (8 px), plus a margin.
+const NEAR = 24;
+const labelSide = (i: number, p: GrowthScalePoint): 'l' | 't' | 'b' => {
+  const y = yScale(p.value);
+  if (!(steps[i - 1]?.scale ?? []).some((q) => Math.abs(yScale(q.value) - y) < NEAR)) return 'l';
+  const other = steps[i]!.scale.find((q) => q !== p);
+  return other && yScale(other.value) < y ? 'b' : 't';
+};
 
 // phone: the vertical role chart, rows of 44 px, x = level across the plot (viewBox 300 wide)
 const ROW = 44;
@@ -78,8 +90,8 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
 
       <div class="gd-l" style="grid-row: 2"><b>{copy.lanes.result}</b></div>
       {steps.map((s, i) => (
-        <div class="gd-c" style={`grid-row: 2; grid-column: ${i + 2}`}>
-          {s.award && <p class={`gd-paint gd-paint--${PAINT[s.award.kind]}`} data-paint-text>{s.award.name}{s.award.sub && <small>{s.award.sub}</small>}</p>}
+        <div class="gd-c gd-c--res" style={`grid-row: 2; grid-column: ${i + 2}`}>
+          {s.award && <p class={`gd-paint gd-paint--${PAINT[s.award.kind]}`} data-paint-text>{s.award.lane.name}{s.award.lane.sub && <small>{s.award.lane.sub}</small>}</p>}
         </div>
       ))}
 
@@ -126,7 +138,7 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
           ))}
         </svg>
         {steps.flatMap((s, i) => s.scale.map((p) => (
-          <span class:list={['gd-dot', { 'gd-dot--approx': p.approx }]} aria-hidden="true" data-gr-path="scale" data-gr-i={i} style={`--x: ${r1(xCol(i))}; --y: ${yScale(p.value)}; --s: ${i}`}>
+          <span class:list={['gd-dot', { 'gd-dot--approx': p.approx }, labelSide(i, p) !== 'l' && `gd-dot--${labelSide(i, p)}`]} aria-hidden="true" data-gr-path="scale" data-gr-i={i} style={`--x: ${r1(xCol(i))}; --y: ${yScale(p.value)}; --s: ${i}`}>
             <i></i><span><b>{p.label}</b> {p.unit}</span>
           </span>
         )))}

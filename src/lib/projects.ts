@@ -97,6 +97,15 @@ export function middotLine(parts: readonly string[]): string {
 export function glue(part: string): string {
   return part.replaceAll(' ', NBSP);
 }
+const WJ = '\u2060';
+/**
+ * A date or a same-month span as one unbroken unit: no-break spaces ('Sep 1–4, 2026') and a word joiner after the en
+ * dash, where a line could otherwise break (UAX #14 puts the en dash in class BA, break after: '2026.09.01–' / '04').
+ * A span across months ('2026.08.30 – 2026.09.02', formatDateSpan) may still wrap after its spaced dash.
+ */
+export function glueDate(date: string): string {
+  return date.split(' – ').map((part) => glue(part).replaceAll('–', `–${WJ}`)).join(`${NBSP}– `);
+}
 
 /**
  * The wall-label line: years · the organisation · the award without its parenthesis. The award is one unbroken unit
@@ -114,8 +123,11 @@ export function wallLabel(data: Pick<ProjectFrontmatter, 'period' | 'org' | 'awa
   return [formatPeriod(data.period.start, data.period.end, lang), organisation(data.org), ...(data.award ? [awardStickerText(data.award.name)] : [])];
 }
 
-/** '최우수상(부산광역시장상)' → '최우수상'; 'Top Excellence Award (Mayor of Busan Award)' → 'Top Excellence Award'. */
-function awardStickerText(name: string): string {
+/**
+ * '최우수상(부산광역시장상)' → '최우수상'; 'Top Excellence Award (Mayor of Busan Award)' → 'Top Excellence Award': the
+ * award without its parenthesis (stickers, wall labels and the growth lanes' result cells).
+ */
+export function awardStickerText(name: string): string {
   const cut = name.indexOf('(');
   return (cut === -1 ? name : name.slice(0, cut)).trim();
 }

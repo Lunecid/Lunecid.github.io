@@ -5,15 +5,16 @@ import { growthCopy, growthFuture, growthPairings, growthSteps, type GrowthLevel
 import { overallAuc } from '../data/research/cog-2026';
 import { RESEARCH_STATUS, WORKING_TITLE, researchPage } from '../data/research-page';
 import type { Lang } from '../i18n/ui';
-import { formatDate, formatYm, type Localized } from '../i18n/utils';
+import { formatDate, formatDateSpan, formatYm, type Localized } from '../i18n/utils';
 import { resolveFacts, talkPhrase, type FactSource } from './facts';
+import { awardStickerText, glue, glueDate, middotLine } from './projects';
 
 export interface GrowthInputs {
   /** One language's projects (slug + frontmatter). */
   projects: readonly { slug: string; data: ProjectFrontmatter | Omit<ProjectFrontmatter, 'cover' | 'figures'> }[];
   awards: readonly AwardData[];
   resume: Pick<ResumeData, 'activities' | 'education' | 'profile'>;
-  publications: readonly { id: string; data: Pick<PublicationFrontmatter, 'shortTitle' | 'venueShort' | 'format' | 'status' | 'presentation' | 'authors' | 'work'> }[];
+  publications: readonly { id: string; data: Pick<PublicationFrontmatter, 'shortTitle' | 'venueShort' | 'format' | 'status' | 'presentation' | 'presentedAt' | 'authors' | 'work'> }[];
   facts: FactSource;
 }
 
@@ -40,7 +41,20 @@ export interface GrowthStep {
   method: { level: GrowthLevel; name: string; text: string } | null;
   data: string | null;
   scale: GrowthScalePoint[];
-  award: { kind: GrowthAwardKind; name: string; sub: string | null } | null;
+  award: GrowthAward | null;
+}
+
+/**
+ * A result mark. `sub` is the place and date line: it wraps only after a middot and never inside a date (projects.ts
+ * middotLine, glueDate). `lane` is the same mark for the general version's lanes, where a result cell is one ninth of
+ * the figure: the award without its parenthesis (as the project cards write it) and a talk dated to its month; the
+ * cards, the quest log and the table keep the full form.
+ */
+export interface GrowthAward {
+  kind: GrowthAwardKind;
+  name: string;
+  sub: string | null;
+  lane: { name: string; sub: string | null };
 }
 
 export interface GrowthStage { n: 1 | 2 | 3; years: string; head: string; items: GrowthStep[] }
@@ -90,6 +104,34 @@ export function parseSiteNumber(text: string): number {
 const span = (start: string, end: string, lang: Lang): string =>
   start === end ? formatYm(start, lang) : `${formatYm(start, lang)}–${formatYm(end, lang)}`;
 
+/**
+ * A rank as the résumé writes it ('817팀 중 32위 · 상위 4%'), wrapping only after its middot and never between a share
+ * and its word ('상위' / '4%', '(top' / '4%)').
+ */
+function rankLine(rank: string): string {
+  return middotLine(rank.split(' · ').map((part) => part.replace(/ (?=\d[\d.,]*%)/g, '\u00a0')));
+}
+
+/** An award certificate's mark: '최우수상(부산광역시장상)' over '부산광역시 · 2025.07.11'; in the lanes, '최우수상'. */
+function awardMark(award: AwardData, lang: Lang): GrowthAward {
+  const sub = middotLine([award.org[lang], glueDate(formatDate(award.date, lang))]);
+  return { kind: 'award', name: award.name[lang], sub, lane: { name: awardStickerText(award.name[lang]), sub } };
+}
+
+/**
+ * A talk's place and date: the parts of the paper's status line after the talk ('구두 발표 · 스페인 마드리드 ·
+ * 2026.09.01–04'). Its last part must be the structured span (presentedAt, formatDateSpan), so `month` ('2026.09',
+ * the lanes) can only shorten the date the line states.
+ */
+function talkWhere(id: string, where: readonly string[], at: PublicationFrontmatter['presentedAt'], lang: Lang, precision: 'day' | 'month'): string | null {
+  if (!where.length) return null;
+  const places = where.slice(0, -1);
+  const date = where.at(-1) ?? '';
+  if (!at || date !== formatDateSpan(at.start, at.end, lang)) throw new Error(`growth: ${id} presentation "${where.join(' · ')}" must end with its presentedAt span`);
+  const when = precision === 'month' ? glue(span(at.start.slice(0, 7), at.end.slice(0, 7), lang)) : glueDate(date);
+  return middotLine([...places, when]);
+}
+
 function teamOf(label: string): { size: number; label: string } {
   const n = /^(\d+)/.exec(label);
   if (!n) throw new Error(`growth: team "${label}" has no size`);
@@ -138,7 +180,7 @@ function stepFrom(def: GrowthStepDef, input: GrowthInputs, lang: Lang, copy: Gro
       role: role(p.role),
       teamPart: p.teamTools ? { label: copy.teamPart, text: p.teamTools.join(' · ') } : null,
       method: method(res(def.methodText)),
-      award: award ? { kind: 'award', name: award.name[lang], sub: `${award.org[lang]} · ${formatDate(award.date, lang)}` } : null,
+      award: award ? awardMark(award, lang) : null,
     };
   }
 
@@ -163,7 +205,7 @@ function stepFrom(def: GrowthStepDef, input: GrowthInputs, lang: Lang, copy: Gro
       role: role(p ? p.role : (res(def.roleText) ?? '')),
       teamPart: p?.teamTools ? { label: copy.teamPart, text: p.teamTools.join(' · ') } : null,
       method: method(res(def.methodText)),
-      award: { kind: 'rank', name: parts.rank, sub: null },
+      award: { kind: 'rank', name: rankLine(parts.rank), sub: null, lane: { name: rankLine(parts.rank), sub: null } },
     };
   }
 
@@ -175,6 +217,7 @@ function stepFrom(def: GrowthStepDef, input: GrowthInputs, lang: Lang, copy: Gro
   if (!work) throw new Error(`growth: publication ${id} needs work (period, team) in its frontmatter`);
   const lab = input.resume.education.find((e) => e.expected)?.lab?.[lang];
   const [, ...where] = (pub.presentation?.[lang] ?? '').split(' · ');
+  const talk = `${pub.venueShort} ${talkPhrase(pub, lang)}`;
   // only a step whose paper has the results table (research/cog-2026.ts) gets its pairing count and best model
   const best = def.pairings ? overallAuc.find((r) => r.highlight) : undefined;
   const methodText = def.pairings ? `${growthPairings[lang](overallAuc.length)} + ${res(def.methodText) ?? ''}${best ? ` (${best.model})` : ''}` : res(def.methodText);
@@ -193,7 +236,7 @@ function stepFrom(def: GrowthStepDef, input: GrowthInputs, lang: Lang, copy: Gro
     teamPart: { label: copy.coAuthor, text: input.resume.profile.advisor[lang] },
     method: method(methodText),
     // an accepted paper's talk is still ahead: '구두 발표 예정' (talkPhrase, as on its card and paper page)
-    award: { kind: 'talk', name: `${pub.venueShort} ${talkPhrase(pub, lang)}`, sub: where.length ? where.join(' · ') : null },
+    award: { kind: 'talk', name: talk, sub: talkWhere(id, where, pub.presentedAt, lang, 'day'), lane: { name: talk, sub: talkWhere(id, where, pub.presentedAt, lang, 'month') } },
   };
 }
 

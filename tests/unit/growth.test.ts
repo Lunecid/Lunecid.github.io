@@ -18,6 +18,8 @@ const step = (lang: Lang, id: string) => {
   if (!s) throw new Error(`no step ${id}`);
   return s;
 };
+// the text a reader sees: the no-break spaces and word joiners that keep a date one unit read as plain spaces
+const plain = (text: string | null | undefined) => (text ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '');
 const project = (lang: Lang, slug: string) => {
   const p = inputs[lang].projects.find((x) => x.slug === slug);
   if (!p) throw new Error(`no project ${slug}`);
@@ -93,22 +95,57 @@ describe('growth infographic data (GR-1)', () => {
         const award = inputs[lang].awards.find((a) => a.id === fm?.certificate);
         expect(step(lang, slug).award).toMatchObject({ kind: 'award', name: award?.name[lang] });
         expect(award?.name[lang]).toBe(fm?.name);
-        expect(step(lang, slug).award?.sub).toContain(award?.org[lang]);
+        expect(plain(step(lang, slug).award?.sub)).toContain(award?.org[lang]);
       }
       const pub = inputs[lang].publications.find((p) => p.id === 'cog-2026-engagement')?.data;
       const talk = step(lang, 'cog-2026-engagement').award;
       expect(talk?.kind).toBe('talk');
       expect(talk?.name).toBe(`${pub?.venueShort} ${FORMAT_PHRASE[lang][pub?.format ?? 'Oral']}`);
-      expect(pub?.presentation?.[lang]).toContain(talk?.sub);
+      expect(pub?.presentation?.[lang]).toContain(plain(talk?.sub));
       for (const id of ['seoul-apartment-automl', 'kbo-attendance', 'youth-startup-location']) expect(step(lang, id).award).toBeNull();
     }
+  });
+
+  // owner 2026-12-11 (named change, the SAC paper made eight lane columns): a date never splits, a line breaks only
+  // after a middot, and the lanes' result cells write the short form (the award without its parenthesis, a talk's month)
+  it('result marks: dates are one unbroken unit; the lanes form drops the parenthesis and dates a talk to its month', () => {
+    const lane = (lang: Lang, id: string) => step(lang, id).award?.lane;
+    for (const lang of LANGS) {
+      for (const s of model[lang].steps) {
+        if (!s.award?.sub) continue;
+        // the separator stays with the part before it; no break opportunity inside a date (an en dash breaks after)
+        expect(s.award.sub, s.id).not.toMatch(/ ·/);
+        expect(s.award.sub, s.id).toMatch(/\u00a0· /);
+        expect(s.award.sub, s.id).not.toMatch(/–(?!\u2060)/);
+        expect(s.award.lane.sub, s.id).not.toMatch(/–(?!\u2060)/);
+      }
+    }
+    expect(step('ko', 'cog-2026-engagement').award?.sub).toBe('스페인 마드리드\u00a0· 2026.09.01–\u206004');
+    expect(step('en', 'cog-2026-engagement').award?.sub).toBe('Madrid, Spain\u00a0· Sep\u00a01–\u20604,\u00a02026');
+    expect(step('ko', 'kickick-park').award?.sub).toBe('멀티캠퍼스\u00a0· 2024.03.12');
+    expect(step('en', 'school-zone-blindspots').award?.sub).toBe('Busan Metropolitan City\u00a0· Jul\u00a011,\u00a02025');
+    // the lanes: the award as the project cards write it (no parenthesis), the talk's month from presentedAt
+    expect(step('ko', 'school-zone-blindspots').award?.name).toBe('최우수상(부산광역시장상)');
+    expect(lane('ko', 'school-zone-blindspots')).toEqual({ name: '최우수상', sub: '부산광역시\u00a0· 2025.07.11' });
+    expect(lane('en', 'school-zone-blindspots')?.name).toBe('Top Excellence Award');
+    expect(lane('ko', 'cog-2026-engagement')).toEqual({ name: 'IEEE CoG 2026 구두 발표', sub: '스페인 마드리드\u00a0· 2026.09' });
+    expect(lane('en', 'cog-2026-engagement')?.sub).toBe('Madrid, Spain\u00a0· Sep\u00a02026');
+    expect(lane('ko', 'sac-2027-evaluation-units')).toEqual({ name: 'ACM SAC 2027 구두 발표 예정', sub: '대한민국 광주\u00a0· 2027.04' });
+    expect(lane('en', 'sac-2027-evaluation-units')?.sub).toBe('Gwangju, Republic of Korea\u00a0· Apr\u00a02027');
+    expect(lane('ko', 'lg-aimers-7')).toEqual({ name: step('ko', 'lg-aimers-7').award?.name, sub: null });
+    // the month can only shorten the date the status line states: a line whose date is not its presentedAt span fails
+    const bad = structuredClone(inputs.ko);
+    const sac = bad.publications.find((p) => p.id === 'sac-2027-evaluation-units');
+    if (!sac?.data.presentation) throw new Error('no SAC presentation');
+    sac.data.presentation.ko = sac.data.presentation.ko.replace('2027.04.05–09', '2027.05.05–09');
+    expect(() => buildGrowth(bad, 'ko')).toThrow(/must end with its presentedAt span/);
   });
 
   it('LG Aimers: title, task and rank are the resume activity text split, nothing added; team and role sentence from its page', () => {
     for (const lang of LANGS) {
       const act = inputs[lang].resume.activities.find((a) => a.id === 'lg-aimers-7');
       const s = step(lang, 'lg-aimers-7');
-      const joined = lang === 'ko' ? `${s.title}(${s.sub}) ${s.award?.name}` : `${s.title}, ${s.sub} — ${s.award?.name}`;
+      const joined = lang === 'ko' ? `${s.title}(${s.sub}) ${plain(s.award?.name)}` : `${s.title}, ${s.sub} — ${plain(s.award?.name)}`;
       expect(joined).toBe(act?.text[lang]);
       expect(s.award?.kind).toBe('rank');
       expect(s.period).toBe(formatYm(act?.date ?? '', lang));
@@ -119,7 +156,9 @@ describe('growth infographic data (GR-1)', () => {
       expect(s.teamPart).toBeNull(); // the page names no teammates' tools
       expect(s.role.level).toBe(2);
     }
-    expect(step('ko', 'lg-aimers-7').award?.name).toBe('817팀 중 32위 · 상위 4%');
+    // owner 2026-12-11 (named change): the share stays with its word and the middot with the part before it
+    expect(step('ko', 'lg-aimers-7').award?.name).toBe('817팀 중 32위\u00a0· 상위\u00a04%');
+    expect(step('en', 'lg-aimers-7').award?.name).toBe('32nd of 817 teams (top\u00a04%)');
     expect(step('ko', 'lg-aimers-7').role.text).toContain('예측 파이프라인 전체');
   });
 
@@ -171,7 +210,7 @@ describe('growth infographic data (GR-1)', () => {
       // the talk is in April 2027: the mark says it is upcoming, as the paper's card does
       expect(s.award?.name).toBe(`${pub?.venueShort} ${talkPhrase({ format: 'Oral', status: 'accepted' }, lang)}`);
       expect(s.award?.name).toMatch(lang === 'ko' ? /구두 발표 예정$/ : /\(upcoming\)$/);
-      expect(pub?.presentation?.[lang]).toContain(s.award?.sub);
+      expect(pub?.presentation?.[lang]).toContain(plain(s.award?.sub));
       expect(s.title).toBe(pub?.shortTitle?.[lang]);
     }
     expect(step('ko', 'sac-2027-evaluation-units').team?.label).toBe('단독 수행 · 지도교수 공저');

@@ -9,7 +9,7 @@ import {
 
 const PAGES = [gamePath('/research/'), gamePath('/research/', 'en'), dataPath('/research/'), dataPath('/research/', 'en')] as const;
 const isGame = (route: string) => route.includes('/game/');
-/** The marks a keyboard reaches: quest nodes (game, all widths) and the role lane's marks (data, from 1000 px). */
+/** The marks a keyboard reaches: quest nodes (game, all widths) and the role lane's marks (data, from 1180 px). */
 const MARK = (route: string) => (isGame(route) ? '#growth a.gq-node' : '#growth a.gd-mk');
 
 /** Scrolls the whole page in steps so every draw-on part has entered the viewport, then waits for them to finish. */
