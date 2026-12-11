@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { publicationSchema } from '../../src/content/schemas';
 import { figureCopy } from '../../src/data/research/cog-2026';
 import { tagLabel } from '../../src/content/tags';
-import { CASE_IDS, bibtexField, toPaperCard, toPaperCartridge, toPaperPage } from '../../src/lib/publications';
+import { CASE_IDS, bibtexField, talkPhrase, toPaperCard, toPaperCartridge, toPaperPage } from '../../src/lib/publications';
 import { readFrontmatter } from '../content/helpers';
 
 const file = fileURLToPath(new URL('../../src/content/publications/cog-2026-engagement.md', import.meta.url));
@@ -168,5 +168,17 @@ describe('toPaperCartridge', () => {
     expect(parsed.thumbnail.src).toBe('../../assets/research/cog-2026/label-horizon.webp');
     expect(parsed.thumbnail.alt).toBe(figureCopy.labelHorizon.alt.en);
     expect(parsed.thumbnail.altKo).toBe(figureCopy.labelHorizon.alt.ko);
+  });
+
+  // 2026-12-10: an accepted paper's talk is still ahead (ACM SAC 2027, April 2027), so its card line says so
+  it('says a talk is upcoming while the paper is accepted, as the paper page does', () => {
+    const accepted = (format: 'Oral' | 'Poster' | 'Journal') => entry({ status: 'accepted', format });
+    expect(toPaperCartridge(accepted('Oral'), 'ko', '/x/').credit).toBe('IEEE\u00a0CoG\u00a02026\u00a0· 구두\u00a0발표\u00a0예정');
+    expect(toPaperCartridge(accepted('Oral'), 'en', '/x/').credit).toBe('IEEE\u00a0CoG\u00a02026\u00a0· Oral\u00a0presentation\u00a0(upcoming)');
+    expect(talkPhrase({ status: 'accepted', format: 'Poster' }, 'en')).toBe('poster presentation (upcoming)');
+    // not a talk, or the talk is given: the format alone
+    expect(talkPhrase({ status: 'accepted', format: 'Journal' }, 'ko')).toBe('학술지 논문');
+    expect(talkPhrase({ status: 'presented', format: 'Oral' }, 'ko')).toBe('구두 발표');
+    expect(talkPhrase({ status: 'published', format: 'Oral' }, 'en')).toBe('oral presentation');
   });
 });

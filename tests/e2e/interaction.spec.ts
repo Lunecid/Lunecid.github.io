@@ -163,7 +163,8 @@ test.describe('P2-9: publication panels', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
     await page.goto('/game/research/', { waitUntil: 'networkidle' });
     await settle(page);
-    await page.getByRole('button', { name: 'BibTeX' }).first().click();
+    // the CoG paper's own BibTeX button (the ACM SAC 2027 paper is listed first since owner 2026-12-10)
+    await page.locator('[aria-controls="cog-2026-engagement-bibtex"]').click();
     const button = page.locator('#cog-2026-engagement-bibtex [data-bib-copy]');
     await expect(button).toBeVisible();
     await button.click();
@@ -540,7 +541,7 @@ test('Z1: on a touch screen a tapped link keeps no hover colour (patch notes, he
 
   await page.goto('/game/research/', { waitUntil: 'networkidle' });
   await settle(page);
-  await page.getByRole('button', { name: 'BibTeX' }).first().tap();
+  await page.locator('[aria-controls="cog-2026-engagement-bibtex"]').tap(); // the CoG paper's panel (SAC is listed first)
   await tapKeepsColour('#cog-2026-engagement-bibtex [data-bib-copy]', colour);
   await tapKeepsColour('#cog-2026-engagement-bibtex [data-bib-copy]', (el) => getComputedStyle(el).borderTopColor);
   await context.close();

@@ -116,6 +116,16 @@ export function toPaperPage(entry: CollectionEntry<'publications'>, lang: Lang):
   };
 }
 
+/** UPCOMING_TALK: the words that mark a talk still ahead (an accepted paper's oral or poster presentation). */
+const UPCOMING_TALK: Readonly<Record<Lang, (phrase: string) => string>> = { ko: (p) => `${p} 예정`, en: (p) => `${p} (upcoming)` };
+
+/** The format phrase of a paper's card line: '구두 발표', or '구두 발표 예정' while an accepted paper's talk is ahead. */
+export function talkPhrase(d: Pick<CollectionEntry<'publications'>['data'], 'format' | 'status'>, lang: Lang): string {
+  const phrase = FORMAT_PHRASE[lang][d.format];
+  const talk = d.format === 'Oral' || d.format === 'Poster';
+  return d.status === 'accepted' && talk ? UPCOMING_TALK[lang](phrase) : phrase;
+}
+
 /**
  * The CoG card on home and /projects/ (A-16; views built it by hand from src/data/copy/home.ts until P1-7b): title =
  * shortTitle, meta = the card's tool line, tags = card.tags, the thumbnail as a contained cover (the paper's Fig. 1,
@@ -136,8 +146,9 @@ export function toPaperCartridge(entry: CollectionEntry<'publications'>, lang: L
     ...(d.format === 'Oral' ? { sticker: { text: 'ORAL', sr: FORMAT_PHRASE[lang].Oral, kind: 'oral' as const } } : {}),
     // the wall-label line (owner 2026-11-28): the venue (its short name carries the year) and the presentation format,
     // its first letter a capital (it opens a part of the line: 'IEEE CoG 2026 · Oral presentation'); each part is one
-    // unbroken unit, so the line wraps only after the middot
-    credit: middotLine([glue(d.venueShort), glue(FORMAT_PHRASE[lang][d.format].replace(/^\p{Ll}/u, (letter) => letter.toUpperCase()))]),
+    // unbroken unit, so the line wraps only after the middot. An accepted paper's talk is still ahead (2026-12-10: ACM SAC
+    // 2027, April 2027), so its line says so, as the paper page's status line does ('구두 발표 예정').
+    credit: middotLine([glue(d.venueShort), glue(talkPhrase(d, lang).replace(/^\p{Ll}/u, (letter) => letter.toUpperCase()))]),
     wide: true,
     ...(href !== null && hasCase(entry.id) ? { caseId: entry.id } : {}),
   };

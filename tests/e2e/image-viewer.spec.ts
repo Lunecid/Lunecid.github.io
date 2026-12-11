@@ -609,6 +609,7 @@ test.describe('image viewer', () => {
     await page.waitForFunction(() => location.hash === '');
     const visible = await page.locator('#project-grid [data-tags]:not([hidden])').count();
     expect(visible).toBeGreaterThan(0);
-    expect(visible).toBeLessThan(6);
+    // still filtered: fewer cards than the grid holds (eight since the ACM SAC 2027 card, owner 2026-12-10)
+    expect(visible).toBeLessThan(await page.locator('#project-grid [data-tags]').count());
   });
 });

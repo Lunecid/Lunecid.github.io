@@ -26,8 +26,9 @@ test.describe('general version: guide plates', () => {
       expect(plate[2]).toMatch(UPDATED[lang]);
       const credits = await cards.locator('.ed-card__credit').allTextContents();
       expect(credits).toHaveLength(count);
-      // a project's line starts with its year(s); the paper's with its venue (whose short name carries the year)
-      for (const credit of credits) expect(credit).toMatch(/^(\d{4}(–\d{4})?\s·\s\S|IEEE\sCoG\s\d{4}\s·\s\S)/);
+      // a project's line starts with its year(s); a paper's with its venue (whose short name carries the year): IEEE CoG,
+      // and since 2026-12-10 ACM SAC
+      for (const credit of credits) expect(credit).toMatch(/^(\d{4}(–\d{4})?\s·\s\S|(IEEE\sCoG|ACM\sSAC)\s\d{4}\s·\s\S)/);
       const years = credits.flatMap((credit) => [...credit.matchAll(/\b(20\d{2})\b/g)].map((m) => Number(m[1])));
       expect(plate[1]).toBe(`${Math.min(...years)} — ${Math.max(...years)}`);
       // the line sits between the title and the tags, inside the card
