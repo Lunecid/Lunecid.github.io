@@ -11,7 +11,13 @@ const h = model.header;
 ---
 <article class="print">
   <header class="print__head">
-    <h1 class="print__name">{h.name}</h1>
+    {/* owner 2026-12-11 (named change, "둘다 고쳐"): the as-of date sits at the right of the name row. As the closing
+        line it was a block of its own after the last item, and with every item unbreakable (break-inside: avoid) the
+        space left at page 1's foot pushed it alone onto a third page; in the name row it takes no height. */}
+    <div class="print__row print__row--name">
+      <h1 class="print__name">{h.name}</h1>
+      <p class="print__date">{t(L, 'records.asOf')} {model.builtOn}</p>
+    </div>
     <p class="print__headline">{h.headline}</p>
     <p class="print__tagline">{model.tagline}</p>
     <ul class="print__contact">
@@ -169,6 +175,4 @@ const h = model.header;
       {model.skills.familiar.length > 0 && <p><strong>{t(L, 'records.skillsFamiliar')}</strong> {model.skills.familiar.join(' · ')}</p>}
     </section>
   )}
-
-  <p class="print__foot">{t(L, 'records.asOf')} {model.builtOn}</p>
 </article>

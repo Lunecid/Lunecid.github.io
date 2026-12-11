@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   HEADROOM_BUDGETS,
   assertMinFree,
+  assertPageBudget,
   effectiveMinFree,
   lastPageFreePercent,
 } from '../../scripts/pdf-headroom.mjs';
@@ -38,12 +39,23 @@ test('assertMinFree with CI floor (0) only rejects real overflow', () => {
   assert.doesNotThrow(() => assertMinFree('resume-en', 3, 0));
 });
 
-test('HEADROOM_BUDGETS cover the four résumés', () => {
+test('HEADROOM_BUDGETS cover the four résumés and the Academic CV', () => {
   assert.deepEqual(HEADROOM_BUDGETS['resume-en'], { pages: 1, minFreePercent: 8 });
   assert.deepEqual(HEADROOM_BUDGETS['resume-ko'], { pages: 2, minFreePercent: 5 });
   assert.deepEqual(HEADROOM_BUDGETS['resume-data-en'], { pages: 1, minFreePercent: 8 });
   assert.deepEqual(HEADROOM_BUDGETS['resume-data-ko'], { pages: 2, minFreePercent: 5 });
-  assert.equal(HEADROOM_BUDGETS['cv-academic'], undefined);
+  // owner 2026-12-11 (named change, "둘다 고쳐"): the CV printed a third page holding only its as-of line; it now has a
+  // budget of 2 pages, checked against the PDF's own page count (its free % gate is 0: the continuous model overstates)
+  assert.deepEqual(HEADROOM_BUDGETS['cv-academic'], { pages: 2, minFreePercent: 0 });
+});
+
+// 2026-12-11 (named change): ⌈content ÷ printable⌉ is only a lower bound on pages (items that may not break leave a
+// page's foot unused), so build-pdfs also checks the PDF's own page count against the budget.
+test('assertPageBudget rejects a PDF with more pages than its budget, and only that', () => {
+  assert.throws(() => assertPageBudget('cv-academic', 3, 2), /cv-academic: the PDF has 3 pages; budget is 2/);
+  assert.throws(() => assertPageBudget('resume-en', 2, 1), /resume-en: the PDF has 2 pages; budget is 1/);
+  assert.doesNotThrow(() => assertPageBudget('cv-academic', 2, 2));
+  assert.doesNotThrow(() => assertPageBudget('resume-ko', 1, 2));
 });
 
 // 2026-12-11 (named change): the publish run failed build:pdf (resume-en -1% free) because CI's Chromium 153 hints glyph

@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import { DOCUMENTS, PRINT_ROUTES } from '../src/config.ts';
-import { HEADROOM_BUDGETS, assertMinFree, effectiveMinFree, lastPageFreePercent } from './pdf-headroom.mjs';
+import { HEADROOM_BUDGETS, assertMinFree, assertPageBudget, effectiveMinFree, lastPageFreePercent } from './pdf-headroom.mjs';
 
 /** Matches `@page { size: A4; margin: 12mm 14mm; }` in PrintLayout.astro. */
 const PAGE_HEIGHT_MM = 297;
@@ -40,6 +40,9 @@ export async function measurePrintContent(page) {
  * PrintLayout's `title` prop), so this only rewrites Author/Creator/Producer, post-build, with pdf-lib. Verified this
  * preserves the tagged-PDF structure, outline and embedded/subset Pretendard fonts that `page.pdf()` produced
  * (tests/ops/pdf.test.mjs "fonts are embedded ... no Type 3").
+ * Returns the PDF's own page count (2026-12-11), which printPdfs checks against the page budget.
+ * @param {string} path
+ * @returns {Promise<number>}
  */
 export async function setPdfMetadata(path) {
   const bytes = await readFile(path);
@@ -48,6 +51,7 @@ export async function setPdfMetadata(path) {
   doc.setCreator('Seongeun Baek portfolio (Astro)');
   doc.setProducer('Playwright + Chromium (Skia/PDF)');
   await writeFile(path, await doc.save());
+  return doc.getPageCount();
 }
 
 /** @typedef {keyof typeof DOCUMENTS} DocumentId */
@@ -107,9 +111,12 @@ export async function printPdfs({ preview, launch, distDir = 'dist' }) {
           assertMinFree(job.id, freePercent, minFree);
         }
         await page.pdf({ path: job.out, format: 'A4', printBackground: true, preferCSSPageSize: true, tagged: true, outline: true });
-        await setPdfMetadata(job.out);
+        // owner 2026-12-11 (named change, "둘다 고쳐"): the page count is the PDF's own, not ⌈content ÷ printable⌉ — that
+        // model is only a lower bound (unbreakable items leave a page's foot unused), and the Academic CV printed 3 pages
+        // while it said 2. A budgeted document with more pages than its budget fails here, locally and in CI.
+        const pages = await setPdfMetadata(job.out);
+        if (budget) assertPageBudget(job.id, pages, budget.pages);
         const { size } = await stat(job.out);
-        const pages = Math.max(1, Math.ceil(contentHeight / printableHeight - 1e-9));
         console.log(`pdf ${job.out} ${(size / 1024).toFixed(0)} KiB · ${pages} page${pages === 1 ? '' : 's'} · ${Math.round(freePercent)}% free`);
       }
     } finally {

@@ -79,11 +79,13 @@ test('every document PDF exists after build:pdf', () => {
   }
 });
 
-test('page counts: both Korean résumés 2 pages, both English résumés 1 page, the Academic CV 1–4', () => {
+test('page counts: both Korean résumés 2 pages, both English résumés 1 page, the Academic CV 2', () => {
   for (const id of ['resume-ko', 'resume-data-ko']) assert.equal(pageCount(pdfPath(id)), 2, `${id} has ${pageCount(pdfPath(id))} pages`);
   for (const id of ['resume-en', 'resume-data-en']) assert.equal(pageCount(pdfPath(id)), 1, `${id} has ${pageCount(pdfPath(id))} pages`);
+  // owner 2026-12-11 (named change, "둘다 고쳐"): 1–4 let a third page holding only the as-of line through; the CV's
+  // budget is 2 pages (build-pdfs checks the PDF's own count), and its date sits in the name row
   const cv = pageCount(pdfPath('cv-academic'));
-  assert.ok(cv >= 1 && cv <= 4, `cv-academic has ${cv} pages`);
+  assert.equal(cv, 2, `cv-academic has ${cv} pages`);
 });
 
 test('PDF metadata: Author is set, Creator/Producer do not advertise HeadlessChrome (batch 3b P2-32)', { skip: popplerSkip }, () => {

@@ -7,6 +7,17 @@ import { escHtml, modelOf, positions } from './print-helpers';
 const model = modelOf('cv-academic');
 
 describe('CvAcademic', () => {
+  // owner 2026-12-11 (named change, "둘다 고쳐"): as the closing line the as-of date was a block of its own, and the
+  // space unbreakable items left at page 1's foot pushed it alone onto a third PDF page; it now sits in the name row
+  it('the as-of date sits at the right of the name row, and nothing follows the last section', async () => {
+    const html = await renderAstro(CvAcademic, { props: { model } });
+    expect(html).toMatch(
+      /<header class="print__head"[^>]*>\s*<div class="print__row print__row--name"[^>]*>\s*<h1 class="print__name"[^>]*>Seongeun Baek<\/h1>\s*<p class="print__date"[^>]*>As of [A-Z][a-z]{2} \d{1,2}, \d{4}<\/p>\s*<\/div>/,
+    );
+    expect(html).not.toContain('print__foot');
+    expect(html.match(/As of /g)).toHaveLength(1);
+  });
+
   it('one h1 with the name; tagline; section order; no img', async () => {
     const html = await renderAstro(CvAcademic, { props: { model } });
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);

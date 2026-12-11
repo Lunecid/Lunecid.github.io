@@ -3,17 +3,27 @@
 
 /** @typedef {{ pages: number; minFreePercent: number }} HeadroomBudget */
 
-/** Documents with a fixed page budget and a required free % on the last budgeted page. */
+/**
+ * Documents with a fixed page budget and a required free % on the last budgeted page.
+ * owner 2026-12-11 (named change, "둘다 고쳐"): the Academic CV has a budget of 2 pages too. Its free % gate is 0: the
+ * continuous model below overstates the room left (see lastPageFreePercent), so for the CV the binding check is the
+ * PDF's own page count (assertPageBudget, run by build-pdfs on every budgeted document).
+ */
 export const HEADROOM_BUDGETS = /** @type {Readonly<Record<string, HeadroomBudget>>} */ ({
   'resume-en': { pages: 1, minFreePercent: 8 },
   'resume-ko': { pages: 2, minFreePercent: 5 },
   'resume-data-en': { pages: 1, minFreePercent: 8 },
   'resume-data-ko': { pages: 2, minFreePercent: 5 },
+  'cv-academic': { pages: 2, minFreePercent: 0 },
 });
 
 /**
  * Free space on the last budgeted page as a percentage of one printable page height.
  * Negative when content overflows the budget.
+ * A continuous model: it treats the content as one column that may break anywhere. Items that may not break
+ * (break-inside: avoid) move whole to the next page and leave the rest of the page unused, so the real free space is at
+ * most this value and the real page count at least ⌈content / printable⌉ (the Academic CV printed 3 pages while this
+ * said 2 with 2% free, 2026-12-11). build-pdfs therefore also checks the PDF's own page count (assertPageBudget).
  * @param {number} contentHeight
  * @param {number} printableHeight
  * @param {number} pageBudget
@@ -34,6 +44,19 @@ export function effectiveMinFree(budget, env) {
   const ci = env.CI;
   if (ci === 'true' || ci === '1') return 0;
   return budget.minFreePercent;
+}
+
+/**
+ * The printed PDF may not have more pages than its budget (2026-12-11, named change: the Academic CV's third page).
+ * Applies locally and in CI alike: an extra page is real overflow on every engine.
+ * @param {string} id
+ * @param {number} pdfPages the PDF's own page count
+ * @param {number} budgetPages
+ */
+export function assertPageBudget(id, pdfPages, budgetPages) {
+  if (pdfPages > budgetPages) {
+    throw new Error(`${id}: the PDF has ${pdfPages} pages; budget is ${budgetPages}`);
+  }
 }
 
 /**
