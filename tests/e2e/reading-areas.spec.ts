@@ -147,13 +147,14 @@ test.describe('P1-6 / P2-23: cartridge labels and stickers', () => {
     });
   }
 
-  test('the chart labels (CoG paper Fig. 1, LG Aimers pipeline, KBO chart, youth start-up) are drawn whole (contain), never cropped', async ({ page }) => {
+  test('the chart labels (CoG and SAC paper Fig. 1, LG Aimers pipeline, KBO chart, youth start-up) are drawn whole (contain), never cropped', async ({ page }) => {
     await openAt(page, '/game/projects/', 1440);
     const imgs = page.locator('img.cart__img--contain');
     const fits = await imgs.evaluateAll((els) => els.map((el) => getComputedStyle(el).objectFit));
-    expect(fits).toEqual(['contain', 'contain', 'contain', 'contain']); // owner 2026-10-08: + KBO and LG Aimers (fit: contain)
+    // owner 2026-10-08: + KBO and LG Aimers (fit: contain); owner 2026-12-10: + the ACM SAC 2027 paper's Fig. 1
+    expect(fits).toEqual(['contain', 'contain', 'contain', 'contain', 'contain']);
     const srcs = await imgs.evaluateAll((els) => els.map((el) => (el as HTMLImageElement).currentSrc));
-    for (const name of ['label-horizon', 'ensemble-pipeline', 'slump-attendance', 'cluster-zscore-heatmap']) {
+    for (const name of ['label-horizon', 'running-example', 'ensemble-pipeline', 'slump-attendance', 'cluster-zscore-heatmap']) {
       expect(srcs.some((src) => src.includes(name)), name).toBe(true);
     }
   });
