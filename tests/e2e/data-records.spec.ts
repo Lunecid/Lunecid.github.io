@@ -95,7 +95,9 @@ for (const lang of ['ko', 'en'] as const) {
     const cards = page.locator('#interests .ed-icard');
     await expect(cards).toHaveCount(3);
     const bands = page.locator('#in-progress .ed-now--row');
-    await expect(bands).toHaveCount(3);
+    // owner 2026-12-10 (named): two bands (journal extension, M.S. thesis); the planned PUBG study left the list when its
+    // paper was accepted at ACM SAC 2027
+    await expect(bands).toHaveCount(2);
     for (const label of await page.locator('#in-progress .ed-now__label').all()) {
       const bg = await label.evaluate((el) => getComputedStyle(el).backgroundImage);
       expect(bg, 'the status sits on the yellow brush tile').toMatch(/paint-yv/);
