@@ -54,11 +54,12 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
     // owner 2026-12-10 (named): the Ph.D. is decided — the status names the GIST admission instead of preparing for both
     expect(ko.status).toBe('2027년 2월 석사 졸업 예정 · 2027년 3월 GIST AI학과 박사과정 진학 예정');
     expect(en.status).toBe('M.S. expected February 2027 · Starting a Ph.D. in AI at GIST in March 2027');
+    // owner 2026-12-10 (named): the about adds the accepted ACM SAC 2027 paper after the CoG talk
     expect(ko.about).toBe(
-      '부산대학교 데이터사이언스전문대학원 석사과정에서 게임 데이터를 연구하고 있습니다. 리그 오브 레전드의 공개 경기 기록(Riot API)으로 교전 결과를 예측한 연구를 IEEE CoG 2026에서 구두 발표했습니다. 공공데이터 경진대회와 팀 프로젝트에서는 공간 데이터 분석과 예측 모델을 맡았습니다.',
+      '부산대학교 데이터사이언스전문대학원 석사과정에서 게임 데이터를 연구하고 있습니다. 리그 오브 레전드의 공개 경기 기록(Riot API)으로 교전 결과를 예측한 연구를 IEEE CoG 2026에서 구두 발표했습니다. 배틀로얄 경기의 탈락 예측에서 평가 단위가 설계 결론을 바꾼다는 연구는 ACM SAC 2027 정규 논문으로 채택되었습니다. 공공데이터 경진대회와 팀 프로젝트에서는 공간 데이터 분석과 예측 모델을 맡았습니다.',
     );
     expect(en.about).toBe(
-      'I am an M.S. student at the Graduate School of Data Science, Pusan National University, working on game data. I presented a study that predicts the outcome of kill-conditioned engagements in League of Legends from public match records (Riot API) as an oral paper at IEEE CoG 2026. In public-data competitions and team projects, I worked on spatial data analysis and predictive models.',
+      'I am an M.S. student at the Graduate School of Data Science, Pusan National University, working on game data. I presented a study that predicts the outcome of kill-conditioned engagements in League of Legends from public match records (Riot API) as an oral paper at IEEE CoG 2026. A study showing that the evaluation unit changes design conclusions in battle-royale elimination prediction was accepted to ACM SAC 2027 as a regular paper. In public-data competitions and team projects, I worked on spatial data analysis and predictive models.',
     );
     expect(ko.labNote.title).toBe('게임 연구실 교수님께');
     expect(en.labNote.title).toBe('For game research labs');

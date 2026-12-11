@@ -272,7 +272,7 @@ describe('buildResumeModel', () => {
     } else expect(cv.publications[0].abstract).toBeNull();
     if (ACADEMIC_EXTRAS.presentations) {
       expect(cv.presentations).toHaveLength(2);
-      expect(cv.presentations[0].presentedAt).toBe('Gwangju, Republic of Korea · Apr 5–9, 2027');
+      expect(cv.presentations[0].presentedAt).toBe('Gwangju, Republic of Korea · Apr\u00a05–9,\u00a02027'); // the date never splits
       expect(cv.presentations[0].format).toBe('Oral presentation (upcoming)');
       expect(cv.presentations[0].title).toMatch(/^Which Pairs Does AUC Compare\?/);
       expect(cv.presentations[1].presentedAt).toContain('Madrid');

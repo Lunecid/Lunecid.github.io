@@ -91,8 +91,9 @@ card:
   tags: [ml, stats]
   tools: [Python, scikit-learn]
 facts:
-  # 논문 표 1의 합계(코호트 12개, 주 분석 11개)
+  # 논문 표 1: 코호트 12개의 합계(경기 13,948, 팀-단계 샘플 817,766). 합산 비교는 그중 주 분석 코호트 11개(6절).
   matches: { ko: "13,948", en: "13,948" }
   samples: { ko: "817,766", en: "817,766" }
-  cohorts: { ko: "11", en: "11" }
+  cohorts: { ko: "12", en: "12" }
+  primaryCohorts: { ko: "11", en: "11" }
 ---

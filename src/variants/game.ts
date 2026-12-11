@@ -52,9 +52,10 @@ export const gameVariant: Variant = {
       ko: '{person.graduation} 석사 졸업 예정 · {person.admission} GIST AI학과 박사과정 진학 예정',
       en: 'M.S. expected {person.graduation} · Starting a Ph.D. in AI at GIST in {person.admission}',
     },
+    // owner 2026-12-10: the ACM SAC 2027 paper (accepted, regular paper) follows the CoG talk
     about: {
-      ko: '부산대학교 데이터사이언스전문대학원 석사과정에서 게임 데이터를 연구하고 있습니다. 리그 오브 레전드의 공개 경기 기록(Riot API)으로 교전 결과를 예측한 연구를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다. 공공데이터 경진대회와 팀 프로젝트에서는 공간 데이터 분석과 예측 모델을 맡았습니다.',
-      en: 'I am an M.S. student at the Graduate School of Data Science, Pusan National University, working on game data. I presented a study that predicts the outcome of kill-conditioned engagements in League of Legends from public match records (Riot API) as an oral paper at {pub.cog-2026-engagement.venueShort}. In public-data competitions and team projects, I worked on spatial data analysis and predictive models.',
+      ko: '부산대학교 데이터사이언스전문대학원 석사과정에서 게임 데이터를 연구하고 있습니다. 리그 오브 레전드의 공개 경기 기록(Riot API)으로 교전 결과를 예측한 연구를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다. 배틀로얄 경기의 탈락 예측에서 평가 단위가 설계 결론을 바꾼다는 연구는 {pub.sac-2027-evaluation-units.venueShort} 정규 논문으로 채택되었습니다. 공공데이터 경진대회와 팀 프로젝트에서는 공간 데이터 분석과 예측 모델을 맡았습니다.',
+      en: 'I am an M.S. student at the Graduate School of Data Science, Pusan National University, working on game data. I presented a study that predicts the outcome of kill-conditioned engagements in League of Legends from public match records (Riot API) as an oral paper at {pub.cog-2026-engagement.venueShort}. A study showing that the evaluation unit changes design conclusions in battle-royale elimination prediction was accepted to {pub.sac-2027-evaluation-units.venueShort} as a regular paper. In public-data competitions and team projects, I worked on spatial data analysis and predictive models.',
     },
     // owner 2026-12-10: the body's closing sentences say where the Ph.D. starts (CILab, GIST) instead of "preparing to
     // apply"; the title stays the contract's

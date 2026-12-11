@@ -36,14 +36,19 @@ const en = L === 'en';
     <section class="print__sec">
       <h2 class="print__h">{t(L, 'records.education')}</h2>
       <ul class="print__list">
-        {model.education.map((e) => (
-          <li class="print__item">
-            <p class="print__row"><strong>{e.school}</strong><span class="print__date">{e.period}</span></p>
-            <p>{e.gpa === null ? e.degree : `${e.degree} · ${t(L, 'records.gpa')} ${e.gpa}`}</p>
-            {e.lab && <p class="print__meta">{e.lab}</p>}
-            {e.thesis && <p class="print__meta">{e.thesis}</p>}
-          </li>
-        ))}
+        {model.education.map((e) => {
+          const degree = e.gpa === null ? e.degree : `${e.degree} · ${t(L, 'records.gpa')} ${e.gpa}`;
+          // The one-page English résumé runs the lab on after the degree (2026-12-10: with the GIST entry and the SAC
+          // paper the page had no room left); the Korean résumé keeps it on a line of its own.
+          return (
+            <li class="print__item">
+              <p class="print__row"><strong>{e.school}</strong><span class="print__date">{e.period}</span></p>
+              {en && e.lab ? <p>{degree}<span class="print__meta"> · {e.lab}</span></p> : <p>{degree}</p>}
+              {!en && e.lab && <p class="print__meta">{e.lab}</p>}
+              {e.thesis && <p class="print__meta">{e.thesis}</p>}
+            </li>
+          );
+        })}
       </ul>
     </section>
   )}
@@ -123,10 +128,10 @@ const en = L === 'en';
         {model.languages.map((l) => (
           <li class="print__item">
             <p class="print__row">
-              <span><strong>{l.name}</strong> {l.level}{l.expired && <Fragment> ({t(L, 'records.expired')})</Fragment>}</span>
+              <span><strong>{l.name}</strong> {l.level}{l.expired && <Fragment> ({t(L, 'records.expired')})</Fragment>}{en && l.validUntil && !l.expired && <span class="print__meta"> · {t(L, 'records.validUntil', { date: l.validUntil })}</span>}</span>
               {l.date && <span class="print__date">{l.date}</span>}
             </p>
-            {l.validUntil && !l.expired && <p class="print__meta">{t(L, 'records.validUntil', { date: l.validUntil })}</p>}
+            {!en && l.validUntil && !l.expired && <p class="print__meta">{t(L, 'records.validUntil', { date: l.validUntil })}</p>}
           </li>
         ))}
       </ul>

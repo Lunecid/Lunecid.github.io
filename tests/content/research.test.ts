@@ -72,7 +72,7 @@ describe('publication', () => {
     expect(data.abstract).toContain('level; cross-entropy does. With inputs, network, and horizon matched, cross-entropy’s advantage over Cox is 0.008 AUC larger');
     expect(data.caseStudy).toBe('/research/sac-2027-evaluation-units/');
     expect(isKnownInternalHref(data.caseStudy ?? '', 'game')).toBe(true);
-    expect(data.facts).toEqual({ matches: { ko: '13,948', en: '13,948' }, samples: { ko: '817,766', en: '817,766' }, cohorts: { ko: '11', en: '11' } });
+    expect(data.facts).toEqual({ matches: { ko: '13,948', en: '13,948' }, samples: { ko: '817,766', en: '817,766' }, cohorts: { ko: '12', en: '12' }, primaryCohorts: { ko: '11', en: '11' } });
   });
 
   it('paper page data (D-15): IEEE keywords, affiliations without e-mail, presentation lines, short title', () => {
