@@ -15,7 +15,7 @@ export const FACT_TOKEN = /\{([A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9
 export interface FactInputs {
   resume: ResumeData;
   awards: AwardData[];
-  publications: { id: string; data: Pick<PublicationFrontmatter, 'venueShort' | 'year' | 'format' | 'shortTitle' | 'facts'> }[];
+  publications: { id: string; data: Pick<PublicationFrontmatter, 'venueShort' | 'year' | 'format' | 'shortTitle' | 'facts'> & Partial<Pick<PublicationFrontmatter, 'venueShortKo'>> }[];
   projects: { slug: string; lang: Lang; data: Pick<ProjectFrontmatter, 'title' | 'facts'> }[];
 }
 
@@ -26,8 +26,8 @@ export interface FactSource {
 
 /** CA-5: format phrases, shared by {pub.<id>.format} and the CoG card sticker. */
 export const FORMAT_PHRASE: Readonly<Record<Lang, Readonly<Record<PublicationFrontmatter['format'], string>>>> = {
-  ko: { Oral: '구두 발표', Poster: '포스터 발표', Journal: '학술지 논문', Workshop: '워크숍 논문' },
-  en: { Oral: 'oral presentation', Poster: 'poster presentation', Journal: 'journal article', Workshop: 'workshop paper' },
+  ko: { Oral: '구두 발표', Poster: '포스터 발표', Journal: '학술지 논문', Workshop: '워크숍 논문', Thesis: '학위논문' },
+  en: { Oral: 'oral presentation', Poster: 'poster presentation', Journal: 'journal article', Workshop: 'workshop paper', Thesis: 'thesis' },
 };
 
 /** UPCOMING_TALK: the words that mark a talk still ahead (an accepted paper's oral or poster presentation). */
@@ -96,7 +96,8 @@ export function buildFactSource(input: FactInputs): FactSource {
   }
 
   for (const { id, data } of input.publications) {
-    put(`pub.${id}.venueShort`, same(data.venueShort));
+    // owner 2026-12-20: a paper in Korean names its venue in Korean on Korean pages
+    put(`pub.${id}.venueShort`, data.venueShortKo ? { ko: data.venueShortKo, en: data.venueShort } : same(data.venueShort));
     // the short venue without its society: 'IEEE CoG 2026' → 'CoG 2026', 'ACM SAC 2027' → 'SAC 2027'
     put(`pub.${id}.venueAbbr`, same(data.venueShort.replace(/^(IEEE|ACM) /, '')));
     put(`pub.${id}.year`, same(String(data.year)));

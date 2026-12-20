@@ -98,8 +98,9 @@ for (const lang of ['ko', 'en'] as const) {
     await expect(cards).toHaveCount(3);
     const bands = page.locator('#in-progress .ed-now--row');
     // owner 2026-12-10 (named): two bands (journal extension, M.S. thesis); the planned PUBG study left the list when its
-    // paper was accepted at ACM SAC 2027
-    await expect(bands).toHaveCount(2);
+    // paper was accepted at ACM SAC 2027. owner 2026-12-20 (named change): one band (the journal extension); the M.S.
+    // thesis was approved and moved to the publication list
+    await expect(bands).toHaveCount(1);
     for (const label of await page.locator('#in-progress .ed-now__label').all()) {
       const bg = await label.evaluate((el) => getComputedStyle(el).backgroundImage);
       expect(bg, 'the status sits on the yellow brush tile').toMatch(/paint-yv/);

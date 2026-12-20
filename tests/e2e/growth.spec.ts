@@ -204,8 +204,9 @@ test.describe('growth infographic (GR)', () => {
       await summary.focus();
       await page.keyboard.press('Enter');
       await expect(page.locator('#growth details table')).toBeVisible();
-      // owner 2026-12-11 (named): ten rows, eight steps (the ACM SAC 2027 paper joined the timeline) and two open slots
-      expect(await page.locator('#growth details tbody th[scope="row"]').count()).toBe(10);
+      // owner 2026-12-11 (named): ten rows, eight steps (the ACM SAC 2027 paper joined the timeline) and two open slots.
+      // owner 2026-12-20 (named change): nine rows, the M.S. thesis slot closed (approved; it has no timeline step)
+      expect(await page.locator('#growth details tbody th[scope="row"]').count()).toBe(9);
     });
   }
 
@@ -243,20 +244,25 @@ test.describe('growth infographic (GR)', () => {
   }
 
   // owner 2026-10-06: the thesis title (one source: research-page.ts ongoing). owner 2026-12-10 (named change): the PUBG
-  // working title left with the planned slot (the study is the ACM SAC 2027 paper now), so no working title is shown
-  const THESIS = { ko: '리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구', en: 'A Study on Defining and Predicting Engagement Value Based on Win-Probability Change in League of Legends' };
+  // working title left with the planned slot (the study is the ACM SAC 2027 paper now), so no working title is shown.
+  // owner 2026-12-20 (named change): the thesis was approved (2026-12-18); its final title (spaced "리그 오브 레전드", no
+  // hyphen in "Win Probability") moved from the growth slot and the in-progress list to the publication list
+  const THESIS = { ko: '리그 오브 레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구', en: 'A Study on Defining and Predicting Engagement Value Based on Win Probability Change in League of Legends' };
+  const DRAFT = { ko: '리그오브레전드에서', en: 'Win-Probability' };
   const PUBG = 'Surviving a Shrinking Habitat';
   for (const route of PAGES) {
-    test(`GR titles ${route} @375: the thesis title shows in the growth slots and the in-progress list without overflow; no working title`, async ({ page }) => {
+    test(`GR titles ${route} @375: the thesis title shows in the publication list, not in the growth slots or the in-progress list; no working title; no overflow`, async ({ page }) => {
       const lang = route.startsWith('/en/') ? 'en' : 'ko';
       await openAt(page, route, 375);
       await scrollThrough(page);
       for (const scope of ['#growth', '#in-progress']) {
         const text = await page.locator(scope).innerText();
-        expect(text, scope).toContain(THESIS[lang]);
+        expect(text, scope).not.toContain(THESIS[lang]);
+        expect(text, scope).not.toContain(DRAFT[lang]);
         expect(text, scope).not.toContain(PUBG);
         expect(text, scope).not.toContain(`${lang === 'ko' ? '가제' : 'Working title'}:`);
       }
+      expect(await page.locator('#publications article.pub[data-paper="ms-thesis-engagement-value"] .pub__title').innerText()).toContain(THESIS[lang]);
       const sticking = await page.evaluate(() => {
         const out: string[] = [];
         for (const el of Array.from(document.querySelectorAll<HTMLElement>('#growth .gq-q--lock, #growth .gd-smc--fut, #growth .gd-fut, #in-progress li'))) {
@@ -272,10 +278,14 @@ test.describe('growth infographic (GR)', () => {
     });
   }
 
-  test('GR titles: /records/ (both versions, both languages) shows the thesis title', async ({ page }) => {
+  test('GR titles: /records/ (both versions, both languages) shows the final thesis title on the education row', async ({ page }) => {
     for (const route of [gamePath('/records/'), gamePath('/records/', 'en'), dataPath('/records/'), dataPath('/records/', 'en')]) {
       await page.goto(route, { waitUntil: 'load' });
-      expect(await page.locator('main').innerText(), route).toContain(THESIS[route.startsWith('/en/') ? 'en' : 'ko']);
+      const lang = route.startsWith('/en/') ? 'en' : 'ko';
+      const education = await page.locator('#education').innerText();
+      expect(education, route).toContain(THESIS[lang]);
+      expect(education, route).toContain(lang === 'ko' ? '(2026년 12월 인준)' : '(approved Dec 2026)');
+      expect(education, route).not.toContain(DRAFT[lang]);
     }
   });
 

@@ -257,9 +257,9 @@ export function buildGrowth(input: GrowthInputs, lang: Lang): GrowthModel {
   const future = growthFuture.map((f): GrowthFuture => {
     const ongoing = researchPage.ongoing.find((o) => o.id === f.ongoing);
     if (!ongoing) throw new Error(`growth: no research-page ongoing item ${f.ongoing}`);
-    const short = 'label' in ongoing ? ongoing.label[lang] : null;
+    const short = ongoing.label?.[lang] ?? null;
     const title = f.label?.[lang] ?? short ?? resolveFacts(ongoing.title[lang], lang, input.facts);
-    const work = 'workTitle' in ongoing ? ongoing.workTitle : null;
+    const work = ongoing.workTitle ?? null;
     const sub = work ? (work.tentative ? `${WORKING_TITLE[lang]}: ${work.text[lang]}` : work.text[lang]) : null;
     return { id: f.id, title, sub, status: RESEARCH_STATUS[ongoing.state][lang], kind: ongoing.state };
   });

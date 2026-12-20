@@ -79,10 +79,12 @@ describe('growth infographic data (GR-1)', () => {
         expect(s.role.level === 3, s.id).toBe(led);
       }
       // owner 2026-12-11: the SAC paper is on the timeline now, so every first-author paper is a level-4 step (the
-      // 2026-12-10 exception list is gone)
+      // 2026-12-10 exception list is gone). owner 2026-12-20 (named change): a paper is a step only with its work period
+      // (`work`); the Database Research paper and the M.S. thesis record none, so they stay off the timeline
       const firstAuthor = inputs[lang].publications
-        .filter((p) => p.data.authors[0]?.me)
+        .filter((p) => p.data.authors[0]?.me && p.data.work !== undefined)
         .map((p) => p.id);
+      expect(inputs[lang].publications.filter((p) => p.data.work === undefined).map((p) => p.id).sort()).toEqual(['dbr-counseling-keywords', 'ms-thesis-engagement-value']);
       expect(model[lang].steps.filter((s) => s.role.level === 4).map((s) => s.id)).toEqual(firstAuthor);
       expect(model[lang].steps.at(-1)?.role.level).toBe(4);
     }
@@ -240,17 +242,17 @@ describe('growth infographic data (GR-1)', () => {
   });
 
   // owner 2026-12-10 (named change): the planned PUBG slot left with the ACM SAC 2027 paper, so two slots remain
-  it('future slots: titles from research-page.ts ongoing, statuses from RESEARCH_STATUS (진행 중, 진행 중)', () => {
+  // owner 2026-12-20 (named change): the M.S. thesis slot left with the approved thesis, so one slot remains
+  it('future slots: titles from research-page.ts ongoing, statuses from RESEARCH_STATUS (진행 중)', () => {
     for (const lang of LANGS) {
       const future = model[lang].future;
-      expect(future.map((f) => f.status)).toEqual([RESEARCH_STATUS.inProgress[lang], RESEARCH_STATUS.inProgress[lang]]);
+      expect(future.map((f) => f.status)).toEqual([RESEARCH_STATUS.inProgress[lang]]);
       const journal = researchPage.ongoing.find((o) => o.id === 'cog-journal');
       expect(future[0]?.title).toBe(resolveFacts(journal?.title[lang] ?? '', lang, inputs[lang].facts));
-      const thesis = researchPage.ongoing.find((o) => o.id === 'ms-thesis');
-      expect(thesis?.title[lang].startsWith(`${future[1]?.title}:`)).toBe(true);
-      expect(growthFuture).toHaveLength(2);
+      expect(researchPage.ongoing.map((o): string => o.id)).not.toContain('ms-thesis');
+      expect(growthFuture).toHaveLength(1);
     }
-    expect(model.ko.future.map((f) => f.status)).toEqual(['진행 중', '진행 중']);
+    expect(model.ko.future.map((f) => f.status)).toEqual(['진행 중']);
   });
 
   it('collaboration stages group the steps with a known team by role level (LG Aimers since its page, owner 2026-10-08)', () => {

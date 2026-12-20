@@ -45,6 +45,28 @@ export const PAPER_META = {
       description: 'Abstract and BibTeX of an {pub.sac-2027-evaluation-units.venueShort} oral paper (to appear) showing that the team pairs an AUC compares change design conclusions.',
     },
   },
+  // owner 2026-12-20: the Database Research paper (accepted, issue to come; written in Korean) and the M.S. thesis
+  // (approved 2026-12-18); neither posts a PDF, so the descriptions say abstract and BibTeX only
+  'dbr-counseling-keywords': {
+    ko: {
+      title: '아동 상담 발화 특징어 논문 · 백성은',
+      description: '아동 상담 기록의 학대의심 유형별 특징어가 의심 여부의 차이와 유형 간 차이 중 무엇을 반영하는지 대응분석으로 가려낸 {pub.dbr-counseling-keywords.venueShort} 게재 예정 논문의 초록과 BibTeX.',
+    },
+    en: {
+      title: 'Child Counseling Keywords Paper · Seongeun Baek',
+      description: 'Abstract and BibTeX of a {pub.dbr-counseling-keywords.venueShort} paper (in Korean, to appear) on which group contrast each keyword of child counseling records reflects.',
+    },
+  },
+  'ms-thesis-engagement-value': {
+    ko: {
+      title: '교전 가치 석사 학위논문 · 백성은',
+      description: '교전 전후 추정 승리 확률의 변화로 교전 가치를 정의하고 교전 직전 상태로 그 방향을 예측한 석사 학위논문의 초록과 BibTeX.',
+    },
+    en: {
+      title: 'M.S. Thesis on Engagement Value · Seongeun Baek',
+      description: 'Abstract and BibTeX of an M.S. thesis (in Korean) that defines engagement value as the change in estimated win probability and predicts its direction.',
+    },
+  },
 } as const satisfies Record<string, Localized<{ title: string; description: string }>>;
 export type PaperMetaId = keyof typeof PAPER_META;
 
@@ -56,6 +78,11 @@ export const PAPER_META_DATA: Partial<Record<PaperMetaId, Localized<{ descriptio
   'sac-2027-evaluation-units': {
     ko: { description: '평가 지표가 비교하는 쌍이 결정이 비교하는 쌍과 다르면 모델 설계의 결론이 바뀐다는 것을 보인 {pub.sac-2027-evaluation-units.venueShort} 논문(구두 발표 예정)의 초록과 BibTeX.' },
     en: { description: 'Abstract and BibTeX of an {pub.sac-2027-evaluation-units.venueShort} oral paper (to appear) showing that design conclusions change when a metric compares other pairs than the decision does.' },
+  },
+  // owner 2026-12-20: the thesis read by its general implication (its tldrData)
+  'ms-thesis-engagement-value': {
+    ko: { description: '기록에 결과 척도가 없는 사건의 가치를 추정 승리 확률의 변화로 정의하고 그 방향을 사건 직전 상태로 예측한 뒤, 위약 구간과 분포 이동으로 한계까지 잰 석사 학위논문의 초록과 BibTeX.' },
+    en: { description: 'Abstract and BibTeX of an M.S. thesis (in Korean) that values events with no recorded outcome by the change in estimated win probability and tests its limits.' },
   },
 };
 

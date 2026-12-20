@@ -206,3 +206,79 @@ describe('PublicationItem: the case-study trigger (D1)', () => {
     }
   });
 });
+
+// owner 2026-12-20 (named change, a paper written in Korean): its Korean row shows the Korean title, names and venue with
+// the English title as the gloss (영문 제목); its English row shows the English record marked "(in Korean)". The mark hangs
+// on the title's last word by a no-break space, except after the general version's inline-block title link (base.css
+// a.hit), where it always starts the next line and a plain space collapses there.
+describe('PublicationItem: a paper written in Korean', () => {
+  const TITLE_EN = 'Group-Level Keyword Selection and Multidimensional Lexical Structure Analysis of Korean Child Counseling Utterances';
+  const koPaper: PaperCardData = {
+    ...ko,
+    id: 'dbr-counseling-keywords',
+    href: '/game/research/dbr-counseling-keywords/',
+    caseId: null,
+    title: '아동 상담 발화의 집단별 특징어 선정과 다차원 어휘 구조 분석',
+    titleLang: 'ko',
+    titleGloss: TITLE_EN,
+    glossLang: 'en',
+    inKorean: false,
+    authors: [
+      { name: '백성은', me: true },
+      { name: '권준호', me: false },
+    ],
+    authorsLang: 'ko',
+    venue: '데이타베이스연구',
+    venueLang: 'ko',
+    venueShort: '데이타베이스연구',
+    oral: false,
+    code: null,
+    statusNote: '데이타베이스연구 게재 예정',
+  };
+  const enPaper: PaperCardData = {
+    ...koPaper,
+    href: '/en/game/research/dbr-counseling-keywords/',
+    title: TITLE_EN,
+    titleLang: 'en',
+    titleGloss: null,
+    inKorean: true,
+    authors: [
+      { name: 'Seongeun Baek', me: true },
+      { name: 'Joonho Kwon', me: false },
+    ],
+    authorsLang: 'en',
+    venue: 'Database Research',
+    venueLang: 'en',
+    venueShort: 'Database Research',
+    statusNote: 'To appear in Database Research',
+  };
+
+  it('ko: the Korean title heads the row, the English title is the gloss marked (영문 제목), Korean names and venue', async () => {
+    const html = await render({ lang: 'ko', paper: koPaper });
+    expect(html).toMatch(/<h3(?=[^>]*class="pub__title")(?=[^>]*lang="ko")[^>]*><a[^>]*href="\/game\/research\/dbr-counseling-keywords\/"[^>]*>아동 상담 발화의 집단별 특징어 선정과 다차원 어휘 구조 분석<\/a><\/h3>/);
+    expect(html).toMatch(new RegExp(`<p class="pub__gloss"[^>]*><span lang="en"[^>]*>${TITLE_EN}</span> <span class="pub__gloss-mark"[^>]*>\\(영문 제목\\)</span></p>`));
+    expect(html).toMatch(/<p(?=[^>]*class="pub__authors")(?=[^>]*lang="ko")[^>]*>\s*<strong[^>]*>백성은<\/strong>, 권준호/);
+    expect(html).toMatch(/<span lang="ko"[^>]*>데이타베이스연구<\/span>/);
+    expect(html).not.toContain('pub__lang');
+    expect(html).not.toContain('국문 제목');
+  });
+
+  it('en: the English title marked (in Korean), bound to its last word on the game row, after a plain space on the general row', async () => {
+    const game = await render({ lang: 'en', paper: enPaper });
+    expect(game).toMatch(new RegExp(`<h3(?=[^>]*lang="en")[^>]*><a[^>]*>${TITLE_EN}</a><span class="pub__lang"[^>]*>\u00A0\\(in Korean\\)</span></h3>`));
+    expect(game).not.toContain('pub__gloss');
+    const data = await render({ variant: 'data', lang: 'en', paper: { ...enPaper, href: '/en/data/research/dbr-counseling-keywords/' } });
+    expect(data).toMatch(/<a class="hit"[^>]*>Group-Level [^<]*Utterances<\/a><span class="pub__lang"[^>]*> \(in Korean\)<\/span>/);
+    // without a link the title is plain text again, so the no-break space returns
+    const unlinked = await render({ variant: 'data', lang: 'en', paper: { ...enPaper, href: null } });
+    expect(unlinked).toMatch(/Utterances<span class="pub__lang"[^>]*>\u00A0\(in Korean\)<\/span>/);
+    const koRow = await render({ lang: 'ko', paper: koPaper });
+    expect(koRow).not.toContain('in Korean');
+  });
+
+  it('a thesis row carries data-thesis (the general plate counts it apart from the papers); a paper row does not', async () => {
+    const thesisRow = await render({ variant: 'data', lang: 'ko', paper: { ...koPaper, id: 'ms-thesis-engagement-value', thesis: true } });
+    expect(thesisRow).toMatch(/<article(?=[^>]*data-paper="ms-thesis-engagement-value")(?=[^>]*data-thesis)[^>]*>/);
+    expect(await render({ variant: 'data', lang: 'ko', paper: koPaper })).not.toContain('data-thesis');
+  });
+});

@@ -26,8 +26,10 @@ export type ProjectSlug = (typeof PROJECT_SLUGS)[number];
  */
 export const PROJECT_PAGE_SLUGS = ['school-zone-blindspots', 'kickick-park', 'youth-startup-location', 'kbo-attendance', 'resort-menu-demand'] as const satisfies readonly ProjectSlug[];
 /** Paper pages at /research/<slug>/ (publication ids with a caseStudy page; abstract-only since D-15). The ACM SAC 2027
- *  paper got its page on 2026-12-10 (owner: accepted as a regular paper, oral presentation). */
-export const STORY_SLUGS = ['cog-2026-engagement', 'sac-2027-evaluation-units'] as const;
+ *  paper got its page on 2026-12-10 (owner: accepted as a regular paper, oral presentation); the Database Research paper
+ *  (accepted, issue to come) and the M.S. thesis (approved 2026-12-18) got theirs on 2026-12-20 (owner: the final
+ *  versions). Listed in the order the pages were added (the publication lists sort by CA-10 instead). */
+export const STORY_SLUGS = ['cog-2026-engagement', 'sac-2027-evaluation-units', 'dbr-counseling-keywords', 'ms-thesis-engagement-value'] as const;
 
 const LANGS: readonly Lang[] = ['ko', 'en'];
 
@@ -36,7 +38,7 @@ const LANGS: readonly Lang[] = ['ko', 'en'];
 // ── route table v2 ──
 export const LANG_PREFIX: Readonly<Record<Lang, '' | '/en'>> = { ko: '', en: '/en' };
 
-/** Base paths of one version's pages: VARIANT_STATIC_PATHS[v], then paper pages, then project pages. game 9, data 8. */
+/** Base paths of one version's pages: VARIANT_STATIC_PATHS[v], then paper pages, then project pages. game 14, data 13. */
 export function variantBasePaths(variant: VariantId): string[] {
   return [
     ...VARIANT_STATIC_PATHS[variant],
@@ -111,7 +113,7 @@ export interface LegacyRedirect {
   lang: Lang;
 }
 
-/** Every old game HTML page except '/' and '/en/' (they are the chooser) → the same base under /game/. 8 per language. */
+/** Every old game HTML page except '/' and '/en/' (they are the chooser) → the same base under /game/. 13 per language. */
 export function legacyRedirects(): LegacyRedirect[] {
   return LANGS.flatMap((lang) =>
     variantBasePaths(LEGACY_VARIANT)
@@ -126,6 +128,10 @@ export const ANCHORS: Readonly<Record<string, readonly string[]>> = {
   '/research/': ['interests', 'publications', 'in-progress'], // owner 2026-12-11: #for-labs left both versions
   '/research/cog-2026-engagement/': ['abstract', 'bibtex'],
   '/research/sac-2027-evaluation-units/': ['abstract', 'bibtex'],
+  // owner 2026-12-20: #abstract is the English Abstract section on every paper page (a paper in Korean shows its Korean
+  // abstract above it on its ko page)
+  '/research/dbr-counseling-keywords/': ['abstract', 'bibtex'],
+  '/research/ms-thesis-engagement-value/': ['abstract', 'bibtex'],
   '/projects/': ['project-list'],
   '/records/': ['profile', 'education', 'publications', 'projects', 'awards', 'activities', 'certifications', 'languages', 'training', 'skills', 'documents'],
   '/player-log/': ['membership', 'favorite-games', 'game-achievements', 'site-achievements'],

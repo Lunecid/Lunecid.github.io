@@ -79,13 +79,23 @@ test('every document PDF exists after build:pdf', () => {
   }
 });
 
-test('page counts: both Korean résumés 2 pages, both English résumés 1 page, the Academic CV 2', () => {
+test('page counts: both Korean résumés 2 pages, both English résumés 1 page, the Academic CV 3', () => {
   for (const id of ['resume-ko', 'resume-data-ko']) assert.equal(pageCount(pdfPath(id)), 2, `${id} has ${pageCount(pdfPath(id))} pages`);
   for (const id of ['resume-en', 'resume-data-en']) assert.equal(pageCount(pdfPath(id)), 1, `${id} has ${pageCount(pdfPath(id))} pages`);
   // owner 2026-12-11 (named change, "둘다 고쳐"): 1–4 let a third page holding only the as-of line through; the CV's
-  // budget is 2 pages (build-pdfs checks the PDF's own count), and its date sits in the name row
+  // budget was 2 pages (build-pdfs checks the PDF's own count), and its date sits in the name row
+  // owner 2026-12-20 (named change, the Database Research paper on the Academic CV with its abstract): 3 pages
   const cv = pageCount(pdfPath('cv-academic'));
-  assert.equal(cv, 2, `cv-academic has ${cv} pages`);
+  assert.equal(cv, 3, `cv-academic has ${cv} pages`);
+});
+
+// owner 2026-12-20 (named change): the CV's third page is no stray line (the 2026-12-11 fault): it holds whole sections
+test('the Academic CV\'s third page holds the Training and Skills sections, and the first two keep the publications', { skip: popplerSkip }, () => {
+  const page = (n) => squash(execFileSync('pdftotext', ['-enc', 'UTF-8', '-f', String(n), '-l', String(n), pdfPath('cv-academic'), '-'], { encoding: 'utf8' }));
+  const last = page(3);
+  for (const heading of ['Training', 'Skills']) assert.ok(last.includes(heading), `cv-academic page 3 lacks ${heading}: ${last.slice(0, 200)}`);
+  assert.equal(last.includes('Publications'), false, 'cv-academic: the publications run onto page 3');
+  assert.ok((page(1) + page(2)).includes(squash('Database Research, 2026 (in Korean)')), 'cv-academic: the Database Research paper is not on pages 1–2');
 });
 
 test('PDF metadata: Author is set, Creator/Producer do not advertise HeadlessChrome (batch 3b P2-32)', { skip: popplerSkip }, () => {

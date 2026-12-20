@@ -145,10 +145,14 @@ export const ui = {
     'research.aucTable': '모델별 AUC',
     'research.closeFights': '팽팽한 교전',
     'research.gloss': '국문 제목',
+    // owner 2026-12-20: 한국어로 쓴 논문(데이타베이스연구 논문, 석사 학위논문)은 국문 제목을 앞세우고 영문 제목을 보조로 단다
+    'research.glossEn': '영문 제목',
+    'research.inKorean': '한국어',
 
     // 논문 페이지(D-15). 'Abstract'·'Index Terms'는 영어 원문의 조판 요소라 컴포넌트에 둔다.
     'paper.authors': '저자',
     'paper.titleKo': '국문 제목',
+    'paper.titleEn': '영문 제목',
     'paper.abstractKo': '국문 초록',
     'paper.bibtexCopied': 'BibTeX를 클립보드에 복사했습니다.',
     'paper.bibtexCopyFailed': '복사하지 못했습니다. BibTeX를 선택해 두었으니 Ctrl+C(⌘C)로 복사해 주세요.',
@@ -312,6 +316,8 @@ export const ui = {
     'guide.works': '작업 {n}점',
     'guide.awards': '수상 {n}회',
     'guide.papers': '논문 {n}편',
+    // owner 2026-12-20: the M.S. thesis sits in the publication list; the plate counts it apart from the papers
+    'guide.theses': '학위논문 {n}편',
     'guide.inProgress': '진행 중 {n}건',
     'guide.planned': '예정 {n}건',
     'guide.education': '학력 {n}건',
@@ -514,10 +520,14 @@ export const ui = {
     'research.aucTable': 'AUC by model',
     'research.closeFights': 'close fights',
     'research.gloss': 'Korean title',
+    // owner 2026-12-20: a paper written in Korean is marked so after its English title on English pages
+    'research.glossEn': 'English title',
+    'research.inKorean': 'in Korean',
 
     // Paper page (D-15). 'Abstract' and 'Index Terms' belong to the English original, so they live in the component.
     'paper.authors': 'Authors',
     'paper.titleKo': 'Korean title',
+    'paper.titleEn': 'English title',
     'paper.abstractKo': 'Korean abstract',
     'paper.bibtexCopied': 'BibTeX copied to the clipboard.',
     'paper.bibtexCopyFailed': 'Could not copy. The BibTeX is selected; press Ctrl+C (⌘C) to copy it.',
@@ -679,6 +689,7 @@ export const ui = {
     'guide.works': 'Works {n}',
     'guide.awards': 'Awards {n}',
     'guide.papers': 'Papers {n}',
+    'guide.theses': 'Theses {n}',
     'guide.inProgress': 'In progress {n}',
     'guide.planned': 'Planned {n}',
     'guide.education': 'Education {n}',

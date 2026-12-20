@@ -26,7 +26,7 @@ const rows = items.map((item) => ({
   body: item.body[lang],
   href: item.href === null ? null : pageHref(item.href, { lang, variant }),
   // a tentative title shows under the item's name, labelled (owner, 2026-10-06); a settled one is part of the name
-  work: 'workTitle' in item && item.workTitle.tentative ? `${WORKING_TITLE[lang]}: ${item.workTitle.text[lang]}` : null,
+  work: item.workTitle?.tentative ? `${WORKING_TITLE[lang]}: ${item.workTitle.text[lang]}` : null,
 }));
 ---
 <section id="in-progress" class:list={['progress-list', variant === 'data' ? 'ed-sec' : ['read', 'read-sec']]} aria-labelledby="in-progress-title">

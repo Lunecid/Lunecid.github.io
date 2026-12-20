@@ -102,17 +102,26 @@ export function projectSchema<TImage extends z.ZodType>(image: TImage) {
 export function publicationSchema<TImage extends z.ZodType>(image: TImage) {
   return z
     .object({
+      // `title` is the English title; `titleKo` the Korean one. For a paper written in Korean (`language: 'ko'`, owner
+      // 2026-12-20: the Database Research paper and the M.S. thesis) both are the paper's own, printed titles: Korean pages
+      // show the Korean title first, English pages the English one marked "(in Korean)" (publications.ts).
       title: z.string().min(1),
       titleKo: z.string().optional(),
+      // The language the paper is written in (owner 2026-12-20; every paper before was English).
+      language: z.enum(['en', 'ko']).default('en'),
       // Short display title (records skill evidence labels). The full paper title stays in `title`.
       shortTitle: localized.optional(),
       // affiliation: the author's affiliation lines as the published record gives them (IEEE's Crossref deposit; owner
-      // 2026-11-28, was the submission's \IEEEauthorblockA), never the e-mail (paper page, D-15).
-      authors: z.array(z.object({ name: z.string(), nameKo: z.string().optional(), me: z.boolean(), affiliation: z.array(z.string().min(1)).optional() })).min(1),
+      // 2026-11-28, was the submission's \IEEEauthorblockA), never the e-mail (paper page, D-15). affiliationKo: the
+      // Korean lines a paper in Korean prints, for its Korean page.
+      authors: z.array(z.object({ name: z.string(), nameKo: z.string().optional(), me: z.boolean(), affiliation: z.array(z.string().min(1)).optional(), affiliationKo: z.array(z.string().min(1)).optional() })).min(1),
       venue: z.string(),
       venueShort: z.string(),
+      // A paper in Korean names its venue in Korean on Korean pages and in the Korean résumés.
+      venueKo: z.string().min(1).optional(),
+      venueShortKo: z.string().min(1).optional(),
       year: z.number().int(),
-      format: z.enum(['Oral', 'Poster', 'Journal', 'Workshop']),
+      format: z.enum(['Oral', 'Poster', 'Journal', 'Workshop', 'Thesis']),
       status: z.enum(['accepted', 'presented', 'published', 'in-preparation']),
       // Structured so the PDFs can format the date span with the same formatter as every other CV date
       // (formatDateSpan, i18n/utils.ts). `venue` is the place name only (no dates); `presentation` below
@@ -133,7 +142,11 @@ export function publicationSchema<TImage extends z.ZodType>(image: TImage) {
       abstract: z.string().min(1),
       abstractKo: z.string().min(1),
       // The paper's IEEEkeywords block, verbatim ("Index Terms—" on the paper page); omitted when the paper has none.
+      // keywordsRunIn: the label the paper itself prints (owner 2026-12-20: the Korean journal paper and the thesis say
+      // "Keywords"); keywordsKo: the Korean keyword line of a paper in Korean, with its own label (주제어, 주요어).
       keywords: z.array(z.string().min(1)).optional(),
+      keywordsRunIn: z.enum(['Index Terms', 'Keywords']).default('Index Terms'),
+      keywordsKo: z.object({ runIn: z.string().min(1), items: z.array(z.string().min(1)).min(1) }).strict().optional(),
       thumbnail: z.object({ src: image, alt: z.string(), altKo: z.string() }),
       highlight: z.boolean().default(false),
       // The CoG card on home and /projects/ (A-16; was the CoG card copy of src/data/copy/home.ts, removed in P1-7b): tag keys and the tool line.
@@ -146,7 +159,11 @@ export function publicationSchema<TImage extends z.ZodType>(image: TImage) {
       work: z.object({ period: z.object({ start: isoMonth, end: isoMonth }), team: localized, solo: z.boolean().optional() }).strict().optional(),
     })
     .refine((d) => d.pdf === null || d.doi !== null, { message: 'pdf requires doi (spec §8)' })
-    .refine((d) => d.work === undefined || d.work.period.start <= d.work.period.end, { message: 'work.period ends before it starts' });
+    .refine((d) => d.work === undefined || d.work.period.start <= d.work.period.end, { message: 'work.period ends before it starts' })
+    .refine(
+      (d) => d.language === 'en' || (d.titleKo !== undefined && d.venueKo !== undefined && d.venueShortKo !== undefined && d.authors.every((a) => a.nameKo !== undefined)),
+      { message: 'a paper in Korean needs titleKo, venueKo, venueShortKo and every author’s nameKo' },
+    );
 }
 
 export const newsSchema = z.object({

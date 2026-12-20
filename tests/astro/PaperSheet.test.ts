@@ -158,3 +158,80 @@ describe('PaperSheet.astro', () => {
     expect(html).toMatch(/<a class="paper__link" href="\/papers\/cog-2026\.pdf"/);
   });
 });
+
+// owner 2026-12-20 (named change, a paper written in Korean): the M.S. thesis's Korean page leads with the Korean title,
+// names (upright Korean affiliations), abstract and 주요어 line, the English title marked (영문 제목) and the English
+// abstract second; its English page marks the English title "(in Korean)" on the title's last word (a no-break space).
+// The thesis abstract has three paragraphs: the first runs in after the label, the others are indented paragraphs.
+describe('PaperSheet.astro: a paper written in Korean', () => {
+  const TITLE_EN = 'A Study on Defining and Predicting Engagement Value Based on Win Probability Change in League of Legends';
+  const TITLE_KO = '리그 오브 레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구';
+  const thesisEn: PaperPageData = {
+    ...en,
+    id: 'ms-thesis-engagement-value',
+    venueLine: 'M.S. thesis, Graduate School of Data Science, Pusan National University',
+    title: TITLE_EN,
+    inKorean: true,
+    authors: [{ name: 'Seongeun Baek', me: true, affiliation: ['Department of Data Science', 'Graduate School of Data Science', 'Pusan National University'] }],
+    abstract: 'First English paragraph.\nSecond English paragraph.\nThird English paragraph.',
+    keywords: ['League of Legends', 'engagement value'],
+    keywordsRunIn: 'Keywords',
+    presentation: null,
+    statusNote: 'To be deposited in the library after the degree',
+    code: null,
+  };
+  const thesisKo: PaperPageData = {
+    ...thesisEn,
+    venueLine: '부산대학교 데이터사이언스전문대학원 석사 학위논문',
+    venueLang: 'ko',
+    title: TITLE_KO,
+    titleLang: 'ko',
+    titleEn: TITLE_EN,
+    inKorean: false,
+    authors: [{ name: '백성은', me: true, affiliation: ['부산대학교 데이터사이언스전문대학원 데이터사이언스학과'] }],
+    authorsLang: 'ko',
+    abstractKo: '첫째 문단.\n둘째 문단.\n셋째 문단.',
+    keywordsKo: { runIn: '주요어', items: ['리그 오브 레전드', '교전 가치'] },
+    koreanFirst: true,
+    statusNote: '학위 수여 뒤 도서관 등록 예정',
+  };
+
+  it('ko: Korean h1, the English title marked (영문 제목), Korean names, then the Korean abstract and 주요어 before the English abstract', async () => {
+    const html = await render('ko', thesisKo);
+    expect(html).toMatch(/<p class="paper__running"[^>]*lang="ko"[^>]*>부산대학교 데이터사이언스전문대학원 석사 학위논문<\/p>/);
+    expect(html).toMatch(new RegExp(`<h1(?=[^>]*id="paper-title")(?=[^>]*lang="ko")[^>]*>${TITLE_KO}</h1>`));
+    expect(html).toMatch(new RegExp(`<p class="paper__title-ko"[^>]*lang="en"[^>]*>${TITLE_EN} <span class="paper__title-ko-mark"[^>]*lang="ko"[^>]*>\\(영문 제목\\)</span></p>`));
+    expect(html).toMatch(/<ul(?=[^>]*class="paper__authors")(?=[^>]*lang="ko")[^>]*>/);
+    expect(html).toMatch(/class="paper__author-name"[^>]*>백성은</);
+    expect(html).not.toContain('국문 제목');
+    expect(html).not.toContain('in Korean');
+    const koAbstract = html.indexOf('id="abstract-ko-label"');
+    const koTerms = html.indexOf('id="keywords-ko-label"');
+    const enAbstract = html.indexOf('id="abstract-label"');
+    const enTerms = html.indexOf('id="keywords-label"');
+    expect(koAbstract).toBeGreaterThan(-1);
+    expect([koAbstract < koTerms, koTerms < enAbstract, enAbstract < enTerms]).toEqual([true, true, true]);
+    expect(html.match(/id="abstract-ko-label"/g)).toHaveLength(1);
+    expect(html).toMatch(/<h2 id="keywords-ko-label"[^>]*>주요어<span aria-hidden="true"[^>]*>—<\/span><\/h2><p class="paper__text"[^>]*>리그 오브 레전드, 교전 가치<\/p>/);
+    expect(html).toMatch(/<h2 id="keywords-label"[^>]*>Keywords<span aria-hidden="true"[^>]*>—<\/span><\/h2>/);
+    expect(html).toMatch(/<section(?=[^>]*id="abstract")(?=[^>]*class="[^"]*paper__block--second)[^>]*>/);
+    // three paragraphs a language: one runs in, two follow as indented paragraphs
+    expect(html).toMatch(/>국문 초록<span aria-hidden="true"[^>]*>—<\/span><\/h2><p class="paper__text"[^>]*>첫째 문단\.<\/p><p class="paper__text paper__text--more"[^>]*>둘째 문단\.<\/p><p class="paper__text paper__text--more"[^>]*>셋째 문단\.<\/p>/);
+    expect(html).toMatch(/>Abstract<span aria-hidden="true"[^>]*>—<\/span><\/h2><p class="paper__text"[^>]*>First English paragraph\.<\/p><p class="paper__text paper__text--more"[^>]*>Second English paragraph\.<\/p>/);
+  });
+
+  it('en: the English title marked (in Korean) on its last word; no Korean block; the venue line as given', async () => {
+    const html = await render('en', thesisEn);
+    expect(html).toMatch(new RegExp(`<h1(?=[^>]*lang="en")[^>]*>${TITLE_EN}<span class="paper__title-lang"[^>]*>(?:&nbsp;|\u00A0)\\(in Korean\\)</span></h1>`));
+    expect(html).toMatch(/<p class="paper__running"[^>]*lang="en"[^>]*>M\.S\. thesis, Graduate School of Data Science, Pusan National University<\/p>/);
+    expect(html).not.toMatch(/paper__title-ko|paper__block--ko|paper__block--second|영문 제목|주요어/);
+    expect(html.match(/class="paper__text paper__text--more"/g)).toHaveLength(2);
+  });
+
+  it('typography: Korean affiliations stand upright (the English ones stay italic)', () => {
+    const src = readSource('src/components/research/PaperSheet.astro');
+    expect(src).toMatch(/\.paper__affil \{[^}]*font-style: italic;/);
+    expect(src).toMatch(/\.paper__authors:lang\(ko\) \.paper__affil \{ font-style: normal; \}/);
+    expect(src).toMatch(/\.paper__text--more \{[^}]*text-indent:/);
+  });
+});

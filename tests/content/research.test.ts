@@ -78,6 +78,80 @@ describe('publication', () => {
     expect(data.facts).toEqual({ matches: { ko: '13,948', en: '13,948' }, samples: { ko: '817,766', en: '817,766' }, cohorts: { ko: '12', en: '12' }, primaryCohorts: { ko: '11', en: '11' } });
   });
 
+  // owner 2026-12-20: the Database Research paper, from the final version (accepted, volume and issue to come; "PDF는
+  // 올리지 않음"; written in Korean, so both printed titles are official and the site shows the Korean record on ko pages)
+  it('the Database Research paper validates: in Korean, accepted, no DOI, PDF or code, its printed titles and keywords', () => {
+    const DBR = 'src/content/publications/dbr-counseling-keywords.md';
+    const result = publication.safeParse(readFrontmatter(DBR));
+    expect(result.error?.issues ?? []).toEqual([]);
+    const data = publication.parse(readFrontmatter(DBR));
+    expect(data.title).toBe('Group-Level Keyword Selection and Multidimensional Lexical Structure Analysis of Korean Child Counseling Utterances');
+    expect(data.titleKo).toBe('아동 상담 발화의 집단별 특징어 선정과 다차원 어휘 구조 분석');
+    expect(data.language).toBe('ko');
+    expect([data.venue, data.venueKo, data.venueShort, data.venueShortKo]).toEqual(['Database Research', '데이타베이스연구', 'Database Research', '데이타베이스연구']);
+    expect([data.year, data.format, data.status]).toEqual([2026, 'Journal', 'accepted']);
+    expect([data.doi, data.pdf, data.code]).toEqual([null, null, null]);
+    expect(data.statusNote).toEqual({ ko: '데이타베이스연구 게재 예정', en: 'To appear in Database Research' });
+    expect(data.authors.map((a) => [a.name, a.nameKo, a.me])).toEqual([['Seongeun Baek', '백성은', true], ['Joonho Kwon', '권준호', false]]);
+    for (const a of data.authors) expect(a.affiliationKo).toEqual(['부산대학교 데이터사이언스전문대학원 데이터사이언스학과']);
+    expect(data.keywordsRunIn).toBe('Keywords');
+    expect(data.keywords).toEqual(['child counseling utterances', 'keyword analysis', 'Korean morphological analysis', 'correspondence analysis', 'suspected maltreatment types']);
+    expect(data.keywordsKo).toEqual({ runIn: '주제어', items: ['아동 상담 발화', '특징어 분석', '한국어 형태소 분석', '대응분석', '학대의심 유형'] });
+    expect(data.abstract).toMatch(/^Grouping child counseling records by the type of maltreatment counselors suspect reveals keywords/);
+    expect(data.abstract).toMatch(/driven by expressions shared across suspected types and those driven by type-specific vocabulary\.$/);
+    expect(data.abstractKo).toMatch(/^상담사가 의심한 학대 유형에 따라 아동 상담 기록을 나누면/);
+    expect(data.abstractKo).toMatch(/유형 고유의 표현 중심인지 구조적으로 판별하게 해 준다\.$/);
+    expect(data.abstract).not.toContain('\n'); // one paragraph each
+    expect(data.bibtex).toMatch(/^@article\{/);
+    expect(data.bibtex).toMatch(/journal\s*=\s*\{Database Research\}/);
+    expect(data.bibtex).toMatch(/note\s*=\s*\{In Korean\. To appear\}/);
+    expect(data.highlight).toBe(false);
+    expect(data.card).toBeUndefined(); // no project card: the publication lists, its paper page and the CVs only
+    expect(data.work).toBeUndefined(); // no work period recorded: no growth step
+    expect(data.caseStudy).toBe('/research/dbr-counseling-keywords/');
+    expect(isKnownInternalHref(data.caseStudy ?? '', 'game')).toBe(true);
+  });
+
+  // owner 2026-12-20: the M.S. thesis, from the final version (approved 2026-12-18; degree in February 2027). The approval
+  // page with the committee's signatures is never published, and no committee member is named.
+  it('the M.S. thesis validates: in Korean, a thesis approved on 2026-12-18, three-paragraph abstracts, no PDF or code', () => {
+    const THESIS = 'src/content/publications/ms-thesis-engagement-value.md';
+    const result = publication.safeParse(readFrontmatter(THESIS));
+    expect(result.error?.issues ?? []).toEqual([]);
+    const data = publication.parse(readFrontmatter(THESIS));
+    expect(data.title).toBe('A Study on Defining and Predicting Engagement Value Based on Win Probability Change in League of Legends');
+    expect(data.titleKo).toBe('리그 오브 레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구');
+    expect(data.language).toBe('ko');
+    expect([data.venueShort, data.venueShortKo, data.year, data.format, data.status]).toEqual(['M.S. thesis', '석사 학위논문', 2027, 'Thesis', 'accepted']);
+    expect(data.presentation).toEqual({
+      ko: '지도교수 권준호 · 2026.12.18 인준 · 2027년 2월 학위 수여 예정',
+      en: 'Advisor: Prof. Joonho Kwon · approved Dec 18, 2026 · degree expected Feb 2027',
+    });
+    expect([data.doi, data.pdf, data.code]).toEqual([null, null, null]);
+    expect(data.authors.map((a) => [a.name, a.nameKo, a.me, a.affiliation])).toEqual([
+      ['Seongeun Baek', '백성은', true, ['Department of Data Science', 'Graduate School of Data Science', 'Pusan National University']],
+    ]);
+    // three paragraphs each (a blank line in the frontmatter); the line-end hyphens of post-hoc and solo-queue restored;
+    // the Korean middle dots set closed as elsewhere in the same abstract
+    expect(data.abstract.split('\n')).toHaveLength(3);
+    expect(data.abstractKo.split('\n')).toHaveLength(3);
+    expect(data.abstract).toContain('post-hoc action valuation');
+    expect(data.abstract).toContain('209,999 high-tier Korean solo-queue matches');
+    expect(data.abstractKo).toContain('14초·반경 2,000 킬 군집');
+    expect(data.abstractKo).toContain('무너뜨린다');
+    expect(data.abstractKo).toContain('복기·해설에서 결정적·이변 교전을');
+    expect(data.abstractKo).not.toMatch(/ · | ·|· /);
+    expect(data.keywordsKo).toEqual({ runIn: '주요어', items: ['리그 오브 레전드', 'e스포츠 분석', '교전 가치', '승리 확률', '교전 결과 예측', '공개 API 데이터'] });
+    expect(data.bibtex).toMatch(/^@mastersthesis\{/);
+    expect(data.bibtex).toMatch(/school\s*=\s*\{Graduate School of Data Science, Pusan National University\}/);
+    expect(data.tldrData).toBeDefined(); // the general version reads it by its implication (owner 2026-12-11)
+    expect(data.work).toBeUndefined();
+    expect(data.caseStudy).toBe('/research/ms-thesis-engagement-value/');
+    expect(isKnownInternalHref(data.caseStudy ?? '', 'game')).toBe(true);
+    // the thumbnail is the thesis's own Fig. 1.2, never its Fig. 1.1 (a Riot map image)
+    expect(fullText(THESIS)).toMatch(/src: "\.\.\/\.\.\/assets\/research\/ms-thesis\/research-flow\.webp"/);
+  });
+
   it('paper page data (D-15): IEEE keywords, affiliations without e-mail, presentation lines, short title', () => {
     const data = publication.parse(readFrontmatter(PUB));
     // Verbatim from the IEEEkeywords block of LOL_teamfight/paper/abstract.tex.
@@ -170,6 +244,10 @@ describe('news', () => {
     const admitted = newsSchema.parse(readFrontmatter('src/content/news/2026-12-04-gist-phd-admitted.md'));
     expect(admitted).toMatchObject({ date: '2026-12-04', kind: 'education', href: '/records/#education' });
     expect(admitted.short).toEqual({ ko: 'GIST AI학과 박사과정 합격', en: 'Admitted to the Ph.D. program at GIST' });
+    // owner 2026-12-20: the M.S. thesis approval, dated by the thesis's approval page, linked to the thesis page
+    const approved = newsSchema.parse(readFrontmatter('src/content/news/2026-12-18-ms-thesis-approved.md'));
+    expect(approved).toMatchObject({ date: '2026-12-18', kind: 'education', href: '/research/ms-thesis-engagement-value/' });
+    expect(approved.short).toEqual({ ko: '석사 학위논문 인준', en: 'M.S. thesis approved' });
   });
 });
 
@@ -248,7 +326,9 @@ describe('final review fix 1: one wording per research fact across pages', () =>
 
   it('item 13: the home NOW PLAYING line gives each ongoing item the status the research page gives it', () => {
     // "준비 중: a · b / 진행 중: c" → one status per group; statuses come from researchPage.ongoing (the research page's wording).
-    const match: Record<string, RegExp> = { 'cog-journal': /저널|journal/i, 'ms-thesis': /석사|M\.S\./ };
+    // owner 2026-12-20 (named change): the M.S. thesis was approved and left the ongoing list and the home line
+    const match: Record<string, RegExp> = { 'cog-journal': /저널|journal/i };
+    for (const lang of langs) expect(homeCopy[lang].researchNowPlaying, lang).not.toMatch(/석사|M\.S\./);
     // owner 2026-12-10 (named change): the planned PUBG group became the accepted ACM SAC 2027 paper's upcoming talk
     expect(homeCopy.ko.researchNowPlaying).toMatch(/ \/ 발표 예정: \{pub\.sac-2027-evaluation-units\.venueShort\} 정규 논문$/);
     expect(homeCopy.en.researchNowPlaying).toMatch(/ \/ Upcoming talk: \{pub\.sac-2027-evaluation-units\.venueShort\} regular paper$/);
@@ -266,16 +346,16 @@ describe('final review fix 1: one wording per research fact across pages', () =>
     }
   });
 
-  it('item 17: the M.S. thesis is described with the research page wording on /records/ and the Academic CV too', () => {
+  // owner 2026-12-20 (named change): the thesis was approved and left the ongoing list, so the education line on /records/
+  // and in the Academic CV carries the titles the final thesis prints (its publication entry), not the ongoing item's
+  it('item 17: the M.S. thesis line on /records/ and in the Academic CV carries the titles of the thesis entry', () => {
     const resume = resumeSchema.parse(parseYamlDocument(readFileSync('src/data/resume.yaml', 'utf8'), 'resume'));
     const thesis = resume.education.find((e) => e.id === 'ms-pnu')?.thesis;
-    const research = researchPage.ongoing.find((o) => o.id === 'ms-thesis');
+    const entry = publication.parse(readFrontmatter('src/content/publications/ms-thesis-engagement-value.md'));
     expect(thesis).toBeDefined();
-    expect(research).toBeDefined();
-    const topic = { ko: research!.title.ko.replace(/^석사 학위논문: /, ''), en: research!.title.en.replace(/^M\.S\. thesis: /, '') };
-    expect(topic.ko).not.toBe(research!.title.ko);
-    expect(topic.en).not.toBe(research!.title.en);
-    for (const lang of langs) expect(thesis![lang].split(' — ')[1], lang).toBe(topic[lang]);
+    expect(researchPage.ongoing.map((o): string => o.id)).not.toContain('ms-thesis');
+    expect(thesis!.ko).toBe(`석사 학위논문(2026년 12월 인준) — ${entry.titleKo}`);
+    expect(thesis!.en).toBe(`M.S. thesis (approved Dec 2026) — ${entry.title}`);
   });
 });
 
@@ -287,10 +367,11 @@ describe('ongoing research statuses: one source (owner ruling 2026-10-06)', () =
   const stateOf = (id: string) => researchPage.ongoing.find((o) => o.id === id)?.state;
   const paren = (state: keyof typeof RESEARCH_STATUS) => ({ ko: `(${RESEARCH_STATUS[state].ko})`, en: `(${RESEARCH_STATUS[state].en.toLowerCase()})` });
 
-  it('the ongoing list: journal and thesis in progress; each status starts with its state label', () => {
+  it('the ongoing list: the journal extension in progress; each status starts with its state label', () => {
     expect(RESEARCH_STATUS).toEqual({ inProgress: { ko: '진행 중', en: 'In progress' }, planned: { ko: '예정', en: 'Planned' } });
     // owner 2026-12-10 (named change): the planned PUBG study left the list (its paper was accepted at ACM SAC 2027)
-    expect(researchPage.ongoing.map((o) => [o.id, o.state])).toEqual([['cog-journal', 'inProgress'], ['ms-thesis', 'inProgress']]);
+    // owner 2026-12-20 (named change): the M.S. thesis left it too (approved 2026-12-18; listed with the publications)
+    expect(researchPage.ongoing.map((o) => [o.id, o.state])).toEqual([['cog-journal', 'inProgress']]);
     for (const o of researchPage.ongoing) for (const lang of langs) expect(o.status[lang].split(' · ')[0], `${o.id} ${lang}`).toBe(RESEARCH_STATUS[o.state][lang]);
   });
 
@@ -307,7 +388,9 @@ describe('ongoing research statuses: one source (owner ruling 2026-10-06)', () =
     const thesis = resume.education.find((e) => e.id === 'ms-pnu')?.thesis;
     const rip = Object.fromEntries(resume.researchInProgress.map((r) => [r.id, r.text]));
     for (const lang of langs) {
-      expect(thesis?.[lang]).toContain(paren(stateOf('ms-thesis')!)[lang]);
+      // owner 2026-12-20 (named change): the approved thesis's line says so instead of "(진행 중)"
+      expect(thesis?.[lang]).not.toContain(paren('inProgress')[lang]);
+      expect(thesis?.[lang]).toContain({ ko: '(2026년 12월 인준)', en: '(approved Dec 2026)' }[lang]);
       expect(rip['cog-journal-extension']?.[lang]).toContain(paren(stateOf('cog-journal')!)[lang]);
     }
     // owner 2026-12-10 (named change): the PUBG line left the Academic CV's in-progress list with the study
@@ -318,47 +401,45 @@ describe('ongoing research statuses: one source (owner ruling 2026-10-06)', () =
   });
 });
 
-// Owner facts 2026-10-06: the M.S. thesis title lives once, on the ongoing item (the PUBG study's working title went with
-// the study on 2026-12-10: its paper was accepted at ACM SAC 2027 under its own title).
+// Owner facts 2026-10-06: the M.S. thesis title lived once, on the ongoing item (the PUBG study's working title went with
+// the study on 2026-12-10: its paper was accepted at ACM SAC 2027 under its own title). owner 2026-12-20 (named change):
+// the thesis was approved, so its title lives once again, on its publication entry (the final thesis's printed titles;
+// the draft's "리그오브레전드" and "Win-Probability" are gone everywhere).
 describe('ongoing work titles: one source (owner, 2026-10-06)', () => {
   const langs = ['ko', 'en'] as const;
-  type L = { ko: string; en: string };
-  type Ongoing = (typeof researchPage.ongoing)[number] & { label?: L; workTitle?: { text: L; tentative: boolean } };
-  const item = (id: string) => researchPage.ongoing.find((o) => o.id === id) as Ongoing;
-  const THESIS_KO = '리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구';
+  const DRAFT = { ko: '리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구', en: 'Based on Win-Probability Change' };
   const PUBG = 'Surviving a Shrinking Habitat: Phase-Conditioned Elimination Hazards from Large-Scale Battle Royale Telemetry';
 
-  it('research-page.ts holds the thesis title (ko exact, en draft); no working title is left', () => {
-    const thesis = item('ms-thesis');
-    expect(thesis.workTitle?.text.ko).toBe(THESIS_KO);
-    expect(thesis.workTitle?.text.en).toBe('A Study on Defining and Predicting Engagement Value Based on Win-Probability Change in League of Legends');
-    expect(thesis.workTitle?.tentative).toBe(false);
-    for (const lang of langs) expect(thesis.title[lang]).toBe(`${thesis.label?.[lang]}: ${thesis.workTitle?.text[lang]}`);
-    expect(thesis.label).toEqual({ ko: '석사 학위논문', en: 'M.S. thesis' });
+  it('research-page.ts holds no work title now; no working title is left', () => {
     // owner 2026-12-10 (named change): the PUBG item and its working title are gone; the label stays for the next one
     expect(researchPage.ongoing.map((o): string => o.id)).not.toContain('pubg-survival');
-    expect(researchPage.ongoing.filter((o) => (o as Ongoing).workTitle?.tentative).map((o) => o.id)).toEqual([]);
+    expect(researchPage.ongoing.map((o): string => o.id)).not.toContain('ms-thesis');
+    expect(researchPage.ongoing.filter((o) => o.workTitle !== undefined || o.label !== undefined).map((o) => o.id)).toEqual([]);
     expect(WORKING_TITLE).toEqual({ ko: '가제', en: 'Working title' });
-    expect(readFileSync('src/data/research-page.ts', 'utf8')).not.toContain(PUBG);
+    const page = readFileSync('src/data/research-page.ts', 'utf8');
+    expect(page).not.toContain(PUBG);
+    for (const lang of langs) expect(page).not.toContain(DRAFT[lang]);
   });
 
-  it('resume.yaml (records, the PDFs) carries the same titles', () => {
+  it('resume.yaml (records, the PDFs) carries the thesis entry’s titles', () => {
     const resume = resumeSchema.parse(parseYamlDocument(readFileSync('src/data/resume.yaml', 'utf8'), 'resume'));
     const thesis = resume.education.find((e) => e.id === 'ms-pnu')?.thesis;
-    for (const lang of langs) expect(thesis?.[lang].endsWith(` — ${item('ms-thesis').workTitle!.text[lang]}`), lang).toBe(true);
+    const entry = publication.parse(readFrontmatter('src/content/publications/ms-thesis-engagement-value.md'));
+    expect(thesis?.ko.endsWith(` — ${entry.titleKo}`)).toBe(true);
+    expect(thesis?.en.endsWith(` — ${entry.title}`)).toBe(true);
+    const yaml = readFileSync('src/data/resume.yaml', 'utf8');
+    for (const lang of langs) expect(yaml).not.toContain(DRAFT[lang]);
     // owner 2026-12-10 (named change): the PUBG working title left resume.yaml with the study
     expect(resume.researchInProgress.find((r) => r.id === 'pubg-spatiotemporal')).toBeUndefined();
-    expect(readFileSync('src/data/resume.yaml', 'utf8')).not.toContain(PUBG);
+    expect(yaml).not.toContain(PUBG);
   });
 
-  it('the growth slots keep the short labels and show the titles under them', () => {
+  it('the growth slots: only the journal extension is left, without a title under it', () => {
     for (const lang of langs) {
       const future = buildGrowth(loadGrowthInputs(lang), lang).future;
-      const thesis = future.find((f) => f.id === 'ms-thesis');
-      expect(thesis?.title).toBe(item('ms-thesis').label?.[lang]);
-      expect(thesis?.sub).toBe(item('ms-thesis').workTitle?.text[lang]);
       // owner 2026-12-10 (named change): the PUBG slot left with the study (its paper was accepted at ACM SAC 2027)
-      expect(future.map((f) => f.id)).toEqual(['cog-journal', 'ms-thesis']);
+      // owner 2026-12-20 (named change): the thesis slot left with the approved thesis
+      expect(future.map((f) => f.id)).toEqual(['cog-journal']);
       expect(future.find((f) => f.id === 'cog-journal')?.sub).toBeNull();
     }
   });

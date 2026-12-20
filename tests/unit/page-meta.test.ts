@@ -84,8 +84,21 @@ describe('PAGE_META', () => {
     expect(containsTrademark('from 30 seconds of public match records (Riot API).')).toBe(true);
   });
 
-  it('paper pages: the general version reads the SAC paper by its implication; titles stay the same on both versions', () => {
-    expect(Object.keys(PAPER_META_DATA)).toEqual(['sac-2027-evaluation-units']);
+  // owner 2026-12-20 (named change): the M.S. thesis reads by its implication on the general version too (its tldrData);
+  // the Database Research paper (not a game paper) reads the same on both
+  it('paper pages: the general version reads the SAC paper and the thesis by their implication; titles stay the same on both versions', () => {
+    expect(Object.keys(PAPER_META_DATA)).toEqual(['sac-2027-evaluation-units', 'ms-thesis-engagement-value']);
+    for (const lang of LANGS) {
+      const game = paperMetaFor('ms-thesis-engagement-value', lang, 'game', facts);
+      const data = paperMetaFor('ms-thesis-engagement-value', lang, 'data', facts);
+      expect(data.title).toBe(game.title);
+      expect(data.description).not.toBe(game.description);
+      expect(data.description).toMatch(lang === 'ko' ? /결과 척도가 없는 사건/ : /events with no recorded outcome/);
+      expect(paperMetaFor('dbr-counseling-keywords', lang, 'data', facts)).toEqual(paperMetaFor('dbr-counseling-keywords', lang, 'game', facts));
+      // a paper in Korean: the venue token reads 데이타베이스연구 on ko, Database Research on en
+      expect(game.description).toMatch(/석사 학위논문|M\.S\. thesis/);
+      expect(paperMetaFor('dbr-counseling-keywords', lang, 'game', facts).description).toContain(lang === 'ko' ? '데이타베이스연구 게재 예정' : 'Database Research paper (in Korean, to appear)');
+    }
     for (const lang of LANGS) {
       const game = paperMetaFor('sac-2027-evaluation-units', lang, 'game', facts);
       const data = paperMetaFor('sac-2027-evaluation-units', lang, 'data', facts);

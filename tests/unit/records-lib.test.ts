@@ -115,7 +115,8 @@ describe('records helpers', () => {
     expect(ko.map((s) => s.period)).toEqual(['2027.03 – (입학 예정)', '2025.03 – 2027.02 (졸업 예정)', '2017.02 – 2025.02']);
     expect(ko.map((s) => s.gpa)).toEqual([null, '4.1/4.5', '3.18/4.5']);
     expect(ko[0]).toMatchObject({ school: '광주과학기술원(GIST)', degree: 'AI학과 박사과정', thesis: null, lab: { href: 'https://cilab.gist.ac.kr/hp/' } });
-    expect(ko[1]?.thesis).toMatch(/^석사 학위논문\(진행 중\)/);
+    // owner 2026-12-20 (named change): the thesis was approved (2026-12-18), so its line says so instead of "(진행 중)"
+    expect(ko[1]?.thesis).toMatch(/^석사 학위논문\(2026년 12월 인준\) — 리그 오브 레전드에서 /);
     const en = educationSteps(resume, 'en');
     expect(en.map((s) => s.period)).toEqual(['Mar 2027 – (incoming)', 'Mar 2025 – Feb 2027 (expected)', 'Feb 2017 – Feb 2025']);
     expect(en[0]).toMatchObject({ school: 'Gwangju Institute of Science and Technology (GIST)', degree: 'Ph.D. program, Department of AI' });

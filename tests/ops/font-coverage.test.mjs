@@ -231,13 +231,16 @@ test('every character a built page can render is in the subset font file that pa
 });
 
 // owner 2026-12-10 (named change): the ACM SAC 2027 paper has Korean paper pages too, so two papers × two versions
+// owner 2026-12-20 (named change): + the Database Research paper and the M.S. thesis (written in Korean), so four × two
 test('the Korean paper pages load the Korean serif and no other page does', () => {
   const withSerif = builtPages()
     .filter((p) => fontFaces(new JSDOM(readFileSync(p.file, 'utf8')).window.document).some((f) => f.family === SERIF_KO_FAMILY))
     .map((p) => p.route);
   assert.deepEqual(withSerif.sort(), [
-    '/data/research/cog-2026-engagement/', '/data/research/sac-2027-evaluation-units/',
-    '/game/research/cog-2026-engagement/', '/game/research/sac-2027-evaluation-units/',
+    '/data/research/cog-2026-engagement/', '/data/research/dbr-counseling-keywords/', '/data/research/ms-thesis-engagement-value/',
+    '/data/research/sac-2027-evaluation-units/',
+    '/game/research/cog-2026-engagement/', '/game/research/dbr-counseling-keywords/', '/game/research/ms-thesis-engagement-value/',
+    '/game/research/sac-2027-evaluation-units/',
   ]);
 });
 
@@ -312,8 +315,9 @@ test('DS-1: data pages declare and preload the display face; no game or neutral 
     }
   }
   // owner 2026-10-08: + /data/projects/kbo-attendance/ and resort-menu-demand/ (ko, en). owner 2026-12-10 (named change):
-  // + /data/research/sac-2027-evaluation-units/ (ko, en)
-  assert.equal(data, 22, 'the 22 general-version pages');
+  // + /data/research/sac-2027-evaluation-units/ (ko, en). owner 2026-12-20 (named change): + /data/research/
+  // dbr-counseling-keywords/ and ms-thesis-engagement-value/ (ko, en)
+  assert.equal(data, 26, 'the 26 general-version pages');
   assert.deepEqual(wrong, []);
 });
 

@@ -3,10 +3,13 @@ import { guideCount, guideLine, guidePlate, guideUpdated, guideYears, guideYears
 
 describe('the guide plate (src/lib/guide.ts; owner 2026-11-28)', () => {
   it('guideCount: each kind with its counter, ko and en', () => {
-    const ko = (['works', 'awards', 'papers', 'inProgress', 'planned', 'education', 'documents'] as const).map((kind) => guideCount('ko', kind, 2));
-    expect(ko).toEqual(['작업 2점', '수상 2회', '논문 2편', '진행 중 2건', '예정 2건', '학력 2건', '문서 2종']);
-    const en = (['works', 'awards', 'papers', 'inProgress', 'planned', 'education', 'documents'] as const).map((kind) => guideCount('en', kind, 2));
-    expect(en).toEqual(['Works 2', 'Awards 2', 'Papers 2', 'In progress 2', 'Planned 2', 'Education 2', 'Documents 2']);
+    // owner 2026-12-20 (named change): + theses, the M.S. thesis counted apart from the papers
+    const ko = (['works', 'awards', 'papers', 'theses', 'inProgress', 'planned', 'education', 'documents'] as const).map((kind) => guideCount('ko', kind, 2));
+    expect(ko).toEqual(['작업 2점', '수상 2회', '논문 2편', '학위논문 2편', '진행 중 2건', '예정 2건', '학력 2건', '문서 2종']);
+    const en = (['works', 'awards', 'papers', 'theses', 'inProgress', 'planned', 'education', 'documents'] as const).map((kind) => guideCount('en', kind, 2));
+    expect(en).toEqual(['Works 2', 'Awards 2', 'Papers 2', 'Theses 2', 'In progress 2', 'Planned 2', 'Education 2', 'Documents 2']);
+    expect(guideLine('ko', [['papers', 3], ['theses', 1]])).toBe('논문 3편 · 학위논문 1편');
+    expect(guideLine('en', [['papers', 3], ['theses', 0]])).toBe('Papers 3');
   });
 
   it('guideLine: the parts joined with a middot; a zero count is left out; all zero is an empty line', () => {

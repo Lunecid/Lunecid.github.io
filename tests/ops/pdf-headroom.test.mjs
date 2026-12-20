@@ -46,7 +46,9 @@ test('HEADROOM_BUDGETS cover the four résumés and the Academic CV', () => {
   assert.deepEqual(HEADROOM_BUDGETS['resume-data-ko'], { pages: 2, minFreePercent: 5 });
   // owner 2026-12-11 (named change, "둘다 고쳐"): the CV printed a third page holding only its as-of line; it now has a
   // budget of 2 pages, checked against the PDF's own page count (its free % gate is 0: the continuous model overstates)
-  assert.deepEqual(HEADROOM_BUDGETS['cv-academic'], { pages: 2, minFreePercent: 0 });
+  // owner 2026-12-20 (named change, the Database Research paper on the Academic CV with its abstract): 3 pages, the
+  // third holding the Training and Skills sections whole
+  assert.deepEqual(HEADROOM_BUDGETS['cv-academic'], { pages: 3, minFreePercent: 0 });
 });
 
 // 2026-12-11 (named change): ⌈content ÷ printable⌉ is only a lower bound on pages (items that may not break leave a

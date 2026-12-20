@@ -19,10 +19,11 @@ describe('GrowthQuestLog.astro (game version)', () => {
 
   // owner 2026-12-10 (named change): three locked slots → two (the planned PUBG slot left with the ACM SAC 2027 paper)
   // owner 2026-12-11 (named change): the SAC paper is the eighth quest card
-  it('eight quest cards and two locked slots, each with a focusable node that links to its card', async () => {
+  // owner 2026-12-20 (named change): two locked slots → one (the M.S. thesis slot left with the approved thesis)
+  it('eight quest cards and one locked slot, each with a focusable node that links to its card', async () => {
     const html = await render('ko');
     const all = cards(html);
-    expect(all.filter((c) => /class="[^"]*gq-q--lock/.test(c))).toHaveLength(2);
+    expect(all.filter((c) => /class="[^"]*gq-q--lock/.test(c))).toHaveLength(1);
     expect(all.filter((c) => /class="gq-q gq-q--(top|bot)/.test(c))).toHaveLength(8);
     for (const s of model.ko.steps) {
       expect(html).toMatch(new RegExp(`<a[^>]*class="gq-node[^"]*"[^>]*href="#gr-q-${s.id}"`));
@@ -31,7 +32,7 @@ describe('GrowthQuestLog.astro (game version)', () => {
     for (const f of model.ko.future) expect(html).toMatch(new RegExp(`href="#gr-q-${f.id}"[^>]*aria-label="${f.title}, ${f.status}"`));
     // every node has a visible tooltip twin (hover and keyboard focus) and an accessible name
     const nodes = [...html.matchAll(/<a[^>]*class="gq-node[^"]*"[^>]*>([\s\S]*?)<\/a>/g)];
-    expect(nodes).toHaveLength(10);
+    expect(nodes).toHaveLength(9);
     for (const n of nodes) {
       expect(n[0]).toMatch(/aria-label="[^"]+"/);
       expect(n[1]).toMatch(/class="gq-tip"[^>]*aria-hidden="true"/);
@@ -87,18 +88,20 @@ describe('GrowthQuestLog.astro (game version)', () => {
     expect(html.match(/class="gq-stage gq-stage--\d"/g)).toHaveLength(3);
     expect(html).toMatch(/<details class="gq-tv"[^>]*>\s*<summary[^>]*>[\s\S]*표로 보기/);
     const table = /<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '';
-    expect(table.match(/<th scope="row">/g)).toHaveLength(10); // owner 2026-12-11 (named change): 8 steps + 2 open slots
+    // owner 2026-12-11 (named change): 8 steps + 2 open slots; owner 2026-12-20 (named change): + 1 open slot (the thesis left)
+    expect(table.match(/<th scope="row">/g)).toHaveLength(9);
     expect(table).toContain('<caption>');
     expect(html).toMatch(/class="gq-tv__scroll"[^>]*tabindex="0"[^>]*role="region"/);
   });
 
   // owner 2026-12-10 (named change): the PUBG working title left with the planned slot (now the ACM SAC 2027 paper)
-  it('the open slots show the thesis title under its short label; no working title is left', async () => {
+  // owner 2026-12-20 (named change): the thesis slot and its title left with the approved thesis; the journal slot has none
+  it('the open slot shows no title under it; no working title is left', async () => {
     const html = await render('ko');
-    expect(html).toMatch(/class="gq-q__sub"[^>]*>리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구</);
-    expect(html).not.toMatch(/가제:|Surviving a Shrinking Habitat/);
-    const table = /<table[\s\S]*<\/table>/.exec(html)?.[0] ?? '';
-    expect(table).toContain('석사 학위논문<br>리그오브레전드에서');
+    const locked = cards(html).filter((c) => /class="[^"]*gq-q--lock/.test(c));
+    expect(locked).toHaveLength(1);
+    for (const card of locked) expect(card).not.toMatch(/class="gq-q__sub"/);
+    expect(html).not.toMatch(/가제:|Surviving a Shrinking Habitat|석사 학위논문|리그오브레전드/);
   });
 
   it('English: the same structure in English strings', async () => {

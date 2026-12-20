@@ -328,7 +328,8 @@ export const caseCopy = {
           change: '다른 패치에서 순위가 뒤집히면',
         },
       ],
-      ongoing: '진행 중: 저널 확장(교전 기준을 데이터 분포로 점검), 석사 학위논문(교전 전후 추정 승리 확률의 변화로 교전 가치를 정의).^[e]',
+      // owner 2026-12-20: the M.S. thesis left the research page's in-progress list (approved 2026-12-18), so it left this line
+      ongoing: '진행 중: 저널 확장(교전 기준을 데이터 분포로 점검).^[e]',
     },
     refs: {
       s1: '논문 초록.',
@@ -714,7 +715,7 @@ export const caseCopy = {
           change: 'if the ranking flips on another patch',
         },
       ],
-      ongoing: 'In progress: the journal extension (checking the engagement rule against the data distribution) and the master’s thesis (defining an engagement’s value by the change in estimated win probability across it).^[e]',
+      ongoing: 'In progress: the journal extension (checking the engagement rule against the data distribution).^[e]',
     },
     refs: {
       s1: 'The paper’s abstract.',

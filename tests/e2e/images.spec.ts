@@ -71,9 +71,10 @@ test.describe('N06: research figures code parts (F-057, F-066, F-081)', () => {
     );
     // Publication thumb is alt=""; the interest-row label-horizon keeps the long alt once.
     expect(alts.length, alts.join(' | ')).toBe(1);
-    // one thumb per paper (two since the ACM SAC 2027 paper, owner 2026-12-10), each decorative
+    // one thumb per paper (two since the ACM SAC 2027 paper, owner 2026-12-10; four since the Database Research paper
+    // and the M.S. thesis, owner 2026-12-20, named change), each decorative
     const thumbs = page.locator('.pub__media img');
-    await expect(thumbs).toHaveCount(2);
+    await expect(thumbs).toHaveCount(4);
     for (const thumb of await thumbs.all()) await expect(thumb).toHaveAttribute('alt', '');
   });
 

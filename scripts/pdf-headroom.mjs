@@ -8,13 +8,16 @@
  * owner 2026-12-11 (named change, "둘다 고쳐"): the Academic CV has a budget of 2 pages too. Its free % gate is 0: the
  * continuous model below overstates the room left (see lastPageFreePercent), so for the CV the binding check is the
  * PDF's own page count (assertPageBudget, run by build-pdfs on every budgeted document).
+ * owner 2026-12-20 (named change, the Database Research paper): the CV's budget is 3 pages. The owner put the accepted
+ * paper on the Academic CV, which prints each paper's abstract (Task 0 Q20); the Training and Skills sections move whole
+ * to page 3 (2 pages would mean dropping an abstract or shrinking the type, the owner's call).
  */
 export const HEADROOM_BUDGETS = /** @type {Readonly<Record<string, HeadroomBudget>>} */ ({
   'resume-en': { pages: 1, minFreePercent: 8 },
   'resume-ko': { pages: 2, minFreePercent: 5 },
   'resume-data-en': { pages: 1, minFreePercent: 8 },
   'resume-data-ko': { pages: 2, minFreePercent: 5 },
-  'cv-academic': { pages: 2, minFreePercent: 0 },
+  'cv-academic': { pages: 3, minFreePercent: 0 },
 });
 
 /**

@@ -175,11 +175,11 @@ export const growthSteps: readonly GrowthStepDef[] = [
 
 /** Open slots after the timeline: titles and statuses from research-page.ts ongoing (statuses: RESEARCH_STATUS, owner
  *  ruling 2026-10-06). `label` replaces the item's title with a short one (the PUBG slot used it until owner
- *  2026-12-10: its paper was accepted at ACM SAC 2027, so the study left the ongoing list and this slot with it). */
+ *  2026-12-10: its paper was accepted at ACM SAC 2027, so the study left the ongoing list and this slot with it).
+ *  owner 2026-12-20: the M.S. thesis slot left too (approved 2026-12-18; it left the ongoing list). The thesis gets no
+ *  timeline step: a step needs the work period of a paper (`work`), which the thesis does not record. */
 export const growthFuture: readonly { id: string; ongoing: string; label?: Localized }[] = [
   { id: 'cog-journal', ongoing: 'cog-journal' },
-  // the short label (석사 학위논문 / M.S. thesis), its title under it
-  { id: 'ms-thesis', ongoing: 'ms-thesis' },
 ];
 
 export const growthCopy = {

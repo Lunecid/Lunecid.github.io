@@ -9,8 +9,8 @@ const LANGS = ['ko', 'en'] as const;
 const plateOf = (page: import('@playwright/test').Page) => page.locator('main .ed-tblock__meta li').allTextContents();
 const UPDATED = { ko: /^마지막 업데이트 \d{4}\.\d{2}\.\d{2}$/, en: /^Last updated [A-Z][a-z]{2} \d{1,2}, \d{4}$/ };
 const WORDS = {
-  ko: { works: (n: number) => `작업 ${n}점`, awards: (n: number) => `수상 ${n}회`, papers: (n: number) => `논문 ${n}편`, education: (n: number) => `학력 ${n}건`, documents: (n: number) => `문서 ${n}종` },
-  en: { works: (n: number) => `Works ${n}`, awards: (n: number) => `Awards ${n}`, papers: (n: number) => `Papers ${n}`, education: (n: number) => `Education ${n}`, documents: (n: number) => `Documents ${n}` },
+  ko: { works: (n: number) => `작업 ${n}점`, awards: (n: number) => `수상 ${n}회`, papers: (n: number) => `논문 ${n}편`, theses: (n: number) => `학위논문 ${n}편`, education: (n: number) => `학력 ${n}건`, documents: (n: number) => `문서 ${n}종` },
+  en: { works: (n: number) => `Works ${n}`, awards: (n: number) => `Awards ${n}`, papers: (n: number) => `Papers ${n}`, theses: (n: number) => `Theses ${n}`, education: (n: number) => `Education ${n}`, documents: (n: number) => `Documents ${n}` },
 };
 
 test.describe('general version: guide plates', () => {
@@ -56,7 +56,11 @@ test.describe('general version: guide plates', () => {
       await page.goto(dataPath('/research/', lang), { waitUntil: 'networkidle' });
       const research = await plateOf(page);
       expect(research).toHaveLength(3);
-      expect(research[0]).toBe(WORDS[lang].papers(await page.locator('#publications article.pub').count()));
+      // owner 2026-12-20 (named change): the M.S. thesis is listed with the papers and counted apart ('논문 3편 · 학위논문 1편')
+      const listed = await page.locator('#publications article.pub').count();
+      const theses = await page.locator('#publications article.pub[data-thesis]').count();
+      expect(theses).toBe(1);
+      expect(research[0]).toBe(`${WORDS[lang].papers(listed - theses)} · ${WORDS[lang].theses(theses)}`);
       // "진행 중 2건 · 예정 1건": the two counts add up to the rows of the ongoing list
       const ongoing = [...(research[1] ?? '').matchAll(/\d+/g)].map((m) => Number(m[0]));
       expect(ongoing.length).toBeGreaterThan(0);

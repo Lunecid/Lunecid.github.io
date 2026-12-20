@@ -39,12 +39,13 @@ describe('InProgressList.astro', () => {
   });
 
   // owner 2026-12-10 (named change): the PUBG row and its working title left with the ACM SAC 2027 paper
-  it('owner 2026-10-06: the thesis row carries its title; no working title is left', async () => {
+  // owner 2026-12-20 (named change): the thesis row left with the approved thesis (listed with the publications)
+  it('owner 2026-10-06: no thesis row and no working title is left', async () => {
     for (const variant of ['game', 'data'] as const) {
       const ko = await renderAstro(InProgressList, { props: { lang: 'ko', variant, items: ongoing } });
       const en = await renderAstro(InProgressList, { props: { lang: 'en', variant, items: ongoing } });
-      expect(ko).toContain('석사 학위논문: 리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구');
-      expect(en).toContain('M.S. thesis: A Study on Defining and Predicting Engagement Value Based on Win-Probability Change in League of Legends');
+      expect(ko).not.toContain('석사 학위논문');
+      expect(en).not.toContain('M.S. thesis');
       expect(ko).not.toMatch(/progress-list__work|가제:|Surviving a Shrinking Habitat/);
       expect(en).not.toMatch(/progress-list__work|Working title:|Surviving a Shrinking Habitat/);
     }

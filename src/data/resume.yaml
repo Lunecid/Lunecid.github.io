@@ -69,9 +69,10 @@ education:
       en: Data Science Lab (DataLab) · Advisor Prof. Joonho Kwon
       href: https://datalab.pusan.ac.kr/datalab/index.do
     thesis:
-      # 제목: research-page.ts ongoing[ms-thesis].workTitle과 같다(owner, 2026-10-06; 영문은 번역 초안)
-      ko: 석사 학위논문(진행 중) — 리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구
-      en: M.S. thesis (in progress) — A Study on Defining and Predicting Engagement Value Based on Win-Probability Change in League of Legends
+      # owner 2026-12-20: 최종본(2026-12-18 인준). 제목은 논문 표제지와 영문 Abstract 쪽 그대로이고, publications 컬렉션의
+      # ms-thesis-engagement-value.md(titleKo, title)와 같다. 학위논문은 publications 목록이 아니라 이 학력 줄에 둔다.
+      ko: 석사 학위논문(2026년 12월 인준) — 리그 오브 레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구
+      en: M.S. thesis (approved Dec 2026) — A Study on Defining and Predicting Engagement Value Based on Win Probability Change in League of Legends
       pdf: { ko: false, en: false, academic: true }
     pdf: { ko: true, en: true, academic: true }
   - id: bs-pnu
@@ -110,14 +111,19 @@ admission:
 
 # 논문 본문 정보(제목·저자·학회·초록·BibTeX)는 publications 컬렉션에 있다. 여기서는 참조와 PDF 포함 여부만 둔다.
 # 순서는 PDF에 적히는 순서다(최신순). owner 2026-12-10: ACM SAC 2027 정규 논문(구두 발표 예정) 채택.
+# owner 2026-12-20: 데이타베이스연구 논문(게재 확정, 권·호 미정, 한국어 논문)은 Academic CV와 국문 이력서에만 싣는다
+# ("영문 이력서엔 빼기": 영문 이력서는 한 쪽을 지킨다).
 publications:
   - ref: sac-2027-evaluation-units
     pdf: { ko: true, en: true, academic: true }
+  - ref: dbr-counseling-keywords
+    pdf: { ko: true, en: false, academic: true }
   - ref: cog-2026-engagement
     pdf: { ko: true, en: true, academic: true }
 
-# 진행 중인 연구(Academic CV 전용). 상태는 research-page.ts RESEARCH_STATUS와 같다(소유자 결정 2026-10-06: 저널 확장·학위논문 진행 중).
+# 진행 중인 연구(Academic CV 전용). 상태는 research-page.ts RESEARCH_STATUS와 같다(소유자 결정 2026-10-06: 저널 확장 진행 중).
 # owner 2026-12-10: 예정이던 PUBG 연구는 ACM SAC 2027 논문으로 채택되어 위 publications로 옮겼다.
+# owner 2026-12-20: 석사 학위논문은 인준되어(2026-12-18) 진행 중 목록을 떠났다(학력 줄의 thesis가 최종 제목을 싣는다).
 researchInProgress:
   - id: cog-journal-extension
     text:

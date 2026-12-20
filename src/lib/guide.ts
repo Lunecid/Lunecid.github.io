@@ -8,6 +8,7 @@ const COUNT_KEYS = {
   works: 'guide.works',
   awards: 'guide.awards',
   papers: 'guide.papers',
+  theses: 'guide.theses',
   inProgress: 'guide.inProgress',
   planned: 'guide.planned',
   education: 'guide.education',

@@ -40,10 +40,12 @@ const years = [...new Set(papers.map((paper) => paper.year))].sort((a, b) => b -
 // P2-8: the general version renders editorial markup; the Academic CV is the same PDF on both versions (P1-17).
 const editorial = v.theme === 'editorial';
 const academicCv = DOCUMENTS[v.documents.academic];
-// the general version's guide plate (owner 2026-11-28): the papers and the ongoing work this page lists
+// the general version's guide plate (owner 2026-11-28): the papers and the ongoing work this page lists. owner
+// 2026-12-20: the M.S. thesis is listed with the papers but counted apart ('논문 3편 · 학위논문 1편')
 const ongoing = (state: 'inProgress' | 'planned'): number => researchPage.ongoing.filter((item) => item.state === state).length;
+const theses = papers.filter((paper) => paper.thesis).length;
 const guide = editorial
-  ? guidePlate(guideLine(lang, [['papers', papers.length]]), guideLine(lang, [['inProgress', ongoing('inProgress')], ['planned', ongoing('planned')]]), guideUpdated(lang, todayIso(new Date())))
+  ? guidePlate(guideLine(lang, [['papers', papers.length - theses], ['theses', theses]]), guideLine(lang, [['inProgress', ongoing('inProgress')], ['planned', ongoing('planned')]]), guideUpdated(lang, todayIso(new Date())))
   : undefined;
 ---
 <Layout lang={lang} variant={variant} title={meta.title} description={meta.description} page="research" section="research" sectionIndex>

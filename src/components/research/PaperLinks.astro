@@ -13,7 +13,7 @@
 // simply always visible without JS) and the panels collapse *before first paint* via CSS keyed on the `html.js` class
 // (set synchronously in <head>, see head-init.ts) and a `data-open` attribute the script toggles — no waiting for the
 // deferred script to run at all. See the `.pub__panel` rule below and disclosure-trigger.ts.
-import type { PaperCardData } from '../../lib/publications';
+import { paragraphs, type PaperCardData } from '../../lib/publications';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import BibtexBlock from './BibtexBlock.astro';
@@ -28,6 +28,8 @@ interface Props {
 const { lang, paper, idBase = paper.id } = Astro.props;
 const pending = !paper.pdf && !paper.doi && paper.statusNote ? `${t(lang, 'research.pdf')} · ${paper.statusNote}` : null;
 const abstractId = `${idBase}-abstract`;
+// owner 2026-12-20: the thesis abstract has three paragraphs; a one-paragraph abstract keeps its single <p>
+const abstractParas = paragraphs(paper.abstract);
 const bibtexId = `${idBase}-bibtex`;
 ---
 <div class="pub__links" data-screen-only>
@@ -57,7 +59,9 @@ const bibtexId = `${idBase}-bibtex`;
   {/* Fix round 3 item 3: a no-JS-only caption, since the toggle button that would otherwise name this panel
       is hidden without JS (it does nothing there — no click handler ever attaches). */}
   <p class="pub__panel-label">{t(lang, 'research.abstract')}</p>
-  <p class="pub__abstract" lang={paper.abstractLang}>{paper.abstract}</p>
+  {abstractParas.length > 1
+    ? <div class="pub__abstract" lang={paper.abstractLang}>{abstractParas.map((text) => <p>{text}</p>)}</div>
+    : <p class="pub__abstract" lang={paper.abstractLang}>{paper.abstract}</p>}
 </div>
 <div id={bibtexId} class="pub__panel">
   <p class="pub__panel-label">{t(lang, 'research.bibtex')}</p>
@@ -116,4 +120,5 @@ const bibtexId = `${idBase}-bibtex`;
     padding: 12px 14px; background: var(--read-bg); border-left: 2px solid var(--read-line-strong);
     font-size: var(--fs-small); line-height: 1.7; max-width: var(--measure);
   }
+  .pub__abstract p + p { margin-top: .5em; }
 </style>

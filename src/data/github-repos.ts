@@ -6,7 +6,8 @@ import type { Localized } from '../i18n/utils';
 /**
  * Never shown in the section.
  * - AudioSync: unrelated to this portfolio.
- * - Child_Abuse: code of a manuscript under double-anonymised review; not shown until the review has ended (owner decides).
+ * - Child_Abuse: code behind the Database Research paper; it was hidden while the manuscript was under double-anonymised
+ *   review, and owner 2026-12-20 keeps it hidden now that the paper is accepted (the paper prints no code URL).
  * - TIL: owner decision 17 (F-096) — hide from the public GitHub list.
  * owner 2026-12-11 (named change, "홈페이지에 추가하고 연결하자"): PUBG_Lab, the ACM SAC 2027 paper's code, left this list.
  */

@@ -11,13 +11,14 @@ test.describe('GP-8: the game palette, measured', () => {
   test.describe.configure({ timeout: 180_000 });
 
   test('the game routes are all here', () => {
-    // 12 per language: 5 static pages, the two paper pages and 5 project pages (owner 2026-10-08: + kbo-attendance,
-    // resort-menu-demand; owner 2026-12-10: + the ACM SAC 2027 paper page)
-    expect(ROUTES).toHaveLength(24);
+    // 14 per language: 5 static pages, the four paper pages and 5 project pages (owner 2026-10-08: + kbo-attendance,
+    // resort-menu-demand; owner 2026-12-10: + the ACM SAC 2027 paper page; owner 2026-12-20 (named change): + the
+    // Database Research paper and M.S. thesis pages)
+    expect(ROUTES).toHaveLength(28);
   });
 
   for (const width of [375, 1280]) {
-    test(`GP-8: every visible text on the 24 game routes reads ≥ 4.5:1 on its computed ground at ${width}`, async ({ page }, info) => {
+    test(`GP-8: every visible text on the ${ROUTES.length} game routes reads ≥ 4.5:1 on its computed ground at ${width}`, async ({ page }, info) => {
       await page.setViewportSize({ width, height: 900 });
       const fails: string[] = [];
       const lowest: string[] = [];
@@ -56,7 +57,7 @@ test.describe('GP-8: the game palette, measured', () => {
     });
   }
 
-  test('GP-8: no lime, gold or olive on the 18 game routes at 375, nor with the viewer open on /game/records/', async ({ page }) => {
+  test(`GP-8: no lime, gold or olive on the ${ROUTES.length} game routes at 375, nor with the viewer open on /game/records/`, async ({ page }) => {
     const bad = ['rgb(200, 240, 60)', 'rgb(245, 179, 1)', 'rgb(79, 107, 0)', 'rgb(138, 90, 0)'];
     const scan = (route: string) => page.evaluate(([b, r]) => {
       const out: string[] = [];
@@ -86,7 +87,7 @@ test.describe('GP-8: the game palette, measured', () => {
   });
 
   for (const width of [320, 375, 768, 1280, 1440, 2560]) {
-    test(`GP-8: no horizontal scroll on the 18 game routes at ${width}`, async ({ page }) => {
+    test(`GP-8: no horizontal scroll on the ${ROUTES.length} game routes at ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       const problems: string[] = [];
       for (const route of ROUTES) {

@@ -25,8 +25,16 @@ interface Props {
 const { variant, lang, paper, headingLevel = 3, compact = false } = Astro.props;
 const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
 const gloss = lang === 'ko' ? paper.titleGloss : null;
+// owner 2026-12-20: a paper written in Korean shows its Korean title, names and venue on ko pages (the English title is
+// the gloss, 영문 제목) and its English record on en pages, marked "(in Korean)" (publications.ts koreanView).
+// The mark hangs on the title's last word by a no-break space (UAX #14: no break before or after U+00A0): the balanced
+// title (F-029) otherwise left "(in Korean)" alone on a line of its own. The data title link is an inline-block tap
+// target (base.css a.hit), so a wrapped title there always puts the mark on the next line, where a plain space
+// collapses and a no-break space would show as an indent.
+const langSep = variant === 'data' && paper.href ? ' ' : '\u00A0';
+const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lang, 'research.gloss');
 ---
-<article class:list={['pub', { 'pub--compact': compact }, variant === 'data' ? 'pub--ed' : { 'pub--oral': paper.oral, 'bracket bracket--sm': paper.oral }]} data-paper={paper.id}>
+<article class:list={['pub', { 'pub--compact': compact }, variant === 'data' ? 'pub--ed' : { 'pub--oral': paper.oral, 'bracket bracket--sm': paper.oral }]} data-paper={paper.id} data-thesis={paper.thesis ? '' : undefined}>
   {!compact && (
     <div class="pub__media">
       {/* F-057: decorative thumbnail — Fig. 1 alt lives on the interest-row figure only (/research/). */}
@@ -34,15 +42,15 @@ const gloss = lang === 'ko' ? paper.titleGloss : null;
     </div>
   )}
   <div class="pub__body">
-    <Heading class="pub__title" lang="en">{paper.href ? <a class={variant === 'data' ? 'hit' : undefined} href={paper.href} data-case={paper.caseId ?? undefined}>{paper.title}</a> : paper.title}</Heading>
-    {gloss && <p class="pub__gloss">{gloss} <span class="pub__gloss-mark">({t(lang, 'research.gloss')})</span></p>}
-    <p class="pub__authors" lang="en">
+    <Heading class="pub__title" lang={paper.titleLang ?? 'en'}>{paper.href ? <a class={variant === 'data' ? 'hit' : undefined} href={paper.href} data-case={paper.caseId ?? undefined}>{paper.title}</a> : paper.title}{paper.inKorean && <span class="pub__lang">{langSep}({t(lang, 'research.inKorean')})</span>}</Heading>
+    {gloss && <p class="pub__gloss">{paper.glossLang === 'en' ? <span lang="en">{gloss}</span> : gloss} <span class="pub__gloss-mark">({glossMark})</span></p>}
+    <p class="pub__authors" lang={paper.authorsLang ?? 'en'}>
       {paper.authors.map((author, i) => (
         <Fragment>{i > 0 ? ', ' : ''}{author.me ? <strong>{author.name}</strong> : author.name}</Fragment>
       ))}
     </p>
     <p class="pub__venue">
-      <span lang="en">{paper.venue}</span>
+      <span lang={paper.venueLang ?? 'en'}>{paper.venue}</span>
       {paper.oral && (variant === 'data'
         ? <span class="pub__oral-ed ed-tbox">{t(lang, 'research.oralPresentation')}</span>
         : <span class="pub__oral" lang="en">{t(lang, 'research.oral')}</span>)}
@@ -89,6 +97,7 @@ const gloss = lang === 'ko' ? paper.titleGloss : null;
     .pub--ed .pub__title a:hover { color: var(--ed-accent); }
   }
   .pub--ed .pub__title a:active { color: var(--ed-accent); }
+  .pub__lang { font-size: var(--fs-meta); font-weight: 400; color: var(--read-muted); white-space: nowrap; }
   .pub__gloss { margin-top: 4px; font-size: var(--fs-meta); line-height: 1.5; color: var(--read-muted); }
   .pub__gloss-mark { white-space: nowrap; }
   .pub__authors { margin-top: 6px; font-size: var(--fs-meta); line-height: 1.5; color: var(--read-muted); }

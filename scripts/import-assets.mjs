@@ -42,6 +42,11 @@ export const JOBS = [
   // pdftoppm) and cropped to the figure's ink without the caption; committed under scripts/assets/sources/ like the
   // figures this repo draws, because the paper's sources are not in a local folder this pipeline reads
   { id: 'sac-running-example', root: 'repo', src: 'scripts/assets/sources/sac-running-example.png', out: 'src/assets/research/sac-2027/running-example.webp', format: 'webp', flatten: true },
+  // owner 2026-12-20: the Database Research paper's Fig. 1 (page 6) and the M.S. thesis's Fig. 1.2 (PDF page 19; its
+  // Fig. 1.1 is a Riot map image, not the thesis's own drawing), rendered from the final PDFs the owner sent (450 dpi with
+  // pdftoppm) and cropped to the figure's ink without the caption, like sac-running-example
+  { id: 'dbr-method-flow', root: 'repo', src: 'scripts/assets/sources/dbr-method-flow.png', out: 'src/assets/research/dbr/method-flow.webp', format: 'webp', flatten: true },
+  { id: 'ms-thesis-research-flow', root: 'repo', src: 'scripts/assets/sources/ms-thesis-research-flow.png', out: 'src/assets/research/ms-thesis/research-flow.webp', format: 'webp', flatten: true },
   // Redacted certificates and the ID photo
   { id: 'cert-busan-mayor-award', src: 'certs/busan-mayor-award.jpg', out: 'src/assets/certificates/busan-mayor-award.webp', format: 'webp' },
   { id: 'cert-cds-encouragement-award', src: 'certs/cds-encouragement-award.jpg', out: 'src/assets/certificates/cds-encouragement-award.webp', format: 'webp' },

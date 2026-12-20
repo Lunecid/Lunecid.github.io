@@ -90,9 +90,13 @@ export async function getProject(slug: ProjectSlug, lang: Lang): Promise<Project
   return entry;
 }
 
-/** CA-10: year descending, then highlighted entries first (today's order). */
-export function sortPublications<T extends { data: { year: number; highlight: boolean } }>(entries: readonly T[]): T[] {
-  return [...entries].sort((a, b) => b.data.year - a.data.year || Number(b.data.highlight) - Number(a.data.highlight));
+/**
+ * CA-10: year descending, then highlighted entries first (today's order). owner 2026-12-20: within a year a thesis
+ * comes after the papers (the M.S. thesis and the ACM SAC paper are both 2027).
+ */
+export function sortPublications<T extends { data: { year: number; highlight: boolean; format?: string } }>(entries: readonly T[]): T[] {
+  const thesis = (entry: T): number => Number(entry.data.format === 'Thesis');
+  return [...entries].sort((a, b) => b.data.year - a.data.year || Number(b.data.highlight) - Number(a.data.highlight) || thesis(a) - thesis(b));
 }
 
 export async function getPublications(): Promise<PublicationEntry[]> {

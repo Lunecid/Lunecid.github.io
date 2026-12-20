@@ -13,14 +13,30 @@ import { CASE_ID } from '../data/research/cog-2026-case';
 export const CASE_IDS = [CASE_ID] as const;
 const hasCase = (id: string): boolean => (CASE_IDS as readonly string[]).includes(id);
 
+/**
+ * Owner 2026-12-20: a paper written in Korean (the Database Research paper, the M.S. thesis) is shown in its own language
+ * on Korean pages — its Korean title, the authors' Korean names, the venue's Korean name — and as its English record on
+ * English pages, marked "(in Korean)". An English paper reads the same on both, with the Korean title as a gloss on ko.
+ */
+export const koreanView = (d: { language: 'en' | 'ko' }, lang: Lang): boolean => d.language === 'ko' && lang === 'ko';
+
+/** An abstract's paragraphs: the thesis abstract has three (a blank line in the frontmatter); the papers one each. */
+export const paragraphs = (text: string): string[] => text.split(/\n+/).map((p) => p.trim()).filter((p) => p !== '');
+
 export interface PaperCardData {
   id: string;
   href: string | null; // caseStudy page (pageHref) or null
   caseId: string | null; // the case-study overlay this card's paper link opens (D1), when it has a page and a case
-  title: string;
-  titleGloss: string | null; // titleKo on ko pages only
-  authors: { name: string; me: boolean }[]; // English names on both languages (paper byline)
-  venue: string;
+  title: string; // the Korean title of a paper in Korean on ko pages, else the English title
+  titleLang?: Lang; // the language of `title` (absent: 'en')
+  titleGloss: string | null; // ko pages only: an English paper's Korean title, or a paper in Korean's English title
+  glossLang?: Lang; // the language of the gloss (absent: 'ko'); 'en' marks it 영문 제목
+  inKorean?: boolean; // en pages: the paper is written in Korean ("(in Korean)" after the title)
+  thesis?: boolean; // a degree thesis (format 'Thesis'): the general plate counts it apart from the papers
+  authors: { name: string; me: boolean }[]; // English names (paper byline); Korean names for a paper in Korean on ko pages
+  authorsLang?: Lang; // absent: 'en'
+  venue: string; // the venue's Korean name for a paper in Korean on ko pages
+  venueLang?: Lang; // absent: 'en'
   venueShort: string;
   year: number;
   oral: boolean;
@@ -40,15 +56,22 @@ export function toPaperCard(entry: CollectionEntry<'publications'>, ctx: HrefCon
   const lang = ctx.lang;
   const d = entry.data;
   const pending = d.pdf === null && d.doi === null;
+  const ko = koreanView(d, lang);
   return {
     id: entry.id,
     href: d.caseStudy ? pageHref(d.caseStudy, ctx) : null,
     caseId: d.caseStudy && hasCase(entry.id) ? entry.id : null,
-    title: d.title,
-    titleGloss: lang === 'ko' ? (d.titleKo ?? null) : null,
-    authors: d.authors.map((a) => ({ name: a.name, me: a.me })),
-    venue: d.venue,
-    venueShort: d.venueShort,
+    title: ko ? (d.titleKo ?? d.title) : d.title,
+    titleLang: ko ? 'ko' : 'en',
+    titleGloss: lang === 'ko' ? (ko ? d.title : (d.titleKo ?? null)) : null,
+    glossLang: ko ? 'en' : 'ko',
+    inKorean: lang === 'en' && d.language === 'ko',
+    thesis: d.format === 'Thesis',
+    authors: d.authors.map((a) => ({ name: ko ? (a.nameKo ?? a.name) : a.name, me: a.me })),
+    authorsLang: ko ? 'ko' : 'en',
+    venue: ko ? (d.venueKo ?? d.venue) : d.venue,
+    venueLang: ko ? 'ko' : 'en',
+    venueShort: ko ? (d.venueShortKo ?? d.venueShort) : d.venueShort,
     year: d.year,
     oral: d.format === 'Oral',
     // owner 2026-12-11: the general version reads a paper's general implication where it has one (tldrData)
@@ -80,13 +103,21 @@ export function bibtexField(bibtex: string, field: string): string | null {
 
 export interface PaperPageData {
   id: string;
-  venueLine: string; // running header: BibTeX booktitle (or journal), else venue
-  title: string; // English original (the page <h1>)
-  titleKo: string | null; // ko page only
-  authors: { name: string; me: boolean; affiliation: string[] }[]; // English names, no e-mail
+  venueLine: string; // running header: BibTeX booktitle (or journal), else venue; a paper in Korean's Korean venue on ko
+  venueLang?: Lang; // absent: 'en'
+  title: string; // the page <h1>: the English title, or a paper in Korean's Korean title on its ko page
+  titleLang?: Lang; // absent: 'en'
+  titleKo: string | null; // ko page only: an English paper's Korean title (국문 제목)
+  titleEn?: string | null; // ko page only: a paper in Korean's English title (영문 제목)
+  inKorean?: boolean; // en page: the paper is written in Korean
+  authors: { name: string; me: boolean; affiliation: string[] }[]; // English names, no e-mail; Korean ones for a paper in Korean on ko
+  authorsLang?: Lang; // absent: 'en'
   abstract: string; // English original on both pages
   keywords: string[]; // IEEEkeywords, [] when the paper has none
+  keywordsRunIn?: 'Index Terms' | 'Keywords'; // absent: 'Index Terms'
   abstractKo: string | null; // ko page only
+  keywordsKo?: { runIn: string; items: string[] } | null; // ko page only, a paper in Korean's keyword line
+  koreanFirst?: boolean; // a paper in Korean's ko page: its Korean abstract comes first
   presentation: string | null; // e.g. 'Oral presentation · Madrid, Spain · Sep 1–4, 2026'
   statusNote: string | null; // e.g. 'To appear in IEEE Xplore' while pdf and doi are null (same rule as the cards)
   code: string | null;
@@ -99,15 +130,24 @@ export interface PaperPageData {
 export function toPaperPage(entry: CollectionEntry<'publications'>, lang: Lang): PaperPageData {
   const d = entry.data;
   const pending = d.pdf === null && d.doi === null;
+  const ko = koreanView(d, lang);
   return {
     id: entry.id,
-    venueLine: bibtexField(d.bibtex, 'booktitle') ?? bibtexField(d.bibtex, 'journal') ?? d.venue,
-    title: d.title,
-    titleKo: lang === 'ko' ? (d.titleKo ?? null) : null,
-    authors: d.authors.map((a) => ({ name: a.name, me: a.me, affiliation: a.affiliation ?? [] })),
+    venueLine: ko ? (d.venueKo ?? d.venue) : (bibtexField(d.bibtex, 'booktitle') ?? bibtexField(d.bibtex, 'journal') ?? d.venue),
+    venueLang: ko ? 'ko' : 'en',
+    title: ko ? (d.titleKo ?? d.title) : d.title,
+    titleLang: ko ? 'ko' : 'en',
+    titleKo: lang === 'ko' && !ko ? (d.titleKo ?? null) : null,
+    titleEn: ko ? d.title : null,
+    inKorean: lang === 'en' && d.language === 'ko',
+    authors: d.authors.map((a) => ({ name: ko ? (a.nameKo ?? a.name) : a.name, me: a.me, affiliation: (ko ? a.affiliationKo : undefined) ?? a.affiliation ?? [] })),
+    authorsLang: ko ? 'ko' : 'en',
     abstract: d.abstract,
     keywords: d.keywords ?? [],
+    keywordsRunIn: d.keywordsRunIn,
     abstractKo: lang === 'ko' ? d.abstractKo : null,
+    keywordsKo: lang === 'ko' ? (d.keywordsKo ?? null) : null,
+    koreanFirst: ko,
     presentation: d.presentation?.[lang] ?? null,
     statusNote: pending ? (d.statusNote?.[lang] ?? null) : null,
     code: d.code,

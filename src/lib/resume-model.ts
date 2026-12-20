@@ -30,8 +30,8 @@ export const DOC_PROFILE: Record<DocumentId, DocProfile> = {
 export const ACADEMIC_EXTRAS: { abstract: boolean; presentations: boolean } = { abstract: true, presentations: true };
 
 const FORMAT_LABEL: Record<Lang, Record<PublicationFrontmatter['format'], string>> = {
-  ko: { Oral: '구두 발표', Poster: '포스터 발표', Journal: '학술지 논문', Workshop: '워크숍 논문' },
-  en: { Oral: 'Oral presentation', Poster: 'Poster', Journal: 'Journal article', Workshop: 'Workshop paper' },
+  ko: { Oral: '구두 발표', Poster: '포스터 발표', Journal: '학술지 논문', Workshop: '워크숍 논문', Thesis: '학위논문' },
+  en: { Oral: 'Oral presentation', Poster: 'Poster', Journal: 'Journal article', Workshop: 'Workshop paper', Thesis: 'Thesis' },
 };
 
 /**
@@ -43,6 +43,22 @@ const PAGE_LINK_LABEL: Record<Lang, Record<PageKind, string>> = {
   ko: { paper: '논문 페이지', 'case-study': '사례 연구', summary: '프로젝트 요약' },
   en: { paper: 'paper page', 'case-study': 'case study', summary: 'project summary' },
 };
+
+/**
+ * One publication's citation line. Owner 2026-12-20: a paper written in Korean is cited in Korean in the Korean
+ * documents (the authors' Korean names, the Korean title and venue) and as its English record marked "(in Korean)" in
+ * the English ones; an English paper reads the same in every document.
+ */
+export function citationOf(
+  d: Pick<PublicationFrontmatter, 'title' | 'authors' | 'venue' | 'year'> & Partial<Pick<PublicationFrontmatter, 'titleKo' | 'language' | 'venueKo'>>,
+  lang: Lang,
+): string {
+  if (d.language === 'ko' && lang === 'ko') {
+    return `${d.authors.map((a) => a.nameKo ?? a.name).join(', ')}. “${d.titleKo ?? d.title}.” ${d.venueKo ?? d.venue}, ${d.year}.`;
+  }
+  const line = `${d.authors.map((a) => a.name).join(', ')}. “${d.title}.” ${d.venue}, ${d.year}`;
+  return d.language === 'ko' ? `${line} (in Korean).` : `${line}.`;
+}
 
 export interface ResumeModel {
   doc: DocumentId; lang: Lang; builtOn: string;
@@ -75,7 +91,9 @@ export interface ResumeInputs {
       PublicationFrontmatter,
       | 'title' | 'shortTitle' | 'authors' | 'venue' | 'venueShort' | 'year' | 'format' | 'statusNote' | 'doi' | 'pdf' | 'code' | 'abstract'
       | 'presentedAt' | 'caseStudy' | 'status' | 'work'
-    >;
+    > &
+      // optional here so callers that list English papers only need not pass them (the collection always has them)
+      Partial<Pick<PublicationFrontmatter, 'titleKo' | 'language' | 'venueKo'>>;
   }[];
   awards: AwardData[];
   doc: DocumentId;
@@ -193,7 +211,7 @@ export function buildResumeModel(input: ResumeInputs): ResumeModel {
       })),
     ],
     publications: pubs.map((d) => ({
-      citation: `${d.authors.map((a) => a.name).join(', ')}. “${d.title}.” ${d.venue}, ${d.year}.`,
+      citation: citationOf(d, lang),
       // The status note ("to appear") only while the paper has neither a PDF nor a DOI: the web's rule (publications.ts).
       note: [FORMAT_LABEL[lang][d.format], d.pdf === null && d.doi === null ? d.statusNote?.[lang] : undefined]
         .filter((x): x is string => Boolean(x))

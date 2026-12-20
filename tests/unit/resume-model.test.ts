@@ -269,7 +269,9 @@ describe('buildResumeModel', () => {
     const cv = buildResumeModel(inputs('cv-academic'));
     if (ACADEMIC_EXTRAS.abstract) {
       expect(cv.publications[0].abstract).toMatch(/^What an AUC rewards depends on which pairs it compares/);
-      expect(cv.publications[1].abstract).toMatch(/^We study how much pre-engagement signal/);
+      // owner 2026-12-20 (named change): the Database Research paper (to appear) sits between the SAC and CoG papers
+      expect(cv.publications[1].abstract).toMatch(/^Grouping child counseling records by the type of maltreatment/);
+      expect(cv.publications[2].abstract).toMatch(/^We study how much pre-engagement signal/);
     } else expect(cv.publications[0].abstract).toBeNull();
     if (ACADEMIC_EXTRAS.presentations) {
       expect(cv.presentations).toHaveLength(2);
@@ -294,10 +296,14 @@ describe('buildResumeModel', () => {
   it('the CoG paper prints its DOI and no "to appear" note (IEEE Xplore 11778554); a paper without PDF and DOI keeps it', () => {
     for (const doc of DOCS) {
       const model = buildResumeModel(inputs(doc));
-      // owner 2026-12-10 (named change): the ACM SAC 2027 paper first, without a DOI (not registered yet), with its note
-      expect(model.publications.map((p) => p.doi), doc).toEqual([null, '10.1109/CoG67430.2026.11778554']);
-      expect(model.publications[1].note, doc).not.toMatch(/게재 예정|to appear/i);
+      // owner 2026-12-10 (named change): the ACM SAC 2027 paper first, without a DOI (not registered yet), with its note.
+      // owner 2026-12-20 (named change): the Database Research paper (to appear, no DOI) follows it in the Korean
+      // résumés and the Academic CV, never in the English résumés ("영문 이력서엔 빼기")
+      const dbr = DOC_FLAG[doc] !== 'en';
+      expect(model.publications.map((p) => p.doi), doc).toEqual(dbr ? [null, null, '10.1109/CoG67430.2026.11778554'] : [null, '10.1109/CoG67430.2026.11778554']);
+      expect(model.publications.at(-1)?.note, doc).not.toMatch(/게재 예정|to appear/i);
       expect(model.publications[0].note, doc).toMatch(/게재 예정\(ACM SAC '27 프로시딩\)|To appear in the proceedings of ACM SAC '27/);
+      if (dbr) expect(model.publications[1].note, doc).toMatch(/^(학술지 논문 · 데이타베이스연구 게재 예정|Journal article · To appear in Database Research)$/);
     }
     // The web's pending rule (publications.ts): with neither a PDF nor a DOI the status note follows the format label.
     const note = { ko: 'IEEE Xplore 게재 예정', en: 'To appear in IEEE Xplore' };
@@ -306,6 +312,23 @@ describe('buildResumeModel', () => {
     expect(ko.note).toBe('구두 발표 · IEEE Xplore 게재 예정');
     expect(ko.doi).toBeNull();
     expect(buildResumeModel(inputs('resume-en', { publications: pending })).publications[0].note).toBe('Oral presentation · To appear in IEEE Xplore');
+  });
+
+  // owner 2026-12-20: a paper written in Korean is cited in Korean in the Korean documents and as its English record
+  // marked "(in Korean)" in the English ones (citationOf); the English résumés leave the Database Research paper out
+  it('the Database Research paper: cited in Korean in the Korean résumé, marked (in Korean) in the Academic CV, absent from the English résumés', () => {
+    const ko = buildResumeModel(inputs('resume-ko')).publications[1];
+    expect(ko.citation).toBe('백성은, 권준호. “아동 상담 발화의 집단별 특징어 선정과 다차원 어휘 구조 분석.” 데이타베이스연구, 2026.');
+    expect(ko.note).toBe('학술지 논문 · 데이타베이스연구 게재 예정');
+    expect(ko.abstract).toBeNull(); // abstracts are the Academic CV's only
+    const cv = buildResumeModel(inputs('cv-academic')).publications[1];
+    expect(cv.citation).toBe('Seongeun Baek, Joonho Kwon. “Group-Level Keyword Selection and Multidimensional Lexical Structure Analysis of Korean Child Counseling Utterances.” Database Research, 2026 (in Korean).');
+    expect(cv.note).toBe('Journal article · To appear in Database Research');
+    for (const doc of ['resume-en', 'resume-data-en'] as const) {
+      expect(buildResumeModel(inputs(doc)).publications.map((p) => p.citation).join('\n'), doc).not.toMatch(/Database Research|Child Counseling/);
+    }
+    // the English papers read the same in every document
+    expect(buildResumeModel(inputs('resume-ko')).publications[0].citation).toBe(buildResumeModel(inputs('cv-academic')).publications[0].citation);
   });
 
   it('TOEIC is marked expired after 2026-12-15 only', () => {

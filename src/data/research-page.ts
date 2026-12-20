@@ -8,6 +8,8 @@
 // (tests/content/research.test.ts).
 // The #for-labs block (identity.labNote) left both versions on 2026-12-11 (owner: "블록 없애").
 
+import type { Localized } from '../i18n/utils';
+
 /** The ongoing statuses (owner ruling 2026-10-06): 진행 중 / In progress, 예정 / Planned. */
 export const RESEARCH_STATUS = {
   inProgress: { ko: '진행 중', en: 'In progress' },
@@ -17,14 +19,22 @@ const S = RESEARCH_STATUS;
 
 /** The label in front of a tentative title (owner, 2026-10-06; the PUBG study had one until its paper was accepted). */
 export const WORKING_TITLE = { ko: '가제', en: 'Working title' } as const;
-// owner, 2026-10-06: the M.S. thesis title (Korean exact; the English is a draft translation for the owner's review)
-const THESIS = {
-  label: { ko: '석사 학위논문', en: 'M.S. thesis' },
-  title: {
-    ko: '리그오브레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구',
-    en: 'A Study on Defining and Predicting Engagement Value Based on Win-Probability Change in League of Legends',
-  },
-} as const;
+
+/**
+ * One ongoing item. `label` is the short form where space is tight (the home line, the growth slot) and `workTitle` a
+ * paper's title; no item has either since the M.S. thesis left the list (owner 2026-12-20), but the growth slot and the
+ * in-progress rows still read them, so the type keeps them for the next titled work.
+ */
+export interface OngoingItem {
+  readonly id: string;
+  readonly state: keyof typeof RESEARCH_STATUS;
+  readonly status: Readonly<Localized>;
+  readonly label?: Readonly<Localized>;
+  readonly workTitle?: { readonly text: Readonly<Localized>; readonly tentative: boolean };
+  readonly title: Readonly<Localized>;
+  readonly body: Readonly<Localized>;
+  readonly href: string | null;
+}
 
 export const researchPage = {
   intro: {
@@ -65,6 +75,8 @@ export const researchPage = {
 
   // owner 2026-12-10: the PUBG study (planned since 2026-10-06) left this list: its paper was accepted at ACM SAC 2027 and
   // is listed with the publications (src/content/publications/sac-2027-evaluation-units.md).
+  // owner 2026-12-20: the M.S. thesis left it too: approved on 2026-12-18, it is listed with the publications
+  // (src/content/publications/ms-thesis-engagement-value.md) and on the education line of resume.yaml.
   ongoing: [
     {
       id: 'cog-journal',
@@ -77,19 +89,5 @@ export const researchPage = {
       },
       href: '/research/cog-2026-engagement/',
     },
-    {
-      id: 'ms-thesis',
-      state: 'inProgress',
-      status: { ko: `${S.inProgress.ko} · {person.graduation} 졸업 예정`, en: `${S.inProgress.en} · expected {person.graduationShort}` },
-      // `label` is the short form where space is tight (the home line, the growth slot); `title` = label + work title
-      label: THESIS.label,
-      workTitle: { text: THESIS.title, tentative: false },
-      title: { ko: `${THESIS.label.ko}: ${THESIS.title.ko}`, en: `${THESIS.label.en}: ${THESIS.title.en}` },
-      body: {
-        ko: '공개 경기 기록(Riot API)으로 교전을 구성하고, 교전 전후 추정 승리 확률의 변화로 교전의 가치를 정의한 뒤, 교전 전 정보로 그 변화를 예측합니다.',
-        en: 'Builds engagements from public match records (Riot API), defines an engagement’s value as the change in estimated win probability across it, and predicts that change from pre-engagement information.',
-      },
-      href: null,
-    },
-  ],
+  ] as readonly OngoingItem[],
 } as const;

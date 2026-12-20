@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { publicationSchema } from '../../src/content/schemas';
 import { figureCopy } from '../../src/data/research/cog-2026';
 import { tagLabel } from '../../src/content/tags';
-import { CASE_IDS, bibtexField, talkPhrase, toPaperCard, toPaperCartridge, toPaperPage } from '../../src/lib/publications';
+import { CASE_IDS, bibtexField, koreanView, paragraphs, talkPhrase, toPaperCard, toPaperCartridge, toPaperPage } from '../../src/lib/publications';
 import { readFrontmatter } from '../content/helpers';
 
 const file = fileURLToPath(new URL('../../src/content/publications/cog-2026-engagement.md', import.meta.url));
@@ -157,6 +157,95 @@ describe('toPaperPage', () => {
     expect(bare.authors).toEqual([{ name: 'A', me: true, affiliation: [] }]);
     expect(toPaperPage(entry(PENDING), 'en').statusNote).toBe('To appear in IEEE Xplore');
     expect(toPaperPage(entry({ ...PENDING, doi: '10.1109/CoG00000.2026.0000000' }), 'en').statusNote).toBeNull();
+  });
+});
+
+// owner 2026-12-20 (named change, a paper written in Korean): the Database Research paper and the M.S. thesis are written in
+// Korean. Their Korean pages lead with the Korean title, names, venue and abstract (the English title is the gloss, 영문
+// 제목); their English pages keep the English record and mark the title "(in Korean)". The thesis abstract has three
+// paragraphs, a blank line apart in the frontmatter.
+describe('a paper written in Korean (koreanView)', () => {
+  const load = (id: string): CollectionEntry<'publications'> => {
+    const data = publicationSchema(z.string()).parse(readFrontmatter(fileURLToPath(new URL(`../../src/content/publications/${id}.md`, import.meta.url))));
+    return { id, collection: 'publications', data: { ...data, thumbnail: { ...data.thumbnail, src: thumb } } } as unknown as CollectionEntry<'publications'>;
+  };
+  const dbr = load('dbr-counseling-keywords');
+  const thesis = load('ms-thesis-engagement-value');
+
+  it('koreanView holds only for a paper in Korean on a Korean page; paragraphs splits on blank lines', () => {
+    expect(koreanView({ language: 'ko' }, 'ko')).toBe(true);
+    expect(koreanView({ language: 'ko' }, 'en')).toBe(false);
+    expect(koreanView({ language: 'en' }, 'ko')).toBe(false);
+    expect(parsed.language).toBe('en'); // the CoG paper keeps the default
+    expect(paragraphs('one\n\ntwo\nthree\n')).toEqual(['one', 'two', 'three']);
+    expect(paragraphs(parsed.abstract)).toHaveLength(1);
+    expect(paragraphs(thesis.data.abstract)).toHaveLength(3);
+    expect(paragraphs(thesis.data.abstractKo)).toHaveLength(3);
+    expect(paragraphs(dbr.data.abstractKo)).toHaveLength(1);
+  });
+
+  it('card, ko: the Korean title, names and venue, the English title as the gloss', () => {
+    const ko = toPaperCard(dbr, { lang: 'ko', variant: 'game' });
+    expect(ko.title).toBe('아동 상담 발화의 집단별 특징어 선정과 다차원 어휘 구조 분석');
+    expect(ko.titleLang).toBe('ko');
+    expect(ko.titleGloss).toBe(dbr.data.title);
+    expect(ko.glossLang).toBe('en');
+    expect(ko.inKorean).toBe(false);
+    expect(ko.authors).toEqual([
+      { name: '백성은', me: true },
+      { name: '권준호', me: false },
+    ]);
+    expect(ko.authorsLang).toBe('ko');
+    expect([ko.venue, ko.venueShort, ko.venueLang]).toEqual(['데이타베이스연구', '데이타베이스연구', 'ko']);
+    expect(ko.statusNote).toBe('데이타베이스연구 게재 예정');
+    expect(ko.oral).toBe(false);
+    expect(ko.thesis).toBe(false);
+    expect(toPaperCard(thesis, { lang: 'en', variant: 'data' }).thesis).toBe(true); // the general plate counts it apart
+    expect(toPaperCard(entry(), { lang: 'ko', variant: 'game' }).thesis).toBe(false);
+  });
+
+  it('card, en: the English record marked (in Korean), no gloss', () => {
+    const en = toPaperCard(dbr, { lang: 'en', variant: 'data' });
+    expect(en.title).toBe(dbr.data.title);
+    expect(en.titleLang).toBe('en');
+    expect(en.titleGloss).toBeNull();
+    expect(en.inKorean).toBe(true);
+    expect(en.authors).toEqual([
+      { name: 'Seongeun Baek', me: true },
+      { name: 'Joonho Kwon', me: false },
+    ]);
+    expect([en.venue, en.venueLang]).toEqual(['Database Research', 'en']);
+    expect(en.statusNote).toBe('To appear in Database Research');
+    expect(en.href).toBe('/en/data/research/dbr-counseling-keywords/');
+  });
+
+  it('paper page, ko: Korean first, the English title as 영문 제목, Korean affiliations and the 주요어 line', () => {
+    const ko = toPaperPage(thesis, 'ko');
+    expect(ko.venueLine).toBe('부산대학교 데이터사이언스전문대학원 석사 학위논문');
+    expect(ko.venueLang).toBe('ko');
+    expect(ko.title).toBe('리그 오브 레전드에서 승리 확률 변화에 기반한 교전 가치 정의 및 예측에 관한 연구');
+    expect(ko.titleLang).toBe('ko');
+    expect(ko.titleEn).toBe(thesis.data.title);
+    expect(ko.titleKo).toBeNull(); // 국문 제목 is for an English paper's Korean title
+    expect(ko.koreanFirst).toBe(true);
+    expect(ko.inKorean).toBe(false);
+    expect(ko.authors).toEqual([{ name: '백성은', me: true, affiliation: ['부산대학교 데이터사이언스전문대학원 데이터사이언스학과'] }]);
+    expect(ko.abstractKo).toBe(thesis.data.abstractKo);
+    expect(ko.keywordsKo?.runIn).toBe('주요어');
+    expect(ko.keywordsRunIn).toBe('Keywords');
+    expect(ko.presentation).toBe('지도교수 권준호 · 2026.12.18 인준 · 2027년 2월 학위 수여 예정');
+  });
+
+  it('paper page, en: the English title marked (in Korean); the venue line is the venue (no booktitle) or the journal', () => {
+    const en = toPaperPage(thesis, 'en');
+    expect(en.title).toBe(thesis.data.title);
+    expect(en.inKorean).toBe(true);
+    expect([en.titleEn, en.titleKo, en.abstractKo, en.keywordsKo]).toEqual([null, null, null, null]);
+    expect(en.koreanFirst).toBe(false);
+    expect(en.venueLine).toBe('M.S. thesis, Graduate School of Data Science, Pusan National University');
+    expect(en.authors[0]?.affiliation).toEqual(['Department of Data Science', 'Graduate School of Data Science', 'Pusan National University']);
+    expect(toPaperPage(dbr, 'en').venueLine).toBe('Database Research');
+    expect(toPaperPage(dbr, 'ko').keywordsKo?.runIn).toBe('주제어');
   });
 });
 
