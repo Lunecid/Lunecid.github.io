@@ -108,8 +108,10 @@
   --ed-shadow: inset 0 0 0 1px rgba(138, 106, 66, .2), inset 0 .2rem .4rem rgba(58, 45, 26, .12), 0 .15rem .3rem rgba(58, 52, 40, .24), 0 1.5rem 1.9rem -.9rem rgba(58, 52, 40, .4);
   --ed-shadow-canvas: 0 .15rem .3rem rgba(74, 63, 42, .18), 0 1.6rem 2rem -.9rem rgba(74, 63, 42, .38);
   /* the opening's veils under the words of each road */
+  --road-night-0: #05060C;
   --road-night-1: rgba(5, 6, 12, .69);
   --road-night-2: rgba(5, 6, 12, .9);
+  --road-day-0: #F8F3E9;
   --road-day-1: rgba(248, 243, 233, .82);
   --road-day-2: rgba(248, 243, 233, .95);
   --ed-lamp: rgba(255, 254, 251, 1);

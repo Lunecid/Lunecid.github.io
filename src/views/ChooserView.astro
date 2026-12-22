@@ -1,15 +1,14 @@
 ---
 // The opening ('/' and '/en/'): you stand at a fork. Left a neon street at night leads to an arcade (the game version),
-// right a painted walk by day leads to a museum (the general version); one signpost stands on the seam between them.
+// right a painted walk by day leads to a museum (the general version); one signpost stands on the seam between them. On a
+// phone the street is above and the walk below.
 // Each road is one <section> with its version's link and that version's résumé; DOM and Tab order run game → data.
 // Choosing walks down the road (src/scripts/chooser.ts); without the script the links are plain links. The pre-paint
 // redirect of old anchors runs from the head (headScript="chooser").
-import { Picture, getImage } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import NeutralLayout from '../layouts/NeutralLayout.astro';
 import '../styles/chooser.css';
-import dayTall from '../assets/scene/road-day-tall.webp';
 import day from '../assets/scene/road-day.webp';
-import nightTall from '../assets/scene/road-night-tall.webp';
 import night from '../assets/scene/road-night.webp';
 import signpost from '../assets/scene/signpost.webp';
 import { DOCUMENTS } from '../config';
@@ -31,24 +30,15 @@ const person = await getPerson();
 const meta = pageMetaFor('chooser', lang, null, facts);
 const copy = chooserCopy[lang];
 
-// A road is half the window; its picture covers it. The tall pictures are for upright windows (chooser.css has the same
-// condition).
-const UPRIGHT = '(max-width: 39.99rem), (max-aspect-ratio: 1/1)';
-const PICTURES = { game: { wide: night, tall: nightTall }, data: { wide: day, tall: dayTall } };
-const roads = await Promise.all(VARIANT_IDS.map(async (id) => {
+// A road is half the window, and its picture (4:5) covers it: side by side in a wide window, one above the other in an
+// upright one (chooser.css has the same condition).
+const HALF_BELOW = 'max(100vw, 40svh)';
+const SIZES = `(max-width: 39.99rem) ${HALF_BELOW}, (max-aspect-ratio: 1/1) ${HALF_BELOW}, max(50vw, 80svh)`;
+const PICTURES = { game: night, data: day };
+const roads = VARIANT_IDS.map((id) => {
   const variant = getVariant(id);
-  const { wide, tall } = PICTURES[id];
-  const sources = await Promise.all((['avif', 'webp'] as const).flatMap((format) => [
-    { format, media: UPRIGHT, sizes: 'max(50vw, 23.2svh)', src: tall, widths: [292, 390, 585] },
-    { format, media: undefined, sizes: 'max(50vw, 80svh)', src: wide, widths: [600, 900, 1200] },
-  ]).map(async ({ format, media, sizes, src, widths }) => ({
-    type: `image/${format}`, media, sizes, srcset: (await getImage({ src, format, widths, sizes, quality: format === 'avif' ? 56 : 80 })).srcSet.attribute,
-  })));
-  // <picture> takes the first source that fits: the upright ones of both formats first
-  sources.sort((a, b) => Number(b.media !== undefined) - Number(a.media !== undefined));
-  const fallback = await getImage({ src: wide, format: 'webp', width: 900, quality: 80 });
-  return { id, copy: copy[id], line: variant.identity.tagline[lang], href: homeHref(lang, id), resume: DOCUMENTS[variant.documents.resume[lang]], sources, fallback, width: wide.width, height: wide.height };
-}));
+  return { id, copy: copy[id], line: variant.identity.tagline[lang], href: homeHref(lang, id), resume: DOCUMENTS[variant.documents.resume[lang]], picture: PICTURES[id] };
+});
 ---
 <NeutralLayout
   lang={lang}
@@ -64,10 +54,7 @@ const roads = await Promise.all(VARIANT_IDS.map(async (id) => {
     <h1 class="fork__name">{person.name[lang]}</h1>
     {roads.map((road) => (
       <section class={`road road--${road.id}`} aria-labelledby={`road-${road.id}`} data-road>
-        <picture class="road__pic">
-          {road.sources.map((s) => <source type={s.type} media={s.media} srcset={s.srcset} sizes={s.sizes} />)}
-          <img src={road.fallback.src} alt="" width={road.width} height={road.height} fetchpriority="high" decoding="async" />
-        </picture>
+        <Picture src={road.picture} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 720, 900, 1200]} sizes={SIZES} quality={52} loading="eager" fetchpriority="high" pictureAttributes={{ class: 'road__pic' }} />
         <div class="road__shade"></div>
         <div class="road__txt">
           <h2 class="road__role" id={`road-${road.id}`} data-serif={road.id === 'data' ? '' : undefined}><span>{road.copy.role[0]} </span><span>{road.copy.role[1]}</span></h2>
@@ -79,7 +66,7 @@ const roads = await Promise.all(VARIANT_IDS.map(async (id) => {
         </div>
       </section>
     ))}
-    <Picture class="fork__post" src={signpost} alt="" formats={['avif', 'webp']} widths={[320, 480, 960]} sizes="(max-width: 39.99rem) 53vw, 51svh" quality={82} pictureAttributes={{ class: 'fork__sign' }} loading="eager" />
+    <Picture class="fork__post" src={signpost} alt="" formats={['avif', 'webp']} widths={[480, 960]} sizes="51svh" quality={82} pictureAttributes={{ class: 'fork__sign' }} loading="lazy" />
   </div>
 </NeutralLayout>
 
