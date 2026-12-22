@@ -7,6 +7,7 @@ import ProjectCartridge from '../projects/ProjectCartridge.astro';
 import ProjectListItem from '../data/ProjectListItem.astro';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
+import { besideWideSizes, sourceSize } from '../../lib/images';
 import type { CartridgeProps } from '../../lib/projects';
 import { captionFor, getVariant, type VariantId } from '../../variants';
 
@@ -23,6 +24,8 @@ const { lang, variant, cartridges, moreHref, moreLabel } = Astro.props;
 // (the CoG card's Fig. 1, owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045);
 // it loads eagerly at low priority on home).
 const firstImage = cartridges.findIndex((cartridge) => cartridge.cover !== undefined);
+// the narrow cards share the row with the wide one: their photos are as tall as its picture
+const photoSizes = ({ cover, coverFit, wide }: CartridgeProps) => (cover && coverFit !== 'contain' && !wide ? besideWideSizes(sourceSize(cover)) : undefined);
 ---
 
 {variant === 'game' ? (
@@ -30,7 +33,7 @@ const firstImage = cartridges.findIndex((cartridge) => cartridge.cover !== undef
     <div class="container container--hud">
       <SectionHead variant="game" id="featured-projects-title" caption={captionFor(getVariant(variant), 'selectProject', lang)} title={t(lang, 'section.selectProject.title')} captionOnly />
       <div class="cart-grid">
-        {cartridges.map((cartridge, i) => <ProjectCartridge {...cartridge} eager={i === firstImage} />)}
+        {cartridges.map((cartridge, i) => <ProjectCartridge {...cartridge} sizes={photoSizes(cartridge)} eager={i === firstImage} />)}
       </div>
       <p class="cart-sec__more">
         <a class="sec-more" href={moreHref}>{moreLabel} <span aria-hidden="true">›</span></a>
@@ -53,5 +56,4 @@ const firstImage = cartridges.findIndex((cartridge) => cartridge.cover !== undef
 
 <style>
   .cart-sec__more { margin-top: 28px; }
-  .featured__more { margin-top: 16px; }
 </style>

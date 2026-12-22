@@ -8,6 +8,7 @@ import SectionHead from '../hud/SectionHead.astro';
 import ProjectCartridge from './ProjectCartridge.astro';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
+import { CARTRIDGE_SIZES } from '../../lib/images';
 import type { CartridgeProps } from '../../lib/projects';
 import type { VariantId } from '../../variants';
 
@@ -25,7 +26,7 @@ const { lang, variant, next } = Astro.props;
   <section class="pnext read read-section read-column" aria-labelledby="next-project-title">
     <SectionHead variant="game" id="next-project-title" caption={`${t(lang, 'section.nextProject')} ▶`} title={t(lang, 'project.next')} captionOnly />
     <div class="cart-grid pnext__grid">
-      <ProjectCartridge {...next} />
+      <ProjectCartridge {...next} sizes={CARTRIDGE_SIZES.single} />
     </div>
   </section>
 ) : (

@@ -135,6 +135,10 @@ describe('ProjectCartridge.astro', () => {
     expect(wide).toMatch(/sizes="\(min-width: 1800px\) 607px, \(min-width: 1600px\) 575px, \(min-width: 1068px\) 493px, \(min-width: 734px\) calc\(100vw - 92px\), calc\(100vw - 60px\)"/);
     expect(wide).toMatch(/<img[^>]*loading="eager"/);
     expect(wide).toMatch(/<img[^>]*fetchpriority="high"/);
+    // a caller whose grid gives the card another width names it
+    const slotted = await renderAstro(ProjectCartridge, { props: { ...base, cover, sizes: '332px' } });
+    expect(slotted).toMatch(/<img[^>]*sizes="332px"/);
+    expect(slotted).toMatch(/<source[^>]*sizes="332px"/);
   });
 });
 

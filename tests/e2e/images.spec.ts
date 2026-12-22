@@ -59,6 +59,40 @@ test('LCP images are eager with fetchpriority high; the other cartridges stay la
   await expect(page.locator('.mcard__photo img')).toHaveAttribute('loading', 'eager');
 });
 
+// A card's `sizes` names the width its picture is drawn at in that place (src/lib/images.ts): the narrow home cards are as
+// tall as the wide one, the last two cards of /projects/ take two columns, the next-project card has its own column.
+for (const { deviceScaleFactor, limit } of [{ deviceScaleFactor: 1, limit: 1 }, { deviceScaleFactor: 2, limit: 1.2 }]) {
+  test.describe(`game card pictures at DPR ${deviceScaleFactor}`, () => {
+    test.use({ deviceScaleFactor });
+
+    test(`none is drawn more than ${limit}x the file the browser picked while a larger one exists`, async ({ page }) => {
+      test.slow();
+      for (const route of ['/game/', '/game/projects/', '/game/projects/youth-startup-location/', '/game/projects/school-zone-blindspots/']) {
+        for (const width of [390, 820, 1068, 1440, 1920]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.goto(route, { waitUntil: 'load' });
+          const pictures = await page.locator('.cart__img').evaluateAll((imgs) =>
+            Promise.all((imgs as HTMLImageElement[]).map(async (img) => {
+              img.loading = 'eager';
+              await img.decode();
+              const file = new Image(); // naturalWidth of an <img srcset> is corrected by its density; the file's own is not
+              file.src = img.currentSrc;
+              await file.decode();
+              const ratio = file.naturalWidth / file.naturalHeight;
+              const { clientWidth: w, clientHeight: h } = img;
+              const drawn = getComputedStyle(img).objectFit === 'cover' ? Math.max(w, h * ratio) : Math.min(w, h * ratio);
+              const largest = Math.max(...[...img.srcset.matchAll(/ (\d+)w/g)].map((m) => Number(m[1])));
+              return { file: file.naturalWidth, largest, scale: (drawn * devicePixelRatio) / file.naturalWidth, src: img.currentSrc };
+            })),
+          );
+          expect(pictures.length, route).toBeGreaterThan(0);
+          for (const p of pictures) if (p.file < p.largest) expect(p.scale, `${route} ${width}px ${p.src}`).toBeLessThanOrEqual(limit);
+        }
+      }
+    });
+  });
+}
+
 // N06 code parts: duplicate alt cleared; caption inset; srcset ladders near 1x slot.
 test.describe('N06: research figures code parts (F-057, F-066, F-081)', () => {
   test('/game/research/: Fig. 1 alt appears once (pub thumb is decorative)', async ({ page }) => {

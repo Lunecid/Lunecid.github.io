@@ -14,6 +14,7 @@ import type { Lang } from '../i18n/ui';
 import { t } from '../i18n/utils';
 import { pageHref } from '../lib/links';
 import { TAG_KEYS, type TagKey } from '../content/tags';
+import { CARTRIDGE_SIZES } from '../lib/images';
 import { getFactSource, resolveOrder } from '../lib/portfolio';
 import { guideLine, guidePlate, guideUpdated, guideYearsOf } from '../lib/guide';
 import { todayIso } from '../lib/records';
@@ -78,7 +79,8 @@ const CARD_SIZES = '(min-width: 1248px) 430px, (min-width: 734px) calc(37vw - 36
         </ol>
       ) : (
         <div id="project-grid" class="cart-grid">
-          {cards.map((card, i) => <ProjectCartridge {...card} priority={i === firstImage} />)}
+          {/* the shelf's last two cards take two columns each from 1068px (ProjectCartridge's .cart-grid) */}
+          {cards.map((card, i) => <ProjectCartridge {...card} sizes={i >= cards.length - 2 ? CARTRIDGE_SIZES.double : undefined} priority={i === firstImage} />)}
         </div>
       )}
     </div>

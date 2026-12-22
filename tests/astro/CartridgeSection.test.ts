@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import CartridgeSection from '../../src/components/home/CartridgeSection.astro';
+import cover from '../../src/assets/projects/kickick-park/parking-stand-detection.webp';
 import { t } from '../../src/i18n/utils';
+import { CARTRIDGE_SIZES, besideWideSizes } from '../../src/lib/images';
 import type { CartridgeProps } from '../../src/lib/projects';
 import { renderAstro } from './helpers';
 
@@ -23,6 +25,13 @@ describe('CartridgeSection.astro', () => {
     expect(html).toMatch(/<div[^>]*class="cart-grid"/);
     expect(html.match(/<article\b/g) ?? []).toHaveLength(2);
     expect(html).toMatch(/<a[^>]*class="sec-more"[^>]*href="\/game\/projects\/"[^>]*>프로젝트 전체 보기/);
+  });
+
+  it('a narrow card names the width its picture is drawn at beside the wide card, whose picture sets the row\'s height', async () => {
+    const html = await renderAstro(CartridgeSection, {
+      props: { variant: 'game', lang: 'ko', cartridges: cartridges.map((c) => ({ ...c, cover })), moreHref: '/game/projects/', moreLabel: '프로젝트 전체 보기' },
+    });
+    expect([...html.matchAll(/<img[^>]*sizes="([^"]+)"/g)].map((m) => m[1])).toEqual([CARTRIDGE_SIZES.wide, besideWideSizes(cover)]);
   });
 
   it('the title is ui section.selectProject.title in the page language', async () => {

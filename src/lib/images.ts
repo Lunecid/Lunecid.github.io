@@ -55,14 +55,32 @@ export const DETAIL_FIGURE_SIZES =
 export const CARD_WIDTHS = [320, 480, 640, 960] as const;
 export const CARD_FORMATS: ('avif' | 'webp')[] = ['avif', 'webp'];
 
+/** A game card in one column below 1068px: two columns from 734px, one below. */
+const CARTRIDGE_BELOW_1068 = '(min-width: 734px) calc(50vw - 73px), calc(100vw - 60px)';
+
 /**
- * Cartridge label image (card padding 14px each side, grid gap 26px): one column below 734px, two up to 1067px
- * (the wide card spans both), four from 1068px (the wide card spans two).
+ * Cartridge label (card padding 14px each side, grid gap 26px): one column below 734px, two up to 1067px (the wide card
+ * spans both), four from 1068px (the wide card spans two). The picture's box is 16px narrower (8px of label each side);
+ * the label's width leaves room for a photo wider than 16:9, which is drawn that much wider than its box.
  */
 export const CARTRIDGE_SIZES = {
-  normal: '(min-width: 1800px) 277px, (min-width: 1600px) 261px, (min-width: 1068px) 220px, (min-width: 734px) calc(50vw - 73px), calc(100vw - 60px)',
+  normal: `(min-width: 1800px) 277px, (min-width: 1600px) 261px, (min-width: 1068px) 220px, ${CARTRIDGE_BELOW_1068}`,
   wide: '(min-width: 1800px) 607px, (min-width: 1600px) 575px, (min-width: 1068px) 493px, (min-width: 734px) calc(100vw - 92px), calc(100vw - 60px)',
+  /** The last two cards of the /projects/ shelf: one column up to 1067px, two from 1068px. */
+  double: `(min-width: 1800px) 607px, (min-width: 1600px) 575px, (min-width: 1068px) 493px, ${CARTRIDGE_BELOW_1068}`,
+  /** The next-project card, alone in a 360px column. */
+  single: '(min-width: 392px) 332px, calc(100vw - 60px)',
 } as const;
+
+/**
+ * A narrow card's photo beside the wide card (the home row). From 1068px the wide card's 16:9 picture (591 / 559 /
+ * 477px wide) sets the height of the whole figure row, and a photo that covers a box that tall is drawn that height ×
+ * its own ratio wide: 548px for the 2:1 map in a 204px column.
+ */
+export function besideWideSizes(photo: { width: number; height: number }): string {
+  const drawn = (column: number, wide: number): number => Math.round(Math.max(column, (((wide * 9) / 16) * photo.width) / photo.height));
+  return `(min-width: 1800px) ${drawn(261, 591)}px, (min-width: 1600px) ${drawn(245, 559)}px, (min-width: 1068px) ${drawn(204, 477)}px, ${CARTRIDGE_BELOW_1068}`;
+}
 
 /**
  * Research-interest figures on /research/ (InterestCards, P1-9): a white frame (12px padding, 1px border) in the third

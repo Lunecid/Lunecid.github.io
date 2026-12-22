@@ -26,15 +26,16 @@ type Props = CartridgeProps & {
    * cost the home page 0.01 of mobile Lighthouse, 0.93 → 0.92).
    */
   eager?: boolean;
+  /** The picture's `sizes` where the card's place is not one column of the shelf (or two for a wide card). */
+  sizes?: string;
 };
 
-const { href, title, meta, summary, tagKeys, tags, cover, coverPosition = '50% 50%', coverFit = 'cover', plate, chart, sticker, wide = false, headingLevel = 3, priority = false, eager = false, caseId } = Astro.props;
+const { href, title, meta, summary, tagKeys, tags, cover, coverPosition = '50% 50%', coverFit = 'cover', plate, chart, sticker, wide = false, headingLevel = 3, priority = false, eager = false, sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal, caseId } = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 const shownTags = tags.slice(0, 4);
 // AVIF + WebP on the ladder shared with the research highlight (same image → same URL → one fetch); WebP is
 // also the <img> fallback, so no PNG copies are built.
 const widths = cover ? fitWidths(CARD_WIDTHS, sourceSize(cover).width) : [];
-const sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal;
 ---
 
 <article class:list={['cart', { 'cart--wide': wide, 'cart--static': !href }]} data-tags={tagKeys.join(' ')}>
