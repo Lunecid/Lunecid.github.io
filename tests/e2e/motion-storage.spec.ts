@@ -158,7 +158,7 @@ test.describe('P2-7 fix round 2: accessible name equals the (constant) visible l
   });
 });
 
-test('pages work when localStorage throws (no page errors on the game's home, player log and records)', async ({ page }) => {
+test('pages work when localStorage throws (no page errors on the home, the player log and the records of the game version)', async ({ page }) => {
   await page.addInitScript(() => {
     const deny = (): never => {
       throw new DOMException('Storage is disabled', 'SecurityError');
