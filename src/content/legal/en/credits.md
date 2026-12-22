@@ -77,7 +77,7 @@ The body font, “SB Sans”, is a subset of Pretendard (SIL Open Font License 1
 
 - The profile photo is my own photo. The copy used here has its metadata, including location, removed.
 - Research and project figures were made by me or by teams I was part of. Figures based on public data list their data sources in each case study.
-- The maps of the project “Predicting the Blind Spots” are drawn over [OpenStreetMap](https://www.openstreetmap.org/copyright). The map on the general home is that picture redrawn in this site's colours, with the rivers and part of the coast traced by eye. The map data is by OpenStreetMap contributors, published under the Open Database License (ODbL).
+- The maps of the project “Predicting the Blind Spots” are drawn over [OpenStreetMap](https://www.openstreetmap.org/copyright). The map on the general version's home page is the project's risk heatmap redrawn in this site's colours: the rivers and part of the coast are traced by eye, the faintest colour is left out, and some accident points that overlapped are missing. The map data is by OpenStreetMap contributors, published under the Open Database License (ODbL).
 - For team projects, other members' names are left out; only the team size and my role are given.
 - The certificate images are awards I received, with the date of birth and other team members' names hidden.
 - The school marks in the education entries are the identity files Pusan National University and the Gwangju Institute of Science and Technology (GIST) publish (the PNU symbol mark, basic form; the GIST symbol mark), used unaltered and only to show my degrees. They are not used commercially and come down at once if either school asks.

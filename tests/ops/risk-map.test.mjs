@@ -64,3 +64,11 @@ test('open water in the picture is water on the map', async () => {
   assert.ok(open > 5000, `${open} places read`);
   assert.deepEqual(land, []);
 });
+
+test('no recorded accident stands in water', async () => {
+  const ground = await pixels(Buffer.from(committed.replace(/<circle[^>]*\/>/g, '')));
+  const dots = [...committed.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)].map((m) => [Math.round(+m[1]), Math.round(+m[2])]);
+  assert.ok(dots.length > 500, `${dots.length} dots`);
+  const wet = dots.filter(([x, y]) => { const i = (y * W + x) * 3; return Math.hypot(ground[i] - 217, ground[i + 1] - 219, ground[i + 2] - 216) < 10; }); // the sea's ink
+  assert.deepEqual(wet, []);
+});

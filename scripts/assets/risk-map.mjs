@@ -1,12 +1,12 @@
 // Draws the general home's Figure 1 (src/assets/projects/school-zone-blindspots/risk-map.svg) from the project's own map
 // (risk-heatmap.webp beside it, a QGIS picture over OpenStreetMap's standard tiles), in the site's inks.
 //   read from the picture: the predicted probability, as five steps in the order of the picture's own colour scale
-//     (teal, yellow, orange-red, dark red, black), and the recorded accidents (each red dot; touching dots are split by
+//     (green, yellow, orange-red, dark red, black), and the recorded accidents (each red dot; touching dots are split by
 //     their size, so a pile of dots is read as at least that many)
 //   traced over it by eye: what the heat, the boundary lines and the ferry route cover (North Port, the Yeongdo channel,
 //     the Nakdong and West Nakdong rivers, Jodo)
-//   left out: roads, boundaries, place names (they are real text on the page, RiskMap.astro), the sandbars and rocks of
-//     the estuary
+//   left out: the scale's faint teal end, roads, boundaries, place names (they are real text on the page, RiskMap.astro),
+//     the sandbars and rocks of the estuary
 // No value is added or changed: a step says where the picture's colour sits in its scale, not a probability.
 //   node scripts/assets/risk-map.mjs
 import { writeFile } from 'node:fs/promises';
@@ -37,7 +37,7 @@ const RIVERS = [
   { width: 25, line: [[436, 520], [429, 545], [425, 575], [426, 605], [424, 635], [416, 668]] },
   { width: 5, line: [[533, 219], [500, 233], [433, 238], [387, 233], [367, 250], [343, 263]] },
   { width: 11, line: [[343, 263], [333, 283], [311, 307], [307, 333], [311, 360], [309, 387], [303, 423], [303, 457], [305, 490], [307, 523], [298, 556]] },
-  { width: 24, line: [[298, 556], [289, 590], [286, 625], [283, 672]] },
+  { width: 22, line: [[298, 556], [288, 590], [283, 625], [277, 655], [276, 680]] },
 ];
 const JODO = [[757, 683], [764, 674], [772, 666], [780, 664], [784, 668], [776, 679], [768, 687], [760, 688]];
 

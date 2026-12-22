@@ -26,6 +26,15 @@ describe('RiskMap.astro: the general home\'s Figure 1', () => {
     });
   }
 
+  it('the ring stands on the hot spot of the project\'s Figure 4, whose caption the note quotes, and the leader starts at its rim', async () => {
+    const html = await renderAstro(RiskMap, { props: { copy: dataHomeCopy.ko.heroFigure.map }, url: '/data/' });
+    const [, cx, cy, r] = /<circle cx="(\d+)" cy="(\d+)" r="(\d+)"/.exec(html)!.map(Number);
+    const [, x, y] = /<path d="M(\d+) (\d+) /.exec(html)!.map(Number);
+    // laid over the map by its heat shape, Figure 4 (yeonsan-unprotected.webp) covers x 708-759, y 331-356, its darkest spot at 734, 341
+    expect(Math.hypot(cx! - 734, cy! - 341)).toBeLessThan(3);
+    expect(Math.abs(Math.hypot(x! - cx!, y! - cy!) - r!)).toBeLessThan(1.5);
+  });
+
   it('the key shows the five inks the picture is painted with, lowest first', async () => {
     const html = await renderAstro(RiskMap, { props: { copy: dataHomeCopy.ko.heroFigure.map }, url: '/data/' });
     expect([...html.matchAll(/<i style="background: (#[0-9A-F]{6})"/g)].map((m) => m[1])).toEqual([...RISK_STEPS]);
