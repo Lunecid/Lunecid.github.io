@@ -127,7 +127,7 @@ const { works, copy } = Astro.props;
   /* a phone's first view holds the name and what they do, also under the browser's own bars */
   @media (max-width: 47.99rem) {
     .tag { padding-top: 0; }
-    .turns { margin-block: -.5rem -.25rem; }
+    .turns { margin-top: 0; } /* a mark stands in the middle of its press area: that is room enough above and below */
   }
   @media (min-width: 48rem) and (max-width: 59.99rem) {
     .hang { mask-image: linear-gradient(black 94%, transparent), linear-gradient(90deg, transparent, black 7%); mask-composite: intersect; }

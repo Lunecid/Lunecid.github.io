@@ -30,7 +30,8 @@ const luminance = (color: Rgb): number => {
 /** WCAG contrast of two luminances. */
 const contrast = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
-/** The board without its words: the brightest luminance inside its padding, where words can stand, and that of its tube. */
+/** The board without its words: the brightest luminance inside its padding, where words can stand, and that of its tube
+ * (the middle value along it: where an arm leaves the tube, the arm's glow lies over it). */
 async function boardLight(page: Page, board: Locator): Promise<{ ground: number; tube: number }> {
   await page.evaluate(() => {
     const bare = new CSSStyleSheet();
@@ -45,7 +46,8 @@ async function boardLight(page: Page, board: Locator): Promise<{ ground: number;
   };
   let ground = 0;
   for (let y = pad; y < info.height - pad; y++) for (let x = pad; x < info.width - pad; x++) ground = Math.max(ground, at(x, y));
-  return { ground, tube: at(right ? info.width - 3 : 2, Math.round(info.height / 2)) };
+  const tube = Array.from({ length: info.height - 2 * pad }, (_, i) => at(right ? info.width - 3 : 2, pad + i)).sort((a, b) => a - b);
+  return { ground, tube: tube[Math.floor(tube.length / 2)]! };
 }
 
 test.describe('the boards of the game version', () => {

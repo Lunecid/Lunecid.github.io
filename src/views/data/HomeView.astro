@@ -246,8 +246,9 @@ const schools = educationSteps(resume, lang);
     .room .actions { margin-top: 1.1rem; }
   }
   @media (max-width: 47.99rem) {
-    .room__words { padding-top: .5rem; }
-    .room__words :global(.room__oil) { margin-bottom: .5rem; }
+    /* the gaps above and under DATA open with the height there is */
+    .room__words { padding-top: clamp(0rem, (100svh - 42rem) * .08, .75rem); }
+    .room__words :global(.room__oil) { margin-bottom: clamp(.25rem, (100svh - 42rem) * .08, .85rem); }
   }
   @media (min-width: 48rem) and (max-width: 59.99rem) {
     .room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; }

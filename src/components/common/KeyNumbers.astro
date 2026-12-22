@@ -48,8 +48,11 @@ const pct = (share: number): string => `${(share * 100).toFixed(2).replace(/\.?0
   .keys li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; min-height: 2.5rem; font-size: var(--fs-small); font-weight: 600; }
   .keys li .keys__n { margin: 0; font-size: var(--fs-h3); }
   .keys__scores { max-width: 44rem; }
-  /* the numbers take the one row they need, the bars the rest */
-  @container (min-width: 66rem) { .keys__in:has(.keys__scores) { grid-template-columns: minmax(0, max-content) minmax(18rem, 1fr); } }
+  /* the numbers take the one row they need, the bars the rest: the gaps start narrow, or the bars would be too short to compare */
+  @container (min-width: 66rem) {
+    .keys__in:has(.keys__scores) { grid-template-columns: minmax(0, max-content) minmax(18rem, 1fr); column-gap: clamp(2.5rem, 17.5cqi - 9rem, 4rem); }
+    .keys__in:has(.keys__scores) .keys__nums { column-gap: clamp(1.75rem, 17.5cqi - 9.8rem, 3.5rem); }
+  }
   @media (forced-colors: active) { .keys__bar { border: 1px solid CanvasText; } .keys__bar > i { forced-color-adjust: none; background: CanvasText; } }
   @media print { .keys { break-inside: avoid; } }
 </style>
