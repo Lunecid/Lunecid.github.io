@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { OUT, SOURCE, drawRiskMap } from '../../scripts/assets/risk-map.mjs';
 import { RISK_STEPS } from '../../src/data/risk-map.ts';
@@ -71,4 +72,26 @@ test('no recorded accident stands in water', async () => {
   assert.ok(dots.length > 500, `${dots.length} dots`);
   const wet = dots.filter(([x, y]) => { const i = (y * W + x) * 3; return Math.hypot(ground[i] - 217, ground[i + 1] - 219, ground[i + 2] - 216) < 10; }); // the sea's ink
   assert.deepEqual(wet, []);
+});
+
+test('the study\'s captions and alts name the accident dots and the school-zone lines only where the picture shows them', async () => {
+  // the hospital signs of the base map are a darker red than the dots; its road signs share the lines' pink, in few pixels
+  const MARKS = [
+    { words: /빨간 점|red dots/i, is: (r, g, b) => r > 215 && g < 50 && b < 50, least: 1000 },
+    { words: /분홍 선|pink (school-zone )?lines/i, is: (r, g, b) => Math.hypot(r - 250, g - 207, b - 243) < 24, least: 8000 },
+  ];
+  for (const lang of ['ko', 'en']) {
+    const text = await readFile(new URL(`../../src/content/projects/${lang}/school-zone-blindspots.md`, import.meta.url), 'utf8');
+    const maps = text.slice(0, text.indexOf('\n---', 4)).split(/(?=\n {2}(?:- )?src: )/).slice(1).filter((block) => /히트맵|heatmap/i.test(block));
+    assert.equal(maps.length, 4, lang);
+    for (const block of maps) {
+      const file = /[\w-]+\.webp/.exec(block)[0];
+      const data = await sharp(join(dirname(SOURCE), file)).removeAlpha().raw().toBuffer();
+      for (const { words, is, least } of MARKS) {
+        let n = 0;
+        for (let i = 0; i < data.length; i += 3) if (is(data[i], data[i + 1], data[i + 2])) n++;
+        assert.equal(words.test(block), n > least, `${lang} ${file}: ${words}, ${n} pixels of that colour`);
+      }
+    }
+  }
 });

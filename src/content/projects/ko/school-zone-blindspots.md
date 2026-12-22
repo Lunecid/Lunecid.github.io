@@ -17,28 +17,28 @@ award:
   certificate: 'busan-mayor-award'
 cover:
   src: '../../../assets/projects/school-zone-blindspots/risk-heatmap.webp'
-  alt: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색은 예측 사고 확률(청록 낮음 → 빨강·검정 높음), 빨간 점은 실제 사고 지점, 분홍 선은 기존 어린이 보호구역입니다.'
+  alt: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색은 예측 사고 확률(청록 낮음 → 빨강·검정 높음), 빨간 점은 실제 사고 지점입니다.'
   label: 'RISK HEATMAP'
-  # P-07 F-042: the alt's first sentence and the legend of the figure 2–4 captions, word for word (no new fact).
+  # P-07 F-042: the alt's first sentence and the legend of the marks this picture shows (no new fact).
   caption:
-    ko: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점 · 분홍 선: 기존 어린이 보호구역.'
-    en: 'Heatmap of predicted child-pedestrian accident probability across Busan road points. Colour: predicted accident probability (teal low → red/black high) · red dots: recorded accidents · pink lines: existing school zones.'
+    ko: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점.'
+    en: 'Heatmap of predicted child-pedestrian accident probability across Busan road points. Colour: predicted accident probability (teal low → red/black high) · red dots: recorded accidents.'
 figures:
   - src: '../../../assets/projects/school-zone-blindspots/spatial-cv-blocks.webp'
     alt: '부산 전역의 분석 지점을 투영 좌표(EPSG:5186, m) X축 순으로 10개 지리 블록으로 나눠 색으로 구분한 산점도. 축은 경도·위도가 아니라 미터 단위 투영 좌표입니다.'
     caption: '공간 교차검증에 쓴 10개 지리 블록. 같은 블록의 지점은 학습과 검증 중 한쪽에만 들어갑니다. 축은 투영 좌표(EPSG:5186, m)입니다.'
     inlineAfter: '그림 1'
   - src: '../../../assets/projects/school-zone-blindspots/false-positive-areas.webp'
-    alt: '부산 전역 위양성 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 빨간 점: 실제 사고 지점. 분홍 선: 기존 어린이 보호구역. 사고 기록은 없지만 고위험으로 예측된 지역이 붉게 보입니다.'
-    caption: '사고 기록은 없지만 모델이 고위험으로 본 지역. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점 · 분홍 선: 기존 어린이 보호구역.'
+    alt: '부산 전역 위양성 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 빨간 점: 실제 사고 지점. 사고 기록은 없지만 고위험으로 예측된 지역이 붉게 보입니다.'
+    caption: '사고 기록은 없지만 모델이 고위험으로 본 지역. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점.'
     inlineAfter: '그림 2'
   - src: '../../../assets/projects/school-zone-blindspots/gupo-existing-zone.webp'
-    alt: '구포동 일대 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 빨간 점: 실제 사고 지점. 분홍 선: 기존 어린이 보호구역이 고위험 지역과 겹칩니다.'
-    caption: '구포동: 이미 보호구역인 곳을 모델도 고위험으로 평가했습니다. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점 · 분홍 선: 기존 어린이 보호구역.'
+    alt: '구포동 일대 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 분홍 선: 기존 어린이 보호구역이 고위험 지역과 겹칩니다.'
+    caption: '구포동: 이미 보호구역인 곳을 모델도 고위험으로 평가했습니다. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 분홍 선: 기존 어린이 보호구역.'
     inlineAfter: '그림 3'
   - src: '../../../assets/projects/school-zone-blindspots/yeonsan-unprotected.webp'
-    alt: '연산동 일대 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 빨간 점: 실제 사고 지점. 분홍 선 보호구역은 거의 없습니다.'
-    caption: '연산동: 위험도는 높지만 보호구역이 거의 없는 곳. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점 · 분홍 선: 기존 어린이 보호구역.'
+    alt: '연산동 일대 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 분홍 선 보호구역은 거의 없습니다.'
+    caption: '연산동: 위험도는 높지만 보호구역이 거의 없는 곳. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 분홍 선: 기존 어린이 보호구역.'
     inlineAfter: '그림 4'
 links:
   github: 'https://github.com/Lunecid/busan-school-zone-blindspots'
