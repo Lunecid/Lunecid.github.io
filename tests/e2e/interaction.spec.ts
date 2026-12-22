@@ -1,14 +1,11 @@
+// How the parts a visitor presses answer: the note of an achievement, a paper's folded panels, the certificate viewer, press
+// areas and focus rings, the legal tables on a phone, the music button, hover under a mouse and under a finger, a picked game.
 import { devices } from '@playwright/test';
-import { test, expect, settle } from './helpers';
+import type { Page } from '@playwright/test';
+import { box, expect, settle, test } from './helpers';
 
-// Batch 6 (interaction and accessibility polish): e2e coverage for rulings not already pinned by an existing spec
-// (motion-storage.spec.ts covers P2-7, keyboard.spec.ts covers P2-3, i18n-parity.spec.ts covers P2-6,
-// smoke.spec.ts covers P2-8's tag filter). This file covers P2-2 (toast), P2-9 (publication panels), P2-13
-// (certificate pre-hydration queue), P2-24 (touch targets) and P2-25 (legal tables). The English 404 (P2-15) moved to
-// tests/react/en-404.test.ts and tests/e2e/not-found.spec.ts with the neutral 404 (P1-16).
-
-test.describe('P2-2: achievement toast', () => {
-  test('dark HUD panel (not a cream pill), bottom-right on desktop, close button is 44x44', async ({ page }) => {
+test.describe('achievement note', () => {
+  test('a dark sign at the lower right on desktop, clear of the title, with a 44x44 close button', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/game/records/', { waitUntil: 'networkidle' });
     await settle(page);
@@ -33,22 +30,16 @@ test.describe('P2-2: achievement toast', () => {
       .toBe(true);
     await expect(toast.locator('.ach-toast__kicker')).toHaveText('ACHIEVEMENT UNLOCKED');
     await expect(toast).toContainText('상장 확인');
-    // The fill is drawn by the shared .cut/.cut--line mechanic's ::after layer, inset 1px inside the ::before
-    // line layer (cut-corner panels never set their own background — see src/styles/hud.css), not the element's
-    // own background-color.
-    const bg = await toast.evaluate((el) => getComputedStyle(el, '::after').backgroundColor);
-    // --hud-panel on the game palette (#141416 = rgb(20, 20, 22); named change GP-1, was #15181F): a dark panel, not the
-    // old cream pill (#F3E3B5-ish).
-    expect(bg).toBe('rgb(20, 20, 22)');
-    const box = (await toast.boundingBox())!;
+    // --gp-k2, the darker glass of the street: not a light pill over the page
+    expect(await toast.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(18, 21, 39)');
+    const note = await box(toast);
     const viewport = page.viewportSize()!;
-    expect(box.x + box.width, 'sits toward the right edge').toBeGreaterThan(viewport.width - 420);
-    expect(box.y + box.height, 'sits toward the bottom edge, clear of the H1').toBeGreaterThan(viewport.height - 200);
+    expect(note.x + note.width, 'sits toward the right edge').toBeGreaterThan(viewport.width - 420);
+    expect(note.y + note.height, 'sits toward the bottom edge, clear of the H1').toBeGreaterThan(viewport.height - 200);
 
-    const close = page.locator('.ach-toast__close');
-    const closeBox = (await close.boundingBox())!;
-    expect(closeBox.width, 'close button width >= 44px').toBeGreaterThanOrEqual(44);
-    expect(closeBox.height, 'close button height >= 44px').toBeGreaterThanOrEqual(44);
+    const close = await box(page.locator('.ach-toast__close'));
+    expect(close.width, 'close button width >= 44px').toBeGreaterThanOrEqual(44);
+    expect(close.height, 'close button height >= 44px').toBeGreaterThanOrEqual(44);
   });
 
   test('never shows while the certificate <dialog> is open; appears only after it closes', async ({ page }) => {
@@ -58,7 +49,7 @@ test.describe('P2-2: achievement toast', () => {
     const dialog = page.locator('dialog.image-viewer');
     await trigger.click();
     await expect(dialog).toHaveAttribute('open', '');
-    // The achievement toast (open-certificate -> "상장 확인") must not exist while the dialog is open.
+    // The achievement note (open-certificate -> "상장 확인") must not exist while the dialog is open.
     await expect(page.locator('.ach-toast')).toHaveCount(0);
 
     await page.keyboard.press('Escape');
@@ -67,7 +58,7 @@ test.describe('P2-2: achievement toast', () => {
     await expect(page.locator('.ach-toast')).toContainText('상장 확인');
   });
 
-  test('below 734px it sits at the bottom, and no animation plays under reduced motion', async ({ page }) => {
+  test('on a phone it sits at the bottom, and no animation plays under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/game/records/', { waitUntil: 'networkidle' });
@@ -76,49 +67,43 @@ test.describe('P2-2: achievement toast', () => {
     await page.keyboard.press('Escape');
     const toast = page.locator('.ach-toast');
     await expect(toast).toBeVisible();
-    const box = (await toast.boundingBox())!;
-    expect(box.y + box.height, 'reaches near the bottom of the 812px viewport').toBeGreaterThan(700);
-    const animationName = await toast.evaluate((el) => getComputedStyle(el).animationName);
-    expect(animationName, 'controller ruling 1: none under reduced motion').toBe('none');
+    const note = await box(toast);
+    expect(note.y + note.height, 'reaches near the bottom of the 812px viewport').toBeGreaterThan(700);
+    expect(await toast.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   });
 });
 
-test.describe('P2-9: publication panels', () => {
-  // Final review fix 1 item 4: the home research highlight uses the same link row (PaperLinks) as /research/.
-  for (const { url, idBase } of [
-    { url: '/game/research/', idBase: 'cog-2026-engagement' },
-    { url: '/game/', idBase: 'rh' },
-  ]) {
+test.describe('publication panels', () => {
+  // one link row (PaperLinks) for every list of papers: a page of each version, a page of each kind
+  for (const url of ['/game/research/', '/data/records/']) {
     test(`the button row stays one line; panels open below it, not inside it (${url})`, async ({ page }) => {
       await page.goto(url, { waitUntil: 'networkidle' });
       await settle(page);
-      const links = page.locator(`.pub__links:has([aria-controls="${idBase}-abstract"])`);
+      const links = page.locator('.pub__links:has([aria-controls="cog-2026-engagement-abstract"])');
       await links.scrollIntoViewIfNeeded();
       const abstractBtn = links.getByRole('button', { name: '초록' });
       const bibtexBtn = links.getByRole('button', { name: 'BibTeX' });
-      const chipTops = () => links.locator('> *').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY)));
-      const rowBoxBefore = (await links.boundingBox())!;
-      const topsBefore = await chipTops();
-      // /research/ has room for one line at 1280; the home card's narrower text column wraps the same five chips onto
-      // two lines (as its old chip row did). Either way the row must not change when a panel opens (checked below).
-      if (url === '/game/research/') expect(rowBoxBefore.height, 'one row of buttons').toBeLessThan(60);
+      const linkTops = () => links.locator('> *').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY)));
+      const rowBoxBefore = await box(links);
+      const topsBefore = await linkTops();
+      expect(rowBoxBefore.height, 'one row of buttons').toBeLessThan(60);
 
       await expect(abstractBtn).toHaveAttribute('aria-expanded', 'false');
       await abstractBtn.click();
       await expect(abstractBtn).toHaveAttribute('aria-expanded', 'true');
-      const rowBoxAfter = (await links.boundingBox())!;
+      const rowBoxAfter = await box(links);
       expect(rowBoxAfter.height, 'the row itself does not grow when a panel opens').toBeLessThanOrEqual(rowBoxBefore.height + 2);
-      expect(await chipTops(), 'no chip moves when the abstract opens').toEqual(topsBefore);
+      expect(await linkTops(), 'no link moves when the abstract opens').toEqual(topsBefore);
 
-      const abstractPanel = page.locator(`#${idBase}-abstract`);
+      const abstractPanel = page.locator('#cog-2026-engagement-abstract');
       await expect(abstractPanel).toBeVisible();
-      const panelBox = (await abstractPanel.boundingBox())!;
+      const panelBox = await box(abstractPanel);
       expect(panelBox.y, 'panel renders below the button row').toBeGreaterThanOrEqual(rowBoxAfter.y + rowBoxAfter.height - 2);
 
       await bibtexBtn.click();
       await expect(bibtexBtn).toHaveAttribute('aria-expanded', 'true');
-      expect(await chipTops(), 'no chip moves when BibTeX opens too').toEqual(topsBefore);
-      const bibtexPanel = page.locator(`#${idBase}-bibtex`);
+      expect(await linkTops(), 'no link moves when BibTeX opens too').toEqual(topsBefore);
+      const bibtexPanel = page.locator('#cog-2026-engagement-bibtex');
       await expect(bibtexPanel).toBeVisible();
       // BibTeX wraps instead of scrolling sideways (pre-wrap + overflow-wrap: anywhere on .bib__code).
       const style = await bibtexPanel.locator('.bib__code').evaluate((el) => getComputedStyle(el).whiteSpace);
@@ -126,19 +111,17 @@ test.describe('P2-9: publication panels', () => {
     });
   }
 
-  for (const url of ['/game/research/#in-progress', '/game/records/#publications']) {
-    test(`no layout shift > 0.01 on ${url} at 375px even with the disclosure-trigger chunk delayed (fix round 2 item 5)`, async ({
-      page,
-    }) => {
+  for (const url of ['/game/research/', '/data/records/']) {
+    test(`a reader already at the papers on a phone sees nothing move when the panels' script comes late (${url})`, async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
-      // PaperLinks.astro's own <script> (which imports disclosure-trigger.ts; PublicationItem renders PaperLinks since
-      // final review fix 1 item 4) compiles to a dedicated,
-      // per-component chunk (PaperLinks.astro_astro_type_script_index_0_lang.*.js) — delay only that one, a
-      // stand-in for a slow network, so it is still in flight well after first paint. If the panels' collapsed
-      // state depended on that script running (the pre-fix-round-2 behaviour: SSR open, JS collapses), this
-      // would show up as a large layout shift once it finally arrives; the CSS gate must make that impossible.
-      await page.route('**/PaperLinks*.js', async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+      // The stylesheet folds the panels before the first paint. Were it the script that folded them, the list would pull
+      // together under the reader's eyes: only that script is held back, until the list is on the screen.
+      let release: () => void = () => {};
+      const listOnScreen = new Promise<void>((resolve) => { release = resolve; });
+      let heldBack = 0;
+      await page.route(/\/_astro\/(PaperLinks|PageTurner)\.[^/]*\.js$/, async (route) => {
+        heldBack += 1;
+        await listOnScreen;
         await route.continue();
       });
       await page.addInitScript(() => {
@@ -150,20 +133,24 @@ test.describe('P2-9: publication panels', () => {
           }
         }).observe({ type: 'layout-shift', buffered: true });
       });
-      await page.goto(url, { waitUntil: 'load' });
-      // Long enough for the deliberately delayed chunk to arrive, execute, and (pre-fix-round-2) have caused its
-      // shift, with margin.
-      await page.waitForTimeout(1500);
+      // not 'load': that would wait for the script
+      await page.goto(url, { waitUntil: 'commit' });
+      await page.locator('#publications .pub__links').first().scrollIntoViewIfNeeded();
+      const bound = page.locator('#publications [data-disclosure-bound]');
+      await expect.poll(() => heldBack, { message: 'the script is held back' }).toBeGreaterThan(0);
+      await expect(bound).toHaveCount(0);
+      release();
+      await expect(bound.first()).toBeVisible();
+      await page.waitForTimeout(500);
       const cls = await page.evaluate(() => (window as unknown as { __cls: number[] }).__cls.reduce((a, b) => a + b, 0));
       expect(cls, `${url} cumulative layout shift`).toBeLessThanOrEqual(0.01);
     });
   }
 
-  test('the BibTeX panel copy button works (reused BibtexBlock, not a duplicate)', async ({ page, context, baseURL }) => {
+  test('the BibTeX panel copy button works', async ({ page, context, baseURL }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
     await page.goto('/game/research/', { waitUntil: 'networkidle' });
     await settle(page);
-    // the CoG paper's own BibTeX button (the ACM SAC 2027 paper is listed first since owner 2026-12-10)
     await page.locator('[aria-controls="cog-2026-engagement-bibtex"]').click();
     const button = page.locator('#cog-2026-engagement-bibtex [data-bib-copy]');
     await expect(button).toBeVisible();
@@ -173,8 +160,8 @@ test.describe('P2-9: publication panels', () => {
   });
 });
 
-test.describe('P2-13: certificate modal before hydration', () => {
-  test('a click on [data-viewer] before the island hydrates opens the modal instead of navigating away', async ({ page }) => {
+test.describe('certificate viewer before hydration', () => {
+  test('a click on [data-viewer] before the island hydrates opens the viewer instead of navigating away', async ({ page }) => {
     // Delay every JS module response so the click below lands well before ImageViewer's React effect runs,
     // while the head's inline queue script (src/lib/viewer-queue.ts) has already registered its capture listener.
     await page.route('**/*.js', async (route) => {
@@ -192,116 +179,109 @@ test.describe('P2-13: certificate modal before hydration', () => {
   });
 });
 
-test.describe('P2-24: touch targets and caption sizes', () => {
-  test('the [SB] brand link and the tablet language link are >= 44x44', async ({ page }) => {
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto('/game/records/', { waitUntil: 'networkidle' });
-    await settle(page);
-    const brand = page.locator('.hud-nav__brand');
-    const brandBox = (await brand.boundingBox())!;
-    expect(brandBox.width, 'brand link width').toBeGreaterThanOrEqual(44);
-    expect(brandBox.height, 'brand link height').toBeGreaterThanOrEqual(44);
-
-    const langLink = page.locator('.hud-nav__lang--bar a[hreflang]');
-    const langBox = (await langLink.boundingBox())!;
-    expect(langBox.width, 'tablet language link width').toBeGreaterThanOrEqual(44);
-    expect(langBox.height, 'tablet language link height').toBeGreaterThanOrEqual(44);
-  });
-
-  // owner 2026-11-28 (named change): the job-fit evidence link, checked here too, left with its table; so did the
-  // next test ("job-fit evidence links are real, non-overlapping 44px targets")
-  test('the education lab link is >= 44px tall', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/game/records/', { waitUntil: 'networkidle' });
-    await settle(page);
-    const labLink = page.locator('.timeline__lab a').first();
-    if (await labLink.count()) {
-      const box = (await labLink.boundingBox())!;
-      expect(box.height, 'education lab link height').toBeGreaterThanOrEqual(44);
-    }
-  });
-
-  test('project cartridge tags read as plain text, not filter buttons', async ({ page }) => {
-    await page.goto('/game/projects/', { waitUntil: 'networkidle' });
-    await settle(page);
-    const tag = page.locator('.cart__tags li').first();
-    await expect(tag).toBeVisible();
-    const style = await tag.evaluate((el) => getComputedStyle(el).borderStyle);
-    expect(style, 'no border box, unlike .tag-filter__btn').toBe('none');
-    const fontSize = await tag.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(fontSize, 'P2-24: >= 13px').toBeGreaterThanOrEqual(13);
-
-    // fix round 1 minor: the "·" separator is a real aria-hidden span, not CSS ::after content that some
-    // browser/AT pairs announce.
-    // fix round 2 item 9: the separator trails its own tag (every item but the last) rather than leading the
-    // next one — this list wraps, and a leading separator could start a wrapped line with a stray "·".
-    const tags = page.locator('.cart__tags li');
-    const count = await tags.count();
-    if (count > 1) {
-      const firstTag = tags.nth(0);
-      const sep = firstTag.locator('.cart__tag-sep');
-      await expect(sep).toHaveAttribute('aria-hidden', 'true');
-      await expect(sep).toHaveText('·');
-      const afterContent = await firstTag.evaluate((el) => getComputedStyle(el, '::after').content);
-      expect(afterContent, 'no CSS-generated separator left behind').toMatch(/^(none|normal|"")$/);
-      // The last tag has no trailing separator.
-      await expect(tags.nth(count - 1).locator('.cart__tag-sep')).toHaveCount(0);
-    }
-  });
+test.describe('press areas', () => {
+  for (const [route, bar] of [['/game/records/', 'hud'], ['/data/records/', 'data']] as const) {
+    test(`${route}: the home link, the menu button, the tablet language link and the education links are at least 44x44`, async ({ page }) => {
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await settle(page);
+      // on a tablet the language link stands in the menu
+      await page.locator('[data-nav-toggle]').click();
+      for (const selector of [`.${bar}-nav__brand`, '[data-nav-toggle]', `#${bar}-menu a[hreflang]`, '#education dd a']) {
+        const links = await page.locator(selector).all();
+        expect(links.length, selector).toBeGreaterThan(0);
+        for (const link of links) {
+          const { width, height } = await box(link);
+          expect(width, `${selector} width`).toBeGreaterThanOrEqual(44);
+          expect(height, `${selector} height`).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
+  }
 });
 
-test.describe('P2-25: legal-page tables stack below 734px', () => {
-  test('/credits/ table: platform, then notice, then status, one column wide', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 900 });
-    await page.goto('/credits/', { waitUntil: 'networkidle' });
-    const table = page.locator('table').first();
-    await expect(table).toBeVisible();
-    const display = await table.evaluate((el) => getComputedStyle(el).display);
-    expect(display).toBe('block');
-    const firstRow = table.locator('tbody tr').first();
-    const cells = firstRow.locator('td');
-    await expect(cells).toHaveCount(3);
-    const boxes = await cells.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
-    // Stacked top-to-bottom in DOM order: platform title, then notice, then status.
-    expect(boxes[1]!.top).toBeGreaterThanOrEqual(boxes[0]!.bottom - 1);
-    expect(boxes[2]!.top).toBeGreaterThanOrEqual(boxes[1]!.bottom - 1);
-    // No sideways scroller (Review Focus 1).
-    const scrollWidth = await table.evaluate((el) => el.scrollWidth);
-    const clientWidth = await table.evaluate((el) => el.clientWidth);
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 1);
+/** Focuses every link and button of the page's main part as the keyboard does and names the words its ring runs through;
+ *  a word's letters stand in the middle .8em of its line. */
+const wordsUnderRings = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    const cut: string[] = [];
+    let rings = 0;
+    for (const el of main.querySelectorAll<HTMLElement>('a[href], button, summary')) {
+      el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+      const { outlineStyle, outlineColor, outlineOffset, outlineWidth } = getComputedStyle(el);
+      // a part that is not shown takes no focus; a card's ring is drawn by the card
+      if (document.activeElement !== el || outlineStyle === 'none' || /, 0\)$/.test(outlineColor)) continue;
+      rings += 1;
+      const gap = parseFloat(outlineOffset);
+      const reach = gap + parseFloat(outlineWidth);
+      const link = el.getBoundingClientRect();
+      const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const host = texts.currentNode.parentElement!;
+        if (!texts.currentNode.textContent!.trim() || host.closest('.sr-only, script, style, svg') || !host.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        const range = document.createRange();
+        range.selectNodeContents(texts.currentNode);
+        const half = parseFloat(getComputedStyle(host).fontSize) * 0.4;
+        const crossed = [...range.getClientRects()].some((line) => {
+          const top = (line.top + line.bottom) / 2 - half;
+          const bottom = top + 2 * half;
+          const outside = line.right < link.left - reach + 1 || line.left > link.right + reach - 1 || bottom < link.top - reach + 1 || top > link.bottom + reach - 1;
+          const inside = line.left > link.left - gap - 1 && line.right < link.right + gap + 1 && top > link.top - gap - 1 && bottom < link.bottom + gap + 1;
+          return !outside && !inside;
+        });
+        if (crossed) cut.push(`"${el.textContent!.trim()}" over "${texts.currentNode.textContent!.trim().slice(0, 30)}"`);
+      }
+    }
+    return { rings, cut };
   });
 
-  test('fix round 1 minor: explicit ARIA table roles survive the display:block stacking', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 900 });
-    await page.goto('/credits/', { waitUntil: 'networkidle' });
-    const table = page.locator('table').first();
-    await expect(table).toHaveAttribute('role', 'table');
-    await expect(table.locator('thead')).toHaveAttribute('role', 'rowgroup');
-    await expect(table.locator('tbody')).toHaveAttribute('role', 'rowgroup');
-    await expect(table.locator('tr').first()).toHaveAttribute('role', 'row');
-    await expect(table.locator('thead th').first()).toHaveAttribute('role', 'columnheader');
-    await expect(table.locator('tbody td').first()).toHaveAttribute('role', 'cell');
-  });
-
-  test('fix round 1 minor: a Korean status tag drops mono/letter-spacing (P1-10), the English page keeps it', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 900 });
-    await page.goto('/credits/', { waitUntil: 'networkidle' });
-    const koStatus = page.locator('table').first().locator('tbody tr').first().locator('td').last();
-    await expect(koStatus).toHaveText('연동 시 표시');
-    const koStyle = await koStatus.evaluate((el) => ({ family: getComputedStyle(el).fontFamily.toLowerCase(), spacing: getComputedStyle(el).letterSpacing }));
-    expect(koStyle.family).not.toContain('jetbrains');
-    expect(['0px', 'normal']).toContain(koStyle.spacing);
-
-    await page.goto('/en/credits/', { waitUntil: 'networkidle' });
-    const enStatus = page.locator('table').first().locator('tbody tr').first().locator('td').last();
-    await expect(enStatus).toHaveText('Shown when linked');
-    const enStyle = await enStatus.evaluate((el) => getComputedStyle(el).fontFamily.toLowerCase());
-    expect(enStyle).toContain('jetbrains');
-  });
+test.describe('focus rings', () => {
+  // the pages where names and links stand close above and below other lines; English words wrap where Korean ones do not
+  for (const route of ['/game/records/', '/en/data/records/', '/en/game/research/', '/data/research/']) {
+    test(`${route}: the ring round a focused link runs through no words, its own or its neighbours'`, async ({ page }) => {
+      for (const width of [375, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(route, { waitUntil: 'networkidle' });
+        await settle(page);
+        const { rings, cut } = await wordsUnderRings(page);
+        expect(rings, `rings at ${width}`).toBeGreaterThan(20);
+        expect(cut, `at ${width}`).toEqual([]);
+      }
+    });
+  }
 });
 
-// N20 / F-027: BGM remembers position across same-origin navigations and keeps a stable waiting chip.
-test.describe('N20: BGM resume and waiting state', () => {
+test.describe('legal tables on a phone', () => {
+  for (const [route, status] of [['/credits/', '연동 시 표시'], ['/en/credits/', 'Shown when linked']] as const) {
+    test(`${route}: platform, then notice, then status, one column wide, in the page's own face; to a screen reader still a table`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 900 });
+      await page.goto(route, { waitUntil: 'networkidle' });
+      const table = page.locator('main table').first();
+      const cells = table.locator('tbody tr').first().locator('td');
+      await expect(cells).toHaveCount(3);
+      await expect(cells.last()).toHaveText(status);
+      const boxes = await cells.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
+      expect(boxes[1]!.top).toBeGreaterThanOrEqual(boxes[0]!.bottom - 1);
+      expect(boxes[2]!.top).toBeGreaterThanOrEqual(boxes[1]!.bottom - 1);
+      const [scrollWidth, clientWidth] = await table.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+      expect(scrollWidth, 'no sideways scroller').toBeLessThanOrEqual(clientWidth! + 1);
+      // no letter-spaced code face on the status, a Korean word on one page and a sentence on the other
+      const type = await cells.last().evaluate((el) => ({ family: getComputedStyle(el).fontFamily, spacing: getComputedStyle(el).letterSpacing }));
+      expect(type).toEqual({ family: await page.locator('body').evaluate((el) => getComputedStyle(el).fontFamily), spacing: 'normal' });
+      // stacking sets display: block, which takes the table away from a screen reader unless its roles are written out
+      await expect(table).toHaveAttribute('role', 'table');
+      await expect(table.locator('thead')).toHaveAttribute('role', 'rowgroup');
+      await expect(table.locator('tbody')).toHaveAttribute('role', 'rowgroup');
+      await expect(table.locator('tr').first()).toHaveAttribute('role', 'row');
+      await expect(table.locator('thead th').first()).toHaveAttribute('role', 'columnheader');
+      await expect(cells.first()).toHaveAttribute('role', 'cell');
+    });
+  }
+});
+
+// The music remembers its position across same-origin navigations, and its button keeps one width in every state.
+test.describe('music button', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       const audios: HTMLAudioElement[] = [];
@@ -326,12 +306,12 @@ test.describe('N20: BGM resume and waiting state', () => {
     await settle(page);
     const button = page.locator('button.bgm');
     await expect(button).toBeVisible();
-    const offWidth = (await button.boundingBox())!.width;
+    const offWidth = (await box(button)).width;
 
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(button).not.toHaveAttribute('data-state', 'waiting');
-    const onWidth = (await button.boundingBox())!.width;
+    const onWidth = (await box(button)).width;
 
     await page.evaluate(() => {
       localStorage.setItem('sb:sound', 'on');
@@ -347,7 +327,7 @@ test.describe('N20: BGM resume and waiting state', () => {
     const waiting = page.locator('button.bgm');
     await expect(waiting).toHaveAttribute('data-state', 'waiting');
     await expect(waiting).toHaveAttribute('aria-pressed', 'true');
-    const waitingWidth = (await waiting.boundingBox())!.width;
+    const waitingWidth = (await box(waiting)).width;
     expect(Math.abs(onWidth - offWidth), 'on vs off').toBeLessThanOrEqual(1);
     expect(Math.abs(waitingWidth - onWidth), 'waiting vs on').toBeLessThanOrEqual(1);
   });
@@ -369,7 +349,7 @@ test.describe('N20: BGM resume and waiting state', () => {
       sessionStorage.setItem('sb:bgm-t', JSON.stringify({ t, at: Date.now() }));
     }, savedAt);
 
-    await page.locator('.hud-nav__list a[href="/game/records/"]').click();
+    await page.locator('#main-menu a[href="/game/records/"]').click();
     await page.waitForURL('**/game/records/');
     await settle(page);
 
@@ -392,72 +372,56 @@ test.describe('N20: BGM resume and waiting state', () => {
   });
 });
 
-test.describe('N08: cartridge hover lifts the body, not the hit box', () => {
-  for (const route of ['/game/projects/', '/game/'] as const) {
-    test(`${route}: pointer near the bottom keeps :hover; .cart top stays put`, async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(route, { waitUntil: 'networkidle' });
-      await settle(page);
-      const cart = page.locator('.cart:not(.cart--static)').first();
-      await expect(cart).toBeVisible();
-      await cart.scrollIntoViewIfNeeded();
-
-      const box = (await cart.boundingBox())!;
-      const restTop = box.y;
-      const x = box.x + box.width / 2;
-
-      for (const above of [4, 6, 10] as const) {
-        const y = box.y + box.height - above;
-        for (let i = 0; i < 20; i += 1) {
-          await page.mouse.move(box.x + 10 + i, y);
-          const state = await cart.evaluate((el) => ({
-            hovered: el.matches(':hover'),
-            top: el.getBoundingClientRect().top,
-          }));
-          expect(state.hovered, `sample ${i} at ${above}px above bottom`).toBe(true);
-          expect(state.top, `.cart top must not bounce`).toBeCloseTo(restTop, 0);
-        }
+test.describe('under a mouse', () => {
+  test('/game/projects/: a cover lifts its picture, never the card itself, so the hover holds with the pointer at the foot of either', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/game/projects/', { waitUntil: 'networkidle' });
+    await settle(page);
+    const cover = page.locator('.cover').first();
+    const picture = cover.locator('.cover__pic');
+    const lift = () => picture.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42);
+    await cover.scrollIntoViewIfNeeded();
+    const card = await box(cover);
+    const art = await box(picture);
+    expect(await lift()).toBe(0);
+    for (const y of [art.y + art.height - 2, card.y + card.height - 4]) {
+      // a card that rose with its picture would slip out from under the pointer, fall back and rise again
+      for (let i = 0; i < 20; i += 1) {
+        await page.mouse.move(card.x + 10 + i, y);
+        const state = await cover.evaluate((el) => ({ hovered: el.matches(':hover'), top: el.getBoundingClientRect().top }));
+        expect(state.hovered, `sample ${i} at ${Math.round(y - card.y)}px`).toBe(true);
+        expect(state.top, 'the card stays put').toBeCloseTo(card.y, 0);
       }
+      await expect.poll(lift, { message: 'the picture rises .35rem' }).toBeCloseTo(-5.6, 1);
+    }
+  });
 
-      // Well above the bottom: body still lifts -16px.
-      await page.mouse.move(x, box.y + box.height - 20);
-      const lift = await cart.evaluate((el) => {
-        const body = el.querySelector('.cart__body') as HTMLElement;
-        return getComputedStyle(body).transform;
-      });
-      expect(lift, 'body lifts -16px').toMatch(/matrix\(|translate/i);
-      const ty = await cart.evaluate((el) => {
-        const body = el.querySelector('.cart__body') as HTMLElement;
-        const t = getComputedStyle(body).transform;
-        if (t === 'none') return 0;
-        const m = new DOMMatrixReadOnly(t);
-        return m.m42;
-      });
-      expect(ty).toBeCloseTo(-16, 0);
-    });
-  }
-
-  test('no-JS + OS reduced motion: hover transform is none', async ({ browser }) => {
+  test('/game/projects/ without JavaScript, the OS asking for less motion: the cover answers with its frame, not with a move', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, reducedMotion: 'reduce' });
     const page = await context.newPage();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/game/projects/', { waitUntil: 'networkidle' });
-    const cart = page.locator('.cart:not(.cart--static)').first();
-    await expect(cart).toBeVisible();
-    await cart.scrollIntoViewIfNeeded();
-    const box = (await cart.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    const transform = await cart.evaluate((el) => {
-      const body = el.querySelector('.cart__body') as HTMLElement | null;
-      return body ? getComputedStyle(body).transform : 'missing';
-    });
-    expect(transform).toBe('none');
+    const cover = page.locator('.cover').first();
+    await cover.hover();
+    const look = () => cover.locator('.cover__pic').evaluate((el) => ({ frame: getComputedStyle(el).outlineColor, move: getComputedStyle(el).transform }));
+    await expect.poll(look).toEqual({ frame: 'rgb(255, 230, 0)', move: 'none' });
     await context.close();
+  });
+
+  test('/game/records/: the CV button changes its yellow', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/game/records/', { waitUntil: 'networkidle' });
+    await settle(page);
+    const button = page.locator('#profile .btn--fill');
+    const fill = () => button.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await fill()).toBe('rgb(255, 230, 0)'); // --accent
+    await button.hover();
+    await expect.poll(fill).toBe('rgb(255, 240, 107)'); // --accent-hover
   });
 });
 
-test.describe('N13: sticky hover cleared on touch; press fill holds', () => {
-  test('tag filter: tap on then off restores idle border on touch', async ({ browser }) => {
+test.describe('under a finger', () => {
+  test('tag filter: tap on then off gives the button its idle look back', async ({ browser }) => {
     // Chromium only sets (hover: none) when isMobile is true; also tap away so sticky :hover cannot linger.
     const context = await browser.newContext({
       viewport: { width: 375, height: 812 },
@@ -467,140 +431,108 @@ test.describe('N13: sticky hover cleared on touch; press fill holds', () => {
     const page = await context.newPage();
     await page.goto('/game/projects/', { waitUntil: 'networkidle' });
     await settle(page);
-    const hoverNone = await page.evaluate(() => matchMedia('(hover: hover)').matches);
-    expect(hoverNone, 'touch context must not claim hover:hover').toBe(false);
-    const buttons = page.locator('.tag-filter__btn');
+    expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'touch context must not claim hover:hover').toBe(false);
+    const buttons = page.locator('[data-tag-filter] button');
     await expect(buttons.first()).toBeVisible();
     const second = buttons.nth(1);
-    const idleBorder = await buttons.nth(2).evaluate((el) => getComputedStyle(el).borderColor);
+    const look = (el: Element) => `${getComputedStyle(el).color} ${getComputedStyle(el).boxShadow}`;
+    const idle = await buttons.nth(2).evaluate(look);
     await second.tap();
     await expect(second).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => second.evaluate(look), { message: 'a picked tag looks picked' }).not.toBe(idle);
     await second.tap();
     await expect(second).toHaveAttribute('aria-pressed', 'false');
     await page.locator('h1').tap();
-    await expect
-      .poll(() => second.evaluate((el) => getComputedStyle(el).borderColor), { timeout: 2000 })
-      .toBe(idleBorder);
+    await expect.poll(() => second.evaluate(look), { timeout: 2000 }).toBe(idle);
     await context.close();
   });
 
-  test('/game/records/ primary PDF button --cut-fill changes on hover', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/game/records/', { waitUntil: 'networkidle' });
+  test('a tapped link or button keeps no hover colour (patch notes, the status window, BibTeX copy)', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ ...devices['Pixel 7'], baseURL });
+    const page = await context.newPage();
+    // Taps must not navigate or copy: a capturing listener swallows the click, so only :hover/:active can change colour.
+    await page.addInitScript(() => {
+      window.addEventListener('click', (e) => {
+        if ((e.target as Element | null)?.closest?.('#patch-notes a, #hello .btn, [data-bib-copy]')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+    });
+    const look = (el: Element) => `${getComputedStyle(el).color} ${getComputedStyle(el).backgroundColor} ${getComputedStyle(el).borderTopColor}`;
+    const tapKeepsLook = async (selector: string) => {
+      const el = page.locator(selector).first();
+      await el.scrollIntoViewIfNeeded();
+      await expect(el).toBeVisible();
+      // the resting colour, read once it stops changing: the BibTeX copy button is mid-transition right after its block opens
+      let before = await el.evaluate(look);
+      await expect.poll(async () => {
+        await page.waitForTimeout(300);
+        const now = await el.evaluate(look);
+        const steady = now === before;
+        before = now;
+        return steady;
+      }, { timeout: 5000, message: `${selector} settles before the tap` }).toBe(true);
+      // Right after the tap the element still matches :hover on a touch screen (sticky hover); the colour must not follow.
+      await el.tap();
+      expect(await el.evaluate((node) => node.matches(':hover')), `${selector} keeps :hover after the tap`).toBe(true);
+      await expect.poll(() => el.evaluate(look), { timeout: 2000, message: `${selector} after the tap` }).toBe(before);
+      await page.locator('h1').first().tap();
+      await expect.poll(() => el.evaluate(look), { timeout: 2000, message: `${selector} after tapping away` }).toBe(before);
+    };
+
+    await page.goto('/game/', { waitUntil: 'networkidle' });
     await settle(page);
-    const btn = page.locator('.read .btn--fill, .read-section .btn--fill').first();
-    await expect(btn).toBeVisible();
-    const before = await btn.evaluate((el) => getComputedStyle(el).getPropertyValue('--cut-fill').trim());
-    await btn.hover();
-    const after = await btn.evaluate((el) => getComputedStyle(el).getPropertyValue('--cut-fill').trim());
-    expect(after, 'hover changes --cut-fill').not.toBe(before);
+    expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'Pixel 7 must not claim hover:hover').toBe(false);
+    await tapKeepsLook('#patch-notes h3 a');
+    await tapKeepsLook('#hello .btn--fill');
+    await tapKeepsLook('#hello .btn--line');
+
+    await page.goto('/game/research/', { waitUntil: 'networkidle' });
+    await settle(page);
+    await page.locator('[aria-controls="cog-2026-engagement-bibtex"]').tap();
+    await tapKeepsLook('#cog-2026-engagement-bibtex [data-bib-copy]');
+    await context.close();
   });
 });
 
-test('Z1: on a touch screen a tapped link keeps no hover colour (patch notes, hero chip, BibTeX copy)', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ ...devices['Pixel 7'], baseURL });
-  const page = await context.newPage();
-  // Taps must not navigate or copy: a capturing listener swallows the click, so only :hover/:active can change colour.
-  await page.addInitScript(() => {
-    window.addEventListener('click', (e) => {
-      if ((e.target as Element | null)?.closest?.('.pn__link, .hero__chip, [data-bib-copy]')) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-    }, true);
-  });
-  const tapKeepsColour = async (selector: string, read: (el: Element) => string) => {
-    const el = page.locator(selector).first();
-    await el.scrollIntoViewIfNeeded();
-    await expect(el).toBeVisible();
-    // the resting colour: read once it stops changing (CI run 37576265716 read the BibTeX copy button mid-transition
-    // right after its block opened: 147 → 177 → 207, so "before" was never the colour the tap had to keep)
-    let before = await el.evaluate(read);
-    await expect.poll(async () => {
-      await page.waitForTimeout(300);
-      const now = await el.evaluate(read);
-      const steady = now === before;
-      before = now;
-      return steady;
-    }, { timeout: 5000, message: `${selector} settles before the tap` }).toBe(true);
-    // Right after the tap the element still matches :hover on a touch screen (sticky hover); the colour must not follow.
-    await el.tap();
-    expect(await el.evaluate((node) => node.matches(':hover') || !!node.closest(':hover')), `${selector} keeps :hover after the tap`).toBe(true);
-    await expect.poll(() => el.evaluate(read), { timeout: 2000, message: `${selector} after the tap` }).toBe(before);
-    await page.locator('h1').first().tap();
-    await expect.poll(() => el.evaluate(read), { timeout: 2000, message: `${selector} after tapping away` }).toBe(before);
-  };
-  const colour = (el: Element) => getComputedStyle(el).color;
-  const cutLine = (el: Element) => getComputedStyle(el).getPropertyValue('--cut-line').trim();
-
-  await page.goto('/game/', { waitUntil: 'networkidle' });
-  await settle(page);
-  expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'Pixel 7 must not claim hover:hover').toBe(false);
-  await tapKeepsColour('.pn__link', (el) => `${getComputedStyle(el).color} ${getComputedStyle(el).textDecorationLine}`);
-  await tapKeepsColour('.hero__chip .hero__chip-face', cutLine);
-
-  await page.goto('/game/research/', { waitUntil: 'networkidle' });
-  await settle(page);
-  await page.locator('[aria-controls="cog-2026-engagement-bibtex"]').tap(); // the CoG paper's panel (SAC is listed first)
-  await tapKeepsColour('#cog-2026-engagement-bibtex [data-bib-copy]', colour);
-  await tapKeepsColour('#cog-2026-engagement-bibtex [data-bib-copy]', (el) => getComputedStyle(el).borderTopColor);
-  await context.close();
-});
-
-test.describe('G1: showcase tab timing', () => {
+test.describe('favourite games', () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  test("G1: after a tab click the new scene's last copy line is settled within 0.75 s", async ({ page }) => {
+  test('a picked game: its words stand there at once, its picture stands still within 0.85 s of the press, so games can be compared quickly', async ({ page }) => {
     await page.goto('/game/player-log/', { waitUntil: 'networkidle' });
     await page.locator('#favorite-games').scrollIntoViewIfNeeded();
     // hydrated: Astro removes the ssr attribute from the island once React has taken over
-    await page.waitForFunction(() => {
-      const island = document.querySelector('#favorite-games astro-island');
-      return !!island && !island.hasAttribute('ssr');
-    });
+    await expect(page.locator('#favorite-games astro-island:not([ssr])')).toHaveCount(1);
     const tab = page.locator('#favorite-games [role="tab"]').nth(1);
-    // The probe arms on the press itself (capture phase) and follows the new scene every frame, so the times are
-    // counted from the click, in the page: mount (old scene gone), start (first animation on the line), settled
-    // (opacity 1, no running animation, no transform offset).
-    await page.evaluate(() => {
-      document.addEventListener(
-        'click',
-        () => {
-          const t0 = performance.now();
-          const host = document.querySelector('#favorite-games') as HTMLElement;
-          const old = host.querySelector('.fg__scene');
-          const r: Record<string, number> = {};
-          const w = window as Window & { __g1?: Record<string, number> };
-          const tick = (): void => {
-            const now = Math.round(performance.now() - t0);
-            const scene = [...host.querySelectorAll('.fg__scene')].find((el) => el !== old);
-            const last = scene?.querySelector<HTMLElement>('.fg__copy > :last-child');
-            if (scene && r.mount === undefined) r.mount = now;
-            if (last && r.start === undefined && last.getAnimations({ subtree: true }).length) r.start = now;
-            const cs = last ? getComputedStyle(last) : null;
-            if (
-              last && cs && r.start !== undefined && cs.opacity === '1' && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(cs.transform) &&
-              !last.getAnimations({ subtree: true }).some((a) => a.playState === 'running')
-            ) {
-              r.settled = now;
-              w.__g1 = r;
-            } else if (now > 3000) w.__g1 = r;
-            else requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        },
-        { capture: true, once: true },
-      );
+    // Timed in the page, frame by frame from the press on: the picture is shown only once it is decoded, and styles say
+    // nothing about that wait. A game's words and picture stand when they are opaque and none of their parts moves.
+    await tab.evaluate((el) => {
+      const seen: { words?: number; picture?: number } = {};
+      Object.assign(window, { seen });
+      const stands = (part: Element | null | undefined): boolean => !!part && getComputedStyle(part).opacity === '1'
+        && !part.getAnimations({ subtree: true }).some((animation) => animation.playState === 'running');
+      el.addEventListener('click', () => {
+        const pressed = performance.now();
+        const frame = (): void => {
+          const now = Math.round(performance.now() - pressed);
+          const own = document.querySelector(`.fg__game[aria-labelledby="${el.id}"]`);
+          if (seen.words === undefined && own?.checkVisibility({ visibilityProperty: true }) && stands(own)) seen.words = now;
+          if (seen.picture === undefined && el.getAttribute('aria-selected') === 'true' && stands(document.querySelector('.fg__art[data-on="true"]'))) seen.picture = now;
+          if ((seen.words === undefined || seen.picture === undefined) && now < 5000) requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }, { capture: true, once: true });
     });
     await tab.click();
     await expect(tab).toHaveAttribute('aria-selected', 'true');
-    const probe = await page
-      .waitForFunction(() => (window as Window & { __g1?: Record<string, number> }).__g1)
-      .then((h) => h.jsonValue() as Promise<Record<string, number>>);
-    // TL puts the end at 0.67 s (exit + gap + 3 staggers + enter); a container's headless Chromium adds ~30-80 ms
-    // (the exit's last frame, the animation start), so the wall-clock bound carries a 100 ms allowance. The old
-    // timeline ended at 1.1 s nominal and fails it.
-    expect(probe.settled, JSON.stringify(probe)).toBeDefined();
-    expect(probe.settled, JSON.stringify(probe)).toBeLessThanOrEqual(750 + 100);
+    await expect(page.locator('.fg__game:visible')).toHaveCount(1);
+    await expect(page.locator('.fg__game:visible h3')).toHaveText((await tab.locator('.fg__label').textContent())!);
+    const seen = () => page.evaluate(() => (window as unknown as { seen: { words?: number; picture?: number } }).seen);
+    await expect.poll(async () => (await seen()).picture, { timeout: 6_000 }).toBeDefined();
+    const { words, picture } = await seen();
+    expect(words, 'the words, in ms after the press').toBeLessThanOrEqual(120);
+    expect(picture, 'the picture fades in').toBeGreaterThan(300);
+    expect(picture, 'and stands, in ms after the press').toBeLessThanOrEqual(850);
   });
 });

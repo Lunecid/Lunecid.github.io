@@ -1,174 +1,133 @@
-// GP-7 (game palette v4): research and project media lean slightly on hover (fine pointer) and keyboard focus; only
-// the frame's transform moves, never text; reduced motion keeps a static frame highlight; touch never tilts.
-import { test, expect, settle } from './helpers';
+// The library's covers answer the pointer: the picture rises a little and its line turns yellow, while the words under it
+// stay where they are. Reduced motion keeps only the line, touch never lifts, and no other picture of the game version moves.
+import { test, expect, openAt } from './helpers';
 import type { Locator, Page } from '@playwright/test';
 
-const MEDIA = '.cart:not(.cart--static) .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll';
-const CYAN = 'rgb(0, 229, 255)';
-const FRAME = 'rgb(44, 44, 49)';
-const DEEP_CYAN = 'rgb(0, 111, 128)';
+const YELLOW = 'rgb(255, 230, 0)';
+const WHITE = 'rgb(255, 255, 255)';
+const LIFT_REM = 0.35;
 
-const angleOf = (t: string): number => {
-  if (!t || t === 'none') return 0;
-  const m = /matrix\(([^)]+)\)/.exec(t);
-  if (!m) return NaN;
-  const [a, b] = m[1]!.split(',').map(Number);
-  return (Math.atan2(b!, a!) * 180) / Math.PI;
-};
+const covers = (page: Page): Locator => page.locator('#project-grid .cover');
+const picture = (cover: Locator): Locator => cover.locator('.cover__pic');
 
-/** The angle each target is meant to lean by: odd cards −2°, even +2°, the wide card ±1.25°, charts and figures −0.8°. */
-async function expectedAngle(el: Locator): Promise<number> {
-  return el.evaluate((node) => {
-    const cart = node.closest('.cart');
-    if (!cart) return -0.8;
-    const index = Array.from(cart.parentElement!.children).indexOf(cart) + 1;
-    const dir = index % 2 === 1 ? -1 : 1;
-    return dir * (cart.classList.contains('cart--wide') ? 1.25 : 2);
-  });
-}
-
-async function targets(page: Page): Promise<Locator[]> {
-  const all = page.locator(MEDIA);
-  const out: Locator[] = [];
-  for (let i = 0; i < (await all.count()); i++) if (await all.nth(i).isVisible()) out.push(all.nth(i));
-  return out;
-}
-
-const settled = (el: Locator) => el.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)).then(() => getComputedStyle(node).transform));
-
-test.describe('GP-7: media tilt', () => {
-  for (const route of ['/game/', '/game/projects/', '/game/research/', '/en/game/']) {
-    test(`GP-7: hover tilts each target by its angle (matrix → degrees ±0.05) and only transform moves (box unchanged) — ${route}`, async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await page.goto(route, { waitUntil: 'networkidle' });
-      await settle(page);
-      const list = await targets(page);
-      expect(list.length, route).toBeGreaterThan(0);
-      for (const el of list) {
-        await el.scrollIntoViewIfNeeded();
-        const before = await el.evaluate((n) => { const h = n as HTMLElement; return [h.offsetLeft, h.offsetTop, h.offsetWidth, h.offsetHeight].join(','); });
-        await el.hover({ force: true });
-        const t = await settled(el);
-        const want = await expectedAngle(el);
-        expect(Math.abs(angleOf(t) - want), `${route} angle ${angleOf(t).toFixed(2)} vs ${want}`).toBeLessThanOrEqual(0.05);
-        const after = await el.evaluate((n) => { const h = n as HTMLElement; return [h.offsetLeft, h.offsetTop, h.offsetWidth, h.offsetHeight].join(','); });
-        expect(after, 'layout box').toBe(before);
-        await page.mouse.move(2, 2);
-      }
-    });
-  }
-
-  test('GP-7: keyboard focus gives the same tilt and the cyan keyline', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/game/', { waitUntil: 'networkidle' });
-    await settle(page);
-    await page.keyboard.press('Tab');
-    const cart = page.locator('.cart:not(.cart--static)').filter({ has: page.locator('.cart__img') }).first();
-    const img = cart.locator('.cart__img');
-    // at rest a picture that fills its box has no line; a chart shown whole keeps the line of its box
-    const rest = await page.locator('.cart:not(.cart--static) .cart__img').evaluateAll((els) => els.map((el) => `${el.classList.contains('cart__img--contain') ? 'whole' : 'fills'} ${getComputedStyle(el).outlineColor}`));
-    expect([...new Set(rest)].sort()).toEqual(['fills rgba(0, 0, 0, 0)', `whole ${FRAME}`]);
-    await cart.locator('.cart__link').evaluate((el) => (el as HTMLElement).focus());
-    const t = await settled(img);
-    expect(Math.abs(angleOf(t) - (await expectedAngle(img)))).toBeLessThanOrEqual(0.05);
-    expect(await img.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(CYAN);
-    // the research chart: focus inside the figure (its table toggle); the keyline is deep cyan on the white panel
-    const fig = page.locator('.rh .paper__fig');
-    await fig.locator('summary, button, a').first().evaluate((el) => (el as HTMLElement).focus());
-    const chart = fig.locator('.chart__scroll:visible');
-    expect(Math.abs(angleOf(await settled(chart)) + 0.8)).toBeLessThanOrEqual(0.05);
-    expect(await chart.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(DEEP_CYAN);
+/** How far the picture has moved, in CSS px, once its transitions are over: 'none' is no transform at all. */
+const moved = (el: Locator): Promise<'none' | [number, number]> =>
+  el.evaluate(async (node) => {
+    await Promise.all(node.getAnimations().map((a) => a.finished));
+    const { transform } = getComputedStyle(node);
+    if (transform === 'none') return 'none';
+    const m = new DOMMatrix(transform);
+    if (m.a !== 1 || m.b !== 0 || m.c !== 0 || m.d !== 1) throw new Error(`the picture is turned or scaled: ${transform}`);
+    return [m.e, m.f] as [number, number];
   });
 
-  for (const path of ['os', 'toggle'] as const) {
-    test(`GP-7: reduced motion via ${path === 'os' ? 'OS' : 'the site toggle'}: transform none, the frame highlight remains`, async ({ page }) => {
-      if (path === 'os') await page.emulateMedia({ reducedMotion: 'reduce' });
-      else await page.addInitScript(() => { try { localStorage.setItem('sb:motion', 'off'); } catch { /* storage off */ } });
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await page.goto('/game/', { waitUntil: 'networkidle' });
-      await settle(page);
-      if (path === 'toggle') expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('reduce');
-      const img = (await targets(page))[0]!;
-      await img.scrollIntoViewIfNeeded();
-      await img.hover({ force: true });
-      await page.waitForTimeout(300);
-      const s = await img.evaluate((el) => ({ t: getComputedStyle(el).transform, o: getComputedStyle(el).outlineColor, sh: getComputedStyle(el).boxShadow, wc: getComputedStyle(el).willChange }));
-      expect(s.t).toBe('none');
-      expect(s.wc).toBe('auto');
-      expect(s.o).toBe(CYAN);
-      expect(s.sh).toContain('255, 230, 0');
-    });
-  }
+const line = (el: Locator): Promise<string> => el.evaluate((node) => getComputedStyle(node).outlineColor);
 
-  test('GP-7: touch emulation (hasTouch, 390 px): computed transform stays none during a press', async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const page = await context.newPage();
-    await page.goto('/game/', { waitUntil: 'networkidle' });
-    const img = (await targets(page))[0]!;
-    await img.scrollIntoViewIfNeeded();
-    const box = (await img.boundingBox())!;
-    const client = await context.newCDPSession(page);
-    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-    await page.waitForTimeout(300);
-    expect(await img.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
-    await client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-    await context.close();
-  });
+/** The layout boxes of the picture and of every line of words, inside the cover. */
+const layout = (cover: Locator): Promise<string[]> =>
+  cover.evaluate((node) => ([...node.children] as HTMLElement[]).map((el) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join(',')));
 
+test.describe('pictures under the pointer', () => {
   for (const width of [1280, 1440, 1068, 768]) {
-    test(`GP-7: at ${width} the tilted frame + 4 px never meets a text node range rect (stickers excluded)`, async ({ page }) => {
-      const problems: string[] = [];
-      for (const route of ['/game/', '/game/projects/', '/game/research/', '/en/game/']) {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto(route, { waitUntil: 'networkidle' });
-        await settle(page);
-        for (const el of await targets(page)) {
-          await el.scrollIntoViewIfNeeded();
-          await el.hover({ force: true });
-          await settled(el);
-          const hits = await el.evaluate((node) => {
-            const r = node.getBoundingClientRect();
+    test(`at ${width}px every cover rises by ${LIFT_REM}rem with a yellow line, its words stay, and the risen picture + 4 px meets no text`, async ({ page }) => {
+      for (const route of ['/game/projects/', '/en/game/projects/']) {
+        await openAt(page, route, width);
+        const lift = LIFT_REM * (await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize)));
+        const count = await covers(page).count();
+        expect(count, route).toBeGreaterThan(6);
+        for (let i = 0; i < count; i++) {
+          const cover = covers(page).nth(i);
+          const label = `${route} cover ${i + 1}`;
+          await cover.scrollIntoViewIfNeeded();
+          const before = await layout(cover);
+          await cover.hover();
+          const [x, y] = (await moved(picture(cover))) as [number, number];
+          expect(x, `${label}: straight up`).toBe(0);
+          expect(Math.abs(y + lift), `${label}: moved ${y}px, meant to rise ${lift}px`).toBeLessThanOrEqual(0.05);
+          expect(await line(picture(cover)), label).toBe(YELLOW);
+          expect(await layout(cover), `${label}: the layout`).toEqual(before);
+          const met = await picture(cover).evaluate((node) => {
             const pad = 4;
-            const R = { l: r.left - pad, t: r.top - pad, r: r.right + pad, b: r.bottom + pad };
-            const scope = node.closest('.cart-grid, .paper, .interests__row, .ed-icard') ?? document.body;
+            const r = node.getBoundingClientRect();
             const out: string[] = [];
-            const tw = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
-            for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-              const par = n.parentElement!;
-              if (!n.textContent!.trim() || node.contains(n) || par.closest('.cart__sticker, .sr-only, [hidden]')) continue;
-              const cs = getComputedStyle(par);
-              if (cs.visibility === 'hidden' || cs.display === 'none') continue;
-              const rg = document.createRange();
-              rg.selectNodeContents(n);
-              for (const q of Array.from(rg.getClientRects())) {
-                if (q.width === 0 || q.height === 0) continue;
-                if (q.left < R.r && R.l < q.right && q.top < R.b && R.t < q.bottom) out.push(n.textContent!.trim().slice(0, 24));
+            const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+            for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+              const parent = text.parentElement!;
+              if (!text.textContent!.trim() || node.contains(text) || parent.closest('.sr-only') || !parent.checkVisibility({ visibilityProperty: true })) continue;
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              for (const q of range.getClientRects()) {
+                if (q.width > 0 && q.left < r.right + pad && r.left - pad < q.right && q.top < r.bottom + pad && r.top - pad < q.bottom) out.push(text.textContent!.trim().slice(0, 24));
               }
             }
             return out;
           });
-          if (hits.length) problems.push(`${route} @${width}: ${hits.join(' | ')}`);
+          expect(met, `${label}: words under the risen picture`).toEqual([]);
           await page.mouse.move(2, 2);
         }
       }
-      expect(problems).toEqual([]);
     });
   }
 
-  test('GP-7: in-article figures and the ID photo never transform', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    for (const [route, sel] of [['/game/projects/school-zone-blindspots/', '.prose figure img'], ['/game/research/cog-2026-engagement/', '.paper img, .paper svg'], ['/game/records/', '.rhead__photo']] as const) {
-      await page.goto(route, { waitUntil: 'networkidle' });
-      const items = page.locator(sel);
-      const n = await items.count();
-      for (let i = 0; i < Math.min(n, 4); i++) {
-        const el = items.nth(i);
-        if (!(await el.isVisible())) continue;
+  test('keyboard focus rings the whole picture in the page\'s white and does not lift it', async ({ page }) => {
+    await openAt(page, '/game/projects/', 1280);
+    const cover = covers(page).first();
+    expect(await line(picture(cover)), 'no line at rest').toBe('rgba(0, 0, 0, 0)');
+    await page.keyboard.press('Tab');
+    await cover.locator('.cover__link').focus();
+    // moved() waits for the transitions, so the ring is read in its final colour
+    expect(await moved(picture(cover))).toBe('none');
+    const ring = await picture(cover).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset];
+    });
+    expect(ring).toEqual(['solid', '3px', WHITE, '3px']);
+  });
+
+  for (const path of ['the system setting', 'the switch of the site'] as const) {
+    test(`reduced motion by ${path}: the picture stays, the yellow line remains`, async ({ page }) => {
+      if (path === 'the switch of the site') await page.addInitScript(() => localStorage.setItem('sb:motion', 'off'));
+      await openAt(page, '/game/projects/', 1280, 900, { reducedMotion: path === 'the system setting' });
+      if (path === 'the switch of the site') await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
+      const cover = covers(page).first();
+      await cover.hover();
+      expect(await moved(picture(cover))).toBe('none');
+      await expect.poll(() => line(picture(cover))).toBe(YELLOW);
+    });
+  }
+
+  test('touch (390px): a press never lifts the picture', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto('/game/projects/', { waitUntil: 'networkidle' });
+    const pic = picture(covers(page).first());
+    await pic.scrollIntoViewIfNeeded();
+    const b = (await pic.boundingBox())!;
+    const client = await context.newCDPSession(page);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
+    await page.waitForTimeout(300);
+    expect(await moved(pic)).toBe('none');
+    await client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await context.close();
+  });
+
+  test('the figures of an article, the picture of a work and the ID photo do not move under the pointer', async ({ page }) => {
+    for (const [route, selector, least] of [
+      ['/game/projects/school-zone-blindspots/', 'article.work figure img', 4],
+      ['/game/research/cog-2026-engagement/', '.stage .screen__face img', 1],
+      ['/game/research/', 'main figure img', 2],
+      ['/game/records/', '#profile img', 1],
+    ] as const) {
+      await openAt(page, route, 1280);
+      const pictures = page.locator(selector);
+      const count = await pictures.count();
+      expect(count, `${route} ${selector}`).toBeGreaterThanOrEqual(least);
+      for (let i = 0; i < count; i++) {
+        const el = pictures.nth(i);
         await el.scrollIntoViewIfNeeded();
         await el.hover({ force: true });
         await page.waitForTimeout(300);
-        expect(await el.evaluate((node) => getComputedStyle(node).transform), `${route} ${sel} #${i}`).toBe('none');
+        expect(await moved(el), `${route} ${selector} ${i + 1}`).toBe('none');
       }
     }
   });

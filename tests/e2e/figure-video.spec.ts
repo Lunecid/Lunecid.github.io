@@ -1,17 +1,21 @@
 // The LG Aimers figure animation (FigureVideo.astro, src/scripts/figure-video.ts) in a real browser: the still stays in
 // the flow; with motion on the video plays over it once the figure is on screen, under reduced motion only the button
 // starts it, nothing downloads before it plays, and print shows the still alone.
+import type { Page } from '@playwright/test';
 import { test, expect, openAt } from './helpers';
 
 const GAME = '/game/projects/resort-menu-demand/';
 const DATA_EN = '/en/data/projects/resort-menu-demand/';
+
+/** The still: on the big screen of the game version's street (the video plays in a box of its own over it), in the frame on the general version's wall. */
+const stillOf = (page: Page) => page.locator('.stage .screen__face img, .ww .frame img');
 
 for (const route of [GAME, DATA_EN]) {
   test(`${route}: with motion on, the animation plays over the still when the figure is on screen`, async ({ page }) => {
     await openAt(page, route, 1280);
     const box = page.locator('[data-figvid]');
     await expect(box).toHaveCount(1);
-    await expect(box.locator('img')).toHaveCount(1); // the still stays in the flow (layout, alt text, print)
+    await expect(stillOf(page)).toHaveCount(1); // the still stays in the flow (layout, alt text, print)
     await box.scrollIntoViewIfNeeded();
     await expect(box).toHaveAttribute('data-figvid-state', /^(playing|ended)$/);
     const video = box.locator('video');
@@ -22,9 +26,8 @@ for (const route of [GAME, DATA_EN]) {
     expect(await video.evaluate((v: HTMLVideoElement) => v.currentSrc)).toMatch(/\/video\/resort-menu-pipeline\.webm$/);
     await expect(box.locator('[data-figvid-play]')).toBeHidden();
     // the video lies exactly over the still
-    const [still, over] = await Promise.all([box.locator('img').boundingBox(), video.boundingBox()]);
-    expect(Math.abs((over?.width ?? 0) - (still?.width ?? 0))).toBeLessThanOrEqual(1);
-    expect(Math.abs((over?.y ?? 0) - (still?.y ?? 0))).toBeLessThanOrEqual(1);
+    const [still, over] = await Promise.all([stillOf(page).boundingBox(), video.boundingBox()]);
+    for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(over![side] - still![side]), side).toBeLessThanOrEqual(1);
   });
 }
 
@@ -37,6 +40,7 @@ test('reduced motion: the still and a play button, nothing downloads; the button
   const box = page.locator('[data-figvid]');
   await box.scrollIntoViewIfNeeded();
   await expect(box).toHaveAttribute('data-figvid-state', 'still');
+  await expect(stillOf(page)).toBeVisible();
   await expect(box.locator('video')).toBeHidden();
   const button = box.getByRole('button', { name: '애니메이션 재생' });
   await expect(button).toBeVisible();
@@ -48,11 +52,12 @@ test('reduced motion: the still and a play button, nothing downloads; the button
   await expect.poll(() => box.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10_000 }).toBeGreaterThan(0.2);
 });
 
-test('print: the still alone (no video, no button)', async ({ page }) => {
-  await openAt(page, GAME, 1280);
-  await page.emulateMedia({ media: 'print' });
-  const box = page.locator('[data-figvid]');
-  await expect(box.locator('img')).toBeVisible();
-  await expect(box.locator('video')).toBeHidden();
-  await expect(box.locator('[data-figvid-play]')).toBeHidden();
-});
+for (const route of [GAME, DATA_EN]) {
+  test(`${route} printed: the still alone (no video, no button)`, async ({ page }) => {
+    await openAt(page, route, 1280);
+    await page.emulateMedia({ media: 'print' });
+    await expect(stillOf(page)).toBeVisible();
+    await expect(page.locator('[data-figvid-video]')).toBeHidden();
+    await expect(page.locator('[data-figvid-play]')).toBeHidden();
+  });
+}

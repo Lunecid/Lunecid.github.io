@@ -84,12 +84,11 @@ test.describe('image viewer', () => {
   });
 
   for (const vp of VIEWPORTS) {
-    test(`S11: arrows + thumbnail open @ ${vp.name}`, async ({ page }) => {
+    test(`a click on the picture opens it; the arrows move on; Esc closes @ ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/game/research/', { waitUntil: 'networkidle' });
       await settle(page);
-      const thumb = page.locator('#interests figure.interests__fig img').first();
-      await thumb.click();
+      await page.locator('#interests .interests__fig .fig__pic').first().click();
       const dialog = page.locator('dialog.image-viewer');
       await expect(dialog).toHaveAttribute('open', '');
       await expect(dialog).toHaveAttribute('data-state', 'open');
@@ -102,7 +101,7 @@ test.describe('image viewer', () => {
     });
   }
 
-  test('B8: at last image Next keeps focus and ArrowLeft still works', async ({ page }) => {
+  test('at the last picture Next keeps the focus and ArrowLeft still works', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/game/records/', { waitUntil: 'networkidle' });
     await settle(page);
@@ -126,14 +125,6 @@ test.describe('image viewer', () => {
     await expect(counter).toHaveText('2 / 3');
   });
 
-  test('clicking the thumbnail opens the viewer too', async ({ page }) => {
-    await page.goto('/game/research/', { waitUntil: 'networkidle' });
-    await settle(page);
-    const thumb = page.locator('#interests figure.interests__fig img').first();
-    await thumb.click();
-    await expect(page.locator('dialog.image-viewer')).toHaveAttribute('open', '');
-  });
-
   test('reduced motion: stage has no transform; zoom still works; caption stays centred', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 375, height: 812 });
@@ -147,8 +138,6 @@ test.describe('image viewer', () => {
     expect(transform === 'none' || transform === 'matrix(1, 0, 0, 1, 0, 0)').toBe(true);
     const media = dialog.locator('.image-viewer__media');
     await media.dblclick();
-    const zs = await media.evaluate((el) => getComputedStyle(el).getPropertyValue('--zs').trim() || (el as HTMLElement).style.getPropertyValue('--zs'));
-    expect(zs === '2' || zs === '').toBeTruthy();
     // Inline --zs is what drives the transform; read from style.
     await expect.poll(async () => media.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--zs'))).toBe('2');
     const centres = await page.evaluate(() => {
@@ -159,83 +148,54 @@ test.describe('image viewer', () => {
     expect(Math.abs(centres.capCx - centres.stageCx)).toBeLessThanOrEqual(1);
   });
 
-  for (const path of ['/game/projects/kickick-park/', '/game/research/']) {
-    test(`B1: opening FLIP grows through a mid width on ${path}`, async ({ page }) => {
+  // The large picture grows out of the one that was clicked: it starts on it, with the same picture in it and in its own
+  // proportions. The game's stage has a street behind the screen, and the screen is wider than most pictures it shows.
+  for (const { path, picture } of [
+    { path: '/game/projects/kickick-park/', picture: '.stage .screen__face img' },
+    { path: '/data/projects/kickick-park/', picture: '.ww .frame img' },
+    { path: '/game/research/', picture: '#interests .fig__pic img' },
+  ]) {
+    test(`${path}: a click on the picture makes it grow from its own place and size`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path, { waitUntil: 'networkidle' });
       await settle(page);
-      const scope = path === '/game/research/' ? '#interests' : 'main';
-      const triggerSel = `${scope} a[data-viewer="figures"]`;
-      const trigger = page.locator(triggerSel).first();
-      await trigger.scrollIntoViewIfNeeded();
-      const thumbWidth = await trigger.evaluate((el) => {
-        const fig = el.closest('figure');
-        const img = fig?.querySelector('img');
-        return img?.getBoundingClientRect().width ?? el.getBoundingClientRect().width;
+      const small = page.locator(picture).first();
+      await small.scrollIntoViewIfNeeded();
+      const { src, ...from } = await small.evaluate((img: HTMLImageElement) => {
+        const { x, y, width, height } = img.getBoundingClientRect();
+        const scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+        const [w, h] = getComputedStyle(img).objectFit === 'contain' ? [img.naturalWidth * scale, img.naturalHeight * scale] : [width, height];
+        return { src: img.currentSrc, x: x + (width - w) / 2, y: y + (height - h) / 2, width: w, height: h };
       });
-
-      // Arm an in-page rAF sampler on the click path, then click via Playwright.
-      await page.evaluate((sel) => {
-        const w = window as unknown as {
-          __flipWidths?: number[];
-          __flipDone?: boolean;
-          __flipSawTransform?: boolean;
+      // The movement is stopped as soon as it is there and read at its start, middle and end, whatever the machine's speed.
+      const moved = page.evaluate(() => new Promise<{ placeholder: string; frames: { x: number; y: number; width: number; height: number }[] }>((resolve) => {
+        const look = () => {
+          const stage = document.querySelector<HTMLElement>('.image-viewer__stage');
+          const grow = stage?.getAnimations().find((a) => (a as CSSTransition).transitionProperty === 'transform');
+          if (!stage || !grow) return void requestAnimationFrame(look);
+          grow.pause();
+          const end = Number(grow.effect!.getComputedTiming().endTime);
+          const frames = [0, end / 2, end].map((time) => {
+            grow.currentTime = time;
+            const { x, y, width, height } = stage.getBoundingClientRect();
+            return { x, y, width, height };
+          });
+          grow.play();
+          resolve({ placeholder: document.querySelector<HTMLImageElement>('.image-viewer__placeholder')?.src ?? '', frames });
         };
-        w.__flipWidths = [];
-        w.__flipDone = false;
-        w.__flipSawTransform = false;
-        const el = document.querySelector(sel);
-        if (!(el instanceof HTMLElement)) return;
-        el.addEventListener(
-          'click',
-          () => {
-            let frames = 0;
-            const sample = () => {
-              frames += 1;
-              const stage = document.querySelector('.image-viewer__stage') as HTMLElement | null;
-              if (stage) {
-                const t = getComputedStyle(stage).transform;
-                const idle = t === 'none' || t === 'matrix(1, 0, 0, 1, 0, 0)';
-                if (!idle) w.__flipSawTransform = true;
-                // Only collect widths once FLIP has started (transformed bounds), until it settles.
-                if (w.__flipSawTransform) {
-                  w.__flipWidths!.push(stage.getBoundingClientRect().width);
-                  if (idle && w.__flipWidths!.length > 1) {
-                    w.__flipDone = true;
-                    return;
-                  }
-                }
-              }
-              if (frames > 180) {
-                w.__flipDone = true;
-                return;
-              }
-              requestAnimationFrame(sample);
-            };
-            requestAnimationFrame(sample);
-          },
-          { once: true, capture: true },
-        );
-      }, triggerSel);
-
-      await trigger.click();
-      const dialog = page.locator('dialog.image-viewer');
-      await expect(dialog).toHaveAttribute('open', '');
-      await expect(dialog).toHaveAttribute('data-state', 'open');
-      await page.waitForFunction(() => (window as unknown as { __flipDone?: boolean }).__flipDone === true);
-      const { widths, sawTransform } = await page.evaluate(() => {
-        const w = window as unknown as { __flipWidths?: number[]; __flipSawTransform?: boolean };
-        return { widths: w.__flipWidths ?? [], sawTransform: !!w.__flipSawTransform };
-      });
-      expect(sawTransform, `FLIP transform never observed on ${path}`).toBe(true);
-      const finalWidth = widths.at(-1) ?? 0;
-      const mid = widths.find((w) => w > thumbWidth + 20 && w < finalWidth - 20);
-      expect(mid, `mid sample missing on ${path} (n=${widths.length}, thumb=${thumbWidth}, final=${finalWidth})`).toBeTruthy();
-      expect(finalWidth).toBeGreaterThan(thumbWidth);
+        look();
+      }));
+      await page.mouse.click(from.x + from.width / 2, from.y + from.height / 2);
+      const { placeholder, frames: [start, middle, end] } = await moved;
+      expect(placeholder, 'the picture it starts with').toBe(src);
+      for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(start![side] - from[side]), `${side}: ${start![side]} for ${from[side]}`).toBeLessThanOrEqual(2);
+      expect(middle!.width).toBeGreaterThan(start!.width + 20);
+      expect(end!.width).toBeGreaterThan(middle!.width);
+      await expect(page.locator('dialog.image-viewer')).toHaveAttribute('data-state', 'open');
     });
   }
 
-  test('B4: mouse dblclick on media zooms to scale 2', async ({ page }) => {
+  test('a double click on the picture zooms to scale 2', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/game/research/', { waitUntil: 'networkidle' });
     await settle(page);
@@ -246,7 +206,7 @@ test.describe('image viewer', () => {
     await expect.poll(async () => media.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--zs'))).toBe('2');
   });
 
-  test('B4/R12: CDP touch double-tap zooms to scale 2 at phone size', async ({ page }) => {
+  test('a double tap zooms to scale 2 at phone size', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/game/research/', { waitUntil: 'networkidle' });
     await settle(page);
@@ -275,7 +235,7 @@ test.describe('image viewer', () => {
     await expect.poll(async () => media.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--zs'))).toBe('2');
   });
 
-  test('B3: touch swipe changes the counter on /records/ at phone size', async ({ page }) => {
+  test('a swipe changes the picture on /records/ at phone size', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/game/records/', { waitUntil: 'networkidle' });
     await settle(page);
@@ -283,7 +243,7 @@ test.describe('image viewer', () => {
     const dialog = page.locator('dialog.image-viewer');
     await expect(dialog).toHaveAttribute('data-state', 'open');
     await expect(dialog.locator('.image-viewer__counter')).toHaveText('1 / 3');
-    // R9: wait for FLIP to finish so the swipe spans more than the 40px threshold.
+    // the opening has ended, so the swipe spans more than the 40px threshold
     await expect.poll(async () => dialog.locator('.image-viewer__stage').evaluate((e) => getComputedStyle(e).transform)).toBe('none');
     const box = await dialog.locator('.image-viewer__media').boundingBox();
     expect(box).toBeTruthy();
@@ -306,7 +266,7 @@ test.describe('image viewer', () => {
     await expect(dialog.locator('.image-viewer__counter')).toHaveText('2 / 3');
   });
 
-  test('R4: label strip and counter do not overlap on short viewports', async ({ page }) => {
+  test('label strip and counter do not overlap on short viewports', async ({ page }) => {
     for (const size of [
       { width: 812, height: 375 },
       { width: 1024, height: 600 },
@@ -318,9 +278,8 @@ test.describe('image viewer', () => {
       const dialog = page.locator('dialog.image-viewer');
       await waitViewerSettled(dialog);
       const overlap = await page.evaluate(() => {
-        const strip = document.querySelector('.image-viewer__strip')?.getBoundingClientRect();
-        const counter = document.querySelector('.image-viewer__counter')?.getBoundingClientRect();
-        if (!strip || !counter) return false;
+        const strip = document.querySelector('.image-viewer__strip')!.getBoundingClientRect();
+        const counter = document.querySelector('.image-viewer__counter')!.getBoundingClientRect();
         return !(strip.right < counter.left || strip.left > counter.right || strip.bottom < counter.top || strip.top > counter.bottom);
       });
       expect(overlap, `${size.width}x${size.height}`).toBe(false);
@@ -344,8 +303,8 @@ test.describe('image viewer', () => {
           !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
         const close = document.querySelector('.image-viewer__close') as HTMLElement;
         const frame = document.querySelector('.image-viewer__frame') as HTMLElement;
-        const strip = document.querySelector('.image-viewer__strip');
-        const counter = document.querySelector('.image-viewer__counter');
+        const strip = document.querySelector('.image-viewer__strip')!;
+        const counter = document.querySelector('.image-viewer__counter')!;
         const cr = close.getBoundingClientRect();
         const fr = frame.getBoundingClientRect();
         return {
@@ -353,8 +312,8 @@ test.describe('image viewer', () => {
           name: close.getAttribute('aria-label') ?? '',
           rightGap: Math.abs(cr.right - fr.right),
           aboveFrame: cr.bottom <= fr.top + 1,
-          hitStrip: strip ? overlaps(cr, strip.getBoundingClientRect()) : false,
-          hitCounter: counter ? overlaps(cr, counter.getBoundingClientRect()) : false,
+          hitStrip: overlaps(cr, strip.getBoundingClientRect()),
+          hitCounter: overlaps(cr, counter.getBoundingClientRect()),
         };
       });
     };
@@ -395,7 +354,7 @@ test.describe('image viewer', () => {
     }
   });
 
-  test('B6: caption sits below the stage and inside the viewport', async ({ page }) => {
+  test('caption sits below the stage and inside the viewport', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     for (const path of ['/game/projects/kickick-park/', '/en/game/projects/school-zone-blindspots/', '/en/game/records/', '/game/research/']) {
       await page.goto(path, { waitUntil: 'networkidle' });
@@ -409,8 +368,7 @@ test.describe('image viewer', () => {
         const vh = window.innerHeight;
         const col = document.querySelector('.image-viewer__column') as HTMLElement;
         const stage = col.querySelector('.image-viewer__stage') as HTMLElement;
-        const cap = col.querySelector('.image-viewer__cap') as HTMLElement | null;
-        if (!cap) return { pass: true, vh };
+        const cap = col.querySelector('.image-viewer__cap') as HTMLElement;
         // offset* is layout (ignores FLIP transform); caption must sit below the stage in flow.
         const below = cap.offsetTop >= stage.offsetTop + stage.offsetHeight - 1;
         const cr = cap.getBoundingClientRect();
@@ -444,7 +402,7 @@ test.describe('image viewer', () => {
     expect(ok).toBe(true);
   });
 
-  test('B2: deep link → ←/→ → Esc stays on /records/', async ({ page }) => {
+  test('deep link → ←/→ → Esc stays on /records/', async ({ page }) => {
     await page.goto('/game/', { waitUntil: 'networkidle' });
     await settle(page);
     await page.goto('/game/records/#view-busan-mayor-award', { waitUntil: 'networkidle' });
@@ -458,7 +416,7 @@ test.describe('image viewer', () => {
     await expect(page).toHaveURL(/\/game\/records\/$/);
   });
 
-  test('B2 variant: deep link → ←/→ → reload → Esc stays on /records/', async ({ page }) => {
+  test('deep link → ←/→ → reload → Esc stays on /records/', async ({ page }) => {
     await page.goto('/game/records/#view-busan-mayor-award', { waitUntil: 'networkidle' });
     await settle(page);
     const dialog = page.locator('dialog.image-viewer');
@@ -473,7 +431,7 @@ test.describe('image viewer', () => {
     await expect(page).toHaveURL(/\/game\/records\/$/);
   });
 
-  test('S1: Esc shortly after ←/→ still closes', async ({ page }) => {
+  test('Esc shortly after ←/→ still closes', async ({ page }) => {
     await page.goto('/game/research/', { waitUntil: 'networkidle' });
     await settle(page);
     const { dialog } = await openFigure(page, '#interests');
@@ -485,7 +443,7 @@ test.describe('image viewer', () => {
     await expect(dialog).toHaveAttribute('data-state', 'closed');
   });
 
-  test('S4: dialog.close() while open removes the history entry', async ({ page }) => {
+  test('dialog.close() while open removes the history entry', async ({ page }) => {
     await page.goto('/game/', { waitUntil: 'networkidle' });
     await settle(page);
     await page.goto('/game/records/', { waitUntil: 'networkidle' });
@@ -515,7 +473,7 @@ test.describe('image viewer', () => {
   });
 
   for (const path of ['/game/player-log/', '/en/game/player-log/']) {
-    test(`PL-4 ${path}: an evidence link opens the viewer, ←/→ move among the three, Esc returns focus, the certificate achievement stays locked`, async ({ page }) => {
+    test(`${path}: an evidence link opens the viewer, ←/→ move among the three, Esc returns focus, the certificate achievement stays locked`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(path, { waitUntil: 'networkidle' });
       await settle(page);
@@ -575,24 +533,23 @@ test.describe('image viewer', () => {
     });
   }
 
-  test('B7: focused Next shows a visible accent focus ring', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/game/research/', { waitUntil: 'networkidle' });
-    await settle(page);
-    const { dialog } = await openFigure(page, '#interests');
-    // Tab from close → prev → next so :focus-visible applies.
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    const next = dialog.locator('.image-viewer__nav--next');
-    await expect(next).toBeFocused();
-    const outline = await next.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { color: s.outlineColor, width: s.outlineWidth, style: s.outlineStyle };
+  for (const [path, ring] of [['/game/research/', 'rgb(255, 255, 255)'], ['/data/research/', 'rgb(31, 58, 154)']] as const) {
+    test(`${path}: a focused Next shows the version's focus ring`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await settle(page);
+      const { dialog } = await openFigure(page, '#interests');
+      // Tab from close → prev → next so :focus-visible applies.
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      const next = dialog.locator('.image-viewer__nav--next');
+      await expect(next).toBeFocused();
+      expect(await next.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.outlineStyle, s.outlineWidth, s.outlineColor];
+      })).toEqual(['solid', '3px', ring]);
     });
-    expect(outline.style).not.toBe('none');
-    expect(outline.width).not.toBe('0px');
-    expect(outline.color).toMatch(/255,\s*230,\s*0/); // named change GP-5: the game accent is yellow
-  });
+  }
 
   test('/game/projects/ hash-only popstate keeps the tag filter selection', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -600,7 +557,7 @@ test.describe('image viewer', () => {
     await settle(page);
     await page.locator('[data-tag-filter] button').nth(1).click();
     await expect(page.locator('[data-tag-filter] button').nth(1)).toHaveAttribute('aria-pressed', 'true');
-    // the cards swap inside the filter's view transition (R1), a frame after the click
+    // the cards swap inside the filter's view transition, a frame after the click
     await page.waitForFunction(() => document.querySelectorAll('#project-grid [data-tags][hidden]').length > 0);
     await page.evaluate(() => {
       history.pushState({ tag: 'x' }, '', `${location.pathname}${location.search}#tag-test`);
@@ -609,7 +566,7 @@ test.describe('image viewer', () => {
     await page.waitForFunction(() => location.hash === '');
     const visible = await page.locator('#project-grid [data-tags]:not([hidden])').count();
     expect(visible).toBeGreaterThan(0);
-    // still filtered: fewer cards than the grid holds (eight since the ACM SAC 2027 card, owner 2026-12-10)
+    // still filtered: fewer cards than the grid holds
     expect(visible).toBeLessThan(await page.locator('#project-grid [data-tags]').count());
   });
 });

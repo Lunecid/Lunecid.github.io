@@ -1,318 +1,142 @@
-// Batch 5 pins in a real browser: the light HUD reading areas (P1-9), case-study figures in one reading column (P1-7),
-// cartridge labels and stickers (P1-6, P2-23), the records head (P2-19) and the re-cropped photo (P2-22).
-// P1-11 / P2-18 (the job-fit cards and table) left with the table: owner 2026-11-28.
-import { test, expect, box, openAt, builtRoutes } from './helpers';
+// Where the site is read rather than looked at: the patch notes, the figures in the text of a work (both versions), the works
+// without a picture, the head of the game version's records and the bars of the paper's results.
+import { test, expect, box, dataPath, gamePath, openAt } from './helpers';
+import { gameVariant } from '../../src/variants/game';
 
-test.describe('P1-9: the reading bands are light HUD, not rounded card grids', () => {
-  for (const route of ['/game/research/', '/game/records/', '/en/game/records/', '/game/projects/', '/game/player-log/']) {
-    test(`${route}: no rounded boxes in the light bands`, async ({ page }) => {
-      await openAt(page, route, 1440);
-      const rounded = await page.evaluate(() => {
-        const found: string[] = [];
-        for (const el of Array.from(document.querySelectorAll('main .read *, main .read-section *, main .read-sec *'))) {
-          const s = getComputedStyle(el);
-          if (parseFloat(s.borderTopLeftRadius) > 0 || parseFloat(s.borderBottomRightRadius) > 0) {
-            found.push(`${el.tagName.toLowerCase()}.${Array.from(el.classList).join('.')}`);
-          }
-        }
-        return [...new Set(found)];
-      });
-      // The player log's game-achievement showcases wear their game's skin from the owner-confirmed reference board
-      // (2026-10-04): the TFT rank ring and the Hearthstone wood frame and leather inset are round there. Only these.
-      const skins = route === '/game/player-log/' ? ['span.plate__ring', 'article.hsq', 'div.hsq__inner'] : [];
-      expect(skins.filter((s) => !rounded.includes(s)), 'the skin exemptions still name real elements').toEqual([]);
-      expect(rounded.filter((s) => !skins.includes(s))).toEqual([]);
-    });
-  }
+const LANGS = ['ko', 'en'] as const;
+/** The words without the joiners that keep a line together, every kind of space as one plain space. */
+const plain = (text: string | null | undefined): string => (text ?? '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
 
-  // owner review 2026-11-28: at 1440 "v2026.09.1" wrapped to two lines in its 76px column and each title started where its
-  // row's tag ended (사이트 vs 연구: 11px apart)
-  for (const route of ['/game/', '/en/game/']) {
-    test(`${route}: PATCH NOTES versions stay on one line and every title starts at the same x (734, 1440)`, async ({ page }) => {
-      for (const width of [734, 1440]) {
+for (const lang of LANGS) {
+  const route = gamePath('/', lang);
+  test(`${route}: the patch notes say their version once; every title starts on one line, beside its date from 768px and under it on a phone; one link a row, the newest first`, async ({ page }) => {
+    for (const width of [375, 768, 1440]) {
+      await openAt(page, route, width);
+      await expect(page.locator('#patch-notes .notes__v')).toHaveText(/^v\d{4}\.\d{2}(\.\d+)?$/);
+      const rows = await page.locator('#patch-notes li').evaluateAll((items) => items.map((li) => {
+        const [when, title] = ['.notes__when', 'h3'].map((selector) => li.querySelector(selector)!.getBoundingClientRect());
+        return { date: li.querySelector('time')!.dateTime, links: li.querySelectorAll('a').length, x: Math.round(title!.left), beside: when!.right <= title!.left && Math.abs(when!.top - title!.top) <= 4, under: title!.top >= when!.bottom - 1 };
+      }));
+      expect(rows.length, `${width}`).toBeGreaterThan(1);
+      expect(new Set(rows.map((row) => row.x)).size, `${width}: where the titles start`).toBe(1);
+      expect(rows.filter((row) => !(width < 768 ? row.under : row.beside)), `${width}: a title out of its place`).toEqual([]);
+      expect(rows.filter((row) => row.links > 1), `${width}: rows with more than one link`).toEqual([]);
+      expect(rows.map((row) => row.date)).toEqual(rows.map((row) => row.date).sort().reverse());
+    }
+  });
+}
+
+test.describe('the figures of a work', () => {
+  for (const route of [gamePath('/projects/school-zone-blindspots/'), dataPath('/projects/school-zone-blindspots/')]) {
+    test(`${route}: each figure stands right after the text that cites it, as wide as the column, at 375 and 1440`, async ({ page }) => {
+      for (const width of [375, 1440]) {
         await openAt(page, route, width);
-        const rows = await page.locator('#patch-notes .pn__item').evaluateAll((items) => items.map((li) => {
-          const ver = li.querySelector('.pn__ver')!;
-          const lh = parseFloat(getComputedStyle(ver).lineHeight);
-          return { verLines: Math.round(ver.getBoundingClientRect().height / lh), titleX: Math.round(li.querySelector('.pn__title')!.getBoundingClientRect().left), tagFits: li.querySelector('.pn__tag')!.scrollWidth <= li.querySelector('.pn__tag')!.clientWidth };
+        const figures = await page.locator('.sect__in > figure').evaluateAll((els) => els.map((el) => {
+          let text = el.previousElementSibling;
+          while (text?.matches('figure')) text = text.previousElementSibling; // two figures of one passage follow each other
+          const [figure, column] = [el, el.parentElement!].map((part) => part.getBoundingClientRect());
+          return { number: el.querySelector('figcaption b')!.textContent, cites: text?.textContent, off: Math.max(Math.abs(figure!.left - column!.left), Math.abs(figure!.right - column!.right)) };
         }));
-        expect(rows.length, `${route} @${width}`).toBeGreaterThan(1);
-        for (const r of rows) expect(r.verLines, `${route} @${width}`).toBe(1);
-        expect(new Set(rows.map((r) => r.titleX)).size, `${route} @${width} title x`).toBe(1);
-        expect(rows.every((r) => r.tagFits), `${route} @${width} tag fits`).toBe(true);
+        expect(figures.map((figure) => plain(figure.number)), `${width}`).toEqual(['그림 1', '그림 2', '그림 3', '그림 4']);
+        for (const { number, cites, off } of figures) {
+          expect(plain(cites), `${width}: ${number} follows the text that cites it`).toContain(plain(number));
+          expect(off, `${width}: ${number} out of its column`).toBeLessThanOrEqual(1);
+        }
+        await expect(page.locator('#figures')).toHaveCount(0); // none is left over for a list at the end
       }
     });
   }
 
-  test('/game/: PATCH NOTES is a dark band; ▶ shows on hover; one link per row; the research highlight shows the AUC chart', async ({ page }) => {
-    await openAt(page, '/game/', 1440);
-    const pn = page.locator('#patch-notes');
-    expect(await pn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(11, 11, 12)'); // --hud-bg (named change GP-1: the game palette's page black)
-    const row = pn.locator('.pn__item').first();
-    const ptr = row.locator('.pn__ptr');
-    expect(await ptr.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
-    await row.hover();
-    await expect.poll(() => ptr.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-    for (const item of await pn.locator('.pn__item').all()) expect(await item.locator('a').count()).toBeLessThanOrEqual(1);
-    await expect(pn.locator('.pn__ver').first()).toHaveText(/^v\d{4}\.\d{2}(\.\d+)?$/);
-    const rh = page.locator('#research-highlight');
-    await expect(rh.locator('img')).toHaveCount(0);
-    await expect(rh.locator('.chart__scroll--wide svg')).toBeVisible();
-  });
-});
-
-test.describe('P1-7: case-study figures in one reading column, after the paragraph that cites them', () => {
-  test('school-zone at 1440: each figure right after the block citing it, centred on the column, 760px; one left edge', async ({ page }) => {
-    await openAt(page, '/game/projects/school-zone-blindspots/', 1440);
-    const figures = page.locator('.prose.read > .figure--inline');
-    expect(await figures.count()).toBe(4);
-    const pairs = await figures.evaluateAll((els) =>
-      els.map((el) => {
-        let prev = el.previousElementSibling;
-        while (prev && prev.classList.contains('figure--inline')) prev = prev.previousElementSibling;
-        return { num: el.querySelector('.figure__num')?.textContent ?? '', prev: prev?.textContent ?? '' };
-      }),
-    );
-    for (const { num, prev } of pairs) expect(prev, `${num} follows the block that cites it`).toContain(num);
-    const p = await box(page.locator('.prose.read > p').first());
-    for (const fig of await figures.all()) {
-      const f = await box(fig);
-      expect(f.width).toBeCloseTo(760, 0);
-      expect(f.x + f.width / 2, 'centred on the reading column').toBeCloseTo(p.x + p.width / 2, 0);
-    }
-    await expect(page.locator('#figures')).toHaveCount(0); // every figure is inline
-    // F-040 / decision 9 (b): at ≥1068 the audience band breaks out beyond the reading column.
-    const audience = await box(page.locator('.audience'));
-    expect(audience.x + audience.width / 2, 'audience centred on the reading column').toBeCloseTo(p.x + p.width / 2, 0);
-    expect(audience.width, 'audience wider than the prose column').toBeGreaterThan(p.width);
-    const pageBox = await box(page.locator('.pd.container, .container.container--hud').first());
-    expect(audience.x, 'audience stays inside the page container').toBeGreaterThanOrEqual(pageBox.x - 0.5);
-    expect(audience.x + audience.width, 'audience stays inside the page container').toBeLessThanOrEqual(pageBox.x + pageBox.width + 0.5);
-    for (const selector of ['#links .sec-head', '#links .plinks__list']) {
-      expect((await box(page.locator(selector))).x, `${selector} shares the prose's left edge`).toBeCloseTo(p.x, 0);
-    }
-  });
-
-  test('school-zone below 1068: audience shares the prose\'s left edge', async ({ page }) => {
-    await openAt(page, '/game/projects/school-zone-blindspots/', 1024);
-    const p = await box(page.locator('.prose.read > p').first());
-    expect((await box(page.locator('#for-game-teams'))).x, '#for-game-teams shares the prose\'s left edge').toBeCloseTo(p.x, 0);
-  });
-
-  for (const route of ['/game/projects/youth-startup-location/', '/en/game/projects/youth-startup-location/']) {
-    test(`fix round 1 ${route}: the cover that is figure 1 is shown once, numbered and captioned in PROJECT DETAILS`, async ({ page }) => {
+  for (const route of LANGS.flatMap((lang) => [gamePath('/projects/youth-startup-location/', lang), dataPath('/projects/youth-startup-location/', lang)])) {
+    test(`${route}: the picture at the top is figure 1: numbered, captioned and not shown again below`, async ({ page }) => {
       await openAt(page, route, 1440);
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      const heatmaps = await page.locator('main img').evaluateAll((imgs) =>
-        imgs.filter((img) => (img as HTMLImageElement).currentSrc.includes('cluster-zscore-heatmap')).length,
-      );
-      expect(heatmaps).toBe(1);
-      await expect(page.locator('.figure--inline')).toHaveCount(0);
-      await expect(page.locator('#figures')).toHaveCount(0);
-      await expect(page.locator('.pd__figcap-tag')).toHaveText('FIG');
-      await expect(page.locator('.pd__figcap-text')).toContainText(route.startsWith('/en/') ? 'Figure 1' : '그림 1');
-      await expect(page.locator('.prose.read')).toContainText(route.startsWith('/en/') ? '(Figure 1)' : '(그림 1)');
+      const label = route.startsWith('/en/') ? 'Figure 1' : '그림 1';
+      const figure = page.locator('main figure#figure-1');
+      await expect(figure.locator('figcaption b')).toHaveText(label);
+      expect(plain(await figure.locator('figcaption p').textContent()).length).toBeGreaterThan(label.length + 20);
+      const described = await page.locator('main img[alt]:not([alt=""])').evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).src).filter((src) => src.includes('cluster-zscore-heatmap')));
+      expect(described).toHaveLength(1);
+      await expect(page.locator('.sect__in figure, #figures')).toHaveCount(0);
     });
   }
 });
 
-test.describe('P1-6 / P2-23: cartridge labels and stickers', () => {
-  for (const [route, width] of [['/game/', 320], ['/game/projects/', 375], ['/game/projects/', 1440], ['/en/game/', 320], ['/en/game/projects/', 375], ['/en/game/projects/', 1440], ['/en/game/', 768], ['/en/game/', 1068]] as const) {
-    test(`${route} ${width}px: every label has a real figure or a filled plate; a sticker sits half outside the card's corner, off the figure and the title`, async ({ page }) => {
-      await openAt(page, route, width);
-      for (const label of await page.locator('.cart__label').all()) {
-        const hasImg = (await label.locator('img.cart__img').count()) > 0;
-        const hasChart = (await label.locator('.auc-label').count()) > 0;
-        if (!hasImg && !hasChart) await expect(label.locator('.cart__plate-id')).not.toBeEmpty();
-      }
-      for (const cart of await page.locator('.cart').all()) {
-        const sticker = cart.locator('.cart__sticker');
-        if ((await sticker.count()) === 0) continue;
-        const words = await sticker.textContent();
-        const [s, c, figure, title] = await Promise.all([box(sticker), box(cart), box(cart.locator('.cart__label > :first-child')), box(cart.locator('.cart__title'))]);
-        // the rotated box: over the card's top edge and past its right one, but never past the screen's
-        expect(s.y, `${words}: starts above the card`).toBeLessThan(c.y);
-        expect(s.y + s.height, `${words}: ends inside the card`).toBeGreaterThan(c.y);
-        expect(s.x + s.width, `${words}: past the card's right edge`).toBeGreaterThan(c.x + c.width);
-        expect(s.x + s.width, `${words}: inside the screen`).toBeLessThanOrEqual(width);
-        // P1-6, P2-23: no part of it on the figure, nor on the title under it
-        expect(s.y + s.height, `${words}: above the figure`).toBeLessThanOrEqual(figure.y);
-        expect(figure.y + figure.height).toBeLessThanOrEqual(title.y);
-      }
-    });
-  }
-
-  test('the chart labels (CoG and SAC paper Fig. 1, LG Aimers pipeline, KBO chart, youth start-up) are drawn whole (contain), never cropped', async ({ page }) => {
-    await openAt(page, '/game/projects/', 1440);
-    const imgs = page.locator('img.cart__img--contain');
-    const fits = await imgs.evaluateAll((els) => els.map((el) => getComputedStyle(el).objectFit));
-    // owner 2026-10-08: + KBO and LG Aimers (fit: contain); owner 2026-12-10: + the ACM SAC 2027 paper's Fig. 1
-    expect(fits).toEqual(['contain', 'contain', 'contain', 'contain', 'contain']);
-    const srcs = await imgs.evaluateAll((els) => els.map((el) => (el as HTMLImageElement).currentSrc));
-    for (const name of ['label-horizon', 'running-example', 'ensemble-pipeline', 'slump-attendance', 'cluster-zscore-heatmap']) {
-      expect(srcs.some((src) => src.includes(name)), name).toBe(true);
-    }
-  });
-
-  // Owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045). The CoG label on home and /projects/ is the paper's
-  // Fig. 1 (label-horizon), shown whole as a contained cover; the inline AUC chart is gone from the card (P1-8).
-  for (const [route, width] of [['/game/', 320], ['/game/', 375], ['/en/game/', 768], ['/game/', 1068], ['/game/projects/', 1440], ['/en/game/projects/', 1920]] as const) {
-    test(`${route} ${width}px: the CoG label is the paper Fig. 1: one visible image, whole in its label, no inline chart`, async ({ page }) => {
-      await openAt(page, route, width);
-      const cart = page.locator('.cart--wide').first();
-      const img = cart.locator('img.cart__img').filter({ visible: true });
-      await expect(img).toHaveCount(1);
-      await expect(img).toHaveAttribute('src', /label-horizon/);
-      await expect(cart.locator('.auc-label svg')).toHaveCount(0);
-      const [i, label] = await Promise.all([box(img), box(cart.locator('.cart__label'))]);
-      expect(i.x).toBeGreaterThanOrEqual(label.x - 0.5);
-      expect(i.y).toBeGreaterThanOrEqual(label.y - 0.5);
-      expect(i.x + i.width).toBeLessThanOrEqual(label.x + label.width + 0.5);
-      expect(i.y + i.height).toBeLessThanOrEqual(label.y + label.height + 0.5);
-      // the figure is loaded and drawn whole (contain), not cropped
-      expect(await img.evaluate((el) => (el as HTMLImageElement).naturalWidth > 0 && getComputedStyle(el).objectFit === 'contain')).toBe(true);
-      // Fig. 1 is a diagram with text: the srcset candidate the browser picked is never upscaled into the label
-      const fill = await img.evaluate((el) => {
-        const im = el as HTMLImageElement;
-        const cs = getComputedStyle(im);
-        const inner = im.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        const innerH = im.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-        const drawn = Math.min(inner, innerH * (im.naturalWidth / im.naturalHeight)); // contain: the width actually drawn
-        return { natural: im.naturalWidth, needed: drawn * devicePixelRatio };
-      });
-      expect(fill.natural).toBeGreaterThanOrEqual(Math.floor(fill.needed));
-    });
-  }
-});
-
-test.describe('P2-19 / P2-22: the records head and the photo', () => {
-  test('375px: the photo (96–120px) sits beside the greeting; the three PDFs and the in-page bar follow', async ({ page }) => {
-    await openAt(page, '/game/records/', 375, 812);
-    const [photo, hello] = await Promise.all([box(page.locator('.rhead__photo')), box(page.locator('#profile-title'))]);
-    expect(photo.width).toBeGreaterThanOrEqual(96);
-    expect(photo.width).toBeLessThanOrEqual(120);
-    expect(hello.x).toBeGreaterThan(photo.x + photo.width);
-    await expect(page.locator('#profile .doc-btns a')).toHaveCount(3);
-    await expect(page.locator('#profile .rnav__link')).toHaveText(['학력', '논문', '수상', '기술', 'PDF']); // owner 2026-11-28: the job-fit jump left with its table
-    // the head repeats no education list (BACKGROUND below is the only one)
-    await expect(page.locator('#profile')).not.toContainText('나노메카트로닉스');
-    expect(await page.locator('.rhead__photo').evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
-  });
-
-  // Fix round 1: the PDF buttons' "PDF" affix had opacity .85 (≈4.39:1). axe cannot see the cut-corner buttons' fill
-  // (it is drawn on ::before/::after), so the contrast is computed here: the text colour, with every ancestor's opacity,
-  // blended over the fill layer, against WCAG AA 4.5:1.
-  for (const route of ['/game/records/', '/en/game/records/']) {
-    test(`${route}: every text in the PDF buttons meets AA contrast against the button's own fill`, async ({ page }) => {
+// A work without a picture must not leave a hole among the pictures: its words stand in that place, whole.
+for (const lang of LANGS) {
+  test(`${lang}: every work on the home's shelf and in the library shows its picture or, where it has none, words that fit in its place`, async ({ page }) => {
+    for (const [route, works] of [[gamePath('/', lang), '.shelf .tile'], [gamePath('/projects/', lang), '#project-grid > li']] as const) {
       await openAt(page, route, 1440);
-      const ratios = await page.locator('#profile .doc-btns a, #documents .doc-btns a').evaluateAll((buttons) => {
-        const rgb = (c: string): number[] => (c.match(/[\d.]+/g) ?? []).map(Number);
-        const lum = ([r, g, b]: number[]): number => {
-          const ch = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-          return 0.2126 * ch(r!) + 0.7152 * ch(g!) + 0.0722 * ch(b!);
-        };
-        const out: { text: string; ratio: number; size: number }[] = [];
-        for (const btn of buttons) {
-          const line = btn.classList.contains('cut--line');
-          const fill = rgb(getComputedStyle(btn, line ? '::after' : '::before').backgroundColor);
-          for (const el of [btn, ...Array.from(btn.querySelectorAll('span'))]) {
-            const own = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim() !== '');
-            if (!own) continue;
-            let alpha = 1;
-            for (let p: Element | null = el; p && p !== document.body; p = p.parentElement) alpha *= parseFloat(getComputedStyle(p).opacity);
-            const [r, g, b, a = 1] = rgb(getComputedStyle(el).color);
-            const k = a * alpha;
-            const fg = [r! * k + fill[0]! * (1 - k), g! * k + fill[1]! * (1 - k), b! * k + fill[2]! * (1 - k)];
-            const [hi, lo] = [lum(fg), lum(fill)].sort((x, y) => y - x);
-            out.push({ text: el.textContent!.trim(), ratio: (hi! + 0.05) / (lo! + 0.05), size: parseFloat(getComputedStyle(el).fontSize) });
+      await expect(page.locator(works), route).toHaveCount(gameVariant.orders.projectsOrder.length);
+      for (const width of [1440, 375]) {
+        await page.setViewportSize({ width, height: 900 });
+        const holes = await page.locator(works).evaluateAll((els) => Promise.all(els.map(async (el) => {
+          const img = el.querySelector('img');
+          if (img) {
+            img.loading = 'eager';
+            return (await img.decode().then(() => img.clientWidth > 0, () => false)) ? [] : [`no picture: ${img.src}`];
           }
-        }
-        return out;
-      });
-      expect(ratios.length).toBeGreaterThanOrEqual(6);
-      for (const { text, ratio, size } of ratios) {
-        expect(ratio, `"${text}" ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
-        expect(size, `"${text}" size`).toBeGreaterThanOrEqual(13);
+          const place = el.querySelector('.tile__pic--none') ?? el;
+          const range = document.createRange();
+          range.selectNodeContents(place);
+          const [frame, words] = [place.getBoundingClientRect(), range.getBoundingClientRect()];
+          const whole = words.width > 0 && words.left >= frame.left && words.right <= frame.right && words.top >= frame.top && words.bottom <= frame.bottom;
+          return whole ? [] : [`words not whole: ${place.textContent}`];
+        })));
+        expect(holes.flat(), `${route} @${width}`).toEqual([]);
       }
-    });
-  }
-
-  test('the re-cropped photo file: 354×472, framed with a hairline on the home profile', async ({ page }) => {
-    await openAt(page, '/game/', 1440);
-    const photo = page.locator('img.hello__photo');
-    await photo.scrollIntoViewIfNeeded();
-    await expect.poll(() => photo.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-    expect(await photo.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeLessThanOrEqual(354);
-    expect(await photo.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('1px');
-  });
-});
-
-// GP-5 (game palette v4): the chart highlight is data, so it takes the second highlight (cyan on dark, deep cyan inside a
-// white panel), never the link colour; the cartridge card draws one focus ring; no lime, gold or olive is left.
-test.describe('GP-5: charts and components in the new roles', () => {
-  const lum = (rgb: string): number => {
-    const [r, g, b] = (rgb.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number).map((v) => {
-      const c = v / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-  };
-  const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
-  test('GP-5 /game/: the AUC highlight is cyan on dark (hud tone) and #006F80 inside the paper panel; ≥ 3:1 against its ground', async ({ page }) => {
-    for (const [route, scope, expected] of [
-      ['/game/', '.rh .paper', 'rgb(0, 111, 128)'],
-      ['/game/research/', 'main', 'rgb(0, 229, 255)'],
-    ] as const) {
-      await openAt(page, route, 1280);
-      const marks = await page.locator(`${scope} .chart`).first().evaluate((chart) => {
-        let n: Element | null = chart;
-        let ground = 'rgb(255, 255, 255)';
-        while (n) {
-          const bg = getComputedStyle(n).backgroundColor;
-          if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') { ground = bg; break; }
-          n = n.parentElement;
-        }
-        const dot = chart.querySelector('.chart__dot--hl')!;
-        const ring = chart.querySelector('.chart__ring')!;
-        return { dot: getComputedStyle(dot).fill, ring: getComputedStyle(ring).stroke, ground };
-      });
-      expect(marks.dot, route).toBe(expected);
-      expect(marks.ring, route).toBe(expected);
-      expect(ratio(marks.dot, marks.ground), `${route} dot on ${marks.ground}`).toBeGreaterThanOrEqual(3);
     }
   });
+}
 
-  test('GP-5: the cartridge title shows one focus ring (the card), not two', async ({ page }) => {
-    await openAt(page, '/game/', 1280);
-    await page.keyboard.press('Tab');
-    const link = page.locator('.cart__link').first();
-    await link.evaluate((el) => (el as HTMLElement).focus());
-    const rings = await link.evaluate((el) => ({
-      self: getComputedStyle(el).outlineStyle,
-      card: `${getComputedStyle(el, '::after').outlineStyle} ${getComputedStyle(el, '::after').outlineColor}`,
+for (const lang of LANGS) {
+  const route = gamePath('/records/', lang);
+  test(`${route} at 375px: the photo stands beside the name in its own shape, then the three PDFs and the jump links; the schools are listed once, below`, async ({ page }) => {
+    await openAt(page, route, 375, 812);
+    const image = page.locator('#profile img');
+    const files = page.locator('#profile [data-document] a');
+    await expect(files).toHaveCount(3);
+    const [photo, name, first, last, jump] = await Promise.all([image, page.locator('#profile-title'), files.first(), files.last(), page.locator('nav[data-section-jump]')].map(box));
+    expect(photo!.width).toBeGreaterThanOrEqual(96);
+    expect(photo!.width).toBeLessThanOrEqual(120);
+    const shape = await image.evaluate((img) => (img as HTMLImageElement).naturalWidth / (img as HTMLImageElement).naturalHeight);
+    expect(Math.abs(photo!.width / photo!.height - shape), 'the face is not stretched').toBeLessThan(0.02);
+    expect(name!.x).toBeGreaterThan(photo!.x + photo!.width);
+    expect(name!.y + name!.height).toBeLessThanOrEqual(photo!.y + photo!.height);
+    expect(first!.y).toBeGreaterThanOrEqual(photo!.y + photo!.height);
+    expect(jump!.y).toBeGreaterThanOrEqual(last!.y + last!.height);
+    const school = lang === 'ko' ? '나노메카트로닉스' : 'Nanomechatronics';
+    await expect(page.locator('#profile')).not.toContainText(school);
+    await expect(page.locator('#education')).toContainText(school);
+  });
+}
+
+// A bar is read by its length and against its track: all on one scale, the longest for the highest value.
+test('the bars of the paper’s results: eight on one scale, the best first and lit in cyan, each at least 3:1 against its track', async ({ page }) => {
+  for (const width of [375, 768, 1280]) {
+    await openAt(page, gamePath('/research/'), width);
+    const rows = await page.locator('#interests-auc .auc li').evaluateAll((items) => items.map((li) => {
+      const [track, bar] = [li.querySelector('i')!, li.querySelector('i > i')!];
+      return { value: Number(li.querySelector('b')!.textContent), best: li.hasAttribute('data-top'), track: Math.round(track.getBoundingClientRect().width), bar: bar.getBoundingClientRect().width, colour: getComputedStyle(bar).backgroundColor, ground: getComputedStyle(track).backgroundColor };
     }));
-    expect(rings.self).toBe('none');
-    expect(rings.card).toBe('solid rgb(255, 230, 0)');
-  });
-
-  test('GP-5: no computed colour on any game route equals lime, gold or olive', async ({ page }) => {
-    const bad = ['rgb(200, 240, 60)', 'rgb(245, 179, 1)', 'rgb(79, 107, 0)', 'rgb(138, 90, 0)'];
-    const hits: string[] = [];
-    for (const route of builtRoutes({ variant: 'game' })) {
-      await openAt(page, route, 1280);
-      hits.push(...(await page.evaluate(([b, r]) => {
-        const out: string[] = [];
-        const props = ['color', 'background-color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
-          'outline-color', 'text-decoration-color', 'fill', 'stroke', 'background-image', 'box-shadow', 'text-shadow'];
-        for (const el of [document.documentElement, ...Array.from(document.body.querySelectorAll('*'))]) {
-          for (const pseudo of [null, '::before', '::after']) {
-            const s = getComputedStyle(el, pseudo);
-            for (const p of props) { const v = s.getPropertyValue(p); for (const c of b) if (v.includes(c)) out.push(`${r} ${el.tagName}.${el.getAttribute('class') ?? ''}${pseudo ?? ''} ${p} ${c}`); }
-          }
-        }
-        return out;
-      }, [bad, route] as const)));
-    }
-    expect(hits.slice(0, 20)).toEqual([]);
-  });
+    expect(rows, `${width}`).toHaveLength(8);
+    expect(new Set(rows.map((row) => row.track)).size, `${width}: tracks of ${rows.map((row) => row.track)}px`).toBe(1);
+    expect(rows.map((row) => row.value)).toEqual(rows.map((row) => row.value).sort((a, b) => b - a));
+    for (const [i, row] of rows.slice(1).entries()) expect(Math.sign(Math.round(rows[i]!.bar - row.bar)), `${width}: ${rows[i]!.value} and ${row.value}`).toBe(Math.sign(rows[i]!.value - row.value));
+    expect(rows.map((row) => row.best)).toEqual(rows.map((_, i) => i === 0));
+    expect(rows[0]!.colour).toBe('rgb(0, 229, 255)');
+    for (const { value, colour, ground } of rows) expect(contrastOver(colour, ground), `${width}: the bar of ${value}`).toBeGreaterThanOrEqual(3);
+  }
 });
+
+/** WCAG contrast of a colour, which may be see-through, and the solid ground it lies on. */
+function contrastOver(colour: string, ground: string): number {
+  const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+  const [r, g, b, alpha = 1] = parse(colour);
+  const under = parse(ground);
+  const luminance = (rgb: number[]) => {
+    const [x, y, z] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!;
+  };
+  const [hi, lo] = [luminance([r!, g!, b!].map((v, i) => v * alpha + under[i]! * (1 - alpha))), luminance(under.slice(0, 3))].sort((p, q) => q - p);
+  return (hi! + 0.05) / (lo! + 0.05);
+}

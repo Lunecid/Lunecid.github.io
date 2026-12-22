@@ -1,7 +1,5 @@
-// Content-Security-Policy in the browser (account-link C0, part 2): every built page, the 404 as served, the print
-// pages, the legacy redirect stubs and the player log in ?manage mode load without a single `securitypolicyviolation`.
-// This spec is the CSP check; no other spec bypasses the policy (tests/e2e/final-fix2.spec.ts sets its test-only
-// overrides as inline styles, which `style-src-attr 'unsafe-inline'` allows).
+// Content-Security-Policy in the browser: every built page, the 404 as served, the print pages, the legacy redirect stubs
+// and the play log in ?manage mode load without a single `securitypolicyviolation`. No other spec bypasses the policy.
 import { PRINT_ROUTES } from '../../src/config';
 import { adminCopy } from '../../src/i18n/accounts-admin';
 import { FAKE_TICKET, builtRoutes, collectViolations, expect, legacyPaths, mockRelay, test, watchViolations } from './helpers';
@@ -28,8 +26,8 @@ for (const route of ROUTES) {
   });
 }
 
-// AL-16: the popup relay page runs its inline script and calls window.close(); a tab with one history entry would
-// close, so it is opened after another page (the close is then refused) and checked with each message kind.
+// The popup's return page runs its inline script and calls window.close(); a tab with one history entry would close, so it
+// is opened after another page (the close is then refused) and checked with each message kind.
 for (const path of ['/link-return/', '/link-return/?s=abc&openid.mode=id_res', '/link-return/#gh-error=denied']) {
   test(`no CSP violation on ${path}`, async ({ page }) => {
     await page.goto('/404.html');
@@ -54,7 +52,7 @@ for (const stub of legacyPaths()) {
   });
 }
 
-test('PL-4: no CSP violation with the evidence viewer open on the Player Log', async ({ page }) => {
+test('no CSP violation with the evidence viewer open on the play log', async ({ page }) => {
   await page.goto('/game/player-log/', { waitUntil: 'load' });
   const trigger = page.locator('#game-achievements [data-viewer="game-records"]').first();
   await trigger.scrollIntoViewIfNeeded();
@@ -64,8 +62,8 @@ test('PL-4: no CSP violation with the evidence viewer open on the Player Log', a
   expect(await collectViolations(page)).toEqual([]);
 });
 
-// Owner mode with the management chunk rendered (spec §8.2): on the real build (no relay: the relay-unset screen) and
-// on the fixture build (the relay mocked: the panel's heading, signed in after the same-tab return).
+// Owner mode with the management chunk rendered: on the real build (no relay: the relay-unset screen) and on the fixture
+// build (the relay mocked: the panel's heading, signed in after the same-tab return).
 for (const [build, origin] of [['dist', ORIGIN], ['fixture', ACCOUNTS_ORIGIN]] as const) {
   for (const query of ['?manage', `?manage#gh=${FAKE_TICKET}`]) {
     const shown = query === '?manage' ? query : '?manage#gh=<fake>';
@@ -84,7 +82,7 @@ for (const [build, origin] of [['dist', ORIGIN], ['fixture', ACCOUNTS_ORIGIN]] a
   }
 }
 
-test('interactive paths: the image viewer on /game/records/, a showcase tab on /game/player-log/', async ({ page }) => {
+test('no CSP violation with the image viewer open on /game/records/, nor after picking a favourite game on /game/player-log/', async ({ page }) => {
   await page.goto('/game/records/');
   await page.locator('[data-viewer="certificates"]').first().click();
   await expect(page.locator('dialog.image-viewer[open]')).toHaveCount(1);

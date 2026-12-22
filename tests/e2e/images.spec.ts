@@ -1,11 +1,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './helpers';
 
-// Batch 2 (DIAGNOSIS P2-39): LCP images load eagerly with high priority, everything below the fold stays lazy.
-// Owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045). The CoG cartridge on / shows the paper's Fig. 1
-// (label-horizon) as its cover instead of the inline AUC chart; the research highlight keeps its inline AUC chart, so no
-// research figure other than label-horizon (e.g. the kill-gap KDE of the /research/ interest row) is fetched on / at any
-// size.
+// Pictures: the largest one of the first screen loads first, the ones below wait; each file is as sharp as the size it is
+// drawn at and not much larger; a figure with words in it is shown whole.
 
 async function scrollThrough(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -17,6 +14,26 @@ async function scrollThrough(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
 }
 
+/** Each visible picture: the width of the file the browser picked, of the largest on offer, and the width it is drawn at. */
+function drawn(page: Page, selector: string) {
+  return page.locator(selector).evaluateAll((imgs) =>
+    Promise.all((imgs as HTMLImageElement[]).filter((img) => img.checkVisibility()).map(async (img) => {
+      img.loading = 'eager';
+      await img.decode();
+      const file = new Image(); // naturalWidth of an <img srcset> is corrected by its density; the file's own is not
+      file.src = img.currentSrc;
+      await file.decode();
+      const css = getComputedStyle(img);
+      const w = img.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      const h = img.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+      const filled = (h * file.naturalWidth) / file.naturalHeight;
+      const width = css.objectFit === 'cover' ? Math.max(w, filled) : css.objectFit === 'contain' ? Math.min(w, filled) : w;
+      const largest = Math.max(...[...img.srcset.matchAll(/ (\d+)w/g)].map((m) => Number(m[1])));
+      return { src: img.currentSrc.split('/').pop()!, file: file.naturalWidth, largest, width };
+    })),
+  );
+}
+
 for (const device of [
   { name: 'phone 412px at 1.75x', viewport: { width: 412, height: 915 }, deviceScaleFactor: 1.75 },
   { name: 'desktop 1350px', viewport: { width: 1350, height: 940 }, deviceScaleFactor: 1 },
@@ -25,147 +42,115 @@ for (const device of [
   test.describe(`${device.name}`, () => {
     test.use({ viewport: device.viewport, deviceScaleFactor: device.deviceScaleFactor });
 
-    test('/game/ shows the paper Fig. 1 as the CoG cartridge cover: no other research figure image is fetched', async ({ page }) => {
-      const urls: string[] = [];
-      page.on('request', (request) => {
-        const figure = /\/_astro\/(label-horizon|kill-gap-kde)\./.exec(request.url());
-        if (figure && figure[1] !== 'label-horizon') urls.push(request.url());
-      });
+    // The works that are not picked keep their large picture in a <template>: nothing hidden is downloaded.
+    test('/game/ shows the paper\'s Fig. 1 on the library\'s screen and on its tile, and fetches no picture it does not show', async ({ page }) => {
+      const fetched = new Set<string>();
+      page.on('request', (request) => { if (request.resourceType() === 'image') fetched.add(request.url()); });
       await page.goto('/game/', { waitUntil: 'networkidle' });
       await scrollThrough(page);
-      expect(urls, urls.join('\n')).toEqual([]);
-      // one visible cover img whose src is Fig. 1, in a CoG cartridge that holds no inline .auc-label svg
-      await expect(page.locator('#featured-projects .cart--wide:not(:has(.auc-label svg)) img[src*="label-horizon"]').filter({ visible: true })).toHaveCount(1);
+      for (const place of ['#research-highlight .screen__face', '.shelf .tile[data-work="cog-2026-engagement"]']) {
+        await expect(page.locator(`${place} img[src*="label-horizon"]`), place).toBeVisible();
+      }
+      const shown = await page.evaluate(() => [
+        ...[...document.images].filter((img) => img.checkVisibility() && img.clientWidth > 0).map((img) => img.currentSrc),
+        ...[...document.querySelectorAll('body, body *')].flatMap((el) => [...getComputedStyle(el).backgroundImage.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]!)),
+      ]);
+      expect(fetched.size).toBeGreaterThan(5);
+      expect([...fetched].filter((url) => !url.startsWith('data:') && !shown.includes(url))).toEqual([]);
+    });
+
+    // The largest picture of the first screen is what a visitor waits for: on a slow phone, marking it as urgent brings it
+    // about a quarter sooner. A page without a picture there (/data/research/) has nothing to hurry.
+    test('the largest picture of the first screen loads first, and what lies below the screen waits', async ({ page }) => {
+      const wrong: string[] = [];
+      for (const route of [
+        '/', '/game/', '/game/projects/', '/game/projects/kickick-park/', '/game/research/', '/game/research/cog-2026-engagement/', '/game/records/', '/game/player-log/',
+        '/data/', '/data/projects/', '/data/projects/kickick-park/', '/data/research/cog-2026-engagement/', '/data/records/',
+      ]) {
+        await page.goto(route, { waitUntil: 'load' });
+        const pictures = await page.evaluate(() => [...document.images].filter((img) => img.checkVisibility()).map((img) => {
+          const r = img.getBoundingClientRect();
+          const seen = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+          return { name: img.currentSrc.split('/').pop()!.split('.')[0]!, seen, below: r.top >= innerHeight, lazy: img.loading === 'lazy', urgent: img.fetchPriority === 'high' };
+        }));
+        const largest = pictures.reduce((a, b) => (b.seen > a.seen ? b : a));
+        expect(largest.seen, `${route}: a picture on the first screen`).toBeGreaterThan(0);
+        if (largest.lazy || !largest.urgent) wrong.push(`${route} ${largest.name}: ${largest.lazy ? 'waits until it is near' : 'not marked as urgent'}`);
+        for (const p of pictures.filter(({ below, lazy, urgent }) => below && (!lazy || urgent))) wrong.push(`${route} ${p.name}: loaded at once although it is below`);
+      }
+      expect(wrong).toEqual([]);
     });
   });
 }
 
-test('LCP images are eager with fetchpriority high; the other cartridges stay lazy', async ({ page }) => {
-  await page.goto('/game/projects/');
-  const carts = page.locator('.cart__img');
-  expect(await carts.count()).toBeGreaterThan(2);
-  await expect(carts.first()).toHaveAttribute('loading', 'eager');
-  await expect(carts.first()).toHaveAttribute('fetchpriority', 'high');
-  for (const img of (await carts.all()).slice(1)) await expect(img).toHaveAttribute('loading', 'lazy');
-
-  await page.goto('/game/records/');
-  await expect(page.locator('img.rhead__photo')).toHaveAttribute('fetchpriority', 'high'); // the short records head (P2-19)
-  await expect(page.locator('img.rhead__photo')).toHaveAttribute('loading', 'eager');
-
-  await page.goto('/game/');
-  await expect(page.locator('img.hello__photo')).toHaveAttribute('loading', 'lazy'); // bottom of the home page
-
-  await page.goto('/game/player-log/');
-  await expect(page.locator('.mcard__photo img')).toHaveAttribute('loading', 'eager');
-});
-
-// A card's `sizes` names the width its picture is drawn at in that place (src/lib/images.ts): the narrow home cards are as
-// tall as the wide one, the last two cards of /projects/ take two columns, the next-project card has its own column.
+// A picture's `sizes` names the width it is drawn at in its place; one that says too little gets a small file and is soft.
 for (const { deviceScaleFactor, limit } of [{ deviceScaleFactor: 1, limit: 1 }, { deviceScaleFactor: 2, limit: 1.2 }]) {
-  test.describe(`game card pictures at DPR ${deviceScaleFactor}`, () => {
+  test.describe(`pictures of the works at DPR ${deviceScaleFactor}`, () => {
     test.use({ deviceScaleFactor });
 
-    test(`none is drawn more than ${limit}x the file the browser picked while a larger one exists`, async ({ page }) => {
-      test.slow();
-      for (const route of ['/game/', '/game/projects/', '/game/projects/youth-startup-location/', '/game/projects/school-zone-blindspots/']) {
-        for (const width of [390, 820, 1068, 1440, 1920]) {
+    for (const route of ['/game/', '/game/projects/', '/game/projects/youth-startup-location/', '/game/projects/school-zone-blindspots/', '/game/research/', '/data/', '/data/projects/', '/data/projects/school-zone-blindspots/']) {
+      test(`${route}: none is drawn more than ${limit}x the file the browser picked while a larger one exists`, async ({ page }) => {
+        const soft: string[] = [];
+        for (const width of [390, 768, 820, 1068, 1440, 1920]) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(route, { waitUntil: 'load' });
-          const pictures = await page.locator('.cart__img').evaluateAll((imgs) =>
-            Promise.all((imgs as HTMLImageElement[]).map(async (img) => {
-              img.loading = 'eager';
-              await img.decode();
-              const file = new Image(); // naturalWidth of an <img srcset> is corrected by its density; the file's own is not
-              file.src = img.currentSrc;
-              await file.decode();
-              const ratio = file.naturalWidth / file.naturalHeight;
-              const { clientWidth: w, clientHeight: h } = img;
-              const drawn = getComputedStyle(img).objectFit === 'cover' ? Math.max(w, h * ratio) : Math.min(w, h * ratio);
-              const largest = Math.max(...[...img.srcset.matchAll(/ (\d+)w/g)].map((m) => Number(m[1])));
-              return { file: file.naturalWidth, largest, scale: (drawn * devicePixelRatio) / file.naturalWidth, src: img.currentSrc };
-            })),
-          );
-          expect(pictures.length, route).toBeGreaterThan(0);
-          for (const p of pictures) if (p.file < p.largest) expect(p.scale, `${route} ${width}px ${p.src}`).toBeLessThanOrEqual(limit);
+          const pictures = await drawn(page, ':is(.cover__pic, .tile__pic, .next__pic, .lib__pic, .screen__face, .frame, .fig__pic) img');
+          expect(pictures.length, `${width}px`).toBeGreaterThan(0);
+          for (const p of pictures) {
+            const scale = (p.width * deviceScaleFactor) / p.file;
+            if (p.file < p.largest && scale > limit) soft.push(`${width}px ${p.src}: ${Math.round(p.width)}px from a ${p.file}px file, ${scale.toFixed(2)}x`);
+          }
         }
-      }
-    });
+        expect(soft).toEqual([]);
+      });
+    }
   });
 }
 
-// owner 2026-12-22: the pictures in the cards stay as they are. Each fills its box from the picture's centre, and on the
-// projects page every box is 16:9; a card without a picture must not stretch its row, which crops the pictures beside it.
-test('the pictures in the game cards keep their crop: centred, in a 16:9 box on the projects page', async ({ page }) => {
-  for (const route of ['/game/', '/game/projects/', '/en/game/projects/', '/game/projects/school-zone-blindspots/']) {
-    await page.setViewportSize({ width: 1068, height: 900 });
-    await page.goto(route, { waitUntil: 'load' });
-    for (const width of [390, 820, 1068, 1112, 1280, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      const boxes = await page.locator('.cart__img').evaluateAll((imgs) => (imgs as HTMLImageElement[]).map((img) => {
-        const css = getComputedStyle(img);
-        return { name: img.src.split('/').pop()!, at: css.objectPosition, view: css.getPropertyValue('object-view-box') || 'none', tall: img.clientHeight - (img.clientWidth * 9) / 16 };
-      }));
-      expect(boxes.length, route).toBeGreaterThan(0);
-      for (const box of boxes) {
-        const name = `${route} ${width}px ${box.name}`;
-        expect([box.at, box.view], name).toEqual(['50% 50%', 'none']);
-        if (route.endsWith('/projects/')) expect(Math.abs(box.tall), `${name}: 16:9`).toBeLessThanOrEqual(1);
+// A figure has words in it, so its card shows all of it; a photograph fills the frame, cut around the same place on every
+// card. Every frame keeps its shape at every width: a card beside it without a picture or with a longer title must not
+// stretch it.
+for (const [route, frames, shape] of [['/game/', '.shelf .tile__pic', 16 / 9], ['/game/projects/', '#project-grid .cover__pic', 16 / 10]] as const) {
+  test(`${route}: the works' pictures: figures whole, photographs filling, every frame of one shape`, async ({ page }) => {
+    for (const address of [route, `/en${route}`]) {
+      await page.goto(address, { waitUntil: 'load' });
+      for (const width of [390, 820, 1068, 1112, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const pictures = await page.locator(frames).filter({ has: page.locator('img') }).evaluateAll((all) => all.map((frame) => {
+          const img = frame.querySelector('img')!;
+          const { objectFit, objectPosition, objectViewBox } = getComputedStyle(img) as CSSStyleDeclaration & { objectViewBox: string };
+          const { width: across, height: tall } = frame.getBoundingClientRect();
+          return { name: img.src.split('/').pop()!.split('.')[0]!, look: [objectFit, objectPosition, objectViewBox], shape: across / tall };
+        }));
+        expect(pictures, `${address} ${width}px: every work but the one without a picture`).toHaveLength(9);
+        for (const { name, look, shape: drawn } of pictures) {
+          const photo = ['parking-stand-detection', 'risk-heatmap'].includes(name);
+          expect(look, `${address} ${name}`).toEqual(photo ? ['cover', '50% 40%', 'none'] : ['contain', '50% 50%', 'none']);
+          expect(Math.abs(drawn / shape - 1), `${address} ${width}px ${name}: ${drawn.toFixed(3)} for ${shape.toFixed(3)}`).toBeLessThanOrEqual(0.02);
+        }
       }
     }
-  }
-});
+  });
+}
 
-// N06 code parts: duplicate alt cleared; caption inset; srcset ladders near 1x slot.
-test.describe('N06: research figures code parts (F-057, F-066, F-081)', () => {
-  test('/game/research/: Fig. 1 alt appears once (pub thumb is decorative)', async ({ page }) => {
+test.describe('research figures', () => {
+  test('/game/research/: the paper\'s Fig. 1 is described once; the small pictures beside the papers are decorative', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/game/research/');
     const alts = await page.locator('img[alt]').evaluateAll((imgs) =>
-      imgs
-        .map((img) => img.getAttribute('alt') ?? '')
-        .filter((a) => /Figure 1 of the paper|\uB17C\uBB38 \uADF8\uB9BC 1/.test(a)),
+      imgs.map((img) => img.getAttribute('alt') ?? '').filter((alt) => /Figure 1 of the paper|\uB17C\uBB38 \uADF8\uB9BC 1/.test(alt)),
     );
-    // Publication thumb is alt=""; the interest-row label-horizon keeps the long alt once.
     expect(alts.length, alts.join(' | ')).toBe(1);
-    // one thumb per paper (two since the ACM SAC 2027 paper, owner 2026-12-10; four since the Database Research paper
-    // and the M.S. thesis, owner 2026-12-20, named change), each decorative
     const thumbs = page.locator('.pub__media img');
-    await expect(thumbs).toHaveCount(4);
+    await expect(thumbs).toHaveCount(4); // one per paper
     for (const thumb of await thumbs.all()) await expect(thumb).toHaveAttribute('alt', '');
   });
 
-  test('at 375 chart caption starts 12px inside the frame', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/game/research/');
-    const report = await page.evaluate(() => {
-      const fig = document.querySelector('.interests__fig--chart');
-      const cap = fig?.querySelector('.chart__caption');
-      if (!fig || !cap) return { ok: false, reason: 'missing' };
-      const fr = fig.getBoundingClientRect();
-      const text = cap.querySelector('.chart__caption-text') ?? cap;
-      const cr = text.getBoundingClientRect();
-      const inset = Math.round(cr.left - fr.left);
-      return { ok: inset >= 11 && inset <= 14, inset };
-    });
-    expect(report.ok, JSON.stringify(report)).toBe(true);
-  });
-
-  test('at 1440 DPR1 figure currentSrc natural width / slot <= 1.15', async ({ page }) => {
+  test('at 1440px a figure\'s file is at most 1.15x the width it is drawn at', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/game/research/', { waitUntil: 'networkidle' });
-    const report = await page.evaluate(async () => {
-      const imgs = [...document.querySelectorAll('.interests__fig img')] as HTMLImageElement[];
-      await Promise.all(
-        imgs.map((img) => (img.complete ? Promise.resolve() : new Promise((r) => { img.onload = () => r(null); }))),
-      );
-      return imgs.map((img) => {
-        const slot = img.getBoundingClientRect().width;
-        const natural = img.naturalWidth;
-        return { slot, natural, ratio: slot > 0 ? natural / slot : 0, src: img.currentSrc };
-      });
-    });
-    for (const row of report) {
-      expect(row.ratio, JSON.stringify(row)).toBeLessThanOrEqual(1.15);
-    }
+    await page.goto('/game/research/', { waitUntil: 'load' });
+    const figures = await drawn(page, '.interests__fig img');
+    expect(figures).toHaveLength(2);
+    for (const figure of figures) expect(figure.file / figure.width, JSON.stringify(figure)).toBeLessThanOrEqual(1.15);
   });
 });

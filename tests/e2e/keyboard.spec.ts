@@ -1,4 +1,4 @@
-import { test, expect, chromiumMismatch, settle } from './helpers';
+import { test, expect, settle } from './helpers';
 
 test('the title menu: arrow keys move the one yellow cursor and Enter follows', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'keyboard check runs on desktop');
@@ -30,12 +30,10 @@ test('the title menu: arrow keys move the one yellow cursor and Enter follows', 
   await expect(page).toHaveURL(target);
 });
 
-// N19 / F-010: parked mouse must not steal Tab order via synthetic pointerenter.
+// A mouse at rest sends pointer events too when the focus or the page moves under it: they must not take the cursor back.
 test('the title menu: Tab order is stable with the mouse parked over a later row', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'keyboard check runs on desktop');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/game/', { waitUntil: 'load' });
-  await settle(page);
   await page.goto('/en/game/', { waitUntil: 'load' });
   await settle(page);
   const links = page.locator('#main-menu a');
@@ -93,7 +91,7 @@ test('certificate modal opens with Enter, traps Tab, closes with Esc and restore
   await expect(page).toHaveURL(/\/game\/records\/$/);
 });
 
-test('showcase tabs move with arrows (only the unlocked games are listed, D-13)', async ({ page }, testInfo) => {
+test('the list of favourite games: arrow keys move along it, Enter picks', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'keyboard check runs on desktop');
   await page.goto('/game/player-log/', { waitUntil: 'load' });
   await settle(page);
@@ -101,9 +99,7 @@ test('showcase tabs move with arrows (only the unlocked games are listed, D-13)'
   await section.scrollIntoViewIfNeeded();
   await expect(page.locator('astro-island:not([ssr]) [role="tablist"]')).toHaveCount(1);
   const tabs = section.getByRole('tab');
-  // favorites.yaml has 10 games; the locked one (Steam) stays out of the tabs until an account feed exists.
   await expect(tabs).toHaveCount(9);
-  await expect(section.locator('[role="tab"][aria-disabled="true"]')).toHaveCount(0);
 
   await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
   await tabs.nth(0).focus();
@@ -117,7 +113,7 @@ test('showcase tabs move with arrows (only the unlocked games are listed, D-13)'
   await page.keyboard.press('Home');
   await expect(tabs.nth(0)).toBeFocused();
   await page.keyboard.press('End');
-  await expect(tabs.nth((await tabs.count()) - 1)).toBeFocused(); // the last unlocked game
+  await expect(tabs.nth(8)).toBeFocused();
 });
 
 test('mobile menu opens and closes with Esc (375px)', async ({ page }, testInfo) => {
@@ -135,7 +131,7 @@ test('mobile menu opens and closes with Esc (375px)', async ({ page }, testInfo)
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  // G-017 / N01: open state is a fixed-width "×" plus visually hidden Close/닫기 (not "닫기 ×").
+  // the sign is as wide as the word it replaces, so the bar keeps its line; a screen reader hears what it does
   await expect(toggle.locator('[aria-hidden="true"]')).toHaveText('×');
   await expect(toggle).toHaveAccessibleName('닫기');
   await expect(firstLink).toBeVisible();
@@ -169,7 +165,7 @@ test('mobile menu: a scrim sits behind the panel and closes it on click (375px)'
   await expect(toggle, 'focus returns to the toggle button, same as Escape').toBeFocused();
 });
 
-test('mobile menu: focus is trapped in [toggle, ...panel links] while open; Escape always closes (fix round 1 item 3)', async ({ page }, testInfo) => {
+test('mobile menu: focus is trapped in [toggle, ...panel links] while open; Escape always closes', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 60rem');
   await page.goto('/game/', { waitUntil: 'load' });
   await settle(page);
@@ -181,7 +177,7 @@ test('mobile menu: focus is trapped in [toggle, ...panel links] while open; Esca
   expect(count, 'at least the 4 section links').toBeGreaterThanOrEqual(4);
 
   await toggle.focus();
-  // Shift+Tab from the toggle (first in the trap) wraps to the last panel link, not out to the brand/BGM/CV.
+  // Shift+Tab from the toggle (first in the trap) wraps to the last panel link, not out to the rest of the bar.
   await page.keyboard.press('Shift+Tab');
   await expect(panelLinks.nth(count - 1)).toBeFocused();
   // Tab from the last panel link wraps forward to the toggle.
@@ -199,22 +195,15 @@ test('mobile menu: focus is trapped in [toggle, ...panel links] while open; Esca
   await expect(toggle).toBeFocused();
 });
 
-// Final review fix 1 item 2 (WCAG 2.2 2.4.11 Focus Not Obscured): moving backwards puts the previous stop above the
-// viewport, and the browser used to scroll it to the very top edge, right under the 92%-opaque sticky nav. With the
-// root scroll-padding it lands below the nav. Runs at 1280 (desktop) and 375 (mobile-375).
-// The two records pages fail this walk (a stop lands under the nav) on the older Chromium that the container links for the
-// revision Playwright asks for. They are skipped when the running major version differs from the shipped one, with both
-// versions in the reason; /credits/ always runs.
-const NEEDS_SHIPPED_CHROMIUM = new Set(['/game/records/', '/en/game/records/']);
-for (const route of ['/game/records/', '/en/game/records/', '/credits/']) {
-  test(`Shift+Tab never leaves the focused element under the sticky nav (${route})`, async ({ page, browser }, testInfo) => {
+// Focus Not Obscured (WCAG 2.2, 2.4.11): walking backwards brings each stop in at the top edge of the window, where the bar
+// and, on the records pages, the strip of jump links lie over the page.
+for (const route of ['/game/records/', '/en/game/records/', '/data/records/', '/credits/']) {
+  test(`Shift+Tab never leaves the focused element under the bar or the jump links (${route})`, async ({ page }, testInfo) => {
     test.skip(!['desktop', 'mobile-375'].includes(testInfo.project.name), 'desktop and phone only');
-    const mismatch = NEEDS_SHIPPED_CHROMIUM.has(route) ? chromiumMismatch(browser.version()) : null;
-    test.skip(mismatch !== null, `${mismatch}; this walk is only checked on the shipped build`);
     test.setTimeout(90_000);
     await page.goto(route, { waitUntil: 'load' });
     await settle(page);
-    // Start from the last tab stop of the page (the footer), then walk backwards up to the nav.
+    // Start from the last tab stop of the page (the footer), then walk backwards up to the bar.
     await page.evaluate(() => {
       const stops = Array.from(document.querySelectorAll<HTMLElement>('a[href], button, summary, [tabindex="0"]')).filter(
         (el) => el.getClientRects().length > 0 && !el.closest('[inert], [hidden]'),
@@ -225,77 +214,78 @@ for (const route of ['/game/records/', '/en/game/records/', '/credits/']) {
     for (let i = 0; i < 150; i += 1) {
       await page.keyboard.press('Shift+Tab');
       const stop = await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement | null;
-        // P1-10: /credits/ is a neutral page; its header (.nt-header) is not sticky, so the offset check still holds.
-        const nav = document.querySelector('.hud-nav, .nt-header');
-        if (!el || el === document.body || !nav) return { kind: 'none' as const };
-        if (nav.contains(el) || el.classList.contains('skip-link')) return { kind: 'nav' as const };
+        const el = document.activeElement;
+        const bar = document.querySelector('.hud-nav, .data-nav, .nt-header')!;
+        const strip = document.querySelector('[data-section-jump]');
+        if (!el || el === document.body) return null;
+        if (bar.contains(el) || el.classList.contains('skip-link')) return 'bar' as const;
         const r = el.getBoundingClientRect();
+        const s = strip && !strip.contains(el) ? strip.getBoundingClientRect() : null;
         return {
-          kind: 'stop' as const,
-          top: r.top,
+          // the bar of /credits/ scrolls away with the page: there the top edge of the window is the limit
+          top: r.top - Math.max(0, bar.getBoundingClientRect().bottom),
           height: r.height,
-          navBottom: nav.getBoundingClientRect().bottom,
+          underStrip: s !== null && Math.min(s.right, r.right) - Math.max(s.left, r.left) > 1 && Math.min(s.bottom, r.bottom) - Math.max(s.top, r.top) > 1,
           label: `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`,
         };
       });
-      if (stop.kind === 'nav') break;
-      if (stop.kind !== 'stop' || stop.height === 0) continue;
-      expect(stop.top, `${route}: ${stop.label} sits below the nav`).toBeGreaterThanOrEqual(stop.navBottom - 1);
+      if (stop === 'bar') break;
+      if (stop === null || stop.height === 0) continue;
+      expect(stop.top, `${stop.label} sits below the bar`).toBeGreaterThanOrEqual(-1);
+      expect(stop.underStrip, `${stop.label} is under the jump links`).toBe(false);
       checked += 1;
     }
     expect(checked, 'walked through the page').toBeGreaterThan(10);
   });
 }
 
-// Final review fix 1, round 2 item 1: the sticky nav is always in view, so focusing or using its controls must never
-// scroll the page (a root scroll-padding made the browser "reveal" the nav's focused control by scrolling up).
-test('focusing or using the nav controls never scrolls the page', async ({ page }, testInfo) => {
-  test.skip(!['desktop', 'mobile-375'].includes(testInfo.project.name), 'desktop and phone only');
-  await page.goto('/game/records/', { waitUntil: 'load' });
-  await settle(page);
-  // P1-9b: the BGM button is server markup whose module script has run by 'load' (no island to wait for); the
-  // check stays so a reintroduced island in the nav is still awaited.
-  await page.waitForFunction(() => !document.querySelector('.hud-nav astro-island[ssr]'));
-  await page.evaluate(() => window.scrollTo(0, 1200));
-  const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
-  const start = await scrollY();
-  expect(start).toBeGreaterThan(1000);
+// The sticky bar is always in view, so focusing or using its controls must never scroll the page (a scroll-padding on the
+// root would make the browser "reveal" the focused control by scrolling up).
+for (const [route, bar] of [['/game/records/', '.hud-nav'], ['/data/records/', '.data-nav']] as const) {
+  test(`focusing or using the bar's controls never scrolls the page (${route})`, async ({ page }, testInfo) => {
+    test.skip(!['desktop', 'mobile-375'].includes(testInfo.project.name), 'desktop and phone only');
+    await page.goto(route, { waitUntil: 'load' });
+    await settle(page);
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+    const start = await scrollY();
+    expect(start).toBeGreaterThan(1000);
 
-  // Every visible control in the bar takes focus without moving the page.
-  const controls = page.locator('.hud-nav a, .hud-nav button').filter({ visible: true });
-  const count = await controls.count();
-  expect(count).toBeGreaterThanOrEqual(3);
-  for (let i = 0; i < count; i += 1) {
-    const label = await controls.nth(i).evaluate((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().replace(/\s+/g, ' ')}"`);
-    await controls.nth(i).focus();
-    expect(await scrollY(), `focus ${label}`).toBe(start);
-  }
-  // The BGM button (when the track ships) toggles on and off by click without moving the page.
-  const bgm = page.locator('.hud-nav button').filter({ hasText: /BGM/ }).filter({ visible: true });
-  if ((await bgm.count()) > 0) {
-    await bgm.first().click();
-    expect(await scrollY(), 'BGM on').toBe(start);
-    await bgm.first().click();
-    expect(await scrollY(), 'BGM off').toBe(start);
-  }
-  // Phone: the menu toggle, Tab through the open panel, Escape.
-  const toggle = page.locator('button[aria-controls="hud-menu"]');
-  if (await toggle.isVisible()) {
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(await scrollY(), 'menu open').toBe(start);
-    for (let i = 0; i < 6; i += 1) {
-      await page.keyboard.press('Tab');
-      expect(await scrollY(), `Tab ${i + 1} in the open menu`).toBe(start);
+    // Every visible control in the bar takes focus without moving the page.
+    const controls = page.locator(bar).locator('a, button').filter({ visible: true });
+    const count = await controls.count();
+    expect(count).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < count; i += 1) {
+      const label = await controls.nth(i).evaluate((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().replace(/\s+/g, ' ')}"`);
+      await controls.nth(i).focus();
+      expect(await scrollY(), `focus ${label}`).toBe(start);
     }
-    await page.keyboard.press('Escape');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(await scrollY(), 'menu closed with Escape').toBe(start);
-  }
-});
+    // The music switch of the game version turns on and off by click without moving the page.
+    const music = page.locator('[data-bgm-toggle]');
+    await expect(music).toHaveCount(bar === '.hud-nav' ? 1 : 0);
+    for (const pressed of bar === '.hud-nav' ? ['true', 'false'] : []) {
+      await music.click();
+      await expect(music).toHaveAttribute('aria-pressed', pressed);
+      expect(await scrollY(), `music switch pressed: ${pressed}`).toBe(start);
+    }
+    // Phone: the menu toggle, Tab through the open panel, Escape.
+    const toggle = page.locator('[data-nav-toggle]');
+    if (testInfo.project.name === 'mobile-375') {
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(await scrollY(), 'menu open').toBe(start);
+      for (let i = 0; i < 6; i += 1) {
+        await page.keyboard.press('Tab');
+        expect(await scrollY(), `Tab ${i + 1} in the open menu`).toBe(start);
+      }
+      await page.keyboard.press('Escape');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(await scrollY(), 'menu closed with Escape').toBe(start);
+    }
+  });
+}
 
-test('mobile menu: Escape closes even when focus has landed on <body> (fix round 2 item 2)', async ({ page }, testInfo) => {
+test('mobile menu: Escape closes even when focus has landed on <body>', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 60rem');
   await page.goto('/game/', { waitUntil: 'load' });
   await settle(page);
@@ -303,8 +293,7 @@ test('mobile menu: Escape closes even when focus has landed on <body> (fix round
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
-  // A keydown listener bound only on `nav` never sees an event whose target is <body> (body is not inside nav,
-  // so the event never bubbles through it) — Escape used to silently do nothing here.
+  // a key pressed there never passes through the bar, so a listener on the bar alone would not hear it
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(page.locator(':focus')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -320,13 +309,14 @@ for (const [route, ground] of [['/game/', 'the night'], ['/game/records/', 'the 
     await page.goto(route, { waitUntil: 'load' });
     await settle(page);
     await page.keyboard.press('Tab'); // keyboard modality, so programmatic focus matches :focus-visible
-    const weak = await page.evaluate(() => {
+    const { measured, weak } = await page.evaluate(() => {
       const parse = (c: string) => c.match(/[\d.]+/g)!.map(Number);
       const lum = (c: number[]) => {
         const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
         return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
       };
       const found: string[] = [];
+      let measured = 0;
       for (const el of document.querySelectorAll<HTMLElement>('a[href], button, summary, input, [tabindex="0"]')) {
         if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('dialog:not([open]), [inert]') || el.matches(':disabled')) continue;
         el.focus({ preventScroll: true });
@@ -344,12 +334,14 @@ for (const [route, ground] of [['/game/', 'the night'], ['/game/records/', 'the 
           else if (p.querySelector(':scope > picture')) break;
         }
         if (!ground) continue;
+        measured += 1;
         const [a, b] = [lum(parse(s.outlineColor)), lum(ground)];
         const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
         if (ratio < 3) found.push(`${name}: ${s.outlineColor} on ${ground.join()} = ${ratio.toFixed(2)}`);
       }
-      return found;
+      return { measured, weak: found };
     });
     expect(weak).toEqual([]);
+    expect(measured, 'rings measured').toBeGreaterThan(20);
   });
 }

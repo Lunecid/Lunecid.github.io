@@ -14,7 +14,6 @@ const PAGES = [
   { route: '/data/', name: 'data-home' },
   { route: '/data/projects/', name: 'data-projects' },
   { route: '/data/records/', name: 'data-records' },
-  // DS-9: the four prototyped general pages in both languages
   { route: '/data/projects/school-zone-blindspots/', name: 'data-case' },
   { route: '/en/data/', name: 'data-home-en' },
   { route: '/en/data/projects/', name: 'data-projects-en' },
@@ -37,7 +36,6 @@ async function scrollThrough(page: Page): Promise<void> {
 for (const { route, name } of PAGES) {
   test(`full-page screenshot ${route}`, async ({ page }, testInfo) => {
     await page.goto(route, { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-intro'));
     await page.evaluate(() => document.fonts.ready.then(() => true));
     await scrollThrough(page);
     await page.waitForLoadState('networkidle');

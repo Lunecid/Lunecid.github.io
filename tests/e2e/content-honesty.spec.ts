@@ -1,24 +1,25 @@
 import { DOCUMENTS, GOATCOUNTER } from '../../src/config';
 import { getVariant } from '../../src/variants';
-import { STATS_META } from '../../src/data/copy/pages';
+import { statsMetaFor } from '../../src/data/copy/pages';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
 import { availableAchievements, type AchievementDef } from '../../src/lib/achievements';
+import { goatcounterDashboardUrl } from '../../src/lib/analytics';
 import { soundAvailability } from '../../src/lib/public-assets';
 import { test, expect, basePathOf, realAccountStatus } from './helpers';
 import { t } from '../../src/i18n/utils';
 
-/** achievements.yaml minus bgm-on when the BGM file is absent: the same rule as the Player Log list (availableAchievements). */
+/** achievements.yaml minus bgm-on when the BGM file is absent: the same rule as the play log's list (availableAchievements). */
 const ACHIEVEMENT_COUNT = availableAchievements(
   load(readFileSync(join(process.cwd(), 'src/data/achievements.yaml'), 'utf8')) as Pick<AchievementDef, 'trigger'>[],
   soundAvailability(),
 ).length;
 
-// Batch 3a (content facts): what the built pages show must match the owner decisions D-4, D-7, D-13 and P2-33.
+// What the pages show is what there is: the document a button names, the games and achievements that exist, the works
+// that have a page, and captions that say what their figure shows.
 
-test.describe('D-7: the nav CV button opens the document that fits the page', () => {
-  /** P2-2: general pages carry DataNav, whose CV link is a.data-nav__cv (same href, title, name "CV — <label>" and ↓). */
+test.describe('the CV button of the bar opens the document that fits the page', () => {
   const navCv = (route: string): string => (basePathOf(route).variant === 'data' ? 'a.data-nav__cv' : 'a.hud-nav__cv');
   const academic = [
     '/game/research/', '/en/game/research/', '/game/research/cog-2026-engagement/', '/en/game/research/cog-2026-engagement/',
@@ -35,122 +36,131 @@ test.describe('D-7: the nav CV button opens the document that fits the page', ()
       const cv = page.locator(navCv(route));
       await expect(cv).toHaveAttribute('href', DOCUMENTS['cv-academic']);
       await expect(cv).toHaveAttribute('title', 'Academic CV (PDF)');
-      await expect(cv).toHaveAccessibleName(/^CV\s*—\s*Academic CV \(PDF\)$/);
-      await expect(cv.locator('[aria-hidden="true"]')).toHaveText('↓');
+      await expect(cv).toHaveAccessibleName('Academic CV (PDF)');
     });
   }
 
   for (const route of resume) {
     test(`${route} → résumé in the page language`, async ({ page }) => {
       await page.goto(route);
-      const en = route.startsWith('/en/');
       const { lang, variant } = basePathOf(route);
+      const name = lang === 'en' ? 'Résumé (PDF)' : '이력서 (PDF)';
       const cv = page.locator(navCv(route));
       await expect(cv).toHaveAttribute('href', DOCUMENTS[getVariant(variant!).documents.resume[lang]]);
-      await expect(cv).toHaveAttribute('title', en ? 'Résumé (PDF)' : '이력서 (PDF)');
+      await expect(cv).toHaveAttribute('title', name);
+      await expect(cv).toHaveAccessibleName(name);
     });
   }
 
   for (const route of ['/game/research/', '/en/game/research/']) {
-    // owner 2026-12-11 (named change, "블록 없애"): the #for-labs block left; the header link is the one Academic CV link
-    test(`${route} links the Academic CV under the header`, async ({ page }) => {
+    test(`${route} offers the Academic CV under its title too, and lists no counselling project as ongoing work`, async ({ page }) => {
       await page.goto(route);
-      const headerCv = page.locator(`.page-head a[href="${DOCUMENTS['cv-academic']}"]`);
-      await expect(headerCv).toHaveText(/Academic CV \(PDF\)/);
-      await expect(page.locator('#for-labs')).toHaveCount(0);
-      // D-7: a real download, not a same-tab navigation to the PDF viewer.
+      const headerCv = page.locator(`main a[href="${DOCUMENTS['cv-academic']}"]`);
+      await expect(headerCv).toHaveCount(1);
+      await expect(headerCv).toBeVisible();
+      await expect(headerCv).toHaveText(/^Academic CV \(PDF\)/);
+      // a real download, not a same-tab navigation to the PDF viewer
       await expect(headerCv).toHaveAttribute('download', '');
-      await expect(headerCv).toHaveAttribute('title', 'Academic CV (PDF)');
-      // Owner, 2026-09-28: the removed course project (linked to a paper under review) never appears as ongoing work.
-      await expect(page.locator('#in-progress')).not.toContainText(/상담|counseling/i);
+      // the course project behind a paper under review stays off the site
+      await expect(page.locator('#in-progress li').first()).toBeVisible();
+      await expect(page.locator('#in-progress')).not.toContainText(/상담|counsel/i);
     });
   }
 });
 
-test.describe('D-13: the Player Log shows only what exists', () => {
+test.describe('the play log shows only what exists', () => {
   for (const route of ['/game/player-log/', '/en/game/player-log/']) {
     test(route, async ({ page }) => {
       await page.goto(route, { waitUntil: 'load' });
-      // the unlocked favourites (zzz, genshin, lol, tft, eternal-return, hearthstone since 2026-09-30; dnf and cyphers since
-      // 2026-10-09; football-manager since 2026-10-10); locked ones stay out (D-13)
+      // the nine favourites with an introduction; a game without one stays out of the list
       await expect(page.locator('#favorite-games [role="tab"]')).toHaveCount(9);
       await expect(page.locator('#favorite-games [role="tab"][aria-disabled="true"]')).toHaveCount(0);
-      // PL-4 (named change, was 0): 내 게임 업적 always shows the owner's three records
-      await expect(page.locator('#game-achievements')).toHaveCount(1);
-      await expect(page.locator('#game-achievements [data-viewer="game-records"]')).toHaveCount(3);
       await page.locator('#favorite-games').scrollIntoViewIfNeeded();
-      await expect(page.locator('.fg__scene')).toHaveCount(1);
-      await expect(page.locator('.fg-acct')).toHaveCount(0);
-      // AL-10: one LINKED ACCOUNTS tile per platform the build shows (none locally; on CI the owner's ACCOUNT_* variables)
+      await expect(page.locator('#favorite-games .fg__art[data-on="true"]')).toHaveCount(1);
+      // each of the owner's three records comes with the screenshot that proves it
+      await expect(page.locator('#game-achievements [data-viewer="game-records"]')).toHaveCount(3);
+      // one tile per linked account the build shows (none locally; on CI the owner's ACCOUNT_* variables)
       const shown = realAccountStatus().platforms.filter((p) => p.state === 'shown').length;
       await expect(page.locator('#membership .acct-tile')).toHaveCount(shown);
-      await expect(page.locator('.page-head__intro')).not.toContainText(/파이프라인|pipeline/i);
       await expect(page.locator('#membership')).toBeVisible();
-      await expect(page.locator('#site-achievements')).toBeVisible();
+      await expect(page.locator('.phead__lead')).not.toContainText(/파이프라인|pipeline/i);
       // The BGM file ships, so the sound achievement is reachable and listed (every entry of achievements.yaml).
+      await expect(page.locator('#site-achievements')).toBeVisible();
       await expect(page.locator('#site-achievements [data-ach-id="sound-on"]')).toHaveCount(1);
       await expect(page.locator('#site-achievements [data-ach-id]')).toHaveCount(ACHIEVEMENT_COUNT);
       const hint = route.startsWith('/en/') ? 'Menu → 한국어' : '메뉴 → English';
       await expect(page.locator('#site-achievements [data-ach-id="bilingual"]')).toContainText(hint);
-      // P-02 (F-091): the no-JS line stays hidden when JavaScript runs.
+      // the line for visitors without JavaScript stays hidden when it runs
       await expect(page.locator('#site-achievements .site-ach__nojs')).toBeHidden();
     });
   }
 });
 
-test.describe('P2-33: /stats/ says it is offline while no GoatCounter code is set', () => {
+test.describe('/stats/ says whether visits are counted, and it is so', () => {
   for (const route of ['/stats/', '/en/stats/']) {
     test(route, async ({ page }) => {
-      test.skip(GOATCOUNTER.code !== null, 'statistics are switched on');
+      const { lang } = basePathOf(route);
+      const { code } = GOATCOUNTER;
       await page.goto(route);
-      const lang = route.startsWith('/en/') ? 'en' : 'ko';
-      const panel = page.locator('[data-stats-offline]');
-      await expect(panel).toBeVisible();
-      await expect(panel).toContainText(t(lang, 'stats.offline'));
-      await expect(panel.locator(`a[href="${lang === 'en' ? '/en/privacy/' : '/privacy/'}"]`)).toBeVisible();
-      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', STATS_META.offline[lang].description);
-      await expect(page.locator('footer a[href$="/stats/"]')).toHaveCount(1); // the footer link stays
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', statsMetaFor(code)[lang].description);
+      await expect(page.locator('script[data-goatcounter]')).toHaveCount(code === null ? 0 : 1);
+      await expect(page.locator('footer a[href$="/stats/"]')).toHaveCount(1);
+      const offline = page.locator('[data-stats-offline]');
+      if (code === null) {
+        await expect(offline).toContainText(t(lang, 'stats.offline'));
+        await expect(offline.locator(`a[href="${lang === 'en' ? '/en/privacy/' : '/privacy/'}"]`)).toBeVisible();
+      } else {
+        await expect(offline).toHaveCount(0);
+        await expect(page.locator(`main a[href="${goatcounterDashboardUrl(code)}"]`)).toBeVisible();
+      }
     });
   }
 });
 
-test.describe('D-4 and P1-8: project cards and case studies', () => {
-  for (const route of ['/game/projects/', '/en/game/projects/']) {
-    test(`${route}: the Seoul apartment card is link-less with a summary (KBO and LG Aimers have pages since 2026-10-08)`, async ({ page }) => {
+test.describe('works and their pages', () => {
+  for (const route of ['/game/projects/', '/en/game/projects/', '/data/projects/', '/en/data/projects/']) {
+    test(`${route}: the one work without a page has no link, and says what the owner did in it`, async ({ page }) => {
       await page.goto(route);
-      const cards = page.locator('#project-grid .cart--static');
-      await expect(cards).toHaveCount(1);
-      await expect(cards.locator('a')).toHaveCount(0);
-      await expect(cards.locator('.cart__summary')).toHaveCount(1);
+      const { lang } = basePathOf(route);
+      const plain = page.locator('#project-grid > li:not(:has(a[href]))');
+      await expect(plain).toHaveCount(1);
+      await expect(plain.locator('h3')).toHaveText(lang === 'en' ? 'Seoul Apartment Price Prediction' : '서울 아파트 매매가 예측');
+      for (const words of lang === 'en' ? ['person team', 'data processing'] : ['4인 팀', '데이터 처리']) await expect(plain).toContainText(words);
       await expect(page.locator('a[href*="seoul-apartment-automl"]')).toHaveCount(0);
       for (const slug of ['kbo-attendance', 'resort-menu-demand']) await expect(page.locator(`#project-grid a[href$="/projects/${slug}/"]`)).toHaveCount(1);
       const github = page.locator('#github');
       if ((await github.count()) > 0) {
-        // owner 2026-12-11 (named change): PUBG_Lab, the ACM SAC 2027 paper's code, is listed now; the other two stay out
+        // two repositories the owner keeps out of the list
         await expect(github).not.toContainText(/AudioSync|TIL/);
-        if (route.startsWith('/en/')) expect(await github.innerText()).not.toMatch(/[가-힣]/);
+        if (lang === 'en') expect(await github.innerText()).not.toMatch(/[가-힣]/);
       }
     });
   }
 
-  for (const route of ['/game/projects/school-zone-blindspots/', '/en/game/projects/kickick-park/', '/game/projects/youth-startup-location/']) {
-    test(`${route}: "for game teams | research contribution" after the body`, async ({ page }) => {
+  // each version closes a work's page with the words for its own reader: a game team, or a lab
+  for (const route of [
+    '/game/projects/school-zone-blindspots/', '/en/game/projects/kickick-park/', '/game/projects/youth-startup-location/',
+    '/data/projects/school-zone-blindspots/', '/en/data/projects/kickick-park/', '/data/projects/youth-startup-location/',
+  ]) {
+    test(`${route}: the text ends with what the work means to this version's reader`, async ({ page }) => {
       await page.goto(route);
-      const en = route.startsWith('/en/');
-      await expect(page.locator('#for-game-teams h2')).toHaveText(en ? 'For game teams' : '게임 팀에게');
-      await expect(page.locator('#research-contribution h2')).toHaveText(en ? 'Research contribution' : '연구 기여');
-      const bodyBottom = await page.locator('article.prose').evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
-      const blockTop = await page.locator('.audience').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-      expect(blockTop).toBeGreaterThanOrEqual(bodyBottom - 1);
+      const { lang, variant } = basePathOf(route);
+      const last = page.locator('main .sect').last();
+      await expect(last.locator('h2')).toHaveText(t(lang, variant === 'game' ? 'project.forGameTeams' : 'project.researchContribution'));
+      await expect(last.locator('.prose')).toBeVisible();
+      expect((await last.locator('.prose').innerText()).length).toBeGreaterThan(40);
+      await expect(page.locator(variant === 'game' ? '#research-contribution' : '#for-game-teams')).toHaveCount(0);
     });
   }
 
-  test('/game/projects/kickick-park/: figure 1 caption no longer claims a "점수"', async ({ page }) => {
-    await page.goto('/game/projects/kickick-park/');
-    const fig1 = page.locator('article.prose figure.figure').first();
-    await expect(fig1.locator('.figure__text')).toBeVisible();
-    const caption = await fig1.locator('.figure__text').innerText();
-    expect(caption).not.toContain('점수');
-    expect(caption).toMatch(/합계/);
-  });
+  // the numbers of figure 1 are dashboard totals; an earlier caption called them scores
+  for (const route of ['/game/projects/kickick-park/', '/data/projects/kickick-park/']) {
+    test(`${route}: the caption of figure 1 says totals, not scores`, async ({ page }) => {
+      await page.goto(route);
+      const caption = page.locator('#figure-1 figcaption');
+      await expect(caption).toBeVisible();
+      await expect(caption).toContainText('합계');
+      await expect(caption).not.toContainText('점수');
+    });
+  }
 });

@@ -7,6 +7,8 @@ const ROUTES = [
   '/', '/game/', '/game/projects/', '/game/projects/school-zone-blindspots/', '/game/research/', '/game/research/cog-2026-engagement/', '/game/records/', '/game/player-log/',
   '/data/', '/data/projects/', '/data/projects/school-zone-blindspots/', '/data/research/', '/data/research/cog-2026-engagement/', '/data/records/', '/stats/', '/credits/',
 ] as const;
+/** The kinds of button that were told by their ground, each on a page that has one. */
+const BUTTONS: Record<string, string> = { '/': '.road__btn', '/game/': '.btn', '/data/': '.btn', '/game/projects/': '.tag-filter button', '/data/projects/': '.tag-filter button' };
 
 test.describe('forced colours', () => {
   for (const route of ROUTES) {
@@ -16,7 +18,8 @@ test.describe('forced colours', () => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(route, { waitUntil: 'networkidle' });
         await settle(page);
-        const found = await page.evaluate(() => {
+        if (BUTTONS[route]) await expect(page.locator(BUTTONS[route]!).first()).toBeVisible();
+        const { texts, ...found } = await page.evaluate((buttons) => {
           const rgb = (value: string) => value.match(/[\d.]+/g)!.map(Number);
           const light = ([r, g, b]: number[]) => {
             const f = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
@@ -31,17 +34,20 @@ test.describe('forced colours', () => {
           };
           const seen = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('.sr-only, .skip-link, script, style, svg');
           const faint: string[] = [];
+          let texts = 0;
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
             const el = node.parentElement!;
             if (!node.textContent!.trim() || !seen(el)) continue;
+            texts++;
             const [a, b] = [light(rgb(getComputedStyle(el).color)), light(ground(el))];
             const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
             if (ratio < 4.5) faint.push(`${el.className || el.tagName} "${node.textContent!.trim().slice(0, 24)}" ${ratio.toFixed(2)}`);
           }
-          const bare = Array.from(document.querySelectorAll('.btn, .road__btn, .tag-filter button')).filter(seen).filter((el) => parseFloat(getComputedStyle(el).borderTopWidth) < 1).map((el) => el.className || el.tagName);
-          return { faint: faint.slice(0, 8), bare: [...new Set(bare)] };
-        });
+          const bare = Array.from(document.querySelectorAll(buttons)).filter(seen).filter((el) => parseFloat(getComputedStyle(el).borderTopWidth) < 1).map((el) => el.className || el.tagName);
+          return { texts, faint: faint.slice(0, 8), bare: [...new Set(bare)] };
+        }, [...new Set(Object.values(BUTTONS))].join(', '));
+        expect(texts).toBeGreaterThan(10);
         expect(found, `${route} ${colorScheme}`).toEqual({ faint: [], bare: [] });
       }
     });
@@ -84,7 +90,7 @@ test.describe('forced colours', () => {
     expect(await page.locator('.auc i').first().evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid');
     await page.goto('/data/research/cog-2026-engagement/', { waitUntil: 'networkidle' });
     expect(await page.locator('.cells__bar rect').first().evaluate((el) => getComputedStyle(el).stroke)).not.toBe('none');
-    expect(await page.locator('article.paper').evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid');
+    expect(await page.locator('article.paper .paper__sheet').first().evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid');
   });
 
   test('a followed figure link still marks the figure it leads to', async ({ page }) => {

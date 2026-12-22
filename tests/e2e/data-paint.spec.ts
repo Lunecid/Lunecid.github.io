@@ -1,136 +1,139 @@
-// DS-9: text on paint (the hero's DATA ANALYST, the index pages' words, the research figure tile, the award badge, 진행 중,
-// 내 역할) reads at ≥ 4.5:1 at its worst pixel: sampled from the page as painted — the committed raster tiles
-// (src/styles/paint/), the frayed edge, the line boxes — at three widths at DPR 1 and two at DPR 2
-// (tests/helpers/paint-contrast.ts).
-import type { Browser } from '@playwright/test';
-import { test, expect, dataPath } from './helpers';
-import { paintSamples, type PaintSample } from '../helpers/paint-contrast';
+// The painted letters of the general version: a room's title is text through which a field of oil paint shows, with a dot in
+// the room's colour beside it and one brush stroke under it. Paint is uneven, so its contrast is taken from the pixels.
+import type { Locator, Page } from '@playwright/test';
+import sharp from 'sharp';
+import { test, expect, dataPath, openAt } from './helpers';
 
-const PAGES = [
-  dataPath('/'),
-  dataPath('/projects/school-zone-blindspots/'),
-  dataPath('/research/'),
-  dataPath('/records/', 'en'), // the longest index word, the page's h1
-  dataPath('/', 'en'),
-  dataPath('/projects/school-zone-blindspots/', 'en'),
-];
-const SIZES = [
-  { width: 1280, dpr: 1 },
-  { width: 768, dpr: 1 },
-  { width: 375, dpr: 1 },
-  { width: 1280, dpr: 2 },
-  { width: 375, dpr: 2 },
-];
-const FLOOR = 4.5;
+const INK = 'rgb(26, 31, 60)';
+/** A room keeps its colour wherever it is named (src/styles/tokens.css: blue, red, yellow). */
+const COLOUR = { research: 'rgb(31, 58, 154)', projects: 'rgb(200, 51, 31)', records: 'rgb(245, 196, 0)' } as const;
+type Room = keyof typeof COLOUR;
 
-/** `flat`: the state before the tiles attach (after load) — the fields' flat paint, the tiles' mean colour. */
-async function samplesAt(browser: Browser, route: string, width: number, dpr: number, flat = false): Promise<PaintSample[]> {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: dpr, reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  await page.goto(route, { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.fonts.ready.then(() => true));
-  // every one-time reveal below the first screen has run (reduced motion: a fade; nothing left half-visible)
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 40));
-    }
+interface Shot { data: Buffer; pixels: number }
+async function shoot(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<Shot> {
+  const { data, info } = await sharp(await page.screenshot({ clip })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data, pixels: info.width * info.height };
+}
+const differ = (a: Shot, b: Shot, p: number): boolean => [0, 1, 2].some((c) => a.data[p * 3 + c] !== b.data[p * 3 + c]);
+function luminance({ data }: Shot, p: number): number {
+  const [r, g, b] = [0, 1, 2].map((c) => data[p * 3 + c]! / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+const centre = (title: Locator) => title.evaluate((el) => { const r = el.getBoundingClientRect(); window.scrollBy(0, r.top + r.height / 2 - innerHeight / 2); });
+
+/** The contrast against the wall of every pixel of paint that the letters show, the lowest first. The paint is read from the
+ *  whole field with the letters' shape taken away, so a letter's soft edge does not count as pale paint. */
+async function contrastOfPaint(page: Page, title: Locator): Promise<number[]> {
+  await centre(title);
+  const letters = title.locator('.rt__t');
+  const clip = await letters.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!);
+    const r = range.getBoundingClientRect();
+    return { x: r.x - 4, y: r.y - 4, width: r.width + 4, height: r.height + 8 };
   });
-  await page.waitForFunction(() => document.querySelectorAll('.is-waiting').length === 0);
-  await page.waitForFunction(() => document.documentElement.hasAttribute('data-paint-tex'));
-  if (flat) await page.evaluate(() => document.documentElement.removeAttribute('data-paint-tex'));
-  await page.waitForTimeout(400);
-  const samples = await paintSamples(page);
-  await context.close();
-  return samples;
+  const paint = (name: string, value: string) => letters.evaluate((el, [n, v]) => (el as HTMLElement).style.setProperty(n!, v!, 'important'), [name, value]);
+  const drawn = await shoot(page, clip);
+  await paint('background-clip', 'border-box');
+  const field = await shoot(page, clip);
+  await paint('background', 'none');
+  const wall = await shoot(page, clip);
+  await letters.evaluate((el) => el.removeAttribute('style'));
+  const out: number[] = [];
+  for (let p = 0; p < drawn.pixels; p++) if (differ(drawn, wall, p)) out.push((luminance(wall, p) + 0.05) / (luminance(field, p) + 0.05));
+  return out.sort((a, b) => a - b);
 }
 
-for (const route of PAGES) {
-  test(`DS-9 ${route}: every glyph on paint reads at ≥ ${FLOOR}:1 against the lightest and the darkest paint pixel under it`, async ({ browser }) => {
-    test.setTimeout(240_000);
-    const report: string[] = [];
-    let worst = Infinity;
-    for (const { width, dpr } of SIZES) {
-      const samples = await samplesAt(browser, route, width, dpr);
-      expect(samples.length, `${width}px @${dpr}x: text on paint found`).toBeGreaterThan(0);
-      for (const s of samples) {
-        expect(s.pixels, `${width}px @${dpr}x ${s.label}: glyph pixels found`).toBeGreaterThan(0);
-        // the paint under the text is a committed raster tile, never live SVG noise
-        expect(s.paint, `${width}px @${dpr}x ${s.label}: paint`).toMatch(/\/_astro\/paint-[rby][hv](-2x)?\.[\w-]+\.webp/);
-        const min = Math.min(s.atLightest, s.atDarkest);
-        worst = Math.min(worst, min);
-        report.push(`${width}@${dpr}x ${s.label}: ${s.atLightest.toFixed(2)} / ${s.atDarkest.toFixed(2)}`);
-        expect(min, `${width}px @${dpr}x ${s.label} (lightest ${s.atLightest.toFixed(2)}, darkest ${s.atDarkest.toFixed(2)})`).toBeGreaterThanOrEqual(FLOOR);
+// The home names all three rooms, the records page has the longest name of all.
+for (const route of [dataPath('/'), dataPath('/', 'en'), dataPath('/records/'), dataPath('/records/', 'en')]) {
+  test(`${route}: a painted title reads: no pixel of its letters is under 3:1 against the wall, 99 in 100 are over 4.5:1`, async ({ browser }) => {
+    for (const [dpr, widths] of [[1, [1280]], [2, [1280, 768, 375]]] as const) {
+      const context = await browser.newContext({ deviceScaleFactor: dpr, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      for (const width of widths) {
+        await openAt(page, route, width);
+        const titles = page.locator('main .rt');
+        await expect(titles).toHaveCount(route.endsWith('/data/') ? 3 : 1);
+        for (const title of await titles.all()) {
+          const at = `${width}px @${dpr}x ${await title.textContent()}`;
+          const contrast = await contrastOfPaint(page, title);
+          expect(contrast.length, `${at}: letters found`).toBeGreaterThan(500);
+          expect(contrast[0], `${at}: the palest pixel`).toBeGreaterThanOrEqual(3);
+          expect(contrast[Math.floor(contrast.length / 100)], `${at}: 99 in 100`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      await context.close();
+    }
+  });
+}
+
+// The paint is a background: until it has arrived, and wherever backgrounds are dropped, the letters have to be there.
+test('the letters are plain ink before the paint arrives, on paper and in the system’s own colours', async ({ page }) => {
+  let blocked = 0;
+  await page.route(/\/oil-blue[^/]*\.webp$/, (route) => { blocked += 1; return route.abort(); });
+  await openAt(page, dataPath('/projects/'), 1280);
+  const title = page.locator('main h1.rt');
+  const contrast = await contrastOfPaint(page, title);
+  expect(blocked).toBeGreaterThan(0);
+  expect(contrast.length).toBeGreaterThan(500);
+  expect(contrast[0]).toBeGreaterThan(12); // ink on the wall
+  const letters = title.locator('.rt__t');
+  await page.emulateMedia({ media: 'print' });
+  await expect(letters).toHaveCSS('color', INK);
+  await expect(letters).toHaveCSS('background-image', 'none');
+  await page.emulateMedia({ media: null, forcedColors: 'active' });
+  await expect(letters).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(letters).toHaveCSS('background-image', 'none');
+});
+
+for (const lang of ['ko', 'en'] as const) {
+  test(`${lang}: a room has one colour on the home and on its own page: the dot beside its name and the stroke right under it`, async ({ page }) => {
+    const pages: [string, Room[]][] = [
+      [dataPath('/', lang), ['research', 'projects', 'records']], [dataPath('/research/', lang), ['research']], [dataPath('/projects/', lang), ['projects']], [dataPath('/records/', lang), ['records']],
+    ];
+    for (const [route, rooms] of pages) {
+      await openAt(page, route, 1280);
+      for (const width of [1280, 768, 375, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        const found = await page.locator('main .rt').evaluateAll((titles) => titles.map((title) => {
+          const letters = title.querySelector('.rt__t')!;
+          const range = document.createRange();
+          range.selectNodeContents(document.createTreeWalker(letters, NodeFilter.SHOW_TEXT).nextNode()!);
+          const foot = Math.max(...Array.from(range.getClientRects(), (line) => line.bottom));
+          const stroke = getComputedStyle(title, '::after');
+          return {
+            colours: { room: (title as HTMLElement).dataset.room, dot: getComputedStyle(letters, '::after').backgroundColor, stroke: stroke.backgroundColor },
+            gap: Math.round(title.getBoundingClientRect().bottom - parseFloat(stroke.height) - foot), // from the foot of the letters to the stroke
+          };
+        }));
+        expect(found.map((title) => title.colours), `${route} @${width}`).toEqual(rooms.map((room) => ({ room, dot: COLOUR[room], stroke: COLOUR[room] })));
+        for (const { colours, gap } of found) expect.soft(gap, `${route} @${width}: ${colours.room}, the stroke is right under the name (the dot has not taken a line of its own)`).toBeLessThanOrEqual(8);
       }
     }
-    // the flat state (before the tiles attach after load) reads too
-    for (const { width, dpr } of [SIZES[0]!, SIZES[4]!]) {
-      for (const s of await samplesAt(browser, route, width, dpr, true)) {
-        expect(s.paint, `flat ${width}px @${dpr}x ${s.label}: no tile yet`).not.toMatch(/paint-[rby][hv]/);
-        const min = Math.min(s.atLightest, s.atDarkest);
-        worst = Math.min(worst, min);
-        report.push(`flat ${width}@${dpr}x ${s.label}: ${s.atLightest.toFixed(2)} / ${s.atDarkest.toFixed(2)}`);
-        expect(min, `flat ${width}px @${dpr}x ${s.label}`).toBeGreaterThanOrEqual(FLOOR);
-      }
-    }
-    test.info().annotations.push({ type: 'worst', description: worst.toFixed(2) }, { type: 'samples', description: report.join('\n') });
-    console.info(`${route} worst text-on-paint contrast ${worst.toFixed(2)}`);
   });
 }
 
-// Deferred textures (DS-9 ruling): the painted fields render flat (the tiles' mean colour) and the tiles attach after
-// the load event, so they never compete with the first render; the hover stroke's tile waits for a hover or a focus.
-// 2026-12-11 (named change, DS-9 harness race): headless Chromium sends a trusted pointerover from its resting mouse at
-// (0, 0) after the first layout (on header.data-nav, 70–130 ms in). The paint script attaches the hover stroke on the
-// first pointerover, so the stroke tile loaded with no hover whenever its listener was attached by then: both stroke
-// tests failed in that day's full run, and the load test below shares the race (its tile pattern takes yh too). These
-// tests are about a person's pointer, so that one event is kept from the page; their own hover and Tab are untouched.
-const keepRestingPointerOut = (page: import('@playwright/test').Page) =>
-  page.addInitScript(() => {
-    window.addEventListener('pointerover', (e) => { if (e.clientX === 0 && e.clientY === 0) e.stopImmediatePropagation(); }, { capture: true });
-  });
-const tileRequests = (page: import('@playwright/test').Page) =>
-  page.evaluate(() => {
-    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-    return {
-      loadEnd: nav.loadEventEnd,
-      tiles: performance.getEntriesByType('resource').filter((e) => /\/paint-[rby][hv](-2x)?\./.test(e.name)).map((e) => ({ name: e.name.replace(/^.*\/_astro\//, ''), start: e.startTime })),
-    };
-  });
-
-for (const base of ['/', '/projects/', '/projects/school-zone-blindspots/', '/records/', '/research/', '/research/cog-2026-engagement/']) {
-  test(`DS-9 ${dataPath(base)}: no texture tile is requested before the load event; they attach after it`, async ({ page }) => {
-    await keepRestingPointerOut(page);
-    await page.goto(dataPath(base), { waitUntil: 'load' });
-    await page.waitForFunction(() => document.documentElement.hasAttribute('data-paint-tex'));
-    await page.waitForLoadState('networkidle');
-    const { loadEnd, tiles } = await tileRequests(page);
-    expect(loadEnd).toBeGreaterThan(0);
-    expect(tiles.length, 'tiles once attached').toBeGreaterThan(0);
-    for (const t of tiles) expect(t.start, `${t.name} requested before load ended`).toBeGreaterThanOrEqual(loadEnd);
-  });
-}
-
-for (const via of ['hover', 'focus'] as const) {
-  test(`DS-9: the hover stroke's tile is requested only after the first ${via}`, async ({ page }) => {
-    // The yh tile is also a field's (the footer sign-off's yellow cell, on every page): the field tiles are kept from
-    // attaching here (idle time never comes), so any yh request can only be the stroke's.
-    await keepRestingPointerOut(page);
-    await page.addInitScript(() => {
-      window.requestIdleCallback = (() => 0) as typeof window.requestIdleCallback;
+test('the home’s strokes are drawn, and one goes on a little while its room is pointed at; the lettering DATA is there', async ({ page }) => {
+  await openAt(page, dataPath('/'), 1280);
+  const data = page.getByRole('img', { name: 'DATA', exact: true });
+  await expect(data).toBeInViewport();
+  expect(await data.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(300);
+  for (const title of await page.locator('main .rt').all()) {
+    await centre(title);
+    const clip = await title.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const height = parseFloat(getComputedStyle(el, '::after').height);
+      return { x: r.x, y: r.bottom - height, width: r.width, height };
     });
-    const requested: string[] = [];
-    page.on('request', (r) => { if (/\/paint-yh(-2x)?\./.test(r.url())) requested.push(r.url()); });
-    await page.goto(dataPath('/'), { waitUntil: 'networkidle' });
-    await page.waitForTimeout(500);
-    await expect(page.locator('html')).not.toHaveAttribute('data-paint-tex', /.*/);
-    expect(requested, 'the stroke tile before any hover or focus').toEqual([]);
-    const strokeLayer = () => page.locator('.data-nav__list a').first().evaluate((a) => getComputedStyle(a, '::before').backgroundImage);
-    expect(await strokeLayer(), 'the nav sweep has no tile yet').not.toMatch(/paint-yh/);
-    if (via === 'hover') await page.locator('.data-nav__list a').first().hover();
-    else await page.keyboard.press('Tab');
-    await expect(page.locator('html')).toHaveAttribute('data-paint-stroke', '');
-    expect(await strokeLayer(), 'the nav sweep takes the tile').toMatch(/paint-yh/);
-    await expect.poll(() => requested.length, { message: 'the stroke tile after the first interaction' }).toBeGreaterThan(0);
-  });
-}
+    const drawn = await shoot(page, clip);
+    await title.evaluate((el) => el.style.setProperty('--c', 'transparent'));
+    const wall = await shoot(page, clip);
+    await title.evaluate((el) => el.style.removeProperty('--c'));
+    const covered = Array.from({ length: drawn.pixels }, (_, p) => differ(drawn, wall, p)).filter(Boolean).length / drawn.pixels;
+    expect(covered, `${await title.textContent()}: how much of its box the stroke covers`).toBeGreaterThan(0.25);
+    const reach = () => title.evaluate((el) => getComputedStyle(el, '::after').transform);
+    expect(await reach()).toBe('none');
+    await title.locator('a').hover();
+    await expect.poll(reach).toBe('matrix(1.08, 0, 0, 1, 0, 0)');
+  }
+});

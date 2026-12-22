@@ -7,6 +7,8 @@ import {
 
 const PAGES = [gamePath('/research/'), gamePath('/research/', 'en'), dataPath('/research/'), dataPath('/research/', 'en')] as const;
 const isGame = (route: string) => route.includes('/game/');
+/** Text without the joiners that keep a word or a name on one line. */
+const plain = (text: string) => text.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 /** What a keyboard reaches in the picture: a point of the tube (from 1280 px on), the name of a plane (at every width). */
 const MARK = (route: string) => (isGame(route) ? '#growth a.grow-tube__quest' : '#growth a.grow-work');
 
@@ -98,7 +100,7 @@ test.describe('growth picture', () => {
       test.setTimeout(120_000);
       for (const width of [1280, 1366, 1440, 1920]) {
         await openAt(page, gamePath('/research/', lang), width, 1000, { reducedMotion: true });
-        const near = await page.locator('#growth .grow-tube').evaluate((root) => {
+        const found = await page.locator('#growth .grow-tube').evaluate((root) => {
           const words: { quest: number; text: string; r: DOMRect }[] = [];
           const range = document.createRange();
           root.querySelectorAll('.grow-tube__quests > li').forEach((quest, i) => {
@@ -114,14 +116,17 @@ test.describe('growth picture', () => {
           const m = path.getScreenCTM()!;
           const tube = Array.from({ length: Math.ceil(path.getTotalLength() / 2) }, (_, i) => path.getPointAtLength(i * 2)).map((p) => ({ x: p.x * m.a + m.e, y: p.y * m.d + m.f }));
           const gap = (a0: number, a1: number, b0: number, b1: number) => Math.max(a0 - b1, b0 - a1, 0);
-          return words.flatMap(({ quest, text, r }) => [
+          const near = words.flatMap(({ quest, text, r }) => [
             ...(tube.some((p) => Math.hypot(gap(r.left, r.right, p.x, p.x), gap(r.top, r.bottom, p.y, p.y)) < 5) ? [`${text} on the tube`] : []),
             ...words.filter((other) => other.quest > quest && Math.hypot(gap(r.left, r.right, other.r.left, other.r.right), gap(r.top, r.bottom, other.r.top, other.r.bottom)) < 8).map((other) => `${text} × ${other.text}`),
           ]);
+          return { named: new Set(words.map((w) => w.quest)).size, near };
         });
-        expect(near, `@${width}`).toEqual([]);
+        expect(found, `@${width}: eight steps and one open slot`).toEqual({ named: 9, near: [] });
 
-        for (const quest of await page.locator('#growth .grow-tube__quest').all()) {
+        const quests = await page.locator('#growth .grow-tube__quest').all();
+        expect(quests).toHaveLength(8);
+        for (const quest of quests) {
           await quest.locator('.grow-tube__point').hover();
           const tip = quest.locator('.grow-tube__tip');
           await expect(tip).toBeVisible();
@@ -144,20 +149,21 @@ test.describe('growth picture', () => {
     test(`the years (${lang}): no word lies on a plane, on another project's words or on the name of a level`, async ({ page }) => {
       for (const width of [335, 390, 768, 1088, 1280, 1920]) {
         await openAt(page, dataPath('/research/', lang), width, 1000, { reducedMotion: true });
-        const hits = await page.locator('#growth .grow-years').evaluate((root) => {
+        const found = await page.locator('#growth .grow-years').evaluate((root) => {
           const range = document.createRange();
           const words = (el: Element) => Array.from(el.querySelectorAll('b, span:not(.grow-work__role)')).flatMap((part) => { range.selectNodeContents(part); return Array.from(range.getClientRects()); }).filter((r) => r.width > 2);
           const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
           const names = Array.from(root.querySelectorAll('.grow-work__name'), (el) => ({ text: el.querySelector('b')!.textContent!, r: words(el) }));
           const planes = Array.from(root.querySelectorAll('.grow-work__plane'), (el) => el.getBoundingClientRect());
           const levels = Array.from(root.querySelectorAll('.grow-years__levels li')).filter((el) => el.getClientRects().length > 0).map((el) => { range.selectNodeContents(el); return range.getBoundingClientRect(); });
-          return names.flatMap(({ text, r }, i) => r.flatMap((line) => [
+          const hits = names.flatMap(({ text, r }, i) => r.flatMap((line) => [
             ...planes.flatMap((plane, k) => (hit(line, plane) ? [`${text} on plane ${k + 1}`] : [])),
             ...levels.flatMap((level) => (hit(line, level) ? [`${text} on the name of a level`] : [])),
             ...names.slice(i + 1).flatMap((other) => (other.r.some((b) => hit(line, b)) ? [`${text} on ${other.text}`] : [])),
           ]));
+          return { names: names.length, planes: planes.length, hits: [...new Set(hits)] };
         });
-        expect([...new Set(hits)], `@${width}`).toEqual([]);
+        expect(found, `@${width}`).toEqual({ names: 8, planes: 8, hits: [] });
       }
     });
   }
@@ -251,12 +257,14 @@ test.describe('growth picture', () => {
       await openAt(page, route, 375);
       await scrollThrough(page);
       for (const scope of ['#growth', '#in-progress']) {
-        const text = await page.locator(scope).innerText();
+        const text = plain(await page.locator(scope).innerText());
         for (const title of [THESIS[lang], DRAFT[lang], PUBG, `${lang === 'ko' ? '가제' : 'Working title'}:`]) expect(text, scope).not.toContain(title);
       }
-      expect(await page.locator('#publications article.pub[data-paper="ms-thesis-engagement-value"] .pub__title').innerText()).toContain(THESIS[lang]);
-      expect(await page.locator('#growth .grow-quest--open, #in-progress li').evaluateAll((all) => all
-        .filter((el) => el.getClientRects().length > 0 && (el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1))
+      expect(plain(await page.locator('#publications article.pub[data-paper="ms-thesis-engagement-value"] .pub__title').innerText())).toContain(THESIS[lang]);
+      const slots = page.locator('#growth .grow-quest--open, #in-progress li').filter({ visible: true });
+      await expect(slots).toHaveCount(isGame(route) ? 2 : 1); // the general version's open slot is only in its table
+      expect(await slots.evaluateAll((all) => all
+        .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1)
         .map((el) => el.className))).toEqual([]);
       const o = await horizontalOverflow(page);
       expect(o.scrollWidth, o.offenders.join(', ')).toBeLessThanOrEqual(o.width);
@@ -267,7 +275,7 @@ test.describe('growth picture', () => {
     for (const route of [gamePath('/records/'), gamePath('/records/', 'en'), dataPath('/records/'), dataPath('/records/', 'en')]) {
       await page.goto(route, { waitUntil: 'load' });
       const lang = route.startsWith('/en/') ? 'en' : 'ko';
-      const education = await page.locator('#education').innerText();
+      const education = plain(await page.locator('#education').innerText());
       expect(education, route).toContain(THESIS[lang]);
       expect(education, route).toContain(lang === 'ko' ? '(2026년 12월 인준)' : '(approved Dec 2026)');
       expect(education, route).not.toContain(DRAFT[lang]);

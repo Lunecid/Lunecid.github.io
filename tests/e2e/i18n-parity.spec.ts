@@ -67,12 +67,13 @@ test.describe('ko/en pages expose the same section ids and internal link targets
 });
 
 // Both languages show the same page: as many headings of each level, figures, pictures, tables and controls. A Korean
-// paper page has more: the paper's own Korean abstract. English pages show no Hangul outside the language switch and
-// proper names marked lang="ko".
+// paper page has more: the paper's own Korean abstract; and wherever an abstract opens on a Korean page, a button turns it
+// to its Korean sheet (abstract-turn.spec.ts), which an English page has not. English pages show no Hangul outside the
+// language switch and proper names marked lang="ko".
 test.describe('the same composition in ko and en; no stray Hangul on an English page', () => {
   const PAPER = /^\/(?:game|data)\/research\/[^/]+\/$/;
   const shape = (page: import('@playwright/test').Page) =>
-    page.evaluate(() => Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'figure', 'img', 'table', 'button', 'details', '[data-viewer]'].map((s) => [s, document.querySelectorAll(`main ${s}`).length])));
+    page.evaluate(() => Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'figure', 'img', 'table', 'button', 'details', '[data-viewer]'].map((s) => [s, [...document.querySelectorAll(`main ${s}`)].filter((el) => !el.closest('[data-turn] .turn__foot')).length])));
   for (const koRoute of builtRoutes({ kind: 'variant', lang: 'ko' })) {
     test(koRoute, async ({ page }) => {
       const enRoute = `/en${koRoute}`;

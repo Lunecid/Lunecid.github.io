@@ -1,214 +1,205 @@
-import { test, expect, dataPath, gamePath, settle } from './helpers';
-import { ui } from '../../src/i18n/ui';
+import type { Page } from '@playwright/test';
+import { test, expect, dataPath, gamePath, openAt, settle } from './helpers';
+import { ui, type Lang } from '../../src/i18n/ui';
 
-// Owner 2026-11-28 ("게임 포트폴리오는 Game UI UX, 일반 포트폴리오는 미술관 소개서 같은 느낌"; the skeleton stays):
-// the general version's label block is a guide plate (what the page shows, counted from the site's data), each work
-// card carries a wall-label line and a case study's label block is the work's wall label; the game home's player card
-// is a status window with the owner's ranked tiers. Every count here is checked against the pages themselves.
+// What a page says of the site is true of its pages: how many papers, works, prizes and games there are, what a work's
+// label says beside what its own page says, and the ranks, prizes and schools on the game home.
 const LANGS = ['ko', 'en'] as const;
-const plateOf = (page: import('@playwright/test').Page) => page.locator('main .ed-tblock__meta li').allTextContents();
-const UPDATED = { ko: /^마지막 업데이트 \d{4}\.\d{2}\.\d{2}$/, en: /^Last updated [A-Z][a-z]{2} \d{1,2}, \d{4}$/ };
-const WORDS = {
-  ko: { works: (n: number) => `작업 ${n}점`, awards: (n: number) => `수상 ${n}회`, papers: (n: number) => `논문 ${n}편`, theses: (n: number) => `학위논문 ${n}편`, education: (n: number) => `학력 ${n}건`, documents: (n: number) => `문서 ${n}종` },
-  en: { works: (n: number) => `Works ${n}`, awards: (n: number) => `Awards ${n}`, papers: (n: number) => `Papers ${n}`, theses: (n: number) => `Theses ${n}`, education: (n: number) => `Education ${n}`, documents: (n: number) => `Documents ${n}` },
+
+/** A text as it is read: without the joiners that hold its lines together, one space where the source has a no-break one. */
+const plain = (text: string | null): string => (text ?? '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
+
+/** What the number beside a word counts. The thesis is not one of the papers; "연구" is both together. */
+const COUNTS: Record<Lang, Record<string, RegExp>> = {
+  ko: { papers: /논문 (\d+)편/g, research: /연구 (\d+)편/g, works: /(?:작품|프로젝트) (\d+)[점개]/g, prizes: /최우수상 (\d+)회/g, games: /게임 (\d+)개/g },
+  en: { papers: /(\d+) papers/g, works: /(\d+) (?:works|projects)/g, prizes: /Top Excellence Award ×(\d+)/g, games: /(\d+) favorite games/g },
 };
+/** The parts of the records page and what one entry of each is. */
+const ENTRIES = { '#education': '[data-education]', '#publications': 'article.pub', '#projects': 'h3', '#awards': '[data-award]', '#inventory': 'li', '#skills': 'dt', '#documents': '[data-document]' };
 
-test.describe('general version: guide plates', () => {
-  for (const lang of LANGS) {
-    test(`${lang}: the projects plate counts the cards below it and spans their years; each card has one wall-label line`, async ({ page }) => {
-      await page.goto(dataPath('/projects/', lang), { waitUntil: 'networkidle' });
-      const cards = page.locator('#project-list li.ed-card');
-      const count = await cards.count();
-      expect(count).toBeGreaterThan(0);
-      const plate = await plateOf(page);
-      expect(plate).toHaveLength(3);
-      expect(plate[0]).toBe(WORDS[lang].works(count));
-      expect(plate[2]).toMatch(UPDATED[lang]);
-      const credits = await cards.locator('.ed-card__credit').allTextContents();
-      expect(credits).toHaveLength(count);
-      // a project's line starts with its year(s); a paper's with its venue (whose short name carries the year): IEEE CoG,
-      // and since 2026-12-10 ACM SAC
-      for (const credit of credits) expect(credit).toMatch(/^(\d{4}(–\d{4})?\s·\s\S|(IEEE\sCoG|ACM\sSAC)\s\d{4}\s·\s\S)/);
-      const years = credits.flatMap((credit) => [...credit.matchAll(/\b(20\d{2})\b/g)].map((m) => Number(m[1])));
-      expect(plate[1]).toBe(`${Math.min(...years)} — ${Math.max(...years)}`);
-      // the line sits between the title and the tags, inside the card
-      const order = await cards.first().evaluate((card) => ['.ed-card__title', '.ed-card__credit', '.ed-card__tags'].map((s) => card.querySelector(s)?.getBoundingClientRect().top ?? -1));
-      expect(order[0]).toBeGreaterThanOrEqual(0);
-      expect(order[1]).toBeGreaterThan(order[0]!);
-      expect(order[2]).toBeGreaterThan(order[1]!);
-    });
+for (const lang of LANGS) {
+  test(`${lang}: a count in a heading, a menu or on a door is the number of things behind it`, async ({ page }) => {
+    const said: { route: string; words: string; what: string; count: number }[] = [];
+    const read = async (route: string): Promise<void> => {
+      await page.goto(route);
+      const text = plain(`${await page.locator('meta[name="description"]').getAttribute('content')} ${await page.locator('main').innerText()}`);
+      const found = Object.entries(COUNTS[lang]).flatMap(([what, pattern]) => Array.from(text.matchAll(pattern), (m) => ({ route, words: m[0], what, count: Number(m[1]) })));
+      expect(found.length, `${route} states a count`).toBeGreaterThan(0);
+      said.push(...found);
+    };
+    const count = (selector: string) => page.locator(selector).count();
 
-    test(`${lang}: the home plate gives the years, the works of the projects page and the awards of the records page`, async ({ page }) => {
-      await page.goto(dataPath('/projects/', lang), { waitUntil: 'networkidle' });
-      const works = await page.locator('#project-list li.ed-card').count();
-      const years = (await plateOf(page))[1];
-      await page.goto(dataPath('/records/', lang), { waitUntil: 'networkidle' });
-      const awards = await page.locator('#awards li.ed-cert').count();
-      await page.goto(dataPath('/', lang), { waitUntil: 'networkidle' });
-      const plate = await plateOf(page);
-      expect(plate).toHaveLength(3);
-      expect(plate[0]).toBe(years);
-      expect(plate[1]).toBe(`${WORDS[lang].works(works)} · ${WORDS[lang].awards(awards)}`);
-      expect(plate[2]).toMatch(UPDATED[lang]);
-    });
+    await read(dataPath('/projects/', lang));
+    const works = await count('#project-grid > li');
+    await read(dataPath('/research/', lang));
+    const [research, theses] = [await count('#publications article.pub'), await count('#publications article.pub[data-thesis]')];
+    expect(theses).toBe(1);
+    await page.goto(dataPath('/records/', lang));
+    const prizes = await page.locator('#awards h3').filter({ hasText: lang === 'ko' ? '최우수상' : 'Top Excellence Award' }).count();
+    await page.goto(gamePath('/player-log/', lang));
+    const games = await count('#favorite-games [role="tab"]');
+    for (const route of [dataPath('/', lang), gamePath('/', lang), gamePath('/projects/', lang), gamePath('/research/', lang)]) await read(route);
 
-    test(`${lang}: the research plate counts the papers and the ongoing work; the records plate the education rows, awards and documents`, async ({ page }) => {
-      await page.goto(dataPath('/research/', lang), { waitUntil: 'networkidle' });
-      const research = await plateOf(page);
-      expect(research).toHaveLength(3);
-      // owner 2026-12-20 (named change): the M.S. thesis is listed with the papers and counted apart ('논문 3편 · 학위논문 1편')
-      const listed = await page.locator('#publications article.pub').count();
-      const theses = await page.locator('#publications article.pub[data-thesis]').count();
-      expect(theses).toBe(1);
-      expect(research[0]).toBe(`${WORDS[lang].papers(listed - theses)} · ${WORDS[lang].theses(theses)}`);
-      // "진행 중 2건 · 예정 1건": the two counts add up to the rows of the ongoing list
-      const ongoing = [...(research[1] ?? '').matchAll(/\d+/g)].map((m) => Number(m[0]));
-      expect(ongoing.length).toBeGreaterThan(0);
-      expect(ongoing.reduce((a, b) => a + b, 0)).toBe(await page.locator('#in-progress li[data-item]').count());
-      expect(research[2]).toMatch(UPDATED[lang]);
+    const has: Record<string, number> = { papers: research - theses, research, works, prizes, games };
+    for (const [what, n] of Object.entries(has)) expect(n, what).toBeGreaterThan(0);
+    expect(said.filter(({ what, count: n }) => n !== has[what]).map(({ route, words, what }) => `${route} says "${words}": ${what} ${has[what]}`)).toEqual([]);
+  });
 
-      await page.goto(dataPath('/records/', lang), { waitUntil: 'networkidle' });
-      const records = await plateOf(page);
-      expect(records).toHaveLength(3);
-      const education = await page.locator('#education li[data-education]').count();
-      const awards = await page.locator('#awards li.ed-cert').count();
-      const documents = await page.locator('#documents li[data-document]').count();
-      expect(records[0]).toBe(`${WORDS[lang].education(education)} · ${WORDS[lang].awards(awards)}`);
-      expect(records[1]).toBe(WORDS[lang].documents(documents));
-      expect(records[2]).toMatch(UPDATED[lang]);
-    });
+  test(`${lang}: the jump links of the records page and the tabs of the game home's shelf count their entries; the works span the years the room's text names`, async ({ page }) => {
+    for (const route of [gamePath('/records/', lang), dataPath('/records/', lang)]) {
+      await page.goto(route);
+      const jumps = await page.locator('[data-section-jump] a').evaluateAll((links) => links.map((a) => [a.getAttribute('href')!, Number(/\d+$/.exec(a.textContent!.trim())?.[0])]));
+      const entries = await page.evaluate((parts) => Object.entries(parts).map(([part, entry]) => [part, document.querySelector(part)!.querySelectorAll(entry).length]), ENTRIES);
+      expect(jumps, route).toEqual(entries);
+    }
+
+    await page.goto(gamePath('/', lang));
+    const shelf = await page.locator('[data-shelf] > li').evaluateAll((items) => items.map((li) => li.getAttribute('data-kind')));
+    const tabs = await page.locator('button[data-shelf-kind]').evaluateAll((buttons) => buttons.map((b) => [b.getAttribute('data-shelf-kind')!, Number(/\d+$/.exec(b.textContent!.trim())?.[0])] as const));
+    expect(tabs.length).toBe(3);
+    for (const [kind, n] of tabs) expect(n, kind).toBe(kind === 'all' ? shelf.length : shelf.filter((k) => k === kind).length);
+
+    await page.goto(dataPath('/projects/', lang));
+    const years = (await page.locator('#project-grid .label p:first-of-type').allTextContents()).flatMap((line) => line.split('·')[0]!.match(/20\d\d/g) ?? []).sort();
+    expect(plain(await page.locator('main h1 ~ p, main header p').first().textContent()).match(/20\d\d/g)).toEqual([years[0], years.at(-1)]);
+  });
+
+  test(`${lang}: a work's label agrees with the work's own page: its years, how many made it, its prize or whose it was`, async ({ page }) => {
+    const labels = async () => (await page.locator('#project-grid .label:has(h3 a), #featured-projects .label:has(h3 a)').evaluateAll((els) => els.map((el) => ({
+      href: el.querySelector('h3 a')!.getAttribute('href')!,
+      lines: Array.from(el.querySelectorAll('p'), (p) => p.textContent),
+      prize: el.querySelector('.ach')?.textContent ?? null,
+    })))).map(({ href, lines, prize }) => ({ href, lines: lines.map(plain), prize: prize && plain(prize) }));
+    await page.goto(dataPath('/projects/', lang));
+    const hung = await labels();
+    expect(hung).toHaveLength(5);
+    await page.goto(dataPath('/', lang));
+    const featured = await labels();
+    expect(featured).toHaveLength(3);
+    for (const label of featured) expect(hung, 'the home hangs the same label').toContainEqual(label);
+
+    for (const { href, lines, prize } of hung) {
+      await page.goto(href);
+      const facts = (await page.locator('.plate dd').allTextContents()).map(plain);
+      const [years, team] = lines[0]!.split(' · ');
+      expect([...new Set(facts[0]!.match(/20\d\d/g))].join('–'), href).toBe(years);
+      const others = facts.map((fact) => /외 (\d+)인$|and (\d+) others$/.exec(fact)).find(Boolean);
+      expect(Number(others?.[1] ?? others?.[2]) + 1, href).toBe(Number(/\d+/.exec(team!)![0]));
+      // a work without a prize has no row for one; its label ends with whose it was
+      const won = (await page.locator('.plate dd.ach').allTextContents()).map(plain);
+      if (prize) expect(prize, href).toMatch(new RegExp(`^${won[0]?.replace(/[()]/g, '\\$&')}( · |$)`));
+      else expect([won, facts.some((fact) => fact.includes(lines.at(-1)!.split(' · ')[0]!))], href).toEqual([[], true]);
+    }
+  });
+
+  test(`${lang}: the ranks, the prizes and the schools on the game home are those of the play log and the records page`, async ({ page }) => {
+    // '{tier} 달성' / 'Reached {tier}': the sentence around the tier
+    const [before = '', after = ''] = ui[lang]['gameRecords.tier'].split('{tier}');
+    await page.goto(gamePath('/', lang));
+    const ranks = await page.locator('.neon p').evaluateAll((signs) => signs.map((sign) => ({ value: sign.querySelector('b')!.textContent!, note: sign.lastChild!.textContent! })));
+    const feats = await page.locator('.feats b').allTextContents();
+    const schools = await page.locator('#hello .schools li').evaluateAll((rows) => rows.map((row) => Array.from(row.children, (part) => part.textContent)));
+    expect(ranks).toHaveLength(2);
+
+    await page.goto(gamePath('/player-log/', lang));
+    for (const { value, note } of ranks) {
+      expect(value.startsWith(before) && value.endsWith(after), value).toBe(true);
+      const [game, best = ''] = plain(note).split(' · ');
+      const record = page.locator('#game-achievements li[data-records]').filter({ hasText: game });
+      await expect(record, game).toContainText(value.slice(before.length, value.length - after.length));
+      for (const place of best.match(/\d+/g) ?? []) await expect(record, note).toContainText(place);
+    }
+
+    await page.goto(gamePath('/records/', lang));
+    const prizes = await page.locator('#awards h3').allTextContents();
+    expect(prizes.length).toBeGreaterThan(0);
+    expect(feats).toEqual(expect.arrayContaining(prizes));
+    expect(schools).toEqual(await page.locator('#education [data-education]').evaluateAll((rows) => rows.map((row) => ['h3', 'h3 + p', '.edu__when'].map((part) => row.querySelector(part)!.textContent))));
+  });
+}
+
+/** Every line of the works' labels on the page: its words, the places where it turns, and whether it stays inside its label. */
+const labelLines = (page: Page) =>
+  page.locator(':is(#featured-projects, #project-grid) .label p').evaluateAll((lines) => lines.map((p) => {
+    const range = document.createRange();
+    const nodes = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    const turns: number[] = [];
+    let text = '';
+    let last: DOMRect | undefined;
+    for (let node = nodes.nextNode() as Text | null; node; node = nodes.nextNode() as Text | null) {
+      for (let i = 0; i < node.data.length; i += 1) {
+        if (/[\s\u2060]/.test(node.data[i]!)) continue;
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const at = range.getClientRects()[0]!;
+        if (last && at.top > last.top + last.height / 2) turns.push(text.length + i);
+        last = at;
+      }
+      text += node.data;
+    }
+    const [box, label] = [p, p.closest('.label')!].map((el) => el.getBoundingClientRect());
+    return { text, prize: p.classList.contains('ach'), turns, inside: box!.left >= label!.left - 0.5 && box!.right <= label!.right + 0.5 };
+  }));
+
+const WIDTHS = [320, 375, 768, 1068, 1280, 1920] as const;
+const LABELLED = LANGS.flatMap((lang) => [dataPath('/', lang), dataPath('/projects/', lang)]);
+/** A label's first line up to its second middot: "2025 · 4인 팀 · …". */
+const YEAR_AND_TEAM = /^20\d\d[^·]*· [^·]*· /;
+
+test('a label\'s line turns after a middot, never before one, and never between the year and the team', async ({ page }) => {
+  for (const route of LABELLED) {
+    await openAt(page, route, 1280);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      const lines = await labelLines(page);
+      expect(lines.filter(({ text }) => YEAR_AND_TEAM.test(text)).length, `${route} @${width}: labels`).toBeGreaterThanOrEqual(3);
+      for (const { text, turns, inside } of lines) {
+        const at = `${route} @${width}: "${plain(text)}"`;
+        expect(inside, at).toBe(true);
+        expect(turns.map((i) => text[i]), at).not.toContain('·');
+        const whole = YEAR_AND_TEAM.exec(text)?.[0].length ?? 0;
+        for (const i of turns) expect(i, at).toBeGreaterThanOrEqual(whole);
+      }
+    }
   }
-
-  test('a wall-label line wraps only after a middot, or inside a long organisation: never before a middot, never inside an award or a venue', async ({ page }) => {
-    for (const width of [375, 768, 1068, 1280, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const lang of LANGS) {
-        for (const base of ['/', '/projects/']) {
-          const route = dataPath(base, lang);
-          await page.goto(route, { waitUntil: 'networkidle' });
-          await settle(page);
-          const lines = await page.locator('li.ed-card .ed-card__credit').evaluateAll((els) => els.map((el) => {
-            const node = el.firstChild as Text;
-            const text = node.data;
-            const top = (i: number): number => { const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); return Math.round(range.getBoundingClientRect().top); };
-            const tops = Array.from({ length: text.length }, (_, i) => top(i));
-            // a line starts where a visible character sits lower than the one before it
-            const starts = tops.flatMap((t, i) => (i > 0 && text[i] !== ' ' && t > tops[i - 1]! ? [i] : []));
-            const box = el.getBoundingClientRect();
-            const card = el.closest('li.ed-card')!.getBoundingClientRect();
-            return { text, breaks: starts.map((i) => ({ afterMiddot: text.slice(i - 2, i) === '· ', part: text.slice(0, i).split('· ').length - 1, first: text[i] })), inside: box.left >= card.left && box.right <= card.right + 0.5 };
-          }));
-          expect(lines.length, `${route} @${width}`).toBeGreaterThan(0);
-          for (const line of lines) {
-            const at = `${route} @${width}: "${line.text}"`;
-            expect(line.inside, at).toBe(true);
-            const project = /^\d{4}/.test(line.text);
-            for (const brk of line.breaks) {
-              expect(brk.first, at).not.toBe('·');
-              // elsewhere than after a middot, only a project's organisation (its second part) may wrap
-              if (!brk.afterMiddot) expect({ project, part: brk.part }, at).toEqual({ project: true, part: 1 });
-            }
-          }
-        }
-      }
-    }
-  });
-
-  test('the plate is a list read aloud, in the label block under the caption, and prints no address', async ({ page }) => {
-    for (const lang of LANGS) {
-      for (const base of ['/', '/projects/', '/research/', '/records/', '/projects/school-zone-blindspots/']) {
-        const route = dataPath(base, lang);
-        await page.goto(route, { waitUntil: 'networkidle' });
-        const plate = page.locator('main .ed-tblock .ed-tblock__meta');
-        await expect(plate, route).toHaveCount(1);
-        await expect(plate, route).toHaveAttribute('role', 'list');
-        expect(await plate.evaluate((el) => el.closest('[aria-hidden="true"]') !== null), route).toBe(false);
-        expect(await plate.evaluate((el) => el.previousElementSibling?.classList.contains('ed-label')), route).toBe(true);
-        expect((await plate.textContent()) ?? '', route).not.toMatch(/github\.io|lunecid/i);
-      }
-    }
-  });
-
-  test('a case study: the label block is the work\'s wall label — the period of its overview, the organisation and the award', async ({ page }) => {
-    for (const lang of LANGS) {
-      await page.goto(dataPath('/projects/school-zone-blindspots/', lang), { waitUntil: 'networkidle' });
-      const plate = await plateOf(page);
-      expect(plate, lang).toHaveLength(3);
-      expect(plate[0], lang).toMatch(lang === 'ko' ? /^\d{4}\.\d{2} – \d{4}\.\d{2}$/ : /\d{4}/);
-      // the same organisation and award as the work's card on the projects page ("2025 · 부산광역시 · 최우수상")
-      await page.goto(dataPath('/projects/', lang), { waitUntil: 'networkidle' });
-      const credit = await page.locator('#project-list li.ed-card', { has: page.locator('a[href$="/projects/school-zone-blindspots/"]') }).locator('.ed-card__credit').textContent();
-      expect((credit ?? '').replace(/\u00a0/g, ' ').split(' · ').slice(1), lang).toEqual(plate.slice(1));
-      // a work without an award: two lines
-      await page.goto(dataPath('/projects/kbo-attendance/', lang), { waitUntil: 'networkidle' });
-      expect(await plateOf(page), lang).toHaveLength(2);
-    }
-  });
-
-  test('the plate fits its block at every width (no clipped line, no page overflow)', async ({ page }) => {
-    for (const width of [320, 375, 768, 1068, 1280, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const route of [dataPath('/'), dataPath('/projects/', 'en'), dataPath('/records/', 'en'), dataPath('/projects/school-zone-blindspots/', 'en')]) {
-        await page.goto(route, { waitUntil: 'networkidle' });
-        await settle(page);
-        const fit = await page.evaluate(() => {
-          const block = document.querySelector('main .ed-tblock')!.getBoundingClientRect();
-          const lines = [...document.querySelectorAll('main .ed-tblock__meta li')].map((li) => li.getBoundingClientRect());
-          return { inside: lines.every((r) => r.left >= block.left - 0.5 && r.right <= block.right + 0.5 && r.top >= block.top - 0.5 && r.bottom <= block.bottom + 0.5), overflows: document.documentElement.scrollWidth > window.innerWidth };
-        });
-        expect(fit, `${route} @${width}`).toEqual({ inside: true, overflows: false });
-      }
-    }
-  });
 });
 
-test.describe('game home: the status window', () => {
-  for (const lang of LANGS) {
-    test(`${lang}: the player card lists tiers the player log shows, in the log's own words ("reached"); tiers only, never a number`, async ({ page }) => {
-      // '{tier} 달성' / 'Reached {tier}': the sentence around the tier, as a pattern that captures the tier
-      const [before = '', after = ''] = ui[lang]['gameRecords.tier'].split('{tier}');
-      const tierOf = (value: string): string | null => (value.startsWith(before) && value.endsWith(after) && value.length > before.length + after.length ? value.slice(before.length, value.length - after.length) : null);
-      await page.goto(gamePath('/', lang), { waitUntil: 'networkidle' });
-      const stats = await page.locator('.player-card__stats .player-card__stat').evaluateAll((rows) => rows.map((row) => ({ label: row.querySelector('dt')?.textContent ?? '', value: row.querySelector('dd')?.textContent ?? '' })));
-      expect(stats.length).toBeGreaterThan(0);
-      for (const stat of stats) {
-        expect(stat.label).not.toBe('');
-        expect(stat.value).not.toBe('');
-        expect(`${stat.label}${stat.value}`).not.toMatch(/\d/);
-      }
-      expect(new Set(stats.map((stat) => stat.label)).size).toBe(stats.length); // one tier per game
-      await page.goto(gamePath('/player-log/', lang), { waitUntil: 'networkidle' });
-      const log = (await page.locator('#game-achievements').textContent()) ?? '';
-      for (const stat of stats) {
-        const tier = tierOf(stat.value);
-        expect(tier, `"${stat.value}" is the log's tier sentence`).not.toBeNull();
-        expect(log, stat.label).toContain(stat.label);
-        expect(log, tier!).toContain(tier!);
-      }
-    });
-  }
-
-  test('the row sits inside the card under the badges; the card stays in the first screen from 1280x720 and never overflows a phone', async ({ page }) => {
-    for (const viewport of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }, { width: 768, height: 1024 }, { width: 375, height: 812 }, { width: 320, height: 640 }]) {
-      await page.setViewportSize(viewport);
-      for (const lang of LANGS) {
-        const route = gamePath('/', lang);
-        await page.goto(route, { waitUntil: 'networkidle' });
-        await settle(page);
-        await page.evaluate(() => window.scrollTo(0, 0));
-        const box = await page.evaluate(() => {
-          const rect = (sel: string) => { const r = document.querySelector(sel)!.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top + window.scrollY, bottom: r.bottom + window.scrollY }; };
-          const stats = [...document.querySelectorAll('.player-card__stat')].map((el) => el.getBoundingClientRect());
-          return { card: rect('.player-card'), badges: rect('.player-card__badges'), row: rect('.player-card__stats'), statsRight: Math.max(...stats.map((r) => r.right)), overflows: document.documentElement.scrollWidth > window.innerWidth };
-        });
-        const at = `${route} @${viewport.width}x${viewport.height}`;
-        expect(box.row.top, at).toBeGreaterThanOrEqual(box.badges.bottom);
-        expect(box.row.bottom, at).toBeLessThanOrEqual(box.card.bottom);
-        expect(box.row.left, at).toBeGreaterThanOrEqual(box.card.left);
-        expect(box.statsRight, at).toBeLessThanOrEqual(box.card.right + 0.5);
-        expect(box.overflows, at).toBe(false);
-        if (viewport.width >= 1280) expect(box.card.bottom, `${at}: the card is above the fold`).toBeLessThanOrEqual(viewport.height);
-      }
+test('the name of a prize on a label is never cut in two: its line turns before a bracket or after a middot', async ({ page }) => {
+  const cut: string[] = [];
+  for (const route of LABELLED) {
+    await openAt(page, route, 1280);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      const prizes = (await labelLines(page)).filter(({ prize }) => prize);
+      expect(prizes.length, `${route} @${width}`).toBeGreaterThan(0);
+      cut.push(...prizes.flatMap(({ text, turns }) => turns.filter((i) => text[i] !== '(' && !text.slice(0, i).endsWith('· ')).map((i) => `${route} @${width}: ${text.slice(0, i)}/ ${text.slice(i)}`)));
     }
-  });
+  }
+  expect(cut).toEqual([]);
+});
+
+test('the label beside the framed work: every fact is read whole inside it, clear of the picture, at every width', async ({ page }) => {
+  for (const route of LANGS.flatMap((lang) => [dataPath('/projects/school-zone-blindspots/', lang), dataPath('/projects/kickick-park/', lang)])) {
+    await openAt(page, route, 1280);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      const met = await page.evaluate(() => {
+        const [plate, picture] = ['.plate', '.wall figure'].map((selector) => document.querySelector(selector)!.getBoundingClientRect());
+        const words = Array.from(document.querySelectorAll('.plate :is(h1, h1 + p, dt, dd)'), (el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return { text: el.textContent!.slice(0, 24), r: range.getBoundingClientRect() };
+        });
+        const meets = (r: DOMRect) => Math.min(r.right, picture!.right) - Math.max(r.left, picture!.left) > 1 && Math.min(r.bottom, picture!.bottom) - Math.max(r.top, picture!.top) > 1;
+        return {
+          facts: words.length,
+          lost: words.filter(({ r }) => r.width === 0 || r.left < plate!.left - 0.5 || r.right > plate!.right + 0.5 || meets(r)).map(({ text }) => text),
+          sideways: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+      expect(met.facts, `${route} @${width}`).toBeGreaterThan(8);
+      expect(met, `${route} @${width}`).toMatchObject({ lost: [], sideways: false });
+    }
+  }
 });

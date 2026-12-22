@@ -1,8 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { DOCUMENTS, NAV_HEIGHT_PX } from '../../src/config';
 import type { Lang } from '../../src/i18n/ui';
 import { E2E_RELAY_ORIGIN } from '../../src/lib/csp';
@@ -215,11 +214,12 @@ export async function expectNoAxeViolations(page: Page, label = 'axe violations'
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`), label).toEqual([]);
 }
 
-/** Document scroll width vs. viewport width, and up to five elements that stick out and are not inside a scroller. */
+/** Document scroll width vs. the width the page is laid out in (a desktop page keeps 15px of the window for its
+ *  scrollbar, and `clientWidth` counts them), and up to five elements that stick out and are not inside a scroller. */
 export async function horizontalOverflow(page: Page): Promise<{ scrollWidth: number; width: number; offenders: string[] }> {
   return page.evaluate(() => {
     const doc = document.documentElement;
-    const width = doc.clientWidth;
+    const width = Math.min(doc.clientWidth, Math.ceil(document.body.getBoundingClientRect().width));
     const insideScroller = (el: Element): boolean => {
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
         const overflowX = getComputedStyle(p).overflowX;
@@ -303,32 +303,6 @@ export async function textBelow12px(page: Page): Promise<string[]> {
  */
 export const SHOTS: boolean = Boolean(process.env.CI || process.env.PW_SHOTS);
 export const SHOTS_SKIP = 'writes screenshots only; runs in CI or with PW_SHOTS=1';
-
-/** Chromium version that the installed Playwright ships with (playwright-core's browsers.json), or null when unreadable. */
-function shippedChromium(): { playwright: string; chromium: string } | null {
-  try {
-    const dir = dirname(createRequire(import.meta.url).resolve('playwright-core/package.json'));
-    const playwright = (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version?: string }).version;
-    const entries = (JSON.parse(readFileSync(join(dir, 'browsers.json'), 'utf8')) as { browsers?: { name: string; browserVersion?: string }[] }).browsers;
-    const chromium = entries?.find((b) => b.name === 'chromium')?.browserVersion;
-    return playwright && chromium ? { playwright, chromium } : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Why a test that is only checked on the Chromium the installed Playwright ships with should be skipped: the running
- * browser (`browser.version()`) has a different major version, e.g. a container that links an older build for the
- * revision Playwright asks for. null (run the test) when the majors match, when a version cannot be read, and for an
- * installed-Chrome channel (PW_CHANNEL), which is not meant to match.
- */
-export function chromiumMismatch(running: string): string | null {
-  const shipped = process.env.PW_CHANNEL ? null : shippedChromium();
-  if (!shipped || !/^\d+/.test(running)) return null;
-  if (Number.parseInt(running, 10) === Number.parseInt(shipped.chromium, 10)) return null;
-  return `Chromium ${running} is running; Playwright ${shipped.playwright} ships Chromium ${shipped.chromium}`;
-}
 
 /**
  * CSP check (account-link C0): call before the first navigation; every document the page loads from then on records its

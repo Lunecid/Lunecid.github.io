@@ -67,7 +67,7 @@ test.describe('two roads of equal weight', () => {
   for (const [width, height] of [[1440, 900], [844, 390], [768, 1024], [390, 844]] as const) {
     test(`${width}×${height}: every word reads on the picture under it (contrast of at least 4.5)`, async ({ page }) => {
       for (const route of ['/', '/en/']) {
-        await openAt(page, route, width, height, { reducedMotion: 'reduce' });
+        await openAt(page, route, width, height, { reducedMotion: true });
         await page.evaluate(() => {
           for (const el of document.querySelectorAll<HTMLElement>('.nt-header, .fork__name, .road__txt')) el.dataset.paintText = '';
         });

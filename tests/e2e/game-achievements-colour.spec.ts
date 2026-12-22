@@ -1,105 +1,104 @@
-// GP-4 (game palette v4, GP-OQ1/2/7): achievements turn cyan (medals, toast, badges), meters fill in cyan, and the
-// per-game showcases and account-card skins keep their own colours.
+// On the neon street yellow means "press me" and cyan means data and achievements. An achievement cannot be pressed, so
+// everything about one is cyan and nothing is yellow. The two drawings of game ranks keep the colours of their own games.
 import { readFileSync } from 'node:fs';
-import { test, expect, NO_ART_ORIGIN, settle } from './helpers';
+import type { Locator } from '@playwright/test';
+import { test, expect, openAt } from './helpers';
 
 const CYAN = 'rgb(0, 229, 255)';
-const YELLOW = 'rgb(255, 230, 0)';
-const GOLD = 'rgb(245, 179, 1)';
-const LIME = 'rgb(200, 240, 60)';
+const WHITE = 'rgb(255, 255, 255)';
+const PLAYER_LOG = '/game/player-log/';
 
-test.describe('GP-4: achievements on the game palette', () => {
-  test('GP-4 /game/player-log/: unlocked medal disc rgb(0, 229, 255), rim ≠ disc; toast kicker cyan, toast focus yellow; no rgb(245, 179, 1) anywhere', async ({ page }) => {
-    await page.addInitScript(() => {
-      if (sessionStorage.getItem('gp4-seeded')) return;
-      sessionStorage.setItem('gp4-seeded', '1');
-      localStorage.clear();
-      localStorage.setItem('sb:achievements', JSON.stringify({ 'abstract-reader': new Date().toISOString() }));
+const style = (locator: Locator, property: string): Promise<string> => locator.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
+
+test.describe('achievements on the game palette', () => {
+  test('an unlocked achievement is lit in cyan, its word and the progress bar too; nothing in the list is yellow', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sb:achievements', JSON.stringify({ 'abstract-reader': '2026-01-01T00:00:00.000Z' })));
+    await openAt(page, PLAYER_LOG, 1440);
+    const list = page.locator('#site-achievements');
+    const unlocked = list.locator('[data-ach-id="abstract-reader"]');
+    const locked = list.locator('[data-ach-id="certificate-checked"]');
+    await expect(unlocked.locator('.medal')).toHaveAttribute('data-state', 'unlocked');
+    await expect(locked.locator('.medal')).toHaveAttribute('data-state', 'locked');
+    // the sign is a pale tube in cyan light; an unlit one throws none
+    expect(await style(unlocked.locator('.medal svg'), 'filter')).toContain(CYAN);
+    expect(await style(locked.locator('.medal svg'), 'filter')).toBe('none');
+    const word = unlocked.locator('[data-ach-state="unlocked"]');
+    await expect(word).toBeVisible();
+    expect(await style(word, 'color')).toBe(CYAN);
+    expect(await style(list.locator('[data-ach-bar]'), 'background-color')).toBe(CYAN);
+
+    const { looked, yellow } = await list.evaluate((section) => {
+      const ctx = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!;
+      const isYellow = (color: string): boolean => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+        return a! > 0 && r! > 180 && g! > 160 && b! < 150;
+      };
+      const all = [...section.querySelectorAll('*')].filter((el) => el.checkVisibility());
+      return {
+        looked: all.length,
+        yellow: all.flatMap((el) => {
+          const s = getComputedStyle(el);
+          return [s.color, s.backgroundColor, s.borderTopColor, ...(el.closest('svg') ? [s.fill, s.stroke] : [])].filter((c) => c !== 'none' && isYellow(c)).map((c) => `${el.tagName}.${el.getAttribute('class') ?? ''} ${c}`);
+        }),
+      };
     });
-    await page.setViewportSize({ width: 1440, height: 900 });
-    // the no-art build carries the meter beside the list (medals.spec.ts)
-    await page.goto(`${NO_ART_ORIGIN}/game/player-log/`, { waitUntil: 'networkidle' });
-    await settle(page);
-    const medal = page.locator('#site-achievements [data-ach-id="abstract-reader"] .medal');
-    await expect(medal).toHaveAttribute('data-state', 'unlocked');
-    const paint = await medal.evaluate((el) => ({
-      disc: getComputedStyle(el.querySelector('.medal__disc')!).fill,
-      rim: getComputedStyle(el.querySelector('.medal__rim')!).fill,
-      ribbon: getComputedStyle(el.querySelector('.medal__ribbon')!).fill,
-    }));
-    expect(paint.disc).toBe(CYAN);
-    expect(paint.rim).not.toBe(paint.disc);
-    expect(paint.rim).toBe('rgb(0, 151, 167)');
-    expect(paint.ribbon).toBe(paint.rim);
-    // the meter is cyan, never yellow (it is not clickable)
-    const fill = await page.locator('.ach-meter__fill').first().evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(fill).toContain(CYAN);
-    expect(fill).not.toContain(YELLOW);
-    // no warm gold and no lime left on the page
-    const warm = await page.evaluate((bad) => {
-      const out: string[] = [];
-      for (const el of Array.from(document.querySelectorAll('*'))) {
-        const s = getComputedStyle(el);
-        for (const p of ['color', 'background-color', 'border-top-color', 'outline-color', 'fill', 'stroke', 'background-image', 'box-shadow']) {
-          const v = s.getPropertyValue(p);
-          for (const b of bad) if (v.includes(b)) out.push(`${el.tagName}.${el.getAttribute('class') ?? ''} ${p}`);
-        }
-      }
-      return out.slice(0, 10);
-    }, [GOLD, LIME]);
-    expect(warm).toEqual([]);
+    expect(looked, 'elements looked at').toBeGreaterThan(30);
+    expect(yellow).toEqual([]);
+  });
 
-    // the toast (a live unlock on records): kicker and mark cyan, the close button's focus ring yellow
-    await page.goto('/game/records/', { waitUntil: 'networkidle' });
-    await settle(page);
+  test('the note of a new achievement is cyan, and the ring on its close button is the page\'s white one', async ({ page }) => {
+    await openAt(page, '/game/records/', 1440);
     await page.locator('#awards a[data-cert-id]').first().click();
     await page.keyboard.press('Escape');
     const toast = page.locator('.ach-toast');
     await expect(toast).toBeVisible();
-    expect(await toast.locator('.ach-toast__kicker').evaluate((el) => getComputedStyle(el).color)).toBe(CYAN);
-    expect(await toast.locator('.ach-toast__mark').evaluate((el) => getComputedStyle(el).color)).toBe(CYAN);
+    expect(await style(toast.locator('.ach-toast__kicker'), 'color')).toBe(CYAN);
+    expect(await style(toast.locator('.ach-toast__mark'), 'color')).toBe(CYAN);
+    // a key first: the ring is for people who use the keyboard
     await page.keyboard.press('Tab');
     const close = toast.locator('.ach-toast__close');
-    await close.evaluate((el) => (el as HTMLElement).focus());
-    expect(await close.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(YELLOW);
+    await close.focus();
+    expect([await style(close, 'outline-style'), await style(close, 'outline-width'), await style(close, 'outline-color')]).toEqual(['solid', '3px', WHITE]);
   });
 
-  test('GP-4: per-game showcase and account-card skins unchanged from GP-0 (computed --gm-*/--skin-* colours)', async ({ page }) => {
-    // the GP-0 values are the :root literals of tokens.css (the game block never re-points --gm-* or --skin-*)
+  test('the games\' own colours stay as they are, and the two drawings are painted with them', async ({ page }) => {
+    // the literals of tokens.css: the night palette must not re-point any of them
     const tokens = readFileSync('src/styles/tokens.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const root = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('\n}', tokens.indexOf(':root {')));
-    const expected = Object.fromEntries([...root.matchAll(/(--(?:gm|skin)-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim().replace(/\s+/g, ' ')]));
-    expect(Object.keys(expected).length).toBeGreaterThan(40);
-    await page.goto('/game/player-log/', { waitUntil: 'networkidle' });
-    // compare resolved colours (the build minifies the literals), not source text; the hex-board data URI is compared as text
-    const diff = await page.evaluate((pairs) => {
+    const expected = [...root.matchAll(/(--(?:gm|skin)-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim().replace(/\s+/g, ' ')] as const);
+    expect(expected.length).toBeGreaterThan(40);
+    await openAt(page, PLAYER_LOG, 1440);
+    // resolved colours are compared, not source text (the build minifies the literals); the hex board is a picture
+    const moved = await page.evaluate((pairs) => {
       const probe = document.createElement('i');
-      document.body.appendChild(probe);
-      const resolve = (v: string) => { probe.style.color = ''; probe.style.color = v; return getComputedStyle(probe).color; };
-      const out: string[] = [];
-      for (const [name, literal] of pairs) {
-        if (literal.startsWith('url(')) {
-          const live = getComputedStyle(document.documentElement).getPropertyValue(name);
-          if (!live.includes('svg')) out.push(name);
-          continue;
-        }
-        const a = resolve(`var(${name})`);
-        const b = resolve(literal);
-        if (a !== b) out.push(`${name}: ${a} vs ${b}`);
-      }
+      document.body.append(probe);
+      const resolve = (value: string): string => {
+        probe.style.color = '';
+        probe.style.color = value;
+        return getComputedStyle(probe).color;
+      };
+      const out = pairs.filter(([name, literal]) => (literal.startsWith('url(') ? !getComputedStyle(document.documentElement).getPropertyValue(name).includes('svg') : resolve(`var(${name})`) !== resolve(literal)));
       probe.remove();
-      return out;
-    }, Object.entries(expected));
-    expect(diff).toEqual([]);
-    // and a showcase element really paints with them (the TFT title band is --gm-band)
-    const band = await page.evaluate(() => {
-      const probe = document.createElement('i');
-      probe.style.color = 'var(--gm-band)';
-      document.body.appendChild(probe);
-      const c = getComputedStyle(probe).color;
-      probe.remove();
-      return c;
+      return out.map(([name]) => name);
+    }, expected);
+    expect(moved).toEqual([]);
+
+    const painted = {
+      'TFT crown': await style(page.locator('.gm__emblem .crown'), 'fill'),
+      'TFT tier': await style(page.locator('.gm .rec__tier'), 'color'),
+      'Hearthstone rim': await style(page.locator('.hsq__medal .rim'), 'fill'),
+      'Hearthstone gem': await style(page.locator('.hsq__medal .face'), 'fill'),
+      'Hearthstone tier': await style(page.locator('.hsq .rec__tier'), 'color'),
+    };
+    expect(painted).toEqual({
+      'TFT crown': 'rgb(251, 175, 81)', // --gm-amber
+      'TFT tier': 'rgb(251, 175, 81)',
+      'Hearthstone rim': 'rgb(203, 174, 110)', // --skin-hs-rim-mid
+      'Hearthstone gem': 'rgb(240, 160, 64)', // --skin-hs-gem-light
+      'Hearthstone tier': 'rgb(236, 206, 175)', // --skin-hs-parch-2
     });
-    expect(band).toBe('rgb(1, 5, 11)');
   });
 });

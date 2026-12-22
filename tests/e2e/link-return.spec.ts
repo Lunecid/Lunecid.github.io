@@ -1,13 +1,11 @@
-// AL-16 (account-link spec §4.2, §4.3, §10, §11.1): /link-return/ is the popup relay page. It reads the Steam OpenID
-// query or the GitHub `#gh` / `#gh-error` fragment, posts one message on BroadcastChannel('acct-link') to the opener's
-// tab, clears its own URL and tries to close itself. It is a utility page: outside the route table, noindex, no
-// canonical, no analytics, no module script. The two "close this window" sentences are always visible.
+// /link-return/ is the popup relay page of the account linking. It reads the Steam OpenID query or the GitHub `#gh` /
+// `#gh-error` fragment, posts one message on BroadcastChannel('acct-link') to the opener's tab, clears its own URL and
+// tries to close itself. It is a utility page: outside the route table, noindex, no canonical, no analytics, no module
+// script. The two "close this window" sentences are always visible.
 // The ticket and nonce below are fakes built at run time; nothing leaves 127.0.0.1.
-import AxeBuilder from '@axe-core/playwright';
 import type { BrowserContext, Page } from '@playwright/test';
-import { collectViolations, expect, test, watchViolations } from './helpers';
+import { collectViolations, expect, expectNoAxeViolations, test, watchViolations } from './helpers';
 
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const KO = '이 창을 닫아 주세요.';
 const EN = 'You can close this window.';
 const TICKET = 'tk_' + 'A'.repeat(44);
@@ -117,8 +115,7 @@ test('head and body: noindex, data-utility-page, lang ko, no canonical/hreflang/
   await page.waitForTimeout(300);
   expect(requests.filter((u) => !u.startsWith('data:'))).toEqual([expect.stringMatching(/\/link-return\/\?s=abc&openid\.mode=id_res$/)]);
   expect(await collectViolations(page)).toEqual([]);
-  const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  await expectNoAxeViolations(page);
 });
 
 test.describe('without JavaScript', () => {

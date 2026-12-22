@@ -1,4 +1,4 @@
-import { test, expect } from './helpers';
+import { test, expect, builtRoutes } from './helpers';
 
 test.use({ javaScriptEnabled: false });
 
@@ -9,7 +9,7 @@ const SECTION_LINKS = {
 const MENU = { game: '#hud-menu', data: '#data-menu' };
 
 for (const version of ['game', 'data'] as const) {
-  test(`${version}: the home reads without JavaScript, its menu lies open in the page, and no control that needs a script is shown`, async ({ page, request }) => {
+  test(`${version}: the home reads without JavaScript, and its menu lies open in the page`, async ({ page, request }) => {
     expect((await page.goto(`/${version}/`))?.status()).toBe(200);
     await expect(page.locator('html')).not.toHaveClass(/(^|\s)js(\s|$)/);
     await expect(page.locator('h1')).toBeVisible();
@@ -18,7 +18,18 @@ for (const version of ['game', 'data'] as const) {
       await expect(page.locator(`${MENU[version]} a[href="${href}"]`), `menu link ${href}`).toBeVisible();
       expect((await request.get(href)).status(), href).toBe(200);
     }
-    await expect(page.locator('[data-nav-toggle], [data-motion-toggle], [data-bgm-toggle]').filter({ visible: true })).toHaveCount(0);
+  });
+
+  // A button does nothing without a script, so none is shown that looks as if it did. A disabled one is no more than its
+  // words and picture: a work without a page on the shelf, a favourite character.
+  test(`${version}: no page shows a button that could be pressed in vain`, async ({ page }) => {
+    let buttons = 0;
+    for (const route of builtRoutes({ variant: version, lang: 'ko' })) {
+      await page.goto(route);
+      buttons += await page.locator('button').count();
+      await expect(page.locator('button:enabled').filter({ visible: true }), route).toHaveCount(0);
+    }
+    expect(buttons, 'buttons in the markup').toBeGreaterThan(30);
   });
 }
 
@@ -29,7 +40,7 @@ test('the inner pages are usable without JavaScript at 375px', async ({ page, re
       const works = page.locator('#project-grid [data-tags]');
       await expect(works, route).toHaveCount(count);
       for (let i = 0; i < count; i += 1) await expect(works.nth(i), `${route} ${i + 1}`).toBeVisible();
-      await expect(page.locator('.tag-filter'), route).toBeHidden();
+      await expect(page.locator('.tag-filter').filter({ visible: false }), route).toHaveCount(1);
     }
   });
 
@@ -63,46 +74,38 @@ test('the inner pages are usable without JavaScript at 375px', async ({ page, re
     const bib = page.locator('#cog-2026-engagement-bibtex .bib__code').first();
     await expect(abstract).toBeVisible();
     await expect(bib).toBeVisible();
-    // Without JS, disclosure-trigger.ts never attaches a click handler, so these buttons
-    // would otherwise sit there doing nothing next to content that is already fully visible. They are hidden
-    // entirely (display: none) instead of exposed-but-dead — display:none removes them from the accessibility
-    // tree, so getByRole('button', ...) finds none of them anywhere on the page. A no-JS-only caption above each
-    // panel (.pub__panel-label) replaces the label the (now hidden) toggle button would otherwise have given it.
+    // The buttons that fold the two parts are gone from the accessibility tree too; a line above each part, shown only
+    // without a script, names it in their place.
     await expect(page.getByRole('button', { name: '초록' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'BibTeX' })).toHaveCount(0);
     await expect(page.locator('#cog-2026-engagement-abstract .pub__panel-label').first()).toBeVisible();
     await expect(page.locator('#cog-2026-engagement-bibtex .pub__panel-label').first()).toBeVisible();
   });
-
 });
 
 test('the player log is readable without JavaScript', async ({ page }) => {
-  await test.step('/game/player-log/: the showcase <noscript> copy is visible', async () => {
-    await page.goto('/game/player-log/');
-    await expect(page.locator('#favorite-games noscript > *').first()).toBeVisible();
-    // innerText counts only rendered text: with JS on, the <noscript> body is not rendered.
-    // .fg__title (FavoriteGames.css) is text-transform: uppercase, so the rendered case differs from
-    // the raw "Zenless Zone Zero" in src/data/favorites.yaml — innerText reflects the CSS-applied case.
-    await expect(page.locator('#favorite-games')).toContainText('ZENLESS ZONE ZERO', { useInnerText: true });
-    // Final fix 2 item 17: no dead tabs, and every favourite's text is readable (the Genshin text was behind a tab)
+  await page.goto('/game/player-log/');
+
+  await test.step('every favourite game is written out, one after the other, in place of the list that needs a script', async () => {
+    const games = page.locator('#favorite-games .fg__game');
+    await expect(games).toHaveCount(9);
+    for (const game of await games.all()) await expect(game).toBeVisible();
+    await expect(games.nth(0)).toContainText('젠레스 존 제로', { useInnerText: true });
+    await expect(games.nth(1)).toContainText('원신', { useInnerText: true });
+    // with a script the nine share one place: here none may lie on another
+    const boxes = await games.evaluateAll((els) => els.map((el) => { const { top, bottom } = el.getBoundingClientRect(); return { top, bottom }; }));
+    for (let i = 1; i < boxes.length; i += 1) expect(boxes[i]!.top, `game ${i + 1} below game ${i}`).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom);
+    // plain text: no tab, and no panel, tab stop or name that a hidden tab would give it
     await expect(page.getByRole('tab')).toHaveCount(0);
-    await expect(page.locator('#favorite-games')).toContainText('GENSHIN IMPACT', { useInnerText: true });
-    const copies = page.locator('#favorite-games .fg__copy--static');
-    await expect(copies).toHaveCount(9); // every unlocked favourite (D-13)
-    for (const copy of await copies.all()) await expect(copy).toBeVisible();
-    // round 2 item 5: without the tabs the stage is a plain region (no tab panel, tab stop or name from a hidden tab)
-    const stage = page.locator('#favorite-games .fg__stage');
-    await expect(stage).not.toHaveAttribute('role', /.+/);
-    await expect(stage).not.toHaveAttribute('tabindex', /.+/);
-    await expect(stage).not.toHaveAttribute('aria-labelledby', /.+/);
-    await expect(page.getByRole('tabpanel')).toHaveCount(0);
+    await expect(page.locator('#favorite-games .fg__game:is([role], [tabindex], [aria-labelledby])')).toHaveCount(0);
   });
 
-  await test.step('/game/player-log/: site achievements show no hints, progress or storage note, only the no-JS line; no heading named ??? (P-02)', async () => {
-    await page.goto('/game/player-log/');
+  await test.step('the site achievements show no hint, count or storage note, only the line that says what they need; the secret one is not called ???', async () => {
     const list = page.locator('#site-achievements');
-    for (const sel of ['.site-ach__hint', '.site-ach__desc--hint', '.site-ach__progress', '.site-ach__note']) {
-      for (const el of await list.locator(sel).all()) await expect(el, sel).toBeHidden();
+    for (const sel of ['.site-ach__hint', '.site-ach__desc--hint', '.site-ach__progress', '.site-ach__bar', '.site-ach__note']) {
+      const parts = await list.locator(sel).all();
+      expect(parts.length, sel).toBeGreaterThan(0);
+      for (const part of parts) await expect(part, sel).toBeHidden();
     }
     await expect(list.locator('.site-ach__nojs')).toBeVisible();
     await expect(list.locator('.site-ach__nojs')).toHaveText('JavaScript를 켜면 업적이 기록됩니다.');

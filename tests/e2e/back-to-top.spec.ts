@@ -1,17 +1,17 @@
-// "맨 위로" (owner request 2026-10-06): on game and data pages a translucent button, centred horizontally at the foot of
-// the screen, appears once the footer is on screen and takes the reader back to the top, focus on <main>. It is hidden
-// at the top of the page, covers no footer control at the very bottom, and stays absent from the chooser.
+// "맨 위로": on game and data pages a translucent button, centred horizontally at the foot of the screen, appears once the
+// footer is on screen and takes the reader back to the top, focus on <main>. It is hidden at the top of the page, covers
+// no footer control at the very bottom, and stays absent from the chooser.
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, openAt, AXE_TAGS } from './helpers';
 
 const PAGES = [
-  ['/game/', 'ko', '맨 위로'],
-  ['/data/', 'ko', '맨 위로'],
-  ['/en/game/research/', 'en', 'Back to top'],
-  ['/en/data/projects/', 'en', 'Back to top'],
+  ['/game/', '맨 위로'],
+  ['/data/', '맨 위로'],
+  ['/en/game/research/', 'Back to top'],
+  ['/en/data/projects/', 'Back to top'],
 ] as const;
 
-for (const [route, , label] of PAGES) {
+for (const [route, label] of PAGES) {
   for (const width of [375, 1280]) {
     test(`${route} @${width}: hidden at the top, centred at the bottom, back to the top on click`, async ({ page }) => {
       await openAt(page, route, width, 800);

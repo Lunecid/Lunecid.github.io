@@ -196,22 +196,36 @@ test.describe('case overlay runtime', () => {
   test('printed while the pipeline still plays: its last stage with that stage\'s sentence, and it stays there', async ({ page }) => {
     await openSheet(page);
     const pipe = page.locator('dialog.cs .cs-viz[data-viz="pipe"]');
+    const now = () => pipe.evaluate((viz: HTMLElement) => ({ stage: viz.dataset.stage, sentence: viz.querySelector('[data-say]')!.textContent }));
+    // printed from inside the page as soon as the second stage is there: from outside a slow machine could miss it
+    const atSecond = pipe.evaluate((viz: HTMLElement) => new Promise<void>((resolve) => {
+      new MutationObserver((_, watch) => {
+        if (viz.dataset.stage !== '2') return;
+        watch.disconnect();
+        dispatchEvent(new Event('beforeprint'));
+        resolve();
+      }).observe(viz, { attributeFilter: ['data-stage'] });
+    }));
     await pipe.scrollIntoViewIfNeeded();
-    await expect(pipe).toHaveAttribute('data-stage', '2');
-    await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
-    const last = await pipe.locator('[data-say]').textContent();
-    await expect(pipe).toHaveAttribute('data-stage', '5');
+    await atSecond;
+    const printed = await now();
     await page.waitForTimeout(1500); // longer than one step of the pipeline
-    await expect(pipe).toHaveAttribute('data-stage', '5');
+    // read once, not polled: a pipeline that plays on comes to its last stage again a moment later
+    expect(await now(), 'still at the stage it was printed at').toEqual(printed);
     await pipe.locator('button[data-stage="5"]').evaluate((b: HTMLButtonElement) => b.click());
-    expect(last, 'the sentence of the last stage').toBe(await pipe.locator('[data-say]').textContent());
+    expect(printed, 'the last stage and its sentence').toEqual({ ...(await now()), stage: '5' });
   });
 
   test('print keeps the colour of marks and chips with background graphics off, without the sheet\'s ground or a focus ring', async ({ page }) => {
     await openSheet(page);
+    // the keyboard's focus on a part that is printed too
     await page.keyboard.press('Tab');
+    const focused = page.locator('dialog.cs summary').first();
+    await focused.focus();
+    await expect(focused).toHaveCSS('outline-style', 'solid');
     await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
     await page.emulateMedia({ media: 'print' });
+    await expect(focused).toBeVisible();
     const paper = await page.evaluate(() => {
       const css = (sel: string) => getComputedStyle(document.querySelector(`dialog.cs ${sel}`)!);
       return {

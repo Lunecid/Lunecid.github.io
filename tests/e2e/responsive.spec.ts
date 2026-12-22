@@ -1,4 +1,4 @@
-import { test, expect, basePathOf, builtRoutes, dataPath, horizontalOverflow, settle, textBelow12px, textOffScreen } from './helpers';
+import { test, expect, NAV_HEIGHT, basePathOf, box, builtRoutes, dataPath, gamePath, horizontalOverflow, openAt, settle, textBelow12px, textOffScreen } from './helpers';
 import { DOCUMENTS } from '../../src/config';
 import { getVariant } from '../../src/variants';
 
@@ -16,168 +16,74 @@ test.describe('every route: no horizontal overflow, no text off the screen, no r
   }
 });
 
-test.describe('identity, CV link and evidence within two screens', () => {
-  for (const route of ['/game/', '/en/game/', '/data/', '/en/data/']) {
+const HOMES = [gamePath('/'), gamePath('/', 'en'), dataPath('/'), dataPath('/', 'en')];
+
+test.describe('name, CV link and a way into the first work within two screens', () => {
+  for (const route of HOMES) {
     test(route, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name === 'mobile-320', 'the two-screen rule is asserted at 375 px and wider');
       const { lang, variant } = basePathOf(route);
       const cv = DOCUMENTS[getVariant(variant!).documents.resume[lang]];
-      // P2-7: the general home's evidence is the hero figure (그림 1, the school-zone heatmap) and the featured projects
-      // (DS-4, named: the map spread and the project cards).
-      const evidence = variant === 'data' ? '.ed-spread, #featured-projects li.ed-card' : '.player-card, .cart';
       await page.goto(route, { waitUntil: 'networkidle' });
       await settle(page);
-      await page.evaluate(() => window.scrollTo(0, 0));
-      const limit = 2 * (page.viewportSize()?.height ?? 0);
-
-      const heroName = page.locator('#hero-name');
-      const cvLink = page.locator(`a[href="${cv}"]`).first(); // first in DOM order = the nav CV link (HudNav or DataNav)
-      await expect(heroName).toBeVisible();
-      await expect(cvLink).toBeVisible();
-      const docTop = (el: Element): number => el.getBoundingClientRect().top + window.scrollY;
-      expect(await heroName.evaluate(docTop), '#hero-name top').toBeLessThan(limit);
-      expect(await cvLink.evaluate(docTop), 'nav CV link top').toBeLessThan(limit);
-
-      const evidenceTops = await page.locator(evidence).evaluateAll((els) =>
-        els
-          .filter((el) => {
-            const r = el.getBoundingClientRect();
-            return r.width > 0 && r.height > 0;
-          })
-          .map((el) => el.getBoundingClientRect().top + window.scrollY),
-      );
-      expect(evidenceTops.length, `a visible ${evidence} exists`).toBeGreaterThan(0);
-      expect(Math.min(...evidenceTops), `first evidence (${evidence}) top`).toBeLessThan(limit);
+      const limit = 2 * page.viewportSize()!.height;
+      // the first CV link of the page is the bar's; the first way into a work is the big screen's button or a cover of the
+      // library on the game home, and a framed picture on the general one
+      for (const [what, selector] of [['name', '#home-name'], ['CV link', `a[href="${cv}"]`], ['link to a work', '#featured-projects :is(.pick__info a, a.tile, .work a)']] as const) {
+        const tops = await page.locator(selector).filter({ visible: true }).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top + window.scrollY));
+        expect(tops.length, `${what}: on the page`).toBeGreaterThan(0);
+        expect(Math.min(...tops), `${what}: top`).toBeLessThan(limit);
+      }
     });
   }
 });
 
-// N01 / G-011: at short phone heights the open menu panel scrolls; body scroll stays locked at 0.
-test.describe('N01: phone menu panel scrolls at short heights', () => {
-  for (const height of [256, 200] as const) {
-    for (const route of ['/game/records/', '/en/game/records/'] as const) {
-      test(`${route} at 320×${height}`, async ({ page }, testInfo) => {
-        test.skip(!testInfo.project.name.startsWith('mobile'), 'phone menu only below 734px');
-        await page.setViewportSize({ width: 320, height });
-        await page.goto(route, { waitUntil: 'networkidle' });
-        await settle(page);
-        const toggle = page.locator('[data-nav-toggle]');
-        await expect(toggle).toBeVisible();
-        await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+// The two bars hold their links in a menu below 60rem. It is checked here because this spec runs on the phone projects.
+const MENUS = [{ path: gamePath, menu: '#hud-menu' }, { path: dataPath, menu: '#data-menu' }] as const;
 
-        const panel = page.locator('#hud-menu');
-        const overflow = await panel.evaluate((el) => ({
-          scrollHeight: el.scrollHeight,
-          clientHeight: el.clientHeight,
-        }));
-        expect(overflow.scrollHeight, 'panel content taller than the viewport band').toBeGreaterThan(overflow.clientHeight);
+test.describe('phone menu: every link can be reached on a short screen, and the page behind stays put', () => {
+  for (const { path, menu } of MENUS) {
+    for (const route of [path('/records/'), path('/records/', 'en')]) {
+      for (const height of [256, 200]) {
+        test(`${route} at 320×${height}`, async ({ page }, testInfo) => {
+          test.skip(!testInfo.project.name.startsWith('mobile'), 'checked with a phone\'s viewport and touch');
+          await openAt(page, route, 320, height);
+          const toggle = page.locator('[data-nav-toggle]');
+          await toggle.click();
+          await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
-        const target = panel.locator('.hud-nav__list a[href*="player-log"]');
-        const lang = panel.locator('.hud-nav__lang--panel a');
-        await expect(target).toBeAttached();
-        await target.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
-        await expect(target).toBeInViewport();
-        await lang.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
-        await expect(lang).toBeInViewport();
-
-        // Acceptance: the scrolled item is the Player Log entry (label differs by lang).
-        await expect(target).toContainText(route.startsWith('/en/') ? 'Player Log' : '플레이 로그');
-        expect(await page.evaluate(() => window.scrollY), 'body scroll stays locked').toBe(0);
-      });
-    }
-  }
-});
-
-// N01 / G-017: toggle x/width identical open vs closed; bar stays one row at 305px content width.
-test.describe('N01: phone menu toggle width is stable', () => {
-  for (const width of [320, 375, 390] as const) {
-    for (const route of ['/game/', '/en/game/'] as const) {
-      test(`${route} at ${width}px`, async ({ page }, testInfo) => {
-        test.skip(!testInfo.project.name.startsWith('mobile'), 'phone menu only below 734px');
-        await page.setViewportSize({ width, height: 720 });
-        await page.goto(route, { waitUntil: 'networkidle' });
-        await settle(page);
-        const toggle = page.locator('[data-nav-toggle]');
-        const before = await toggle.evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          return { x: r.x, width: r.width };
+          const panel = page.locator(menu);
+          const { scrollHeight, clientHeight } = await panel.evaluate((el) => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+          expect(scrollHeight, 'the menu is taller than the screen').toBeGreaterThan(clientHeight);
+          const links = await panel.locator('a').all();
+          expect(links.length, 'the pages, the other language and the other version').toBeGreaterThanOrEqual(5);
+          for (const link of links) {
+            await link.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+            await expect(link).toBeInViewport({ ratio: 1 });
+          }
+          expect(await page.evaluate(() => window.scrollY), 'the page does not scroll').toBe(0);
         });
-        await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        const after = await toggle.evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          return { x: r.x, width: r.width };
-        });
-        expect(after.x, 'toggle x unchanged when open').toBeCloseTo(before.x, 0);
-        expect(after.width, 'toggle width unchanged when open').toBeCloseTo(before.width, 0);
-      });
-    }
-  }
-
-  test('/en/game/ bar does not wrap at 305px content width', async ({ page }, testInfo) => {
-    test.skip(!testInfo.project.name.startsWith('mobile'), 'phone menu only below 734px');
-    // 320 CSS px with a desktop-like scrollbar ≈ 305px content; emulate via a 305-wide viewport.
-    await page.setViewportSize({ width: 305, height: 720 });
-    await page.goto('/en/game/', { waitUntil: 'networkidle' });
-    await settle(page);
-    const toggle = page.locator('[data-nav-toggle]');
-    const brand = page.locator('.hud-nav__brand');
-    const brandBox = (await brand.boundingBox())!;
-    const toggleBox = (await toggle.boundingBox())!;
-    expect(Math.abs(toggleBox.y - brandBox.y), 'brand and toggle share one bar row').toBeLessThanOrEqual(8);
-    await toggle.click();
-    const brandOpen = (await brand.boundingBox())!;
-    const toggleOpen = (await toggle.boundingBox())!;
-    expect(Math.abs(toggleOpen.y - brandOpen.y), 'still one row when open').toBeLessThanOrEqual(8);
-    expect(toggleOpen.y + toggleOpen.height).toBeLessThanOrEqual(brandOpen.y + Math.max(brandOpen.height, 52) + 4);
-  });
-});
-
-// P-05 / N01 (mirrors responsive.spec 'N01: phone menu panel scrolls at short heights' and 'toggle width is stable').
-// P2-2: DataNav's twins of the two game describes above. They live here, not in data-layout.spec.ts, because only this
-// spec runs on the mobile projects (playwright.config.ts testMatch); data-layout.spec.ts runs on the desktop project only.
-test.describe('DataNav N01: the phone menu panel scrolls at short heights', () => {
-  for (const height of [256, 200] as const) {
-    for (const route of [dataPath('/records/'), dataPath('/records/', 'en')]) {
-      test(`${route} at 320×${height}`, async ({ page }, testInfo) => {
-        test.skip(!testInfo.project.name.startsWith('mobile'), 'phone menu only below 734px');
-        await page.setViewportSize({ width: 320, height });
-        await page.goto(route, { waitUntil: 'networkidle' });
-        await settle(page);
-        const toggle = page.locator('[data-data-nav] [data-nav-toggle]');
-        await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        const panel = page.locator('#data-menu');
-        const overflow = await panel.evaluate((el) => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
-        expect(overflow.scrollHeight, 'panel content taller than the viewport band').toBeGreaterThan(overflow.clientHeight);
-        for (const target of [panel.locator('.data-nav__list a[href$="/records/"]'), panel.locator('.data-nav__lang--panel a')]) {
-          await target.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
-          await expect(target).toBeInViewport();
-        }
-        expect(await page.evaluate(() => window.scrollY), 'body scroll stays locked').toBe(0);
-      });
+      }
     }
   }
 });
 
-test.describe('DataNav N01: the phone menu toggle width is stable', () => {
-  for (const width of [320, 375, 390] as const) {
-    for (const route of [dataPath('/'), dataPath('/', 'en')]) {
-      test(`${route} at ${width}px`, async ({ page }, testInfo) => {
-        test.skip(!testInfo.project.name.startsWith('mobile'), 'phone menu only below 734px');
-        await page.setViewportSize({ width, height: 720 });
-        await page.goto(route, { waitUntil: 'networkidle' });
-        await settle(page);
-        const toggle = page.locator('[data-data-nav] [data-nav-toggle]');
-        const box = () => toggle.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, width: r.width }; });
-        const before = await box();
+test.describe('phone menu: opening it moves nothing in the bar, which stays one row', () => {
+  for (const route of HOMES) {
+    test(route, async ({ page }, testInfo) => {
+      test.skip(!testInfo.project.name.startsWith('mobile'), 'checked with a phone\'s viewport and touch');
+      // 305 is what a 320px window leaves beside a classic scrollbar
+      for (const width of [305, 320, 375, 390]) {
+        await openAt(page, route, width, 720);
+        const toggle = page.locator('[data-nav-toggle]');
+        const bar = page.locator('[class$="-nav__bar"]');
+        const before = await box(toggle);
+        expect((await box(bar)).height, `${width}px: one row`).toBe(NAV_HEIGHT);
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        const after = await box();
-        expect(after.x, 'toggle x unchanged when open').toBeCloseTo(before.x, 0);
-        expect(after.width, 'toggle width unchanged when open').toBeCloseTo(before.width, 0);
-      });
-    }
+        expect(await box(toggle), `${width}px: the toggle keeps its place and size`).toEqual(before);
+        expect((await box(bar)).height, `${width}px: one row with the menu open`).toBe(NAV_HEIGHT);
+      }
+    });
   }
 });

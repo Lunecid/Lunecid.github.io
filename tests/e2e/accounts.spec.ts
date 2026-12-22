@@ -1,10 +1,8 @@
-// LINKED ACCOUNTS row (account-link spec §3.1, §3.5, §11.1; plan AL-10 static part). Two builds:
-// - dist (the default server, the real build): locally no feeds — the row is a zero-height empty frame, no tile, and
-//   #acct-status lists the five enabled tiles as absent; on CI the owner's ACCOUNT_* variables make tiles, and the specs
-//   below read the build's own #acct-status (realAccountStatus) to know which;
-// - dist-e2e-accounts (SB_E2E_ACCOUNTS=1, the third web server, never deployed): the synthetic fixture feeds of
-//   tests/fixtures/generated. The expected tile set is computed here with the view model's pure part (the same
-//   accountStatus the page uses, spec §11.1 "same pure function"), with the feeds stamped fresh as that build does.
+// The owner's linked accounts: the board of small character cards beside the member card, the dialog with one account's
+// card, and the owner's management panel (?manage). Two builds are read:
+// - dist, the real one: no account locally, so no board; on CI the owner's, so the tests ask its #acct-status which;
+// - dist-e2e-accounts, never deployed: the sample accounts of tests/fixtures/generated, stamped fresh. The tiles to expect
+//   come from accountStatus, the pure function the page uses too.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
@@ -16,13 +14,13 @@ import { ui } from '../../src/i18n/ui';
 import { TILE_SLOTS, accountStatus, type AccountStatus } from '../../src/lib/account-state';
 import { containsTrademark } from '../../src/lib/seo';
 import type { AccountFeed, RiotLinks } from '../../src/lib/generated';
-import { FAKE_HANDLE, FAKE_STEAM, FAKE_TICKET, RELAY, collectViolations, expect, mockRelay, realAccountStatus, test, watchViolations } from './helpers';
+import { FAKE_HANDLE, FAKE_STEAM, FAKE_TICKET, RELAY, collectViolations, expect, horizontalOverflow, mockRelay, realAccountStatus, settle, test, watchViolations } from './helpers';
 import { ACCOUNTS_ORIGIN, ORIGIN } from './ports';
 
 const ROUTES = ['/game/player-log/', '/en/game/player-log/'];
 const FIXTURES = join(process.cwd(), 'tests/fixtures/generated');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-/** The open timeline's last step ends at 1400 ms (TL.foot, spec §3.6); wait a little past it before measuring. */
+/** The open timeline's last step ends at 1400 ms (TL.foot in AccountCard.tsx); wait a little past it before measuring. */
 const SETTLED_MS = 1600;
 
 function fixtureStatus(): AccountStatus {
@@ -41,32 +39,34 @@ async function statusOf(page: Page): Promise<AccountStatus> {
 const REAL = realAccountStatus();
 const REAL_SHOWN = REAL.platforms.filter((p) => p.state === 'shown').length;
 
-test.describe('LINKED ACCOUNTS row — real build', () => {
+test.describe('linked accounts — real build', () => {
   for (const route of ROUTES) {
-    test(`${route}: as built — with feeds one tile per shown platform; without, a zero-height empty frame, no tile, no caption, the showcase unchanged, #acct-status all absent`, async ({ page }) => {
+    test(`${route}: as built — one tile per account shown; with none, no board and no gap: the member card has the whole section, #acct-status lists all as absent`, async ({ page }) => {
       await page.goto(route, { waitUntil: 'load' });
+      await expect(page.locator('#favorite-games [role="tab"]')).toHaveCount(9);
+      const empty = page.locator('#membership .acct-row--empty');
       if (REAL_SHOWN > 0) {
-        // CI: the owner's ACCOUNT_* variables (owner ruling 2026-10-07)
-        await expect(page.locator('#membership .acct-row.acct-row--empty')).toHaveCount(0);
+        // CI: the owner's ACCOUNT_* variables
+        await expect(empty).toHaveCount(0);
         await expect(page.locator('#membership .acct-tile')).toHaveCount(REAL_SHOWN);
-        await expect(page.locator('#favorite-games [role="tab"]')).toHaveCount(9);
         expect((await statusOf(page)).platforms).toEqual(REAL.platforms);
         return;
       }
-      const empty = page.locator('#membership .container.container--hud > astro-island .acct-row.acct-row--empty');
       await expect(empty).toHaveCount(1);
-      expect((await empty.boundingBox())?.height).toBe(0);
-      await expect(page.locator('details.acct-tile')).toHaveCount(0);
-      await expect(page.locator('.acct-links__cap')).toHaveCount(0);
-      await expect(page.locator('#favorite-games [role="tab"]')).toHaveCount(9);
-      await expect(page.locator('.fg-acct')).toHaveCount(0);
-      // the HUD container is exactly as tall as the card grid: the empty frame adds no space
-      const heights = await page.evaluate(() => {
-        const c = document.querySelector('#membership > .container.container--hud') as HTMLElement;
-        const g = c.querySelector('.pl-intro__grid') as HTMLElement;
-        return { container: c.clientHeight, grid: g.getBoundingClientRect().height };
+      await expect(empty).toBeHidden();
+      await expect(page.locator('.acct-links, .acct-tile')).toHaveCount(0);
+      // the card fills the section's content box: neither a column nor a gap is kept for the missing accounts
+      const spare = await page.locator('#membership').evaluate((section) => {
+        const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(section);
+        const outer = section.getBoundingClientRect();
+        const card = section.querySelector('.mcard')!.getBoundingClientRect();
+        return {
+          width: outer.width - parseFloat(paddingLeft) - parseFloat(paddingRight) - card.width,
+          height: outer.height - parseFloat(paddingTop) - parseFloat(paddingBottom) - card.height,
+        };
       });
-      expect(heights.container).toBeCloseTo(heights.grid, 0);
+      expect(spare.width).toBeCloseTo(0, 0);
+      expect(spare.height).toBeCloseTo(0, 0);
       const status = await statusOf(page);
       expect(status.platforms).toEqual(TILE_SLOTS.map((_, slot) => ({ slot, state: 'absent' })));
       expect(Object.keys(status).sort()).toEqual(['platforms', 'runId']);
@@ -74,9 +74,10 @@ test.describe('LINKED ACCOUNTS row — real build', () => {
   }
 });
 
-test.describe('LINKED ACCOUNTS row — fixture build (SB_E2E_ACCOUNTS=1)', () => {
+test.describe('linked accounts — fixture build (SB_E2E_ACCOUNTS=1)', () => {
   const expected = fixtureStatus();
   const shown = expected.platforms.filter((p) => p.state === 'shown').length;
+  const tiles = (page: Page) => page.locator('#membership ul.acct-row > li > button.acct-tile');
 
   test('the fixture feeds make all five tiles', () => {
     expect(shown).toBe(5);
@@ -94,75 +95,70 @@ test.describe('LINKED ACCOUNTS row — fixture build (SB_E2E_ACCOUNTS=1)', () =>
   });
 
   for (const route of ROUTES) {
-    test(`${route}: details.acct-tile count = the view model's shown tiles; #acct-status matches it`, async ({ page }) => {
+    test(`${route}: the board names itself and holds one tile per account the view model shows, the page has no other; #acct-status matches`, async ({ page }) => {
       await page.goto(`${ACCOUNTS_ORIGIN}${route}`, { waitUntil: 'load' });
-      // <details> before hydration, <button> after (AL-11): the same count either way
+      await expect(page.locator('#membership .acct-links h2')).toHaveText(ui[route.startsWith('/en/') ? 'en' : 'ko']['accounts.caption']);
+      // <details> before hydration, <button> after: the same count either way
       await expect(page.locator('#membership ul.acct-row[role="list"] > li > .acct-tile')).toHaveCount(shown);
-      await expect(page.locator('#membership .acct-links__cap')).toBeVisible();
+      await expect(page.locator('.acct-tile')).toHaveCount(shown);
       await expect(page.locator('#favorite-games [role="tab"]')).toHaveCount(9);
-      await expect(page.locator('.fg-acct')).toHaveCount(0);
       const status = await statusOf(page);
       expect(status.platforms.map(({ slot, state }) => ({ slot, state }))).toEqual(expected.platforms.map(({ slot, state }) => ({ slot, state })));
       for (const p of status.platforms) expect(typeof p.fetchedAt === 'string' || p.fetchedAt === undefined).toBe(true);
     });
   }
 
-  for (const width of [375, 1280]) {
-    test(`the row's left edge equals the membership card's left edge at ${width}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(`${ACCOUNTS_ORIGIN}/game/player-log/`, { waitUntil: 'load' });
-      const row = await page.locator('#membership ul.acct-row').boundingBox();
-      const card = await page.locator('#membership .mcard').boundingBox();
-      expect(row).not.toBeNull();
-      expect(Math.abs((row?.x ?? 0) - (card?.x ?? -99))).toBeLessThanOrEqual(0.5);
-    });
-  }
-
-  // PL-6 (named change): the tiles are small character cards now — three per row on a phone (was: all five on one
-  // row at 375), one row at 1280; never a horizontal scroll.
-  for (const width of [320, 375]) {
-    test(`no horizontal scroll with five tiles at ${width}; rows of three at 375`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.goto(`${ACCOUNTS_ORIGIN}/game/player-log/`, { waitUntil: 'load' });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-      if (width === 375) {
-        const tops = await page.locator('#membership ul.acct-row > li').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
-        expect(tops.slice(0, 3).every((t) => t === tops[0])).toBe(true);
-        expect(tops.slice(3).every((t) => t === tops[3])).toBe(true);
-        expect(tops[3]).toBeGreaterThan(tops[0] as number);
-      }
-    });
-  }
-
-  test('PL-6: five character cards at 1280 in one row and at 375 in rows of three; no horizontal scroll at 320', async ({ page }) => {
-    const rows = async () => {
-      const tops = await page.locator('#membership ul.acct-row > li').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
-      const lines = [...new Set(tops)];
-      return lines.map((top) => tops.filter((t) => t === top).length);
-    };
-    await page.setViewportSize({ width: 1280, height: 900 });
+  test('the accounts board lines up with the member card: under it at 375, beside it and as tall at 1280', async ({ page }) => {
+    const fromCard = () =>
+      page.locator('#membership').evaluate((section) => {
+        const card = section.querySelector('.mcard')!.getBoundingClientRect();
+        const board = section.querySelector('.acct-links')!.getBoundingClientRect();
+        return { left: board.left - card.left, right: board.right - card.right, top: board.top - card.top, bottom: board.bottom - card.bottom, under: board.top - card.bottom, beside: board.left - card.right };
+      });
+    await page.setViewportSize({ width: 375, height: 900 });
     await page.goto(`${ACCOUNTS_ORIGIN}/game/player-log/`, { waitUntil: 'load' });
-    await expect(page.locator('#membership ul.acct-row > li > button.acct-tile')).toHaveCount(5);
-    expect(await rows()).toEqual([5]);
-    // every card: an art window in the 128:140 portrait box, at most 136px wide on the desktop track
-    const frames = await page.locator('#membership .acct-tile__frame').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
-    expect(frames).toHaveLength(5);
-    for (const f of frames) {
-      expect(f.w).toBeLessThanOrEqual(136);
-      expect(Math.abs(f.h / f.w - 140 / 128)).toBeLessThan(0.02);
-    }
-    await page.setViewportSize({ width: 375, height: 800 });
-    expect(await rows()).toEqual([3, 2]);
+    await expect(tiles(page)).toHaveCount(5);
+    const phone = await fromCard();
+    expect(Math.abs(phone.left), 'the same left edge').toBeLessThanOrEqual(0.5);
+    expect(Math.abs(phone.right), 'the same right edge').toBeLessThanOrEqual(0.5);
+    expect(phone.under, 'under the card').toBeGreaterThan(0);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const wide = await fromCard();
+    expect(Math.abs(wide.top), 'the same top edge').toBeLessThanOrEqual(0.5);
+    expect(Math.abs(wide.bottom), 'the same bottom edge').toBeLessThanOrEqual(0.5);
+    expect(wide.beside, 'beside the card').toBeGreaterThan(0);
+  });
+
+  test('five small character cards: two a row at 375, all in one row from 768 on; at every width each is a portrait to press and nothing sticks out', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    // every tile keeps a ≥ 44px target
-    for (const box of await page.locator('#membership ul.acct-row > li > button.acct-tile').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))) {
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+    await page.goto(`${ACCOUNTS_ORIGIN}/game/player-log/`, { waitUntil: 'load' });
+    await settle(page);
+    await expect(tiles(page)).toHaveCount(5);
+    for (const { width, rows } of [{ width: 320 }, { width: 375, rows: [2, 2, 1] }, { width: 768, rows: [5] }, { width: 1024, rows: [5] }, { width: 1280, rows: [5] }]) {
+      await page.setViewportSize({ width, height: 800 });
+      const cards = await tiles(page).evaluateAll((els) =>
+        els.map((el) => {
+          const card = el.getBoundingClientRect();
+          const art = el.querySelector('.acct-tile__frame')!.getBoundingClientRect();
+          return { top: Math.round(card.top), width: card.width, height: card.height, right: card.right - el.closest('.acct-links')!.getBoundingClientRect().right, artWidth: art.width, artRatio: art.height / art.width };
+        }),
+      );
+      const tops = cards.map((card) => card.top);
+      if (rows) expect([...new Set(tops)].map((top) => tops.filter((t) => t === top).length), `cards per row at ${width}`).toEqual(rows);
+      for (const card of cards) {
+        expect(card.right, `inside the board at ${width}`).toBeLessThan(0);
+        expect(Math.min(card.width, card.height), `press target at ${width}`).toBeGreaterThanOrEqual(44);
+        // an art window of 128:140; in one row its track is at most 9.5rem wide, 6px of it on each side of the art
+        expect(Math.abs(card.artRatio - 140 / 128), `art window at ${width}`).toBeLessThan(0.02);
+        if (width >= 768) expect(card.artWidth, `art width at ${width}`).toBeLessThanOrEqual(140);
+      }
+      const across = await horizontalOverflow(page);
+      expect(across.offenders, `sticks out at ${width}`).toEqual([]);
+      expect(across.scrollWidth, `sideways scroll at ${width}`).toBeLessThanOrEqual(across.width);
     }
   });
 
-  test('PL-6: no layout shift when the card art loads (width/height reserve)', async ({ page }) => {
+  test('no layout shift when the card art loads (width/height reserve)', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     // the art is lazy: hold every image response until the row has been measured without it
     let release: () => void = () => {};
@@ -174,6 +170,7 @@ test.describe('LINKED ACCOUNTS row — fixture build (SB_E2E_ACCOUNTS=1)', () =>
     await page.goto(`${ACCOUNTS_ORIGIN}/game/player-log/`, { waitUntil: 'domcontentloaded' });
     const row = page.locator('#membership ul.acct-row');
     await row.scrollIntoViewIfNeeded();
+    await expect(page.locator('#membership img.acct-tile__art')).toHaveCount(5);
     const before = await page.locator('#membership ul.acct-row > li').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => [r.width, r.height]));
     // nothing has loaded yet: the boxes measured above are the reserved ones
     expect(await page.locator('#membership img.acct-tile__art').evaluateAll((imgs) => imgs.some((img) => (img as HTMLImageElement).naturalWidth > 0))).toBe(false);
@@ -197,7 +194,7 @@ test.describe('LINKED ACCOUNTS row — fixture build (SB_E2E_ACCOUNTS=1)', () =>
     expect(shift).toBe(0);
   });
 
-  test('PL-6: every card art URL is a /_astro/ file without a trademark term; no request leaves 127.0.0.1', async ({ page }) => {
+  test('every card art URL is a /_astro/ file without a trademark term; no request leaves 127.0.0.1', async ({ page }) => {
     const outside: string[] = [];
     page.on('request', (req) => {
       const url = new URL(req.url());
@@ -216,7 +213,7 @@ test.describe('LINKED ACCOUNTS row — fixture build (SB_E2E_ACCOUNTS=1)', () =>
       expect(containsTrademark(url), url).toBe(false);
     }
     // hydrated (client:idle): the <details> became buttons; a picture of the old ones would leave the page mid-scroll
-    await expect(page.locator('#membership ul.acct-row > li > button.acct-tile')).toHaveCount(5);
+    await expect(tiles(page)).toHaveCount(5);
     for (const img of await imgs.all()) {
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
@@ -224,7 +221,7 @@ test.describe('LINKED ACCOUNTS row — fixture build (SB_E2E_ACCOUNTS=1)', () =>
     expect(outside).toEqual([]);
   });
 
-  test('PL-6: with a Riot card shown the footer carries the Riot assets notice', async ({ page }) => {
+  test('with a Riot card shown the footer carries the Riot assets notice', async ({ page }) => {
     for (const route of ROUTES) {
       await page.goto(`${ACCOUNTS_ORIGIN}${route}`, { waitUntil: 'load' });
       await expect(page.locator('#membership ul.acct-row [data-skin="lol"] img.acct-tile__art')).toHaveCount(1);
@@ -251,7 +248,7 @@ test.describe('LINKED ACCOUNTS row — fixture build (SB_E2E_ACCOUNTS=1)', () =>
   });
 });
 
-// AL-11: the dialog shell on the fixture build (spec §3.1 mount swap, §3.2, §3.7).
+// The dialog around an account's card: keyboard, pointer, sizes, high contrast, English labels.
 test.describe('account dialog shell — fixture build', () => {
   const tiles = (page: Page) => page.locator('#membership ul.acct-row > li > button.acct-tile');
   const dialog = (page: Page) => page.locator('dialog#acct-dlg');
@@ -274,7 +271,7 @@ test.describe('account dialog shell — fixture build', () => {
       await expect(page.locator('#acct-game')).toHaveText(KO_GAMES[1]!);
       await expect(page.locator('.acct-dlg__close')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.classList.contains('is-scroll-locked'))).toBe(true);
-      // the dialog fits the viewport: max(560, vw - 32) wide, 100dvh - 32 tall at most, no page scroll sideways
+      // the dialog fits the viewport: min(560, vw - 32) wide, 100dvh - 32 tall at most, no page scroll sideways
       const box = await dialog(page).boundingBox();
       expect(box?.width ?? 999).toBeLessThanOrEqual(Math.min(560, width - 32) + 0.5);
       expect(box?.height ?? 999).toBeLessThanOrEqual(height - 32 + 0.5);
@@ -348,18 +345,7 @@ test.describe('account dialog shell — fixture build', () => {
     });
   }
 
-  test('reduced motion: the dialog opens and closes with the short fade', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await ready(page, 1280, 800);
-    expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe('reduce');
-    await tiles(page).first().click();
-    await expect(dialog(page)).toHaveAttribute('data-state', 'open');
-    expect(await dialog(page).evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0.15s');
-    await page.keyboard.press('Escape');
-    await expect(dialog(page)).toBeHidden({ timeout: 1000 });
-  });
-
-  test('forced colours: the open dialog keeps a visible 1px edge (G-012)', async ({ page }) => {
+  test('forced colours: the open dialog keeps a visible 1px edge', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await ready(page, 1280, 800);
     await tiles(page).first().click();
@@ -382,8 +368,8 @@ test.describe('account dialog shell — fixture build', () => {
   });
 });
 
-// AL-12: the card in the dialog, the open timeline, reduced motion (spec §3.2–3.7; fix-brief A-01, A-02).
-test.describe('account card — fixture build (AL-12)', () => {
+// The card in the dialog: its words and numbers, the open timeline, reduced motion.
+test.describe('account card — fixture build', () => {
   const tiles = (page: Page) => page.locator('#membership ul.acct-row > li > button.acct-tile');
   const dialog = (page: Page) => page.locator('dialog#acct-dlg');
 
@@ -414,6 +400,7 @@ test.describe('account card — fixture build (AL-12)', () => {
       await tiles(page).first().click();
       await expect(dialog(page)).toHaveAttribute('data-state', 'open');
       await page.waitForTimeout(SETTLED_MS);
+      const labels: string[] = [];
       for (let i = 0; i < 5; i++) {
         if (i > 0) {
           await page.keyboard.press('ArrowRight');
@@ -422,12 +409,12 @@ test.describe('account card — fixture build (AL-12)', () => {
         }
         const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
         expect(axe.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`), `axe, card ${i + 1}`).toEqual([]);
-        // G-009: no landmark or labelled region in the dialog
+        // no landmark or labelled region in the dialog
         await expect(dialog(page).locator('section, [role="region"], article, aside, nav, main')).toHaveCount(0);
-        // G-006: the ko page's stat labels are Korean
-        for (const dt of await dialog(page).locator('.acct-dlg__card:not(.acct-dlg__card--out) dl dt').allTextContents()) expect(dt).toMatch(/[가-힣]/);
+        labels.push(...(await dialog(page).locator('.acct-dlg__card:not(.acct-dlg__card--out) dl dt').allTextContents()));
       }
-      await expect(page.locator('.fg-acct')).toHaveCount(0); // F-050, G-001: no overlay card on the showcase
+      expect(labels).toHaveLength(6); // zzz 1 + genshin 4 + steam 1
+      for (const label of labels) expect(label).toMatch(/[가-힣]/);
       expect(await collectViolations(page)).toEqual([]);
       // no relay or GitHub request without ?manage, and nothing leaves the preview host
       expect([...hosts].filter((h) => h.endsWith('workers.dev') || h === 'api.github.com')).toEqual([]);
@@ -436,12 +423,13 @@ test.describe('account card — fixture build (AL-12)', () => {
   }
 
   for (const width of [375, 768, 1440]) {
-    test(`no value wraps mid-number and the fetched-at line is one line at ${width} (G-004, G-005)`, async ({ page }) => {
+    test(`no value wraps mid-number and the fetched-at line is one line at ${width}`, async ({ page }) => {
       await ready(page, width, 900);
       await tiles(page).first().click();
       await expect(dialog(page)).toHaveAttribute('data-state', 'open');
       await page.waitForTimeout(SETTLED_MS);
       let checked = 0;
+      let dated = 0;
       for (let i = 0; i < 5; i++) {
         if (i > 0) {
           await page.keyboard.press('ArrowRight');
@@ -452,13 +440,17 @@ test.describe('account card — fixture build (AL-12)', () => {
           expect(dd.lines, `dd "${dd.text}"`).toBe(1);
           checked++;
         }
-        for (const line of await lineCounts(page, `${card} .acct-card__asof`)) expect(line.lines, line.text).toBe(1);
+        for (const line of await lineCounts(page, `${card} .acct-card__asof`)) {
+          expect(line.lines, line.text).toBe(1);
+          dated++;
+        }
       }
       expect(checked).toBe(6); // zzz 1 + genshin 4 + steam 1
+      expect(dated).toBe(3); // the same three; a Riot card is a link without a time
     });
   }
 
-  test('JavaScript off: the stat values and Korean labels are in the served HTML (G-010, G-006)', async ({ request }) => {
+  test('JavaScript off: the stat values and Korean labels are in the served HTML', async ({ request }) => {
     const html = await (await request.get(`${ACCOUNTS_ORIGIN}/game/player-log/`)).text();
     for (const pair of ['<dt>모험 등급</dt><dd>57</dd>', '<dt>업적</dt><dd>812</dd>', '<dt>나선 비경</dt><dd>12층 3방</dd>', '<dt>인터노트 레벨</dt><dd>55</dd>', '<dt>Steam 레벨</dt><dd>42</dd>']) {
       expect(html).toContain(pair);
@@ -470,18 +462,18 @@ test.describe('account card — fixture build (AL-12)', () => {
     // the ghost lives 380 ms by design: it is recorded in the page as the DOM changes (a MutationObserver set before the
     // click), never sampled by polling, which a loaded runner can start after the ghost is already gone
     await page.evaluate(() => {
-      const w = window as Window & { __ghost?: { frames: number; corners: number } };
-      const seen = (w.__ghost = { frames: 0, corners: 0 });
+      const w = window as Window & { __ghost?: { frames: number; lines: number } };
+      const seen = (w.__ghost = { frames: 0, lines: 0 });
       new MutationObserver(() => {
         const frames = document.querySelectorAll('dialog#acct-dlg .acct-dlg__ghost');
         seen.frames = Math.max(seen.frames, frames.length);
-        if (frames.length) seen.corners = Math.max(seen.corners, frames[0]!.querySelectorAll('.acct-dlg__ghost-corner').length);
+        if (frames.length) seen.lines = Math.max(seen.lines, frames[0]!.querySelectorAll('.acct-dlg__ghost-line').length);
       }).observe(document.body, { childList: true, subtree: true });
     });
     await tiles(page).nth(1).click();
-    const ghost = () => page.evaluate(() => (window as Window & { __ghost?: { frames: number; corners: number } }).__ghost!);
+    const ghost = () => page.evaluate(() => (window as Window & { __ghost?: { frames: number; lines: number } }).__ghost!);
     await expect.poll(async () => (await ghost()).frames).toBe(1);
-    expect((await ghost()).corners).toBe(4);
+    expect((await ghost()).lines).toBe(1);
     const first = dialog(page).locator('.acct-dlg__card:not(.acct-dlg__card--out) dl dd').first();
     await expect(first.locator('[aria-hidden="true"]')).toHaveCount(1); // counting
     await expect(first.locator('.sr-only')).toHaveText('57');
@@ -492,10 +484,9 @@ test.describe('account card — fixture build (AL-12)', () => {
   });
 
   for (const path of ['os', 'site'] as const) {
-    test(`reduced motion (${path === 'os' ? 'OS setting' : 'site toggle'}): no ghost, no count-up, final values at once`, async ({ page }) => {
+    test(`reduced motion (${path === 'os' ? 'OS setting' : 'site toggle'}): a short fade in and out, no ghost, no count-up, final values at once`, async ({ page }) => {
       if (path === 'os') await page.emulateMedia({ reducedMotion: 'reduce' });
       else await page.addInitScript(() => localStorage.setItem('sb:motion', 'off'));
-      let ghostSeen = false;
       await ready(page, 1280, 800);
       expect(await page.evaluate(() => document.documentElement.getAttribute('data-motion'))).toBe('reduce');
       await page.evaluate(() => {
@@ -510,13 +501,14 @@ test.describe('account card — fixture build (AL-12)', () => {
       expect(await dialog(page).evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0.15s');
       await page.keyboard.press('ArrowRight');
       await expect(dialog(page).locator('.acct-dlg__card--out')).toHaveCount(0);
-      ghostSeen = await page.evaluate(() => (window as unknown as { __ghost?: boolean }).__ghost === true);
-      expect(ghostSeen).toBe(false);
+      await page.keyboard.press('Escape');
+      await expect(dialog(page)).toBeHidden({ timeout: 1000 });
+      expect(await page.evaluate(() => (window as unknown as { __ghost?: boolean }).__ghost === true)).toBe(false);
     });
   }
 });
 
-// Owner mode (?manage; spec §4.1–§4.8, §11.1). The management copy is the panel's (src/i18n/accounts-admin.ts); the row's
+// Owner mode (?manage). The management copy is the panel's (src/i18n/accounts-admin.ts); the row's
 // words ("연동 관리", the state words) are visitor copy from ui.ts.
 const A = adminCopy.ko;
 const PANEL_CONTROLS = 'dialog#acct-dlg button, dialog#acct-dlg a[href], dialog#acct-dlg summary, dialog#acct-dlg input:not([type="checkbox"])';
