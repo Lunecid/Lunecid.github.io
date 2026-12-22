@@ -18,7 +18,7 @@ const JOINTS = [
   '(?:그림|표|Figures?|Figs?\\.|Table) \\d', // a figure's number: "그림 1"
   '\\d (?:m|km|cm|s|ms|px|KB|MB|GB)\\b', // a value and its unit: "300 m"
   '(?<![\\p{L}\\p{N}-])[\\p{L}\\p{N}]{1,4}(?:-[\\p{L}\\p{N}]{1,4})*-[\\p{L}\\p{N}]', // a short first half: "t-검정", "out-of-fold"
-  '-(?:[가-힣]|\\p{L}{1,3}(?![\\p{L}\\p{N}]))', // a short second half, a hyphen before Korean: "follow-up", "모델-기반"
+  '-(?:[가-힣]|[\\p{L}\\p{N}]{1,3}(?![\\p{L}\\p{N}]))', // a short second half, a hyphen before Korean: "follow-up", "COVID-19", "모델-기반"
 ];
 const JOINT = new RegExp(`(${JOINTS.join('|')})`, 'u');
 

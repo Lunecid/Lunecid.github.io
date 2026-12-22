@@ -18,7 +18,7 @@ describe('atJoints: where a line must not turn', () => {
     ['a key and what it stands for', '군집 0=일반 주거지역, 3=주거·교통 허브', ['0=일', '3=주', '거·']],
     ['the number of a figure', '(그림 1, 2) and Figure 2, Fig. 3, Table 1', ['그림 1', 'Figure 2', 'Fig. 3', 'Table 1']],
     ['a value and its unit', 'within 300 m of 24 schools, 10 s', ['0 m', '0 s']],
-    ['a hyphened word with a short half, which would hang alone', 'Welch t-검정, K-Means, out-of-fold, day-of-week, follow-up, ROC-AUC, 7-day', ['t-검', 'K-M', 'out-of-f', 'day-of-w', '-up', 'ROC-A', '7-d']],
+    ['a hyphened word with a short half, which would hang alone', 'Welch t-검정, K-Means, out-of-fold, day-of-week, follow-up, ROC-AUC, 7-day, COVID-19', ['t-검', 'K-M', 'out-of-f', 'day-of-w', '-up', 'ROC-A', '7-d', '-19']],
     ['a hyphen before Korean', '팀-단계, 데이터-기반', ['팀-단', '데이터-기']],
     ['a long hyphened word turns after its hyphen, as in print', 'battle-royale, minute-resolution', []],
     ['ordinary text', 'Python, scikit-learn: AUC 0.675 (paper) and other matches', []],
