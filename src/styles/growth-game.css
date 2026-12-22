@@ -147,10 +147,10 @@
     background: var(--read-text); opacity: .4;
   }
   :root[data-variant="game"] .gq-sky i.tw { background: var(--hl2); opacity: .7; }
-  /* the role levels: a label at the left edge and a dotted line the stars stand on (dashes belong to the open slots); a
-     border, so forced colours repaint it */
+  /* the role levels: a label at the left edge and a dotted line the stars stand on (dashes belong to the open slots), up
+     to the open slots' column: they have no level. A border, so forced colours repaint it */
   :root[data-variant="game"] .gq-axis {
-    display: grid; grid-row: 2; grid-column: 1 / -1; height: var(--gq-band);
+    display: grid; grid-row: 2; grid-column: 1 / -2; height: var(--gq-band);
     font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; line-height: 1.2; color: var(--read-muted);
   }
   :root[data-variant="game"] .gq-axis > span { grid-area: 1 / 1; align-self: start; margin-top: calc(var(--y) * 1px - .6em); display: flex; align-items: center; gap: 8px; }

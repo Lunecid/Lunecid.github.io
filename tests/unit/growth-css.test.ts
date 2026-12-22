@@ -79,7 +79,7 @@ describe('growth infographic sheets (GR-2, GR-3)', () => {
     const body = strip(read('src/styles/growth-game.css'));
     expect(body).toMatch(/\.gq-path, [^{]*\.gq-axis \{ display: none; \}/);
     const desktop = body.slice(body.indexOf('@media (min-width: 1000px)'));
-    expect(desktop).toMatch(/\.gq-axis \{\s*display: grid;/);
+    expect(desktop).toMatch(/\.gq-axis \{\s*display: grid; grid-row: 2; grid-column: 1 \/ -2;/); // not under the open slot: it has no level
     expect(desktop).toMatch(/\.gq-lvl::after \{ content: ""; [^}]*border-top: 1px dotted var\(--hud-line-dash\);[^}]*pointer-events: none;/);
     const forced = body.slice(body.indexOf('@media (forced-colors: active)'), body.indexOf('@media print'));
     expect(forced).not.toMatch(/gq-axis|gq-lvl/);
