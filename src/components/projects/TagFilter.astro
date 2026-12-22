@@ -1,22 +1,21 @@
 ---
-// Tag filter for /projects/ (spec §3 "카트리지 그리드 + 태그 필터"). Single choice, aria-pressed buttons.
-// Without JS the whole group stays hidden and every cartridge is visible (Review Focus 5).
-// The script toggles `hidden` on every [data-tags] item inside #<controls>.
+// The tag filter of a page that shows every work, the same in both versions: one choice, aria-pressed buttons, each with the
+// number of works it leaves. A tag that a single work carries filters nothing, so it gets no button. Without JavaScript the
+// group stays hidden and every work is in view. The script toggles `hidden` on the [data-tags] items inside #<controls>.
 import { ui, type Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import { TAG_KEYS, tagLabel, type TagKey } from '../../content/tags';
 
 interface Props {
   lang: Lang;
-  keys: TagKey[];
+  /** Every work the filter can show, in any order. */
+  works: readonly { tagKeys: readonly TagKey[] }[];
+  /** Id of the list that holds the works. */
   controls: string;
 }
 
-const { lang, keys, controls } = Astro.props;
-// P2-8 (controller ruling 5): a tag with fewer than 2 projects adds noise, not a useful filter — hidden entirely.
-const ordered = TAG_KEYS.filter((key) => keys.includes(key));
-const countTemplate = ui[lang]['projects.count'];
-const countTemplateOne = ui[lang]['projects.countOne'];
+const { lang, works, controls } = Astro.props;
+const tags = TAG_KEYS.map((key) => ({ key, n: works.filter((work) => work.tagKeys.includes(key)).length })).filter(({ n }) => n > 1);
 ---
 
 <div
@@ -25,21 +24,19 @@ const countTemplateOne = ui[lang]['projects.countOne'];
   aria-label={t(lang, 'projects.filterLabel')}
   data-tag-filter
   data-controls={controls}
-  data-count-template={countTemplate}
-  data-count-template-one={countTemplateOne}
+  data-count-template={ui[lang]['projects.count']}
+  data-count-template-one={ui[lang]['projects.countOne']}
 >
-  <button type="button" class="tag-filter__btn" aria-pressed="true" aria-controls={controls} data-tag-all>{t(lang, 'projects.filterAll')}</button>
-  {
-    ordered.map((key) => (
-      <button type="button" class="tag-filter__btn" aria-pressed="false" aria-controls={controls} data-tag={key}>{tagLabel(key, lang)}</button>
-    ))
-  }
-  <p class="tag-filter__status sr-only" role="status" data-tag-filter-status></p>
+  <div class="tabs">
+    <button type="button" aria-pressed="true" aria-controls={controls} data-tag-all>{t(lang, 'projects.filterAll')} <b>{works.length}</b></button>
+    {tags.map(({ key, n }) => <button type="button" aria-pressed="false" aria-controls={controls} data-tag={key}>{tagLabel(key, lang)} <b>{n}</b></button>)}
+  </div>
+  <p class="sr-only" role="status" data-tag-filter-status></p>
 </div>
 
 <script>
-  // P2-8 (controller ruling 5): the selection lives in ?tag=, restored on load and on browser back/forward, so
-  // leaving a project and returning (or sharing the filtered URL) does not silently reset to "all".
+  // The selection lives in ?tag=, restored on load and on browser back/forward, so leaving for a work and returning (or
+  // sharing the filtered URL) does not silently reset to "all".
   const TAG_PARAM = 'tag';
 
   // Reduced motion or no View Transitions API: a direct swap. Chrome 111–124 take only the callback form (no types).
@@ -60,19 +57,15 @@ const countTemplateOne = ui[lang]['projects.countOne'];
     const templateOne = root.dataset.countTemplateOne ?? template;
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
     const validKeys = new Set(buttons.map((b) => b.dataset.tag).filter((key): key is string => key !== undefined));
-    // Fix round 2 item 8: tracks the tag `apply()` last actually applied, so the popstate listener below can tell
-    // a real filter change (back/forward past a click) from a same-page history entry that has nothing to do
-    // with the filter (a skip-link or any other in-page #hash jump also pushes a history entry the browser will
-    // later pop).
+    // The tag applied last: popstate also fires for history entries that have nothing to do with the filter (a skip
+    // link or any other #hash jump), and those must not announce the list again.
     let current: string | null = null;
     // Counts the swaps; a click's swap that is still waiting for its view transition when a newer apply() has run
     // (a fast back/forward) is stale and does nothing.
     let swaps = 0;
 
-    // Fix round 1 minor: `announce` is false for the initial-load call — a role="status" region should not speak
-    // up the moment the page appears, only in response to something the visitor did (a click, or a real
-    // navigation via back/forward).
-    // `glide` (a click only): the cards change inside a view transition of type `filter`, so the remaining ones move
+    // `announce` is false on load: the status region speaks only after something the visitor did.
+    // `glide` (a click only): the works change inside a view transition of type `filter`, so the remaining ones move
     // to their new places; the pressed state, the status line and the URL stay synchronous.
     const apply = (key: string | null, { updateUrl = true, announce = true, glide = false }: { updateUrl?: boolean; announce?: boolean; glide?: boolean } = {}): void => {
       for (const button of buttons) {
@@ -112,14 +105,10 @@ const countTemplateOne = ui[lang]['projects.countOne'];
       const key = new URL(location.href).searchParams.get(TAG_PARAM);
       return key !== null && validKeys.has(key) ? key : null;
     };
-    // An unknown/stale ?tag= (a removed tag, a typo, a hand-edited URL) shows "all" — and fix round 1 minor: the
-    // address bar is corrected to match (dropped via replaceState), not left pointing at a value the UI ignores.
+    // An unknown ?tag= (a removed tag, a typo) shows "all" and leaves the address bar.
     const rawParam = new URL(location.href).searchParams.get(TAG_PARAM);
     const hadInvalidParam = rawParam !== null && !validKeys.has(rawParam);
     apply(fromUrl(), { updateUrl: hadInvalidParam, announce: false });
-    // Fix round 2 item 8: only announce (and only re-apply at all) when the tag this popstate lands on actually
-    // differs from the one already showing — a #hash-only history entry (e.g. the skip link, or ImageViewer's
-    // `#view-<id>`) fires popstate too, but ?tag= never changed, so there is nothing to announce.
     window.addEventListener('popstate', () => {
       const next = fromUrl();
       if (next === current) return;
@@ -131,27 +120,16 @@ const countTemplateOne = ui[lang]['projects.countOne'];
 </script>
 
 <style>
-  .tag-filter { display: none; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  :global(html.js) .tag-filter { display: flex; }
-  .tag-filter__btn {
-    min-height: var(--tap); padding: 0 14px;
-    border: 1px solid var(--hud-line); border-radius: 0; background: var(--hud-panel); color: var(--hud-text);
-    font: 600 var(--fs-label)/1 var(--font-sans); cursor: pointer;
-    transition: color var(--dur-hover) linear, background-color var(--dur-hover) linear, border-color var(--dur-hover) linear, transform var(--dur-press) var(--ease-out);
-  }
-  @media (hover: hover) {
-    .tag-filter__btn:hover { border-color: var(--accent); }
-  }
-  .tag-filter__btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .tag-filter__btn:active { transform: scale(.96); }
-  /* F-022: no scale under reduce; pressed/aria colour states stay. */
-  :global(:root[data-motion="reduce"]) .tag-filter__btn:active { transform: none; }
+  /* the first word stands on the page's edge: a tab's own padding hangs outside it */
+  .tag-filter { display: none; margin-inline: -.75rem; }
+  :global(html.js) .tag-filter { display: block; }
+  @media print { :global(html.js) .tag-filter { display: none; } }
 </style>
 
 <style is:global>
-  /* A filter click (a view transition of type `filter`): each card is its own group while the transition runs, so
-     the remaining cards move to their new places over --dur-reflow; a card that leaves or arrives fades like a page;
-     the rest of the page (the root) does not animate. */
+  /* A filter click (a view transition of type `filter`): each work is its own group while the transition runs, so the
+     remaining ones move to their new places over --dur-reflow; one that leaves or arrives fades like a page; the rest of
+     the page (the root) does not animate. */
   :root:active-view-transition-type(filter) #project-grid > [data-tags] { view-transition-name: match-element; view-transition-class: pcard; }
   ::view-transition-group(*.pcard) { animation-duration: var(--dur-reflow); animation-timing-function: var(--ease-wipe); }
   ::view-transition-old(*.pcard):only-child { animation: vt-out var(--dur-nav-out) var(--ease-in) both; }

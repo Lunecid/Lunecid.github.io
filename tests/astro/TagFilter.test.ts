@@ -2,32 +2,39 @@ import { transform } from 'esbuild';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import TagFilter from '../../src/components/projects/TagFilter.astro';
+import type { TagKey } from '../../src/content/tags';
 import { readSource, renderAstro } from './helpers';
 
-const labelsOf = (html: string): string[] => [...html.matchAll(/data-tag="[a-z-]+"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1] ?? '');
+/** 'Machine learning 2': a button's words as they are read out. */
+const labelsOf = (html: string): string[] =>
+  [...html.matchAll(/data-tag="[a-z-]+"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => (m[1] ?? '').replace(/<[^>]*>/g, '').trim());
+const works = (...tags: TagKey[][]): { tagKeys: TagKey[] }[] => tags.map((tagKeys) => ({ tagKeys }));
 
 describe('TagFilter.astro', () => {
-  it("group labelled by projects.filterLabel with an 'all' button pressed", async () => {
-    const ko = await renderAstro(TagFilter, { props: { lang: 'ko', keys: ['nlp', 'ml'], controls: 'project-grid' } });
+  it("group labelled by projects.filterLabel with an 'all' button pressed; every button says how many works it leaves", async () => {
+    const shown = works(['nlp', 'ml'], ['ml'], ['nlp']);
+    const ko = await renderAstro(TagFilter, { props: { lang: 'ko', works: shown, controls: 'project-grid' } });
     expect(ko).toMatch(/<div[^>]*class="tag-filter"[^>]*role="group"[^>]*aria-label="태그로 거르기"/);
-    expect(ko).toMatch(/<button[^>]*aria-pressed="true"[^>]*data-tag-all[^>]*>전체<\/button>/);
+    expect(ko).toMatch(/<button[^>]*aria-pressed="true"[^>]*data-tag-all[^>]*>전체 <b[^>]*>3<\/b><\/button>/);
     expect(ko.match(/aria-pressed="true"/g) ?? []).toHaveLength(1);
     expect(ko.match(/aria-pressed="false"/g) ?? []).toHaveLength(2);
-    const en = await renderAstro(TagFilter, { props: { lang: 'en', keys: ['nlp'], controls: 'project-grid' } });
+    const en = await renderAstro(TagFilter, { props: { lang: 'en', works: shown, controls: 'project-grid' } });
     expect(en).toMatch(/aria-label="Filter by tag"/);
-    expect(en).toMatch(/>All<\/button>/);
+    expect(en).toMatch(/>All <b[^>]*>3<\/b><\/button>/);
   });
 
-  it('one button per given key in TAG_KEYS order with localized labels', async () => {
-    const ko = await renderAstro(TagFilter, { props: { lang: 'ko', keys: ['viz', 'nlp', 'ml', 'nlp'], controls: 'project-grid' } });
+  it('one button per tag of at least two works, in TAG_KEYS order with localized labels', async () => {
+    const shown = works(['viz', 'nlp', 'ml'], ['nlp', 'viz'], ['ml', 'viz', 'stats'], []);
+    const ko = await renderAstro(TagFilter, { props: { lang: 'ko', works: shown, controls: 'project-grid' } });
     expect([...ko.matchAll(/data-tag="([a-z-]+)"/g)].map((m) => m[1])).toEqual(['ml', 'viz', 'nlp']);
-    expect(labelsOf(ko)).toEqual(['머신러닝', '시각화', '자연어 처리']);
-    const en = await renderAstro(TagFilter, { props: { lang: 'en', keys: ['viz', 'nlp', 'ml'], controls: 'project-grid' } });
-    expect(labelsOf(en)).toEqual(['Machine learning', 'Visualization', 'NLP']);
+    expect(labelsOf(ko)).toEqual(['머신러닝 2', '시각화 3', '자연어 처리 2']);
+    const en = await renderAstro(TagFilter, { props: { lang: 'en', works: shown, controls: 'project-grid' } });
+    expect(labelsOf(en)).toEqual(['Machine learning 2', 'Visualization 3', 'NLP 2']);
   });
 
   it('buttons carry data-tag keys and aria-controls the grid', async () => {
-    const html = await renderAstro(TagFilter, { props: { lang: 'ko', keys: ['nlp', 'ml'], controls: 'project-grid' } });
+    const shown = works(['nlp', 'ml'], ['nlp', 'ml']);
+    const html = await renderAstro(TagFilter, { props: { lang: 'ko', works: shown, controls: 'project-grid' } });
     const buttons = html.match(/<button\b[^>]*>/g) ?? [];
     expect(buttons).toHaveLength(3);
     for (const button of buttons) {
@@ -37,9 +44,9 @@ describe('TagFilter.astro', () => {
     expect(buttons.filter((button) => /data-tag="/.test(button))).toHaveLength(2);
     expect(html).toMatch(/data-controls="project-grid"/);
     expect(html).toMatch(/data-count-template="\{n\}개"/);
-    // P2-8: a separate singular template ("1 project", not "1 projects" — Korean has no distinction).
+    // a separate singular template: "1 project", not "1 projects" (Korean has no distinction)
     expect(html).toMatch(/data-count-template-one="\{n\}개"/);
-    const en = await renderAstro(TagFilter, { props: { lang: 'en', keys: ['nlp', 'ml'], controls: 'project-grid' } });
+    const en = await renderAstro(TagFilter, { props: { lang: 'en', works: shown, controls: 'project-grid' } });
     expect(en).toMatch(/data-count-template="\{n\} projects"/);
     expect(en).toMatch(/data-count-template-one="\{n\} project"/);
     expect(html).toMatch(/<p[^>]*role="status"[^>]*data-tag-filter-status/);
@@ -48,13 +55,12 @@ describe('TagFilter.astro', () => {
 
   it('filter UI is hidden without JS', () => {
     const source = readSource('src/components/projects/TagFilter.astro');
-    expect(source).toMatch(/\.tag-filter\s*\{[^}]*display:\s*none/);
-    expect(source).toMatch(/:global\(html\.js\)\s*\.tag-filter/);
-    expect(source).toMatch(/:global\(html\.js\)\s*\.tag-filter\s*\{[^}]*display:\s*flex/);
+    expect(source).toMatch(/\n  \.tag-filter\s*\{[^}]*display:\s*none/);
+    expect(source).toMatch(/:global\(html\.js\)\s*\.tag-filter\s*\{[^}]*display:\s*block/);
   });
 });
 
-// R1 (motion audit): a click swaps the cards inside one same-document view transition of type `filter`, so the
+// A click swaps the cards inside one same-document view transition of type `filter`, so the
 // remaining cards glide to their new places. The component's module script runs here in a JSDOM window with a stub
 // document.startViewTransition that records its argument and runs the update only when the test says so.
 // jsdom ships no type declarations; this test needs only its constructor.
@@ -68,10 +74,10 @@ async function mount(opts: { api?: Api; reduce?: boolean; search?: string } = {}
   const source = readSource('src/components/projects/TagFilter.astro');
   const script = /<script>([\s\S]*?)<\/script>/.exec(source)![1]!;
   const js = (await transform(script, { loader: 'ts' })).code;
-  const markup = await renderAstro(TagFilter, { props: { lang: 'en', keys: ['ml', 'viz'], controls: 'project-grid' } });
+  const markup = await renderAstro(TagFilter, { props: { lang: 'en', works: works(['ml'], ['viz'], ['ml', 'viz']), controls: 'project-grid' } });
   const dom = new JSDOM(
     `<!doctype html><html class="js" data-motion="${reduce ? 'reduce' : 'full'}"><body>${markup}` +
-      '<div id="project-grid"><article data-tags="ml">a</article><article data-tags="viz">b</article><article data-tags="ml viz">c</article></div></body></html>',
+      '<ul id="project-grid"><li data-tags="ml">a</li><li data-tags="viz">b</li><li data-tags="ml viz">c</li></ul></body></html>',
     { url: `https://lunecid.github.io/en/game/projects/${search}`, runScripts: 'outside-only' },
   );
   const { window } = dom;
@@ -93,8 +99,8 @@ async function mount(opts: { api?: Api; reduce?: boolean; search?: string } = {}
   return { window, doc, stub, button, hidden, status };
 }
 
-describe('TagFilter.astro reflow (R1)', () => {
-  it('R1: a click swaps the cards inside one view transition of type filter; aria-pressed and the status change at once', async () => {
+describe('TagFilter.astro reflow', () => {
+  it('a click swaps the cards inside one view transition of type filter; aria-pressed and the status change at once', async () => {
     const { stub, button, hidden, status, window } = await mount();
     expect(stub.calls).toEqual([]);
     button('ml').click();
@@ -111,7 +117,7 @@ describe('TagFilter.astro reflow (R1)', () => {
     expect(hidden()).toEqual([false, true, false]);
   });
 
-  it('R1: the first apply and popstate never start a view transition', async () => {
+  it('the first apply and popstate never start a view transition', async () => {
     const { stub, button, hidden, window } = await mount({ search: '?tag=viz' });
     expect(stub.calls).toEqual([]);
     expect(hidden()).toEqual([true, false, false]);
@@ -122,7 +128,7 @@ describe('TagFilter.astro reflow (R1)', () => {
     expect(hidden()).toEqual([false, true, false]);
   });
 
-  it('R1: reduced motion or no API → a direct swap', async () => {
+  it('reduced motion or no API → a direct swap', async () => {
     const reduced = await mount({ reduce: true });
     reduced.button('viz').click();
     expect(reduced.stub.calls).toEqual([]);
@@ -133,7 +139,7 @@ describe('TagFilter.astro reflow (R1)', () => {
     expect(none.button('viz').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('R1: when the object form throws (Chrome 111–124) the callback form is used', async () => {
+  it('when the object form throws (Chrome 111–124) the callback form is used', async () => {
     const { stub, button, hidden } = await mount({ api: 'callback-only' });
     button('viz').click();
     expect(stub.calls).toHaveLength(2);
@@ -143,7 +149,7 @@ describe('TagFilter.astro reflow (R1)', () => {
     expect(hidden()).toEqual([true, false, false]);
   });
 
-  it('R1: a back/forward that lands while a click\'s swap is pending wins; the stale swap does nothing', async () => {
+  it('a back/forward that lands while a click\'s swap is pending wins; the stale swap does nothing', async () => {
     const { stub, button, hidden, window } = await mount();
     button('viz').click();
     expect(stub.calls).toHaveLength(1);
@@ -156,7 +162,7 @@ describe('TagFilter.astro reflow (R1)', () => {
     expect(button('ml').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('R1: the cards are named only during a filter transition and glide over --dur-reflow; the root does not animate', () => {
+  it('the cards are named only during a filter transition and glide over --dur-reflow; the root does not animate', () => {
     const css = readSource('src/components/projects/TagFilter.astro').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
     expect(css).toContain(':root:active-view-transition-type(filter) #project-grid > [data-tags] { view-transition-name: match-element; view-transition-class: pcard; }');
     expect(css).toContain('::view-transition-group(*.pcard) { animation-duration: var(--dur-reflow); animation-timing-function: var(--ease-wipe); }');

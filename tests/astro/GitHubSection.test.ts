@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import GitHubSection from '../../src/components/github/GitHubSection.astro';
 import { usableGitHub, type GitHubData, type GitHubDay, type GitHubRepo } from '../../src/lib/generated';
-import { renderAstro } from './helpers';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-
-const HAS_GHOST = existsSync(join(process.cwd(), 'src/assets/ghost/miku-v6.webp')); // GhostArt renders nothing without its asset
+import { readSource, renderAstro } from './helpers';
 
 const FIXED_NOW = new Date('2026-09-26T00:00:00.000Z');
 const DAY = 86_400_000;
@@ -59,6 +55,8 @@ function fixture(overrides: Partial<GitHubData> = {}): GitHubData {
 }
 
 const withoutScripts = (html: string): string => html.replace(/<script\b[\s\S]*?<\/script>/g, '').trim();
+const section = (data: GitHubData | undefined, lang: 'ko' | 'en' = 'ko'): Promise<string> => renderAstro(GitHubSection, { props: { lang, data } });
+const namesOf = (html: string): (string | undefined)[] => [...html.matchAll(/class="gh__name[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]);
 
 beforeEach(() => {
   vi.useFakeTimers({ now: FIXED_NOW, toFake: ['Date'] });
@@ -76,61 +74,61 @@ describe('GitHubSection.astro', () => {
       fixture({ fetchedAt: '2026-09-10T00:00:00.000Z' }),
     ];
     for (const data of cases) {
-      const filtered = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'game', data: usableGitHub(data) } });
-      expect(withoutScripts(filtered)).toBe('');
-      const raw = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'game', data } });
-      expect(withoutScripts(raw)).toBe('');
+      expect(withoutScripts(await section(usableGitHub(data)))).toBe('');
+      expect(withoutScripts(await section(data))).toBe('');
     }
   });
 
-  it('renders one list of at most 6 repos (pinned first, archived dropped) and a 53-week calendar with level classes', async () => {
-    const html = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'game', data: fixture() } });
-    expect(html).toMatch(/<section[^>]*id="github"[^>]*class="gh read read-sec"/);
-    // P1-9: light-HUD rows with a mono index, not a card grid; square calendar cells in a bracketed frame
-    expect(html.match(/class="gh__repo lh-row"/g)).toHaveLength(6);
-    expect(html).toMatch(/class="gh__cal-frame lh-frame bracket bracket--sm"/);
-    expect(html).not.toMatch(/<rect[^>]*\brx=/);
-    // P1-17: one list; the pinned CoG code first, then the non-archived repos by last push, 6 in all.
-    const names = [...html.matchAll(/class="gh__name"[^>]*>([^<]+)</g)].map((m) => m[1]);
-    expect(names).toEqual(['lol-engagement-cog2026', 'repo-1', 'repo-3', 'repo-4', 'repo-5', 'repo-6']);
-    expect(html).not.toContain('repo-2');
-    expect(html).not.toContain('repo-8');
+  it('one markup for both versions: the game version\'s board inside the section the guard hides, no box elsewhere', async () => {
+    const html = await section(fixture());
+    expect(html).toMatch(/<section id="github" class="wrap sec" aria-labelledby="github-title"[^>]*>\s*<div class="board board--right"/);
+    expect(html).toMatch(/<h2 id="github-title" class="sec__t"[^>]*>GitHub 활동<\/h2>/);
+    expect(readSource('src/components/github/GitHubSection.astro')).not.toMatch(/variant|--gp-|--ed-/);
+    expect(readSource('src/styles/museum.css')).not.toMatch(/\.board\b/);
+  });
+
+  it('one list of at most 6 repositories: pinned first, then by last push, archived ones dropped', async () => {
+    const html = await section(fixture());
+    expect(html).toMatch(/<ul class="gh__repos" role="list" aria-label="공개 저장소"/);
+    expect(namesOf(html)).toEqual(['lol-engagement-cog2026', 'repo-1', 'repo-3', 'repo-4', 'repo-5', 'repo-6']);
+    expect(html.match(/<a class="gh__name num" href="https:\/\/github\.com\/Lunecid\/[^"]+" lang="en"/g)).toHaveLength(6);
+  });
+
+  it('a year of days: one titled square a day in five steps, the whole named by its total, in a scroll region the keyboard reaches', async () => {
+    const html = await section(fixture());
     expect(html.match(/<rect\b/g) ?? []).toHaveLength(371);
     expect(html.match(/<title\b/g) ?? []).toHaveLength(371);
     for (const level of [0, 1, 2, 3, 4]) expect(html).toContain(`gh__day--l${level}`);
-    expect(html).not.toMatch(/<text\b/);
-    expect(html).toMatch(/<div[^>]*class="gh__cal-scroll"/);
-    expect(html).toContain('지난 1년 기여 740회');
+    expect(html).not.toMatch(/<text\b|<rect[^>]*\brx=/);
+    expect(html).toMatch(/<div class="gh__scroll" tabindex="0" role="region" aria-label="기여 그래프"[^>]*>[\s\S]*?<svg[^>]*role="img" aria-label="지난 1년 기여 740회"/);
+    expect(html).toMatch(/<p class="gh__total"[^>]*>지난 1년 기여 <b class="num"[^>]*>740<\/b>회<\/p>/);
+    expect(html).toMatch(/<p class="gh__ends num"[^>]*><span[^>]*>2025\.09<\/span><span[^>]*>2026\.09<\/span><\/p>/);
   });
 
-  it('carries data-fetched-at and data-max-age-days and includes the stale-guard script', async () => {
-    const html = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'game', data: fixture() } });
+  it('carries data-fetched-at and data-max-age-days on the section and includes the stale-guard script', async () => {
+    const html = await section(fixture());
     expect(html).toMatch(/<section[^>]*data-fetched-at="2026-09-25T18:30:00.000Z"[^>]*data-max-age-days="7"/);
     expect(html).toMatch(/<script\b[^>]*src="[^"]*GitHubSection\.astro\?astro&(?:amp;)?type=script/);
   });
 
-  it('shows the as-of date', async () => {
-    const ko = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'game', data: fixture() } });
-    expect(ko).toContain('기준 시각');
-    expect(ko).toMatch(/<time[^>]*datetime="2026-09-25T18:30:00.000Z"[^>]*>2026\.09\.26<\/time>/);
-    const en = await renderAstro(GitHubSection, { props: { lang: 'en', variant: 'game', data: fixture() } });
-    expect(en).toContain('As of');
-    expect(en).toMatch(/<time[^>]*datetime="2026-09-25T18:30:00.000Z"[^>]*>Sep 26, 2026<\/time>/);
-    expect(en).toContain('Public repositories');
-    expect(en).toContain('740 contributions in the last year');
+  it('shows the as-of date in Korea\'s time', async () => {
+    const ko = await section(fixture());
+    expect(ko).toMatch(/기준 시각 <time[^>]*datetime="2026-09-25T18:30:00.000Z"[^>]*>2026\.09\.26<\/time>/);
+    const en = await section(fixture(), 'en');
+    expect(en).toMatch(/As of <time[^>]*datetime="2026-09-25T18:30:00.000Z"[^>]*>Sep 26, 2026<\/time>/);
+    expect(en).toContain('aria-label="Public repositories"');
+    expect(en).toMatch(/<b class="num"[^>]*>740<\/b> contributions in the last year/);
   });
 
-  it('partial data without pinned repos or calendar still lists repositories', async () => {
-    const html = await renderAstro(GitHubSection, {
-      props: { lang: 'ko', variant: 'game', data: fixture({ status: 'partial', pinned: null, calendar: null, errors: ['no token'] }) },
-    });
+  it('partial data without pinned repositories or calendar still lists repositories', async () => {
+    const html = await section(fixture({ status: 'partial', pinned: null, calendar: null, errors: ['no token'] }));
     expect(html).toMatch(/id="github"/);
-    expect(html).not.toMatch(/<svg\b/);
-    expect(html).not.toContain('gh__pin');
-    expect(html).toContain('repo-1');
+    expect(html).not.toMatch(/<svg\b|gh__total/);
+    expect(namesOf(html)).toContain('repo-1');
+    expect(html).toContain('기준 시각');
   });
 
-  it('P1-17: hides 0-star counts, excludes AudioSync, puts the papers\' code first with site-side descriptions', async () => {
+  it("hides 0-star counts, leaves AudioSync out, puts the papers' code first with the site's own descriptions", async () => {
     const data = fixture({
       pinned: null,
       repos: [
@@ -142,55 +140,29 @@ describe('GitHubSection.astro', () => {
         repo(6, { name: 'new-repo', description: '새 저장소', stars: 2 }),
       ],
     });
-    const ko = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'game', data } });
-    const names = [...ko.matchAll(/class="gh__name"[^>]*>([^<]+)</g)].map((m) => m[1]);
-    // owner 2026-12-11 (named change, "이거도 홈페이지에 추가하고 연결하자"): PUBG_Lab (the ACM SAC 2027 paper's code) is
-    // listed, first — the papers' code leads, newest paper first; AudioSync stays out
-    expect(names).toEqual(['PUBG_Lab', 'lol-engagement-cog2026', 'MultiCamp_Final', 'busan-school-zone-blindspots', 'new-repo']);
+    const ko = await section(data);
+    // owner 2026-12-11: PUBG_Lab (the ACM SAC 2027 paper's code) is listed, first; AudioSync stays out
+    expect(namesOf(ko)).toEqual(['PUBG_Lab', 'lol-engagement-cog2026', 'MultiCamp_Final', 'busan-school-zone-blindspots', 'new-repo']);
     expect(ko).not.toContain('AudioSync');
-    expect(ko).toContain('ACM SAC 2027 논문 코드'); // its site-side description (GitHub's own is empty here)
+    expect(ko).toContain('ACM SAC 2027 논문 코드'); // GitHub's own description is empty here
     expect(ko).not.toContain('별 0');
-    expect(ko).toContain('별 2');
+    expect(ko).toContain('Python · 별 2');
+    expect(ko.match(/class="gh__meta"/g)).toHaveLength(4); // neither a language nor a star: no line
     expect(ko).toContain('IEEE CoG 2026 논문 코드');
-    expect(ko).not.toContain('v1.0-cog2026'); // the new repository has no such tag
-    // the site-side text replaces GitHub's own (whose contest name differs from the one used on the site)
+    // the site's text replaces GitHub's, whose contest name differs from the one used on the site
     expect(ko).not.toContain('부산 Big Data 활용대회');
-    expect(ko).toContain('새 저장소'); // a repo without a site entry keeps its GitHub description on /ko/
-    // list title before the profile link (P1-17)
-    expect(ko.indexOf('공개 저장소')).toBeLessThan(ko.indexOf('GitHub 프로필 @Lunecid'));
+    expect(ko).toContain('새 저장소'); // a repository without a site entry keeps its GitHub description on the Korean page
 
-    const en = await renderAstro(GitHubSection, { props: { lang: 'en', variant: 'game', data } });
-    const text = en.replace(/<script\b[\s\S]*?<\/script>/g, '');
-    expect(text).not.toMatch(/[가-힣]/); // no Hangul on /en/
+    const text = withoutScripts(await section(data, 'en'));
+    expect(text).not.toMatch(/[가-힣]/);
     expect(text).toContain('Code for the IEEE CoG 2026 paper');
     expect(text).toContain('Code for the ACM SAC 2027 paper');
     expect(text).not.toContain('0 stars');
     expect(text).toContain('2 stars');
   });
 
-  it('§1.8: the ghost art (characterArt) renders only on the game version', async () => {
-    const game = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'game', data: fixture() } });
-    const data = await renderAstro(GitHubSection, { props: { lang: 'ko', variant: 'data', data: fixture() } });
-    expect(game.match(/data-ghost-art="left"/g) ?? []).toHaveLength(HAS_GHOST ? 1 : 0);
-    expect(data).not.toContain('ghost-art');
-  });
-});
-
-describe('GitHubSection.astro on the general version (P2-6)', () => {
-  // The file-level hooks already fix Date to FIXED_NOW (vi.useFakeTimers({ now: FIXED_NOW, toFake: ['Date'] })); no
-  // nested fake timers here (full fake timers would also freeze setTimeout under the container render).
-  // DS-5 (named): the repositories are the projects page's cards (DS-OQ8), the sub-heads SB Sans (no data-serif).
-  // Named change (owner 2026-12-22): cards without a picture, so they take the page-less project card's look (--plain).
-  it('repository cards with an aria-hidden number, a black-and-grey calendar, sans sub-heads, the profile link underlined with ↗', async () => {
-    const html = await renderAstro(GitHubSection, { props: { variant: 'data', lang: 'ko', data: fixture() } });
-    expect(html).toMatch(/<section id="github" class="gh ed-sec"/);
-    expect(html).toMatch(/<ol class="ed-cards ed-cards--repos" role="list"/);
-    expect(html).toMatch(/<li class="ed-card ed-card--plain gh-ed__repo"[^>]*>\s*<div class="ed-card__body"[^>]*>\s*<p class="ed-card__top"[^>]*><span class="ed-card__n" aria-hidden="true"[^>]*>01<\/span>/);
-    expect(html).toMatch(/<p class="ed-card__title"[^>]*><a class="gh-ed__name hit" href="https:\/\/github\.com\//);
-    expect(html).toMatch(/<h3 class="gh__h"[^>]*>/);
-    expect(html).not.toMatch(/data-serif/);
-    expect(html).toMatch(/<svg class="gh__cal gh__cal--ed"/);
-    expect(html).toMatch(/<a class="ed-link" href="https:\/\/github\.com\/Lunecid"[^>]*>[^<]*@Lunecid <span aria-hidden="true"[^>]*>↗<\/span><\/a>/);
-    expect(html).not.toMatch(/lh-idx|lh-rows|lh-chip|bracket|ghost-art/);
+  it('the profile link names the account', async () => {
+    const html = await section(fixture());
+    expect(html).toMatch(/<a class="go" href="https:\/\/github\.com\/Lunecid"[^>]*>GitHub 프로필 @Lunecid&nbsp;<span aria-hidden="true"[^>]*>↗<\/span><\/a>/);
   });
 });

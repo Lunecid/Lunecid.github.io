@@ -1,0 +1,100 @@
+---
+// The projects' room of the general version: the painted name, then the works on one wall. The first hangs large with its
+// label beside it, the others two a row in frames of one height, and a work without a picture is its label alone. GitHub
+// follows as a plain list with a year of small squares.
+import DataLayout from '../../layouts/DataLayout.astro';
+import GitHubSection from '../../components/github/GitHubSection.astro';
+import MainWork from '../../components/museum/MainWork.astro';
+import RoomHead from '../../components/museum/RoomHead.astro';
+import Work from '../../components/museum/Work.astro';
+import TagFilter from '../../components/projects/TagFilter.astro';
+import { tagKey } from '../../content/tags';
+import { dataHomeCopy } from '../../data/copy/data/home';
+import { libraryCopy } from '../../data/copy/library';
+import { worksCopy } from '../../data/copy/works';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { resolveDeep } from '../../lib/facts';
+import { generated } from '../../lib/generated';
+import { pageHref } from '../../lib/links';
+import { getFactSource, resolveOrder } from '../../lib/portfolio';
+import { glue, hasProjectPage, middotLine, unbrokenDots, yearSpan } from '../../lib/projects';
+import { getVariant, pageMetaFor } from '../../variants';
+import { BASE_PATH } from '../../variants/ids';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const variant = 'data';
+const facts = await getFactSource();
+const meta = pageMetaFor('projects', lang, variant, facts);
+const copy = resolveDeep(worksCopy[lang], lang, facts);
+const labels = { ...copy.labels, ...resolveDeep(dataHomeCopy[lang].works, lang, facts) };
+const results: Record<string, string> = resolveDeep(libraryCopy[lang].results, lang, facts);
+
+/** A short phrase stays whole: where the line is too long, it goes to the next one in one piece. */
+const whole = (text: string): string => (text.length > 30 ? text : glue(text));
+/** So does each item of a role: its line turns after a comma or a middot. */
+const inItems = (text: string): string => unbrokenDots(text.replace(/[^,·\s][^,·]*/g, whole));
+const items = (await resolveOrder(getVariant(variant).orders.projectsOrder, lang)).flatMap((item) => (item.kind === 'project' ? [item] : []));
+const works = items.map(({ slug, entry: { data } }) => {
+  const label = labels[slug];
+  return {
+    title: data.title,
+    href: hasProjectPage(data) ? pageHref(`${BASE_PATH.projects}${slug}/`, { lang, variant }) : null,
+    picture: data.cover ? { src: data.cover.src, alt: data.cover.alt } : null,
+    tagKeys: data.tags.map(tagKey),
+    lines: [
+      middotLine([yearSpan(data.period.start, data.period.end), glue(data.team), label ? unbrokenDots(whole(label.made)) : '']),
+      ...(label ? [label.about, `${t(lang, 'project.role')}: ${inItems(label.role)}`] : []),
+      ...(data.award ? [] : [middotLine([whole(data.org.split(' · ')[0]!), glue(results[slug] ?? '')])]),
+    ],
+    award: data.award && (data.award.name.includes('(') ? data.award.name : `${data.award.name} · ${data.award.org}`),
+  };
+});
+/** The pictures below the first share one height (.hang), so each one's width follows from its own proportion. */
+const widths = ({ width, height }: { width: number; height: number }): string => `(min-width: 96rem) ${Math.round((19 * width) / height)}rem, (min-width: 48rem) ${Math.round((20 * width) / height)}vw, 84vw`;
+const years = items.flatMap(({ entry: { data } }) => [data.period.start, data.period.end]).map((month) => month.slice(0, 4)).sort();
+const lead = copy.room.replace('%works', String(works.length)).replace('%from', years[0]!).replace('%to', years.at(-1)!);
+---
+
+<DataLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="projects" section="projects" sectionIndex={true}>
+  <RoomHead room="projects" title={t(lang, 'projects.title')} lead={lead} />
+  <section id="project-list" class="wrap list" aria-labelledby="project-list-title">
+    <h2 id="project-list-title" class="sr-only">{t(lang, 'projects.listLabel')}</h2>
+    <TagFilter lang={lang} works={works} controls="project-grid" />
+    <ol id="project-grid" class="hang" role="list">
+      {works.map(({ href, title, picture, lines, award, tagKeys }, i) => (
+        <li class:list={{ hang__main: i === 0, hang__bare: !picture }} data-tags={tagKeys.join(' ')}>
+          {picture && href && i === 0 ? (
+            <MainWork href={href} title={title} picture={picture} lines={lines} award={award} sizes="(min-width: 96rem) 52rem, (min-width: 60rem) 54vw, 84vw" />
+          ) : picture ? (
+            <Work href={href} title={title} picture={picture} lines={lines} award={award} sizes={widths(picture.src)} />
+          ) : (
+            <div class="label"><h3>{title}</h3><div>{lines.map((line) => <p>{line}</p>)}</div></div>
+          )}
+        </li>
+      ))}
+    </ol>
+  </section>
+  <GitHubSection lang={lang} data={generated.github()} />
+</DataLayout>
+
+<style>
+  .list { padding-top: clamp(2.5rem, 4vw, 4.5rem); }
+  .hang { display: grid; gap: clamp(3.5rem, 6.5vw, 6.5rem) clamp(2.5rem, 7vw, 7rem); margin-top: clamp(1.75rem, 2.5vw, 2.75rem); }
+  .hang > li { container-type: inline-size; }
+  /* a label's first line turns before what the work is made of, never between year and team; its second says what the work is */
+  .hang :global(.label p:first-of-type) { text-wrap: wrap; }
+  .hang :global(.label p:nth-of-type(2)) { color: var(--ed-ink); }
+  @media print, (min-width: 48rem) {
+    .hang { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hang__main, .hang__bare { grid-column: 1 / -1; }
+    /* one height for all: the frames stand on one line and each is as wide as its picture */
+    .hang :global(:is(.work, .work .frame)) { width: fit-content; }
+    .hang :global(.work .frame img) { width: auto; height: 47cqi; }
+    .hang > li { break-inside: avoid; }
+    .hang__bare .label { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(2.5rem, 7vw, 7rem); padding-top: 1.5rem; border-top: 1px solid var(--ed-rule); }
+  }
+</style>

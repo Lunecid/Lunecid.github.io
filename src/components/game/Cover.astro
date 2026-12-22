@@ -1,0 +1,53 @@
+---
+// One work on the library's own page: its picture large (a figure whole on its light plate, a photograph filling it), the
+// title, when and where, and what it earned. One link covers all of it.
+import { Picture } from 'astro:assets';
+import { fitWidths, sourceSize } from '../../lib/images';
+import type { LibraryWork } from '../../lib/library';
+import { glue, middotLine } from '../../lib/projects';
+import Icon from './Icon.astro';
+
+interface Props {
+  work: LibraryWork & { picture: NonNullable<LibraryWork['picture']> };
+  sizes: string;
+  /** The page's first picture: loaded at once, at high priority. */
+  priority?: boolean;
+}
+const { work, sizes, priority = false } = Astro.props;
+const { src, alt, fit } = work.picture;
+// the quiet line leaves out what the line of the feat says anyway (a venue, the place that gave the prize); a short part
+// of it (a date) never breaks
+const plain = (text: string): string => text.replaceAll('\u00a0', ' ');
+const feat = ` ${plain(work.feat?.text ?? '')} `;
+const parts = work.from.split(/\s· /).filter((part) => !feat.includes(` ${plain(part)} `));
+const from = middotLine(parts.map((part) => (part.length > 30 ? part : glue(part)))).replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+---
+<article class="cover">
+  <span class:list={['cover__pic', { 'cover__pic--fill': fit === 'cover' }]}>
+    <Picture src={src} alt={alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={fitWidths([360, 540, 720, 960, 1280], sourceSize(src).width)} sizes={sizes} {...(priority ? { priority: true } : { loading: 'lazy' as const })} />
+  </span>
+  {/* a title with a colon turns after it: '석사 학위논문:' / '교전 가치의 정의와 예측' */}
+  <h3 class="t4"><a class="cover__link" href={work.href}>{work.title.split(/(?<=:) /).map((clause) => <><span>{clause}</span> </>)}</a></h3>
+  {from && <p>{from}</p>}
+  {work.feat && <p class="ach"><Icon name={work.feat.icon} />{work.feat.text.replace(/\(.+\)/, glue)}</p>}
+</article>
+
+<style>
+  .cover { position: relative; font-size: var(--fs-meta); line-height: 1.6; color: var(--hud-muted); }
+  /* a lit panel in the street, throwing a little light around it; its white lies between the whites of the figures */
+  .cover__pic { display: block; aspect-ratio: 16 / 10; margin-bottom: 1.1rem; overflow: hidden; background: color-mix(in srgb, var(--gp-w-panel) 40%, white); outline: 2px solid transparent; box-shadow: 0 0 2.75rem var(--gp-w-glow); transition: transform var(--dur-lift) var(--ease-out), outline-color var(--dur-hover) linear; }
+  .cover__pic :global(img) { width: 100%; height: 100%; padding: 3%; object-fit: contain; }
+  .cover__pic--fill :global(img) { padding: 0; object-fit: cover; object-position: 50% 40%; }
+  .cover h3 { margin-bottom: .2rem; letter-spacing: var(--ls-title); }
+  .cover h3 span { display: inline-block; }
+  /* a second line of the feat starts under its words, not under the icon */
+  .cover .ach { padding-left: 1.525rem; text-indent: -1.525rem; }
+  .cover__link { color: inherit; text-decoration: none; }
+  .cover__link::after { content: ""; position: absolute; inset: 0; }
+  @media (hover: hover) { .cover:hover .cover__pic { outline-color: var(--accent); } }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { :global(:root:not([data-motion="reduce"])) .cover:hover .cover__pic { transform: translateY(-.35rem); } }
+  .cover:has(.cover__link:active) .cover__pic { outline-color: var(--accent); }
+  :root[data-variant] .cover__link:focus-visible { outline: 0; }
+  .cover:has(.cover__link:focus-visible) .cover__pic { outline: 3px solid var(--gp-t0); outline-offset: 3px; }
+  @media print { .cover { break-inside: avoid; } }
+</style>

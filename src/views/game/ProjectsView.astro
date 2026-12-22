@@ -1,0 +1,68 @@
+---
+// The library's own page of the game version: every paper and project as a cover, the way a game launcher shows what you
+// own, then the code on GitHub on one board. The list beside it (LibraryFrame) stays away on phones, where the covers are it.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Cover from '../../components/game/Cover.astro';
+import GitHubSection from '../../components/github/GitHubSection.astro';
+import LibraryFrame from '../../components/game/LibraryFrame.astro';
+import PageHead from '../../components/game/PageHead.astro';
+import TagFilter from '../../components/projects/TagFilter.astro';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { worksCopy } from '../../data/copy/works';
+import { resolveDeep } from '../../lib/facts';
+import { generated } from '../../lib/generated';
+import { getLibrary } from '../../lib/library';
+import { getFactSource, getPublications } from '../../lib/portfolio';
+import { pageMetaFor } from '../../variants';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const variant = 'game';
+const facts = await getFactSource();
+const meta = pageMetaFor('projects', lang, variant, facts);
+const copy = resolveDeep(worksCopy[lang], lang, facts);
+const library = await getLibrary(lang);
+const { works } = library;
+const papers = (await getPublications()).filter((entry) => entry.data.format !== 'Thesis').length;
+const lead = copy.library.replace('%papers', String(papers)).replace('%works', String(works.filter((work) => work.kind === 'project').length));
+---
+
+<BaseLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="projects" section="projects" sectionIndex={true}>
+  <LibraryFrame library={library}>
+    <PageHead title={library.copy.title} lead={lead} />
+    <section id="project-list" class="wrap" aria-labelledby="project-list-title">
+      <h2 id="project-list-title" class="sr-only">{t(lang, 'projects.listLabel')}</h2>
+      <TagFilter lang={lang} works={works} controls="project-grid" />
+      <ul id="project-grid" class="covers" role="list">
+        {works.map((work, i) => (work.picture ? (
+          <li data-tags={work.tagKeys.join(' ')}><Cover work={{ ...work, picture: work.picture }} sizes="(min-width: 70rem) 25vw, (min-width: 40rem) 45vw, 92vw" priority={i === 0} /></li>
+        ) : (
+          <li class="bare" data-tags={work.tagKeys.join(' ')}><h3 class="t4">{work.title}</h3><p>{work.from}</p><p>{work.part}</p></li>
+        )))}
+      </ul>
+    </section>
+    <GitHubSection lang={lang} data={generated.github()} />
+  </LibraryFrame>
+</BaseLayout>
+
+<style>
+  .covers { display: grid; gap: 2.5rem 1.75rem; margin-top: 1.25rem; }
+  /* a work without a page: letters on a slab, nothing to press */
+  .bare { display: grid; align-content: end; row-gap: .1rem; padding: 1.35rem 1.5rem; outline: 1px solid var(--hud-divider); background: var(--gp-k1); font-size: var(--fs-meta); line-height: 1.6; color: var(--hud-muted); }
+  .bare[hidden] { display: none; }
+  .bare h3 { letter-spacing: var(--ls-title); }
+  @media (min-width: 40rem) {
+    .covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bare { align-self: start; aspect-ratio: 16 / 10; }
+  }
+  /* nine covers fill three rows; the tenth work closes the shelf as one low row, its facts under the covers' edges */
+  @media (min-width: 70rem) {
+    .covers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bare { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; aspect-ratio: auto; padding: 1.1rem 0; }
+    .bare h3 { padding-left: 1.5rem; }
+  }
+  @media print { .bare { aspect-ratio: auto; padding: 0; outline: 0; background: none; } }
+</style>

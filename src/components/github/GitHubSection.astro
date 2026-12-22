@@ -1,191 +1,119 @@
 ---
-// GitHub repositories and the contribution calendar (spec §7 "GitHub (1차)"). Renders nothing unless the data is
-// usable (not missing, not 'error', fresh). The stale-guard script hides the section in the browser once fetchedAt
-// passes maxAgeDays after the deploy (spec §7.1).
-// P1-17: one list (pinned first, then recent; excluded repositories dropped; the CoG code first; site-side
-// descriptions from src/data/github-repos.ts so /en/ shows no Korean), star counts only above 0, and the list title
-// before the profile link.
-// P2-6: the general version draws the calendar in black and grey, no mono index, and the profile as an underlined link
-// with ↗; it never draws the ghost art (the gate below stays in the game branch). DS-5 (v5, DS-OQ8): the repositories
-// are the projects page's numbered cards; the sub-heads are SB Sans.
-import SectionHead from '../hud/SectionHead.astro';
+// GitHub on the page that shows every work: the public repositories as rows and a year of contributions as small squares.
+// One markup for both versions: .board is the game's (a dark board with a neon tube); the museum has no such class, so
+// there the same rows stand on the bare wall. Renders nothing without usable data (missing, failed, out of date); a page
+// that outlives its data hides the section in the browser (stale-guard).
 import type { Lang } from '../../i18n/ui';
-import { formatDate, formatNumber, t } from '../../i18n/utils';
-import { usableGitHub, type GitHubData, type GitHubDay } from '../../lib/generated';
+import { formatDate, formatNumber, formatYm, t } from '../../i18n/utils';
+import { usableGitHub, type GitHubData } from '../../lib/generated';
 import { githubRepoList } from '../../lib/github';
 import { kstIsoDate } from '../../lib/kst';
-import { captionFor, getVariant } from '../../variants';
-import type { VariantId } from '../../variants/ids';
 
 interface Props {
   lang: Lang;
-  /** §1.8: the ghost art is game-only (characterArt); contract §4.4 keeps this prop for the P2 editorial markup. */
-  variant: VariantId;
   data: GitHubData | undefined;
 }
 
-const { lang, variant, data } = Astro.props;
+const { lang, data } = Astro.props;
 const gh = usableGitHub(data);
 
 const CELL = 12;
 const STEP = 15;
-
 const repos = gh ? githubRepoList(gh, lang) : [];
-const weeks: GitHubDay[][] = gh?.calendar ? gh.calendar.weeks.slice(-53) : [];
-const calWidth = Math.max(weeks.length * STEP - (STEP - CELL), 0);
-const calHeight = 7 * STEP - (STEP - CELL);
+const weeks = gh?.calendar?.weeks.slice(-53) ?? [];
+const days = weeks.flat();
+const width = Math.max(weeks.length * STEP - (STEP - CELL), 0);
+const height = 7 * STEP - (STEP - CELL);
 const weekday = (iso: string): number => new Date(`${iso}T00:00:00Z`).getUTCDay();
-const totalLabel = gh?.calendar ? t(lang, 'github.contributionsTotal', { n: formatNumber(gh.calendar.total, lang) }) : '';
-const asOfDay = gh ? kstIsoDate(new Date(gh.fetchedAt)) : '';
-/** "Python · 별 3"; a star count of 0 is left out (P1-17). */
-const repoMeta = (language: string | null, stars: number): string =>
-  [language, stars > 0 ? t(lang, 'github.stars', { n: formatNumber(stars, lang) }) : null]
-    .filter((part): part is string => Boolean(part))
-    .join(' · ');
+const total = formatNumber(gh?.calendar?.total ?? 0, lang);
+const [before, after] = t(lang, 'github.contributionsTotal', { n: '|' }).split('|');
+/** 'Python · 별 3'; no stars, no word about them. */
+const meta = (language: string | null, stars: number): string =>
+  [language, stars > 0 ? t(lang, 'github.stars', { n: formatNumber(stars, lang) }) : null].filter(Boolean).join(' · ');
 ---
 
-{
-  gh && (variant === 'game' ? (
-    <section id="github" class="gh read read-sec" aria-labelledby="github-title" data-fetched-at={gh.fetchedAt} data-max-age-days={gh.maxAgeDays}>
-      <div class="container">
-        <SectionHead variant={variant} id="github-title" caption={captionFor(getVariant(variant), 'github', lang)} title={t(lang, 'section.github.title')} />
-
-        {repos.length > 0 && (
-          <>
-            <h3 class="gh__h">{t(lang, 'github.repos')}</h3>
-            {/* light HUD rows (P1-9): index, mono repo name and description, language · stars on the right */}
-            <ol class="gh__list lh-rows" role="list">
-              {repos.map((r, i) => (
-                <li class="gh__repo lh-row">
-                  <span class="lh-idx" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                  <div class="gh__repo-body">
-                    <a class="gh__name" href={r.url} lang="en">{r.name}</a>
-                    {r.description && <p class="gh__desc">{r.description}</p>}
-                  </div>
-                  {repoMeta(r.language, r.stars) && <p class="gh__meta">{repoMeta(r.language, r.stars)}</p>}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-
-        {gh.calendar && (
-          <>
-            <h3 class="gh__h">{t(lang, 'github.contributions')}</h3>
-            <div class="gh__cal-frame lh-frame bracket bracket--sm">
-              <p class="gh__total">{totalLabel}</p>
-              <div class="gh__cal-scroll" tabindex="0" role="region" aria-label={t(lang, 'github.contributions')}>
-                <svg class="gh__cal" viewBox={`0 0 ${calWidth} ${calHeight}`} width={calWidth} height={calHeight} role="img" aria-label={totalLabel}>
-                  {weeks.flatMap((week, wi) =>
-                    week.map((day) => (
-                      <rect class={`gh__day gh__day--l${day.level}`} x={wi * STEP} y={weekday(day.date) * STEP} width={CELL} height={CELL}>
-                        <title>{`${formatDate(day.date, lang)} · ${formatNumber(day.count, lang)}`}</title>
-                      </rect>
-                    )),
-                  )}
-                </svg>
+{gh && (
+  <section id="github" class="wrap sec" aria-labelledby="github-title" data-fetched-at={gh.fetchedAt} data-max-age-days={gh.maxAgeDays}>
+    <div class="board board--right">
+      <header class="sec__hd">
+        <h2 id="github-title" class="sec__t">{t(lang, 'section.github.title')}</h2>
+        <a class="go" href={`https://github.com/${gh.login}`}>{t(lang, 'github.profile')} @{gh.login}&nbsp;<span aria-hidden="true">↗</span></a>
+      </header>
+      {repos.length > 0 && (
+        <ul class="gh__repos" role="list" aria-label={t(lang, 'github.repos')}>
+          {repos.map((repo) => (
+            <li>
+              <div class="gh__repo">
+                <a class="gh__name num" href={repo.url} lang="en">{repo.name}</a>
+                {repo.description && <p class="gh__what">{repo.description}</p>}
+                {meta(repo.language, repo.stars) && <p class="gh__meta">{meta(repo.language, repo.stars)}</p>}
               </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="gh__year">
+        <div class="gh__say">
+          {gh.calendar && <p class="gh__total">{before}<b class="num">{total}</b>{after}</p>}
+          <p class="gh__asof">{t(lang, 'github.fetchedAt')} <time datetime={gh.fetchedAt}>{formatDate(kstIsoDate(new Date(gh.fetchedAt)), lang)}</time></p>
+        </div>
+        {days.length > 0 && (
+          <div class="gh__scroll" tabindex="0" role="region" aria-label={t(lang, 'github.contributions')}>
+            <div class="gh__cal">
+              <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${before}${total}${after}`}>
+                {weeks.flatMap((week, i) => week.map((day) => (
+                  <rect class={`gh__day gh__day--l${day.level}`} x={i * STEP} y={weekday(day.date) * STEP} width={CELL} height={CELL}><title>{`${formatDate(day.date, lang)} · ${formatNumber(day.count, lang)}`}</title></rect>
+                )))}
+              </svg>
+              <p class="gh__ends num"><span>{formatYm(days[0]!.date.slice(0, 7), lang)}</span><span>{formatYm(days.at(-1)!.date.slice(0, 7), lang)}</span></p>
             </div>
-          </>
+          </div>
         )}
-
-        <ul class="gh__foot lh-chips" role="list">
-          <li><a class="lh-chip" href={`https://github.com/${gh.login}`}>{`${t(lang, 'github.profile')} @${gh.login}`}</a></li>
-        </ul>
-        <p class="gh__asof">
-          {`${t(lang, 'github.fetchedAt')} `}<time datetime={gh.fetchedAt}>{formatDate(asOfDay, lang)}</time>
-        </p>
       </div>
-    </section>
-  ) : (
-    <section id="github" class="gh ed-sec" aria-labelledby="github-title" data-fetched-at={gh.fetchedAt} data-max-age-days={gh.maxAgeDays}>
-      <div class="container">
-        <SectionHead variant={variant} id="github-title" caption={captionFor(getVariant(variant), 'github', lang)} title={t(lang, 'section.github.title')} />
-        {repos.length > 0 && (
-          <>
-            <h3 class="gh__h">{t(lang, 'github.repos')}</h3>
-            <ol class="ed-cards ed-cards--repos" role="list">
-              {repos.map((r, i) => (
-                <li class="ed-card ed-card--plain gh-ed__repo">
-                  <div class="ed-card__body">
-                    <p class="ed-card__top"><span class="ed-card__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{repoMeta(r.language, r.stars) && <span>{repoMeta(r.language, r.stars)}</span>}</p>
-                    <p class="ed-card__title"><a class="gh-ed__name hit" href={r.url} lang="en">{r.name}</a></p>
-                    {r.description && <p class="ed-card__text">{r.description}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-        {gh.calendar && (
-          <>
-            <h3 class="gh__h">{t(lang, 'github.contributions')}</h3>
-            <figure class="ed-figure gh-ed__cal">
-              <p class="gh__total">{totalLabel}</p>
-              <div class="gh__cal-scroll" tabindex="0" role="region" aria-label={t(lang, 'github.contributions')}>
-                <svg class="gh__cal gh__cal--ed" viewBox={`0 0 ${calWidth} ${calHeight}`} width={calWidth} height={calHeight} role="img" aria-label={totalLabel}>
-                  {weeks.flatMap((week, wi) =>
-                    week.map((day) => (
-                      <rect class={`gh__day gh__day--l${day.level}`} x={wi * STEP} y={weekday(day.date) * STEP} width={CELL} height={CELL}>
-                        <title>{`${formatDate(day.date, lang)} · ${formatNumber(day.count, lang)}`}</title>
-                      </rect>
-                    )),
-                  )}
-                </svg>
-              </div>
-            </figure>
-          </>
-        )}
-        <ul class="ed-links gh-ed__foot" role="list">
-          <li><a class="ed-link" href={`https://github.com/${gh.login}`}>{`${t(lang, 'github.profile')} @${gh.login}`} <span aria-hidden="true">↗</span></a></li>
-        </ul>
-        <p class="ed-meta">{`${t(lang, 'github.fetchedAt')} `}<time datetime={gh.fetchedAt}>{formatDate(asOfDay, lang)}</time></p>
-      </div>
-    </section>
-  ))
-}
+    </div>
+  </section>
+)}
 
 <script>
   import '../../scripts/stale-guard';
 </script>
 
 <style>
-  .gh[hidden] { display: none; }
-  .gh { position: relative; overflow: hidden; }
-  .gh > .container { position: relative; z-index: 1; }
-  .gh__h { margin-top: 32px; font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); }
-  .gh__list { margin-top: 12px; }
-  .gh__repo { align-items: start; padding-block: 12px; }
-  .gh__repo-body { min-width: 0; }
-  /* Final fix 2 item 16: at least 44px wide ("TIL" was 28px), and positioned so the whole 44px box is on top of the
-     description line it overlaps by the negative margin (that line used to take the lower 8px of every tap). */
-  .gh__name { position: relative; display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); margin-block: -8px; font: 700 var(--fs-small)/1.3 var(--font-mono); overflow-wrap: anywhere; }
-  .gh__desc { margin-top: 2px; font-size: var(--fs-small); line-height: 1.5; color: var(--read-text); }
-  .gh__meta { grid-column: 2; margin-top: 4px; font: 500 var(--fs-caption)/1.5 var(--font-mono); color: var(--read-muted); }
-  .gh__meta:lang(ko) { font-family: var(--font-sans); } /* "별 2": Hangul without mono spaces (P1-10) */
-  .gh__cal-frame { margin-top: 12px; }
-  .gh__total { font-size: var(--fs-small); }
-  .gh__cal-scroll { margin-top: 10px; padding-bottom: 4px; overflow-x: auto; }
-  .gh__cal { display: block; max-width: none; height: auto; }
-  .gh__day--l0 { fill: var(--read-line); }
-  .gh__day--l1 { fill: var(--hl2); fill-opacity: .3; }
-  .gh__day--l2 { fill: var(--hl2); fill-opacity: .55; }
-  .gh__day--l3 { fill: var(--hl2); fill-opacity: .8; }
-  .gh__day--l4 { fill: var(--hl2); }
-  .gh__foot { margin-top: 24px; }
-  .gh__asof { margin-top: 8px; font: 500 var(--fs-caption)/1.5 var(--font-mono); color: var(--read-muted); }
-  .gh__asof:lang(ko) { font-family: var(--font-sans); }
-  @media (min-width: 734px) {
-    .gh__repo { grid-template-columns: 4.5em minmax(0, 1fr) auto; }
-    .gh__meta { grid-column: 3; margin-top: 10px; text-align: end; white-space: nowrap; }
+  /* two columns where each still holds a whole row */
+  .gh__repos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: 0 clamp(2.5rem, 7vw, 7rem); }
+  .gh__repos > li { container-type: inline-size; border-top: 1px solid var(--hud-divider); }
+  .gh__repo { display: grid; justify-items: start; padding-block: .4rem 1.1rem; font-size: var(--fs-small); line-height: 1.6; }
+  .gh__name { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; line-height: 1.35; color: var(--hud-strong); text-decoration: underline; text-decoration-color: var(--accent-deep); text-decoration-thickness: 1px; text-underline-offset: .35em; }
+  @media (hover: hover) { .gh__name:hover { color: var(--accent-deep); text-decoration-thickness: 2px; } }
+  .gh__name:active { color: var(--accent-deep); text-decoration-thickness: 2px; }
+  .gh__meta { margin-top: .15rem; font-size: var(--fs-meta); color: var(--hud-muted); }
+  /* wider: the language goes to the end of the name's line, then the three stand in one line */
+  @container (min-width: 30rem) {
+    .gh__repo { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 1.5rem; }
+    .gh__what { grid-area: 2 / 1 / auto / -1; }
+    .gh__meta { grid-area: 1 / 2; margin: 0; }
   }
-  /* General version (P2-6): repo rows without the mono index; the calendar in black and grey. */
-  .gh-ed__name { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; overflow-wrap: anywhere; }
-  .gh-ed__cal { margin-top: 12px; }
-  .gh-ed__foot { margin-top: 16px; }
-  .gh__cal--ed .gh__day--l0 { fill: var(--ed-rule); }
-  .gh__cal--ed .gh__day--l1 { fill: var(--ed-ink); fill-opacity: .3; }
-  .gh__cal--ed .gh__day--l2 { fill: var(--ed-ink); fill-opacity: .55; }
-  .gh__cal--ed .gh__day--l3 { fill: var(--ed-ink); fill-opacity: .8; }
-  .gh__cal--ed .gh__day--l4 { fill: var(--ed-ink); fill-opacity: 1; }
+  @container (min-width: 44rem) {
+    .gh__repo { grid-template-columns: 18rem minmax(0, 1fr) auto; padding-block: .4rem; }
+    .gh__what { grid-area: auto; padding-bottom: .6rem; }
+    .gh__meta { grid-area: auto; }
+  }
+  /* what the squares add up to stands beside them where there is room, else over them */
+  .gh__year { display: flex; flex-wrap: wrap; gap: 1.25rem clamp(2rem, 4vw, 4.5rem); margin-top: 2.25rem; }
+  .gh__say { display: flex; flex: 1 1 14rem; flex-wrap: wrap; align-items: baseline; justify-content: space-between; align-content: flex-start; gap: .1rem 2rem; }
+  .gh__total { font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); color: var(--hud-strong); }
+  .gh__total b { font-weight: 700; color: var(--num-ink); }
+  .gh__asof { font-size: var(--fs-meta); color: var(--hud-muted); }
+  /* narrower than a year of squares: the box scrolls and starts at its end, the newest days */
+  .gh__scroll { flex: 99 1 49.5rem; min-width: 0; overflow-x: auto; direction: rtl; scrollbar-width: thin; scrollbar-color: var(--hud-line) transparent; }
+  .gh__cal { min-width: 38rem; direction: ltr; }
+  .gh__cal svg { width: 100%; }
+  .gh__day { fill: var(--bar-on); }
+  .gh__day--l0 { fill: var(--bar-ground); }
+  .gh__day--l1 { fill-opacity: .35; }
+  .gh__day--l2 { fill-opacity: .55; }
+  .gh__day--l3 { fill-opacity: .8; }
+  .gh__ends { display: flex; justify-content: space-between; margin-top: .5rem; font-size: var(--fs-label); line-height: 1.5; color: var(--hud-muted); }
+  /* on paper the game version writes a link's address after it, so the name is running text there */
+  @media print { .gh__name { display: inline; } .gh__scroll { overflow: visible; } .gh__cal { min-width: 0; } .gh__repos > li { break-inside: avoid; } }
 </style>
