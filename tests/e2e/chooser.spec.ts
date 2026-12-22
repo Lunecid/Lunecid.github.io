@@ -1,29 +1,146 @@
-import { test, expect } from './helpers';
+import type { Page } from '@playwright/test';
+import { test, expect, box, openAt } from './helpers';
 
-test.describe('chooser memory (§5.5, success criterion 2)', () => {
-  // 2026-10-07 (owner ruling, replaces success criterion 2's memory): '/' always shows the chooser
-  test('the chooser shows on every visit; a choice is not remembered, and a value an older build stored is removed', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('h1')).toHaveText('백성은');
-    await expect(page).toHaveURL(/\/$/);
-    // the first visit plays the opening, and a press during it only ends it (MO-41, opening.spec.ts): the choice is
-    // made once it is over, never at whatever moment the runner's speed lands the click
-    await expect(page.locator('html')).not.toHaveAttribute('data-intro');
-    await page.locator('a[data-choose-variant="data"]').click();
+// The opening ('/' and '/en/'): a fork of two roads, a neon street to the game version and a painted walk to the general one.
+
+const road = (page: Page, id: 'game' | 'data') => page.locator(`.road--${id}`);
+const link = (page: Page, id: 'game' | 'data') => page.locator(`a[data-choose-variant="${id}"]`);
+const memory = (page: Page) => page.evaluate(() => localStorage.getItem('sb:variant'));
+
+test.describe('two roads of equal weight', () => {
+  for (const [name, width, height, side] of [
+    ['a wide window', 1440, 900, 'beside'],
+    ['a low laptop', 1280, 640, 'beside'],
+    ['a phone on its side', 844, 390, 'beside'],
+    ['a tablet held upright', 768, 1024, 'above'],
+    ['a phone', 390, 844, 'above'],
+    ['a small phone', 320, 640, 'above'],
+  ] as const) {
+    test(`${name}, ${width}×${height}: the night is ${side === 'beside' ? 'left of' : 'above'} the day, both halves the same size, all in one screen`, async ({ page }) => {
+      for (const route of ['/', '/en/']) {
+        await openAt(page, route, width, height);
+        const [game, data] = [await box(road(page, 'game')), await box(road(page, 'data'))];
+        expect(Math.abs(game.width - data.width), route).toBeLessThanOrEqual(1);
+        expect(Math.abs(game.height - data.height), route).toBeLessThanOrEqual(1);
+        if (side === 'beside') expect([game.y, Math.round(game.x + game.width)], route).toEqual([data.y, Math.round(data.x)]);
+        else expect([game.x, Math.round(game.y + game.height)], route).toEqual([data.x, Math.round(data.y)]);
+        const page_ = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight }));
+        expect(page_, `${route}: nothing to scroll`).toEqual({ w: width, h: height });
+
+        // the words of a road stay in it, over one another nowhere, and the post on the seam covers none of them
+        const covered = await page.evaluate(() => {
+          const rect = (el: Element) => el.getBoundingClientRect();
+          const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          const found: string[] = [];
+          const words = [...document.querySelectorAll('.fork__name, .road__role, .road__line, .road__btn, .road__cv, .nt-header a')];
+          words.forEach((a, i) => words.slice(i + 1).forEach((b) => { if (meets(rect(a), rect(b))) found.push(`${a.className || a.textContent} × ${b.className || b.textContent}`); }));
+          for (const el of document.querySelectorAll('.road')) {
+            const r = rect(el);
+            for (const w of el.querySelectorAll('.road__role, .road__line, .road__btn, .road__cv')) {
+              const box = rect(w);
+              if (box.left < r.left || box.right > r.right + 1 || box.top < r.top || box.bottom > r.bottom + 1) found.push(`${w.className} leaves its road`);
+            }
+          }
+          // in its picture (signpost.webp) the post's arms stand between 16.5 % and 35.6 % of the height, 6 % to 92 % of the
+          // width; under them only the pole goes on, 47 % to 53 % of the width
+          const post = document.querySelector('.fork__post');
+          const p = post && (post as HTMLElement).checkVisibility() ? rect(post) : null;
+          if (p) {
+            const part = (l: number, t: number, r: number, b: number) => new DOMRect(p.left + l * p.width, p.top + t * p.height, (r - l) * p.width, (b - t) * p.height);
+            const drawn = [part(0.06, 0.165, 0.92, 0.356), part(0.47, 0.356, 0.53, 1)];
+            for (const w of document.querySelectorAll('.road__role, .road__line, .road__btn, .road__cv')) {
+              const text = document.createRange();
+              text.selectNodeContents(w);
+              if ([...text.getClientRects()].some((r) => drawn.some((d) => meets(r, d)))) found.push(`the post covers ${w.className || w.textContent}`);
+            }
+          }
+          return found;
+        });
+        expect(covered, route).toEqual([]);
+      }
+    });
+  }
+
+  test('each side names its version, leads to its home and offers its own résumé; Tab and the arrow keys go game → data', async ({ page }) => {
+    await openAt(page, '/', 1440);
+    await expect(page.locator('main h1')).toHaveText('백성은');
+    await expect(road(page, 'game').getByRole('heading', { level: 2 })).toBeVisible();
+    await expect(road(page, 'data').getByRole('heading', { level: 2 })).toBeVisible();
+    const cv = async (id: 'game' | 'data') => (await road(page, id).locator('a[download]').getAttribute('href')) ?? '';
+    expect(await cv('game')).toMatch(/\.pdf$/);
+    expect(await cv('data')).toMatch(/\.pdf$/);
+    expect(await cv('game')).not.toBe(await cv('data'));
+
+    const order: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      order.push(await page.evaluate(() => document.activeElement?.getAttribute('data-choose-variant') ?? document.activeElement?.className ?? ''));
+    }
+    expect(order.filter((name) => ['game', 'data', 'road__cv'].includes(name))).toEqual(['game', 'road__cv', 'data', 'road__cv']);
+
+    await link(page, 'game').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(link(page, 'data')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(link(page, 'game')).toBeFocused();
+  });
+});
+
+test.describe('walking down a road', () => {
+  test('a press anywhere on a road walks down it, then the version opens; coming back you stand at the fork again', async ({ page }) => {
+    await openAt(page, '/', 1440);
+    const day = await box(road(page, 'data'));
+    await page.mouse.click(day.x + day.width * 0.6, day.y + day.height * 0.3); // the picture, not the button
+    await expect(page.locator('[data-chooser]')).toHaveAttribute('data-walk', '');
+    await expect(road(page, 'data')).toHaveAttribute('data-walking', '');
+    await expect(road(page, 'game')).not.toHaveAttribute('data-walking', '');
     await expect(page).toHaveURL(/\/data\/$/);
-    expect(await page.evaluate(() => localStorage.getItem('sb:variant'))).toBeNull();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('[data-chooser]')).not.toHaveAttribute('data-walk', '');
+    await expect(link(page, 'game')).toBeVisible();
+  });
+
+  test('with reduced motion the version opens at once, without the walk', async ({ page }) => {
+    await openAt(page, '/en/', 1440, 900, { reducedMotion: true });
+    await page.evaluate(() => {
+      new MutationObserver(() => sessionStorage.setItem('walked', '1')).observe(document.querySelector('[data-chooser]')!, { attributes: true });
+    });
+    await link(page, 'game').click();
+    await expect(page).toHaveURL(/\/en\/game\/$/);
+    expect(await page.evaluate(() => sessionStorage.getItem('walked'))).toBeNull();
+  });
+
+  test('without JavaScript the roads are two plain links', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto('/');
+    await expect(link(page, 'data')).toHaveAttribute('href', '/data/');
+    await expect(link(page, 'game')).toHaveAttribute('href', '/game/');
+    await link(page, 'game').click();
+    await expect(page).toHaveURL(/\/game\/$/);
+    await context.close();
+  });
+});
+
+test.describe('the opening shows on every visit (owner ruling 2026-10-07)', () => {
+  test('a choice is not remembered, and a value an older build stored is removed', async ({ page }) => {
+    await page.goto('/');
+    await link(page, 'data').click();
+    await expect(page).toHaveURL(/\/data\/$/);
+    expect(await memory(page)).toBeNull();
     await page.goto('/');
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('a[data-choose-variant]')).toHaveCount(2);
-    // a returning visitor whose browser kept an older build's choice still lands on the chooser, and the value goes
+    // a returning visitor whose browser kept an older build's choice still lands on the opening, and the value goes
     await page.evaluate(() => localStorage.setItem('sb:variant', 'data'));
     await page.goto('/en/');
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.locator('a[data-choose-variant]')).toHaveCount(2);
-    expect(await page.evaluate(() => localStorage.getItem('sb:variant'))).toBeNull();
+    expect(await memory(page)).toBeNull();
   });
 
-  test('?choose always shows the chooser; the footer link uses it', async ({ page }) => {
+  test('?choose shows it too; the footer link uses it', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => localStorage.setItem('sb:variant', 'game'));
     await page.goto('/?choose');
@@ -44,20 +161,8 @@ test.describe('chooser memory (§5.5, success criterion 2)', () => {
 
   test('A-7: visiting a version page does not write the choice', async ({ page }) => {
     await page.goto('/data/');
-    expect(await page.evaluate(() => localStorage.getItem('sb:variant'))).toBeNull();
+    expect(await memory(page)).toBeNull();
     await page.goto('/');
     await expect(page).toHaveURL(/\/$/);
-  });
-
-  test('without JavaScript the chooser is two plain links', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
-    await page.goto('/');
-    await expect(page.locator('a[data-choose-variant="game"]')).toHaveAttribute('href', '/game/');
-    await expect(page.locator('a[data-choose-variant="data"]')).toHaveAttribute('href', '/data/');
-    // MO-23: the game link's hit layer covers the game file; its title bar stays visible above the printout
-    await page.locator('.file--game .cta__hit').click({ position: { x: 24, y: 12 } });
-    await expect(page).toHaveURL(/\/game\/$/);
-    await context.close();
   });
 });

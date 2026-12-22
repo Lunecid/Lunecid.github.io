@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, builtRoutes, dataPath } from './helpers';
-import { DISPLAY_FAMILY, MONO_FAMILY, SANS_FAMILY, SERIF_KO_FAMILY } from '../../src/lib/fonts';
+import { test, expect, builtRoutes } from './helpers';
+import { MONO_FAMILY, MUSEUM_FAMILY, SANS_FAMILY, SERIF_KO_FAMILY } from '../../src/lib/fonts';
 import { cmapCodePoints, woff2Tables } from '../../scripts/fonts/sfnt.mjs';
 
-// Batch 2: the page fonts are build-time subsets. Body text renders in the sans subset, HUD labels in the mono
-// file, the Korean paper text in the Korean serif subset — and none of their visible characters that the source
-// font has falls back to a system font. (Characters the source font lacks, e.g. a CJK ideograph in fetched
+// The page fonts are build-time subsets. Body text renders in the sans subset, the game's numbers in the mono file, the
+// museum's headings in the museum subset, the Korean paper text in the Korean serif subset — and none of their visible
+// characters that the source font has falls back to a system font. (Characters the source font lacks, e.g. a CJK ideograph in fetched
 // GitHub text, fall back by design; the ops guard prints them as warnings.)
 
 const MODULES = join(process.cwd(), 'node_modules');
@@ -17,6 +17,12 @@ const NOTO_SERIF_KR = (() => {
   const dir = join(MODULES, '@fontsource-variable/noto-serif-kr/files');
   const all = new Set<number>();
   for (const f of readdirSync(dir).filter((f) => /^noto-serif-kr-\d+-wght-normal\.woff2$/.test(f))) for (const cp of cmapOf(join(dir, f))) all.add(cp);
+  return all;
+})();
+const GOWUN_BATANG = (() => {
+  const dir = join(MODULES, '@fontsource/gowun-batang/files');
+  const all = new Set<number>();
+  for (const f of readdirSync(dir).filter((f) => /-700-normal\.woff2$/.test(f))) for (const cp of cmapOf(join(dir, f))) all.add(cp);
   return all;
 })();
 /** The characters of `text` that the source font `source` has. */
@@ -57,13 +63,13 @@ async function faceStatus(page: Page, family: string): Promise<string[]> {
 }
 
 for (const route of ['/game/', '/en/game/']) {
-  test(`${route}: body text is in "${SANS_FAMILY}", HUD labels in "${MONO_FAMILY}", and nothing visible falls back`, async ({ page }) => {
+  test(`${route}: body text is in "${SANS_FAMILY}", numbers in "${MONO_FAMILY}", and nothing visible falls back`, async ({ page }) => {
     await open(page, route);
     const bodyFont = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
     expect(bodyFont.startsWith(`"${SANS_FAMILY}"`), bodyFont).toBe(true);
-    const brand = page.locator('.hud-nav__id'); // SEONGEUN_BAEK // GAME DATA ANALYST
-    const brandFont = await brand.evaluate((el) => getComputedStyle(el).fontFamily);
-    expect(brandFont.startsWith(`"${MONO_FAMILY}"`), brandFont).toBe(true);
+    const number = page.locator('main .num').first();
+    const numberFont = await number.evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(numberFont.startsWith(`"${MONO_FAMILY}"`), numberFont).toBe(true);
 
     // Sans files: core (Latin, symbols, the Hangul English pages show), the shared rest of the Hangul, and on Korean
     // pages a Hangul file of the page's own (2026-10-10), declared between the two. English pages fetch no Hangul
@@ -85,8 +91,8 @@ for (const route of ['/game/', '/en/game/']) {
 
     const visible = await page.locator('body').innerText();
     expect(await fallbackChars(page, SANS_FAMILY, inSource(visible, PRETENDARD)), 'every visible character').toEqual([]);
-    const brandText = await brand.innerText();
-    expect(await fallbackChars(page, MONO_FAMILY, brandText.replace(/[^\x20-\x7e]/g, '')), 'nav brand').toEqual([]);
+    const numbers = (await page.locator('main .num').allInnerTexts()).join('');
+    expect(await fallbackChars(page, MONO_FAMILY, numbers.replace(/[^\x20-\x7e]/g, '')), 'numbers').toEqual([]);
   });
 }
 
@@ -107,62 +113,54 @@ test('the Korean paper page sets its Korean text in the Korean serif; the Englis
   expect(await faceStatus(page, SERIF_KO_FAMILY)).toEqual([]);
 });
 
-test(`DS-1 /data/: the display face loads and is used by the hero display; nothing visible falls back`, async ({ page }) => {
-  const fetched: string[] = [];
-  page.on('requestfinished', (request) => {
-    if (request.url().includes('/sb-display.')) fetched.push(request.url());
+// The museum's headings: one shared subset, preloaded by the general version, the shared pages and the opening.
+for (const route of ['/data/', '/en/data/', '/', '/stats/'] as const) {
+  test(`${route}: the museum face is preloaded once, that request is the one the headings use, and they draw every letter with it`, async ({ page }) => {
+    const fetched: string[] = [];
+    page.on('requestfinished', (request) => {
+      if (request.url().includes('/sb-museum.')) fetched.push(new URL(request.url()).pathname);
+    });
+    await open(page, route);
+    const preload = page.locator('link[rel="preload"][as="font"][href*="/sb-museum."]');
+    await expect(preload).toHaveCount(1);
+    const href = await preload.getAttribute('href');
+    expect(href).toMatch(/^\/_astro\/sb-museum\.[\w-]+\.woff2$/);
+    expect(await faceStatus(page, MUSEUM_FAMILY)).toEqual(['loaded']);
+    expect(fetched).toEqual([href]);
+    const set = await page.locator('main').evaluate((main, family) =>
+      [...main.querySelectorAll('h1, h2, h3, h4, [data-serif]')]
+        .filter((el) => getComputedStyle(el).fontFamily.startsWith(`"${family}"`))
+        .map((el) => el.textContent ?? '').join(''), MUSEUM_FAMILY);
+    expect(set.trim().length, 'headings set in it').toBeGreaterThan(5);
+    expect(await fallbackChars(page, MUSEUM_FAMILY, inSource(set, GOWUN_BATANG))).toEqual([]);
   });
-  await open(page, dataPath('/'));
-  // preloaded once from the build's hashed file, and that request is the one the face uses (no second fetch)
-  const preload = page.locator('link[rel="preload"][as="font"][href*="/sb-display."]');
-  await expect(preload).toHaveCount(1);
-  const href = await preload.getAttribute('href');
-  expect(href).toMatch(/^\/_astro\/sb-display\.[\w-]+\.woff2$/);
-  await page.evaluate((f) => document.fonts.load(`900 48px "${f}"`, 'DATA ANALYST'), DISPLAY_FAMILY);
-  expect(await faceStatus(page, DISPLAY_FAMILY)).toEqual(['loaded']);
-  expect(fetched.map((u) => new URL(u).pathname)).toEqual([href]);
-  // every character the built display file maps is drawn by the face (Archivo's own gaps, e.g. the arrows, are not in
-  // it and fall to SB Sans by the stack)
-  const file = join(process.cwd(), 'dist', ...(href ?? '').split('/').filter(Boolean));
-  const mapped = [...cmapOf(file)].map((cp) => String.fromCodePoint(cp)).join('');
-  for (const run of ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789']) expect(mapped).toContain(run);
-  expect(await fallbackChars(page, DISPLAY_FAMILY, mapped)).toEqual([]);
-  expect(await fallbackChars(page, DISPLAY_FAMILY, '가'), 'control: Hangul is not in the display face').toEqual(['가']);
-  // the display words ([data-display], DS-3 onwards) are set in it, Hangul inside them in SB Sans
-  for (const el of await page.locator('[data-display]').all()) {
-    const family = await el.evaluate((node) => getComputedStyle(node).fontFamily);
-    expect(family.startsWith(`"${DISPLAY_FAMILY}"`), family).toBe(true);
-    expect(family).toContain(SANS_FAMILY);
-    const text = (await el.textContent()) ?? '';
-    expect(await fallbackChars(page, DISPLAY_FAMILY, text.replace(/[\p{Script=Hangul}\s]/gu, ''))).toEqual([]);
-  }
-});
+}
 
-test('DS-1: /data/ and /en/data/ never request the Korean heading face', async ({ page }) => {
+test('the game version never requests the museum face', async ({ page }) => {
   const requested: string[] = [];
   page.on('request', (request) => requested.push(request.url()));
-  for (const lang of ['ko', 'en'] as const) {
-    await open(page, dataPath('/', lang));
-    expect(await faceStatus(page, 'SB Serif KR Head'), lang).toEqual([]); // not declared on data pages
-    await expect(page.locator('link[rel="preload"][href*="sb-serif-kr-head"]')).toHaveCount(0);
+  for (const route of ['/game/', '/en/game/projects/', '/game/projects/kickick-park/']) {
+    await open(page, route);
+    expect(await faceStatus(page, MUSEUM_FAMILY), route).toEqual([]);
   }
-  expect(requested.filter((url) => url.includes('sb-serif-kr-head'))).toEqual([]);
-  expect(requested.some((url) => url.includes('/sb-display.'))).toBe(true);
+  expect(requested.filter((url) => url.includes('/sb-museum.'))).toEqual([]);
 });
 
-// owner 2026-12-22 (named change): an English title is printed once, so the h1 of an English index page or case study is the
-// display word itself ([data-display]) and is set in the display face; every other heading stays in SB Sans.
+// The rooms' names, the works' titles and the section heads are lettered in the museum face; every other line stays in the sans.
 for (const route of builtRoutes({ variant: 'data' })) {
-  test(`DS-3 ${route}: every visible heading is set in SB Sans, an h1 that is the display word in the display face (the serif heading face left the general version; was the P2-3 data-serif sweep)`, async ({ page }) => {
+  test(`${route}: the page's title and its section heads are set in the museum face, running text is not`, async ({ page }) => {
     await page.goto(route, { waitUntil: 'domcontentloaded' });
-    const missing = await page.locator('main').evaluate((main, { sans, display }) =>
-      Array.from(main.querySelectorAll('h1, h2, h3, h4'))
+    const { heads, text } = await page.locator('main').evaluate((main, family) => {
+      const inFamily = (el: Element) => getComputedStyle(el).fontFamily.startsWith(`"${family}"`);
+      const name = (el: Element) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}: ${(el.textContent ?? '').trim().slice(0, 30)}`;
+      return {
         // exempt: visually hidden headings (no glyph drawn) and the paper sheet (its own faces, D-15)
-        .filter((h) => !h.closest('.sr-only, .paper'))
-        .filter((h) => !getComputedStyle(h).fontFamily.startsWith(`"${h.matches('h1[data-display]') ? display : sans}"`))
-        .map((h) => `${h.tagName.toLowerCase()}.${h.getAttribute('class') ?? ''}: ${getComputedStyle(h).fontFamily.slice(0, 30)}`),
-    { sans: SANS_FAMILY, display: DISPLAY_FAMILY });
-    expect(missing).toEqual([]);
+        heads: [...main.querySelectorAll('h1, h2')].filter((h) => !h.closest('.sr-only, .paper') && !inFamily(h)).map(name),
+        text: [...main.querySelectorAll('p:not([data-serif]), li, td')].filter((el) => !el.closest('[data-serif], h1, h2, h3, h4, .paper') && inFamily(el)).map(name),
+      };
+    }, MUSEUM_FAMILY);
+    expect(heads).toEqual([]);
+    expect(text).toEqual([]);
   });
 }
 

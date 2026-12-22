@@ -105,7 +105,7 @@ test.describe('P2-33: /stats/ says it is offline while no GoatCounter code is se
       const lang = route.startsWith('/en/') ? 'en' : 'ko';
       const panel = page.locator('[data-stats-offline]');
       await expect(panel).toBeVisible();
-      await expect(panel).toContainText('[ OFFLINE ]');
+      await expect(panel).toContainText(t(lang, 'stats.offline'));
       await expect(panel.locator(`a[href="${lang === 'en' ? '/en/privacy/' : '/privacy/'}"]`)).toBeVisible();
       await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', STATS_META.offline[lang].description);
       await expect(page.locator('footer a[href$="/stats/"]')).toHaveCount(1); // the footer link stays

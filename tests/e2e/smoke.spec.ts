@@ -12,9 +12,6 @@ for (const route of builtRoutes()) {
     const problems = collectProblems(page);
     const response = await page.goto(route, { waitUntil: 'networkidle' });
     expect(response?.status(), route).toBe(200);
-    // Home plays the CRT intro once per session (≤ 700 ms); audit the finished page.
-    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-intro'));
-
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.locator('html')).toHaveAttribute('lang', route.startsWith('/en/') ? 'en' : 'ko');
 
@@ -34,7 +31,7 @@ for (const route of builtRoutes()) {
     for (const og of ogImages) {
       const res = await page.request.get(new URL(og).pathname);
       expect(res.status(), og).toBe(200);
-      expect(res.headers()['content-type'], og).toContain('image/png');
+      expect(res.headers()['content-type'], og).toContain('image/jpeg');
     }
 
     const hrefs = await page
@@ -81,88 +78,85 @@ test('sitemap lists ko and en pages and no /print/ route', async ({ request }) =
 });
 
 test.describe('projects tag filter (P2-8)', () => {
-  test('tags with fewer than 2 projects are hidden entirely; the rest filter and All restores them', async ({ page }) => {
+  test('a tag that one work alone carries has no button; each button says how many works it leaves, and All restores them', async ({ page }) => {
     await page.goto('/game/projects/');
-    const all = page.locator('#project-grid > [data-tags]');
-    const visible = page.locator('#project-grid > [data-tags]:not([hidden])');
-    // owner 2026-12-10 (named change): + the ACM SAC 2027 paper card (tags ml, stats)
-    await expect(all).toHaveCount(8); // CoG + SAC + six projects (owner 2026-10-08: resort-menu-demand)
+    const all = page.locator('#project-grid [data-tags]');
+    const visible = page.locator('#project-grid [data-tags]:not([hidden])');
+    await expect(all).toHaveCount(10); // the library: three papers, the thesis and six projects
     const group = page.getByRole('group', { name: '태그로 거르기' });
-    // geospatial/cv/web/gamification each have exactly one project and nlp has none; all are hidden (P2-8). stats has
-    // two since the SAC card (kbo-attendance + SAC): 전체 + 머신러닝/공공데이터/시각화/통계/데이터 수집 = 6 buttons.
-    await expect(group.getByRole('button')).toHaveCount(6);
-    await expect(group.getByRole('button', { name: '자연어 처리', exact: true })).toHaveCount(0);
-    await expect(group.getByRole('button', { name: '통계', exact: true })).toHaveCount(1);
-    const ml = group.getByRole('button', { name: '머신러닝', exact: true });
+    // geospatial, cv, web and gamification have one work each, nlp the thesis-side paper alone
+    expect(await group.getByRole('button').allInnerTexts().then((texts) => texts.map((text) => text.replace(/\s+/g, ' ')))).toEqual(['전체 10', '머신러닝 7', '공공데이터 2', '시각화 3', '통계 3', '데이터 수집 2']);
+    const ml = group.getByRole('button', { name: '머신러닝 7', exact: true });
+    const everything = group.getByRole('button', { name: '전체 10', exact: true });
     await ml.click();
     await expect(ml).toHaveAttribute('aria-pressed', 'true');
-    await expect(visible).toHaveCount(6);
-    await group.getByRole('button', { name: '전체', exact: true }).click();
-    await expect(visible).toHaveCount(8);
+    await expect(visible).toHaveCount(7);
+    await everything.click();
+    await expect(visible).toHaveCount(10);
     await ml.click();
     await ml.click();
-    await expect(group.getByRole('button', { name: '전체', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(visible).toHaveCount(8);
+    await expect(everything).toHaveAttribute('aria-pressed', 'true');
+    await expect(visible).toHaveCount(10);
   });
 
   test('the selection lives in ?tag= and survives reload, and reappears after visiting a project and going back', async ({ page }) => {
     await page.goto('/en/game/projects/');
     const group = page.getByRole('group', { name: 'Filter by tag' });
     const status = page.locator('[data-tag-filter-status]');
-    const viz = group.getByRole('button', { name: 'Visualization', exact: true });
+    const viz = group.getByRole('button', { name: 'Visualization 3', exact: true });
     await viz.click();
     await expect(page).toHaveURL(/[?&]tag=viz(&|$)/);
-    await expect(status).toHaveText('3 projects');
+    await expect(status).toHaveText('3 works');
 
     await page.reload({ waitUntil: 'networkidle' });
     await expect(viz).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#project-grid > [data-tags]:not([hidden])')).toHaveCount(3);
+    await expect(page.locator('#project-grid [data-tags]:not([hidden])')).toHaveCount(3);
 
     // history.replaceState (controller ruling 5) never creates its own back-traversable entry between two tag
     // selections on the same page; "restored on … back" means: leave for a project, then return.
-    await page.locator('#project-grid > [data-tags]:not([hidden]) .cart__link').first().click();
+    await page.locator('#project-grid [data-tags]:not([hidden]) a[href*="/projects/"]').first().click();
     await page.waitForURL(/\/en\/game\/projects\/[a-z0-9-]+\/$/);
     await page.goBack();
     await expect(page).toHaveURL(/[?&]tag=viz(&|$)/);
     await expect(viz).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#project-grid > [data-tags]:not([hidden])')).toHaveCount(3);
+    await expect(page.locator('#project-grid [data-tags]:not([hidden])')).toHaveCount(3);
   });
 
   test('fix round 1 minor: the status region stays silent on initial load, even restoring a valid ?tag=', async ({ page }) => {
     await page.goto('/en/game/projects/?tag=viz');
     const status = page.locator('[data-tag-filter-status]');
-    await expect(page.getByRole('button', { name: 'Visualization', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#project-grid > [data-tags]:not([hidden])')).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'Visualization 3', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#project-grid [data-tags]:not([hidden])')).toHaveCount(3);
     // The live region never announced anything: restoring state on load is not something the visitor did.
     await expect(status).toBeEmpty();
     // A real, user-driven change afterwards does announce.
-    await page.getByRole('button', { name: 'All', exact: true }).click();
-    await expect(status).toHaveText('8 projects'); // owner 2026-12-10 (named change): + the SAC paper card
+    await page.getByRole('button', { name: 'All 10', exact: true }).click();
+    await expect(status).toHaveText('10 works');
   });
 
   test('fix round 2 item 8: a hash-only popstate (e.g. a skip link) does not re-announce the filter', async ({ page }) => {
     await page.goto('/en/game/projects/?tag=viz');
     const status = page.locator('[data-tag-filter-status]');
-    await expect(page.getByRole('button', { name: 'Visualization', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Visualization 3', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(status).toBeEmpty(); // silent on load, as above
 
     // A same-page #hash history entry (what a skip link, or any in-page anchor, pushes) fires popstate on
-    // history.back() too, even though ?tag= never changed — this used to re-announce "3 projects" for no reason.
+    // history.back() too, even though ?tag= never changed — this used to re-announce "3 works" for no reason.
     await page.evaluate(() => history.pushState(null, '', `${location.pathname}${location.search}#main`));
     await page.goBack();
     await expect(page).toHaveURL(/[?&]tag=viz(&|$)/);
     await expect(status, 'no announcement: the tag filter itself never changed').toBeEmpty();
-    await expect(page.getByRole('button', { name: 'Visualization', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#project-grid > [data-tags]:not([hidden])')).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'Visualization 3', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#project-grid [data-tags]:not([hidden])')).toHaveCount(3);
   });
 
   test('fix round 1 minor: an unknown ?tag= shows All and is dropped from the address bar', async ({ page }) => {
     await page.goto('/game/projects/?tag=does-not-exist');
-    await expect(page.getByRole('group', { name: '태그로 거르기' }).getByRole('button', { name: '전체', exact: true })).toHaveAttribute(
+    await expect(page.getByRole('group', { name: '태그로 거르기' }).getByRole('button', { name: '전체 10', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await expect(page.locator('#project-grid > [data-tags]:not([hidden])')).toHaveCount(8); // owner 2026-12-10 (named change)
+    await expect(page.locator('#project-grid [data-tags]:not([hidden])')).toHaveCount(10);
     await expect(page).toHaveURL(/\/game\/projects\/$/);
     expect(new URL(page.url()).searchParams.has('tag')).toBe(false);
   });

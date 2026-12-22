@@ -19,7 +19,7 @@ test.describe('neutral 404 (R-1, §7, §12)', () => {
       await expect(page.locator('[data-nf-home="game"]')).toHaveAttribute('href', c.game);
       await expect(page.locator('[data-nf-home="data"]')).toHaveAttribute('href', c.data);
       await expect(page.locator('[data-nt-lang]')).toHaveAttribute('href', c.lang === 'en' ? '/' : '/en/');
-      for (const sel of ['.hud-nav', '.crt', 'astro-island', '.bgm', '.ach-toast-region']) await expect(page.locator(sel), sel).toHaveCount(0);
+      for (const sel of ['.hud-nav', 'astro-island', '.bgm', '.ach-toast-region']) await expect(page.locator(sel), sel).toHaveCount(0);
       await expect(page.locator('meta[http-equiv="refresh"]')).toHaveCount(0);
       await expect(page.locator('link[hreflang]')).toHaveCount(0);
       await page.waitForTimeout(1500); // no auto-redirect and no achievement write
