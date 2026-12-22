@@ -1,0 +1,129 @@
+---
+// The first room's wall: one frame in which the works take turns. The picture sinks into the bare canvas, the next one comes
+// out of it, and the label changes with it (src/scripts/hung-works.ts). The first work is part of the rendered room, so
+// it is there without the script and is the page's first picture; the others are laid over the frame's opening and are
+// fetched only when their turn comes. Paintings and photos are painted in strokes, charts in flat planes of colour.
+import { Image, Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import canvas from '../../assets/scene/works/canvas.webp';
+import room from '../../assets/scene/room.webp';
+import roomTall from '../../assets/scene/room-tall.webp';
+
+export interface HungWork {
+  title: string;
+  year: string;
+  href: string;
+  /** What the picture shows, for those who do not see it. */
+  alt: string;
+  /** One line on the label: how to read the picture. */
+  shows: string;
+  credit?: string;
+  /** Absent for the work that hangs in the rendered room. */
+  picture?: ImageMetadata;
+}
+interface Props {
+  works: HungWork[];
+  copy: { choose: string; stop: string; go: string };
+}
+const { works, copy } = Astro.props;
+---
+<div class="set" data-hung>
+  <div class="wall">
+    <picture class="wall__pic">
+      <source media="(max-width: 59.99rem)" type="image/webp" srcset={roomTall.src} width={roomTall.width} height={roomTall.height} />
+      <Image src={room} alt={works[0]!.alt} width={2400} format="webp" quality={88} loading="eager" fetchpriority="high" data-hung-room />
+    </picture>
+    <div class="opening">
+      {works.map((work) => work.picture && (
+        <Picture src={work.picture} alt={work.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={[480, 780, 1100, 1400]} sizes="(min-width: 60rem) 33vw, (min-width: 48rem) 42vw, 80vw" quality={72} loading="lazy" pictureAttributes={{ hidden: true, 'data-hung-work': '' }} />
+      ))}
+      <img class="canvas" src={canvas.src} alt="" width={canvas.width} height={canvas.height} loading="lazy" decoding="async" data-hung-canvas />
+    </div>
+  </div>
+  <div class="label plate">
+    <div class="says">
+      {works.map((work, i) => (
+        <div class="say" data-hung-label data-off={i > 0 ? '' : undefined}>
+          <p><a class="say__work" href={work.href}><b data-serif>{work.title}</b>, {work.year}&nbsp;<span aria-hidden="true">→</span></a></p>
+          <p>{work.shows}{work.credit && <> <span class="say__credit">{work.credit}</span></>}</p>
+        </div>
+      ))}
+    </div>
+    <div class="turns" role="group" aria-label={copy.choose} data-hung-turns>
+      {works.map((work, i) => <button type="button" class="turn" aria-label={work.title} aria-current={i === 0 ? 'true' : undefined} data-hung-turn></button>)}
+      <button type="button" class="turn turn--stop" aria-label={copy.stop} data-label-stop={copy.stop} data-label-go={copy.go} data-hung-stop></button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initHungWorks } from '../../scripts/hung-works';
+  initHungWorks();
+</script>
+
+<style>
+  /* One picture of fixed shape, wide enough to cover its box. The frame's opening, the label and the marks are placed in the
+     picture's own percent, so they stay on the wall at every width. */
+  .set { position: absolute; left: 50%; bottom: 0; width: max(100%, 1.6 * var(--h)); aspect-ratio: 1.6; transform: translateX(-50%); }
+  .wall { position: relative; height: 100%; }
+  .wall__pic, .wall__pic :global(img) { display: block; width: 100%; height: 100%; }
+  /* the floor runs out into the wall of the next section */
+  .wall { mask-image: linear-gradient(black 94%, transparent); }
+  .opening { position: absolute; left: 57.92%; top: 23.4%; width: 32.42%; height: 42.93%; }
+  .opening :global(img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .canvas { opacity: 0; transition: opacity var(--dur-hang-in) var(--ease-out); }
+  .say { grid-area: 1 / 1; transition: opacity var(--dur-hang-in) var(--ease-out); }
+  .set[data-hung="away"] .canvas { opacity: 1; transition: opacity var(--dur-hang-out) var(--ease-in); }
+  .set[data-hung="away"] .say { opacity: 0; transition: opacity var(--dur-hang-out) var(--ease-in); }
+
+  .plate { position: absolute; left: 57.4%; top: 69.4%; width: 37%; font-size: var(--fs-meta); line-height: 1.55; }
+  /* all labels lie on one place, so the longest sets the height and nothing moves when they change */
+  .says { display: grid; }
+  .say[data-off] { visibility: hidden; }
+  .say p { color: var(--ed-ink); }
+  .say__work { display: inline-flex; flex-wrap: wrap; align-items: baseline; text-decoration: none; }
+  .say__work b { font-size: var(--fs-body); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; }
+  .say__credit { font-size: var(--fs-label); color: var(--ed-ink-2); white-space: nowrap; }
+
+  /* one mark per work beside the frame, and a stop; they appear with the script that answers them, on a place kept free */
+  .turns { position: absolute; left: 92.6%; bottom: calc(100% + 1.1rem); display: grid; }
+  .turns:not([data-ready]) { visibility: hidden; }
+  .turn { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; background: none; color: var(--ed-ink-2); cursor: pointer; }
+  .turn::before { content: ""; width: .7rem; height: .7rem; background: var(--ed-rule-strong); transition: background-color var(--dur-fade) linear; }
+  .turn[aria-current]::before { background: var(--ed-blue); }
+  .turn--stop::before { width: .7rem; height: .8rem; background: linear-gradient(90deg, currentcolor 34%, transparent 34% 66%, currentcolor 66%); }
+  .turn--stop[data-stopped]::before { background: currentcolor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
+  @media (hover: hover) {
+    .say__work:hover b { text-decoration-thickness: 2px; }
+    .turn:hover::before { background-color: var(--ed-ink); }
+    .turn[aria-current]:hover::before { background-color: var(--ed-blue); }
+    .turn--stop:hover { color: var(--ed-ink); }
+    .turn--stop:hover::before { background-color: transparent; }
+    .turn--stop[data-stopped]:hover::before { background-color: currentcolor; }
+  }
+  .say__work:active b { text-decoration-thickness: 2px; }
+  .turn:active::before { background-color: var(--ed-ink); }
+  .turn--stop:active::before { background-color: transparent; }
+
+  @media (max-width: 59.99rem) {
+    .set { position: static; width: auto; aspect-ratio: auto; transform: none; }
+    .wall, .wall__pic, .wall__pic :global(img) { height: auto; }
+    .opening { left: 10.35%; top: 20.1%; width: 79.3%; height: 70.83%; }
+    .plate { position: static; width: auto; padding: .5rem var(--edge) 0; }
+    .say__work { align-items: center; min-height: var(--tap); }
+    .turns { position: static; display: flex; margin: .25rem 0 0 -.95rem; }
+    .turn { width: 2.6rem; height: var(--tap); }
+  }
+  @media (min-width: 48rem) and (max-width: 59.99rem) {
+    .wall { mask-image: linear-gradient(black 94%, transparent), linear-gradient(90deg, transparent, black 7%); mask-composite: intersect; }
+    .plate { padding: 0 var(--edge) 0 9%; }
+  }
+  :root[data-motion="reduce"] :is(.canvas, .say) { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .canvas, .say { transition: none; } }
+  @media (forced-colors: active) { .turn::before { background: ButtonText; forced-color-adjust: none; } .turn[aria-current]::before { background: Highlight; } }
+  @media print {
+    .set { position: static; width: 100%; transform: none; }
+    .plate { position: static; width: auto; padding: 1rem 0 0; }
+    .turns { display: none; }
+  }
+</style>

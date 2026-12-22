@@ -1,17 +1,17 @@
 ---
 // The general version's home: a museum by day, told in the order Mondrian himself worked in, from impressionist
-// landscapes to flat planes. The first room holds the one painted picture (the school-zone risk map in brush strokes) and
-// the oil lettering; after it everything is planes and straight lines: the featured works in their frames, the paper's
+// landscapes to flat planes. The first room holds one frame in which the projects' pictures take turns (FirstRoom) and the
+// oil lettering; after it everything is planes and straight lines: the featured works in their frames, the paper's
 // result as bars that can be counted, the way to each room (its name, a coloured dot and one brush stroke: no picture competes
 // with the works above), then the news, the schools and the ways to get in touch. Numbers come from the content through fact tokens.
+import type { ImageMetadata } from 'astro';
 import { Image, Picture } from 'astro:assets';
 import DataLayout from '../../layouts/DataLayout.astro';
 import AucCells from '../../components/museum/AucCells.astro';
+import FirstRoom from '../../components/museum/FirstRoom.astro';
 import RoomTitle from '../../components/museum/RoomTitle.astro';
 import Work from '../../components/museum/Work.astro';
 import oil from '../../assets/scene/oil-data.webp';
-import room from '../../assets/scene/room.webp';
-import roomTall from '../../assets/scene/room-tall.webp';
 import photo from '../../assets/photo/photo-id.webp';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
@@ -44,7 +44,11 @@ const resume = await getResume();
 const cvHref = DOCUMENTS[v.documents.resume[lang]];
 const counted = (text: string, n: number): string => text.replace('%n', String(n));
 
-const zone = (await getProject('school-zone-blindspots', lang)).data;
+const paintings = import.meta.glob<{ default: ImageMetadata }>('../../assets/scene/works/*.webp', { eager: true });
+const hung = await Promise.all(copy.hung.works.map(async ({ slug, ...label }) => {
+  const { data } = await getProject(slug, lang);
+  return { ...label, title: data.title, year: data.period.end.slice(0, 4), href: pageHref(`${BASE_PATH.projects}${slug}/`, ctx), picture: paintings[`../../assets/scene/works/${slug}.webp`]?.default };
+}));
 const works = await resolveOrder(v.orders.projectsOrder, lang);
 const projectCount = works.filter((work) => work.kind === 'project').length;
 const featured = (await resolveOrder(v.orders.homeFeatured, lang)).flatMap((item) => {
@@ -78,16 +82,7 @@ const schools = educationSteps(resume, lang);
 
 <DataLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="home" jsonLd={personJsonLd(lang, { jobTitle: identity.headline, url: canonicalUrl(homeHref(lang, variant)) }, resume.researchIds)}>
   <section class="room" aria-labelledby="home-name">
-    <div class="room__set">
-      <picture class="room__pic">
-        <source media="(max-width: 59.99rem)" type="image/webp" srcset={roomTall.src} width={roomTall.width} height={roomTall.height} />
-        <Image src={room} alt={copy.painting.alt} width={2400} format="webp" quality={88} loading="eager" fetchpriority="high" />
-      </picture>
-      <div class="label room__label">
-        <p class="room__work"><span><b data-serif>{zone.title}</b>, {copy.painting.year}</span> <a class="go" href={pageHref(copy.painting.href, ctx)}>{copy.painting.more}<span class="sr-only">: {zone.title}</span>&nbsp;<span aria-hidden="true">→</span></a></p>
-        <p>{copy.painting.shows} <span class="room__credit">{copy.painting.credit}</span></p>
-      </div>
-    </div>
+    <FirstRoom works={hung} copy={copy.hung} />
     <div class="room__words">
       <Image class="room__oil" src={oil} alt="DATA" width={766} format="webp" quality={90} loading="eager" />
       <span data-bar-end aria-hidden="true"></span>
@@ -175,20 +170,9 @@ const schools = educationSteps(resume, lang);
 </DataLayout>
 
 <style>
-  /* ── the first room: one picture of fixed shape, wide enough to cover its box. The label is placed in the picture's own
-        percent, so it stays under the painting at every width ── */
+  /* ── the first room: the wall with the frame (FirstRoom) and, left of it, who this is ── */
   .room { --h: clamp(42rem, min(100svh, 62.5vw), 100rem); position: relative; height: var(--h); overflow: hidden; }
-  .room__set { position: absolute; left: 50%; bottom: 0; width: max(100%, 1.6 * var(--h)); aspect-ratio: 1.6; transform: translateX(-50%); }
-  .room__pic, .room__pic :global(img) { display: block; width: 100%; height: 100%; }
-  /* the floor runs out into the wall of the next section */
-  .room__pic { mask-image: linear-gradient(black 94%, transparent); }
-  .room__label { position: absolute; left: 57.4%; top: 69.4%; width: 33.4%; font-size: var(--fs-meta); line-height: 1.55; }
-  .room__label p { color: var(--ed-ink); }
-  .room__work { display: flex; align-items: baseline; justify-content: space-between; gap: 0 1.5rem; }
-  .room__work b { font-size: var(--fs-body); }
-  .room__work .go { flex: none; min-height: 1.5rem; }
-  .room__credit { font-size: var(--fs-label); color: var(--ed-ink-2); white-space: nowrap; }
-  .room__words { position: absolute; left: var(--edge); top: 50%; width: min(44rem, 46vw); transform: translateY(-50%); }
+  .room__words { position: absolute; left: var(--edge); top: 47%; width: min(44rem, 46vw); transform: translateY(-50%); }
   .room__words :global(.room__oil) { display: block; width: clamp(15rem, 27vw, 33rem); height: auto; margin: 0 0 clamp(1.25rem, 2.4vw, 2.75rem) -.3rem; }
   .room h1 { font-size: clamp(2.75rem, 4.7vw, 5.75rem); line-height: 1.12; }
   .room__role { margin-top: .4rem; font-size: clamp(1.25rem, 2vw, 2.375rem); line-height: 1.35; }
@@ -250,10 +234,6 @@ const schools = educationSteps(resume, lang);
   /* below 60rem the wall is as close as the painting: tablets put it beside the words, phones above them */
   @media (max-width: 59.99rem) {
     .room { height: auto; overflow: visible; }
-    .room__set { position: static; width: auto; aspect-ratio: auto; transform: none; }
-    .room__pic, .room__pic :global(img) { height: auto; }
-    .room__label { position: static; width: auto; padding: .5rem var(--edge) 0; }
-    .room__work .go { min-height: var(--tap); }
     .room__words { position: static; width: auto; padding: 1.25rem var(--edge) 0; transform: none; }
     .room__words :global(.room__oil) { width: 11rem; margin-bottom: 1rem; }
     .room .actions { margin-top: 1.1rem; }
@@ -261,13 +241,10 @@ const schools = educationSteps(resume, lang);
   @media (min-width: 48rem) and (max-width: 59.99rem) {
     .room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; }
     .room__words { grid-area: 1 / 1; padding: calc(var(--nav-h) + .5rem) 0 0 var(--edge); }
-    .room__set { grid-area: 1 / 2; }
-    .room__pic { mask-image: linear-gradient(black 82%, transparent), linear-gradient(90deg, transparent, black 9%); mask-composite: intersect; }
-    .room__label { padding: 0 var(--edge) 0 9%; }
+    .room > :global(:first-child) { grid-area: 1 / 2; }
   }
   @media print {
     .room { height: auto; }
-    .room__set { position: static; width: 100%; transform: none; }
-    .room__label, .room__words { position: static; width: auto; transform: none; padding: 1rem 0 0; }
+    .room__words { position: static; width: auto; transform: none; padding: 1rem 0 0; }
   }
 </style>

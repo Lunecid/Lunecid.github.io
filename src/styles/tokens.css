@@ -304,6 +304,9 @@
   --dur-walk: .95s;
   --dur-arrive: .34s;
   --dur-arrive-wait: .58s;
+  /* the general home's frame: a work sinks into the bare canvas (hung-works.ts AWAY_MS), the next one comes out of it */
+  --dur-hang-out: .9s;
+  --dur-hang-in: 1.4s;
   --ease-walk: cubic-bezier(.5, .04, .85, .6);
   /* page transitions: fade-through, the old page out first, then the new one in (M2 crossover ≈ .35) */
   --dur-nav-out: .09s;
