@@ -49,6 +49,7 @@ const researcherLinks = [
   ids?.scholar ? { label: 'Google Scholar', href: ids.scholar } : null,
   ids?.orcid ? { label: 'ORCID', href: ids.orcid } : null,
 ].filter((link): link is { label: string; href: string } => link !== null);
+const [mailUser, mailHost] = contact.email.split('@'); // general version: in its narrow column the address may break after its @ only
 // Korean pages show "학력 EDUCATION"; English pages show the English word only (same rule as SectionLabel).
 const heads = {
   education: { text: t(lang, 'records.education'), deco: 'EDUCATION' },
@@ -127,7 +128,7 @@ const heads = {
         <p class="ed-body">{about}</p>
         <p class="ed-meta">{location}</p>
         <ul class="ed-links" role="list">
-          <li><a class="ed-link" href={`mailto:${contact.email}`}>{contact.email}</a></li>
+          <li><a class="ed-link" href={`mailto:${contact.email}`}><span>{mailUser}@<wbr />{mailHost}</span></a></li>
           <li><a class="ed-link" href={contact.github}>GitHub <span aria-hidden="true">↗</span></a></li>
           <li><a class="ed-link" href={contact.cvHref} title={contact.cvDocLabel} download><span lang="en">CV (PDF)</span> <span aria-hidden="true">↓</span><span class="sr-only"> — {contact.cvDocLabel}</span></a></li>
           {researcherLinks.map((link) => <li><a class="ed-link" href={link.href}>{link.label} <span aria-hidden="true">↗</span></a></li>)}

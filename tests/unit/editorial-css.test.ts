@@ -98,6 +98,7 @@ describe('src/styles/editorial.css (P2-1, spec §8)', () => {
     expect(decl(`${SCOPE} .ed-card--plain`, 'background')).toBeUndefined();
     expect(decl(`${SCOPE} .ed-card::before`, 'inset')).toBe('-8px');
     expect(decl(`${SCOPE} .ed-card:has(.hit:focus-visible)`, 'outline-offset')).toBe('8px');
+    expect(decl(`${SCOPE} .ed-card__credit`, 'text-wrap')).toBe('pretty'); // no lone last word ("… School of Data / Science")
   });
 
   // the browser's text size scales the words but not the map: the phone layout starts where the words stop fitting

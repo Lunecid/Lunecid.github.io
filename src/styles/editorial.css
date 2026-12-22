@@ -445,8 +445,9 @@
 :root[data-variant="data"] .ed-card__n { font-family: var(--font-ed-display); font-stretch: 112%; font-size: 1.5rem; font-weight: 900; line-height: 1; color: var(--ed-ink); font-variant-numeric: tabular-nums; }
 :root[data-variant="data"] .ed-card__title { font-size: var(--fs-sub); font-weight: 800; line-height: 1.4; color: var(--ed-ink); }
 /* the wall-label line under the title (years · organisation · award): the caption's ink, a step under the title; its
-   text wraps only after a middot (no-break spaces: src/lib/projects.ts), and a unit wider than the card may still break */
-:root[data-variant="data"] .ed-card__credit { font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--ed-ink); overflow-wrap: anywhere; }
+   text wraps only after a middot (no-break spaces: src/lib/projects.ts), and a unit wider than the card may still break,
+   but never with one word alone on its last line */
+:root[data-variant="data"] .ed-card__credit { font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--ed-ink); overflow-wrap: anywhere; text-wrap: pretty; }
 :root[data-variant="data"] .ed-card__text { font-size: var(--fs-small); line-height: 1.65; }
 :root[data-variant="data"] .ed-card__tags { display: flex; flex-wrap: wrap; gap: 0 4px; }
 :root[data-variant="data"] .ed-card__tags .ed-tag { font-size: var(--fs-label); font-weight: 600; color: var(--ed-ink-2); }
@@ -627,7 +628,7 @@
 
 /* ══ v5 case study (DS-6): the head and the map spread, the key-figures band with the metric bars, the overview table with
    the 내 역할 row on yellow paint and the award badge in the rail, the body with hanging section numbers ══ */
-:root[data-variant="data"] .ed-case { padding-block: 40px 0; }
+:root[data-variant="data"] .ed-case { padding-block: 40px 32px; }
 /* one title leads, the h1: on the English page it is the display face's, at a size that keeps its longest word (PERFORMANCE,
    9.4 em) whole from 320 px up; over a Korean h1 the English title is a small line */
 :root[data-variant="data"] .ed-case .ed-display { margin-top: 22px; font-size: clamp(1.5rem, 9vw, var(--fs-ed-h1)); }

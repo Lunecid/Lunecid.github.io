@@ -63,6 +63,11 @@ describe('HelloProfile.astro', () => {
     expect(en).toMatch(/<img[^>]*alt="ID photo of Seongeun Baek"/);
   });
 
+  it('general version: the e-mail address may break after its @ only (its column is narrow from 1068 px)', async () => {
+    const html = await renderAstro(HelloProfile, { props: { ...base, variant: 'data' } });
+    expect(html).toMatch(/<a[^>]*href="mailto:todtjddms104204@pusan\.ac\.kr"[^>]*><span[^>]*>todtjddms104204@<wbr[^>]*>pusan\.ac\.kr<\/span><\/a>/);
+  });
+
   it('D-7: the CV link names its document (title + sr-only) and downloads', async () => {
     const html = await renderAstro(HelloProfile, { props: base });
     expect(html).toMatch(
