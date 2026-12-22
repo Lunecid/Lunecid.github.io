@@ -42,18 +42,14 @@ const SIZES = '(min-width: 96rem) 50rem, (min-width: 70rem) calc(100vw - 40rem),
   <LibraryFrame library={library} current={slug}>
     <WorkStage lang={lang} title={data.title} picture={picture} />
     <article class="work" aria-labelledby="work-title">
-      <header class="work__hd">
-        <div>
-          <h1 id="work-title">{data.title}</h1>
-          <p>{work.from}</p>
-        </div>
-        <p class="actions">
-          {links.map((link, i) => <a class:list={['btn', i === 0 ? 'btn--fill' : 'btn--line']} href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>)}
-          {certificate && data.award && <CertificateLink class="btn btn--line" lang={lang} certificate={certificate} award={data.award.name} />}
-          {links.length === 0 && <span class="soft">{t(lang, 'project.privateRepo')}</span>}
-        </p>
-      </header>
+      <h1 id="work-title">{data.title}</h1>
+      <p class="work__from">{work.from}</p>
       <p class="work__lead"><Unbroken text={data.summary} /></p>
+      <p class="actions">
+        {links.map((link, i) => <a class:list={['btn', i === 0 ? 'btn--fill' : 'btn--line']} href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>)}
+        {certificate && data.award && <CertificateLink class="btn btn--line" lang={lang} certificate={certificate} award={data.award.name} />}
+        {links.length === 0 && <span class="soft">{t(lang, 'project.privateRepo')}</span>}
+      </p>
       {numbers && <KeyNumbers figures={numbers} />}
       <dl class="facts">
         {work.rows.map((row) => <div><dt>{row.label}</dt><dd><Unbroken text={row.text} /></dd></div>)}

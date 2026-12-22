@@ -303,6 +303,18 @@ test.describe('a work\'s page', () => {
       }
     });
 
+    if (path === gamePath) {
+      for (const [w, h] of [[1366, 768], [390, 844]] as const) {
+        test(`${path('/projects/')}…, ${path('/research/')}…, ${w}×${h}: the first window shows the work's title under its picture`, async ({ page }) => {
+          for (const route of ['/projects/kbo-attendance/', '/projects/school-zone-blindspots/', '/research/cog-2026-engagement/']) {
+            await openAt(page, path(route), w, h);
+            const title = await box(page.locator('main h1'));
+            expect(title.y + title.height, route).toBeLessThanOrEqual(h);
+          }
+        });
+      }
+    }
+
     // the largest thing in the first window: without the hint the browser asks for it after the fonts and scripts
     test(`${path('/projects/kickick-park/')}: its largest picture is fetched first`, async ({ page }) => {
       await page.goto(path('/projects/kickick-park/'));

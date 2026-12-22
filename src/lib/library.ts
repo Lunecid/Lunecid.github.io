@@ -9,7 +9,7 @@ import { getVariant } from '../variants';
 import { resolveDeep, talkPhrase } from './facts';
 import { pageHref, projectBase, type HrefContext } from './links';
 import { getFactSource, resolveOrder, type OrderedItem } from './portfolio';
-import { awardStickerText, glue, hasProjectPage, middotLine, unbrokenDots, yearSpan } from './projects';
+import { awardStickerText, glue, hasProjectPage, middotLine, yearSpan } from './projects';
 
 export type LibraryKind = 'research' | 'project';
 export type FeatIcon = 'mic' | 'book' | 'cup' | 'medal';
@@ -25,7 +25,7 @@ export interface LibraryWork {
   /** One sentence about the work. */
   line: string;
   picture: { src: ImageMetadata; alt: string; fit: 'contain' | 'cover' } | null;
-  /** What a work without a picture says on its tile. */
+  /** What a work without a picture says on its tile: the team and the owner's part. */
   part: string | null;
   /** The work's own page; null: it has none. */
   href: string | null;
@@ -35,7 +35,7 @@ export interface LibraryWork {
   feat: { text: string; icon: FeatIcon } | null;
   /** The prize in one word for a small tile ('최우수상'). */
   prize: string | null;
-  /** The owner's own part in a team's work. */
+  /** The owner's own part in a team's work, in a few words. */
   role: string | null;
   rows: { label: string; text: string }[];
   pdf: string | null;
@@ -80,6 +80,8 @@ function toWork(item: OrderedItem, copy: LibraryCopy, ctx: HrefContext): Library
   }
   const d = item.entry.data;
   const result = copy.results[item.slug];
+  const role = copy.parts[item.slug];
+  if (!role) throw new Error(`library: the owner's part in ${item.slug} is missing in src/data/copy/library.ts`);
   const award = d.award ? (d.award.name.includes('(') ? d.award.name : `${d.award.name} · ${d.award.org}`) : undefined;
   const feat = award ?? result;
   return {
@@ -90,13 +92,13 @@ function toWork(item: OrderedItem, copy: LibraryCopy, ctx: HrefContext): Library
     year: d.period.end.slice(0, 4),
     line: d.summary,
     picture: d.cover ? { src: d.cover.src, alt: d.cover.alt, fit: d.cover.fit === 'contain' ? 'contain' : 'cover' } : null,
-    part: copy.parts[item.slug] ? middotLine([glue(d.team), copy.parts[item.slug]!]) : null,
+    part: d.cover ? null : middotLine([glue(d.team), role]),
     href: hasProjectPage(d) ? pageHref(projectBase(item.slug), ctx) : null,
     tagKeys: d.tags.map((label) => tagKey(label)),
     tags: [...d.tags],
     feat: feat ? { text: feat, icon: award ? 'cup' : 'medal' } : null,
     prize: d.award ? awardStickerText(d.award.name) : null,
-    role: unbrokenDots(d.role),
+    role,
     rows: [
       { label: terms.genre, text: d.tags.join(', ') },
       { label: terms.tools, text: middotLine(d.tools) },

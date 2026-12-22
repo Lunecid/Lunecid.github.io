@@ -122,7 +122,10 @@ describe('HudNav.astro', () => {
     expect(firstTag(await renderAstro(HudNav, { props: KO }), /<header[^>]*>/)).not.toContain('data-over');
     const css = readSource('src/components/hud/HudNav.astro');
     // the bar loses its ground only where the script can give it back (html.js), never while the panel is open
-    expect(css).toMatch(/:global\(html\.js\) \.hud-nav\[data-over\]:not\(\[data-ground="true"\], \[data-open="true"\]\) \{ background: linear-gradient\(var\(--gp-veil-2\), var\(--gp-veil-1\)\);/);
+    const over = String.raw`:global\(html\.js\) \.hud-nav\[data-over\]:not\(\[data-ground="true"\], \[data-open="true"\]\)`;
+    expect(css).toMatch(new RegExp(String.raw`${over} \{ background: none;`));
+    // the veil ends in nothing below the bar: an edge would cross the picture
+    expect(css).toMatch(new RegExp(String.raw`${over}::before \{[^}]*inset: 0 0 -1\.75rem; background: linear-gradient\(var\(--gp-veil-2\), var\(--gp-veil-1\) 60%, var\(--gp-veil-0\)\);`));
     expect(css).toMatch(/:global\(html:not\(\.js\)\) \.hud-nav \{ position: relative; margin-bottom: 0; \}/);
     expect(css).toContain("initBarGround('[data-hud-nav][data-over]')");
   });

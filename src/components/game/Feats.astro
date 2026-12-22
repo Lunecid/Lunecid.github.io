@@ -27,7 +27,7 @@ const { title, alt, ranks, items } = Astro.props;
 </section>
 
 <style>
-  .neon { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; justify-items: center; max-width: 75rem; aspect-ratio: 2.5; margin-inline: auto; padding: 0 4.5% 1.5rem; text-align: center; }
+  .neon { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; justify-items: center; max-width: 75rem; aspect-ratio: 2.5; margin-inline: auto; padding: 0 min(3.4rem, 4.5%) 1.5rem; text-align: center; }
   /* the wall fades into the night on all four sides, and the signs keep their outer strokes */
   .neon :global(img) {
     position: absolute;
@@ -49,7 +49,7 @@ const { title, alt, ranks, items } = Astro.props;
   .feats span { font-size: var(--fs-meta); line-height: 1.5; color: var(--hud-muted); }
   /* below the wide layout the words stand under the signs, not between their tubes */
   @media (max-width: 69.99rem) {
-    .neon { aspect-ratio: auto; padding: 38vw .5rem 0; margin-bottom: 1.5rem; }
+    .neon { aspect-ratio: auto; padding: 38vw 4.5% 0; margin-bottom: 1.5rem; }
     .neon :global(img) { height: 44vw; inset: 0 0 auto; }
     .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }

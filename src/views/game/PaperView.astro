@@ -44,18 +44,14 @@ const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '
   <LibraryFrame library={library} current={entry.id}>
     <WorkStage lang={lang} title={work.title} picture={picture} />
     <article class="work" aria-labelledby="work-title">
-      <header class="work__hd">
-        <div>
-          <h1 id="work-title">{titleLines(work.title)}</h1>
-          <p><Phrases text={middotLine([work.from, state])} /></p>
-        </div>
-        <p class="actions">
-          {links.map((link) => <a class:list={['btn', link.href === paper.pdf ? 'btn--fill' : 'btn--line']} href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>)}
-          {caseId && <button type="button" class="btn btn--line case" data-case={caseId}>{t(lang, 'action.caseStudy')} <span aria-hidden="true">→</span></button>}
-          {request && <a class="btn btn--line" href={`mailto:${request}`} data-address={request}>{copy.request}</a>}
-        </p>
-      </header>
+      <h1 id="work-title">{titleLines(work.title)}</h1>
+      <p class="work__from"><Phrases text={middotLine([work.from, state])} /></p>
       <p class="work__lead"><Unbroken text={lead} /></p>
+      <p class="actions">
+        {links.map((link) => <a class:list={['btn', link.href === paper.pdf ? 'btn--fill' : 'btn--line']} href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>)}
+        {caseId && <button type="button" class="btn btn--line case" data-case={caseId}>{t(lang, 'action.caseStudy')} <span aria-hidden="true">→</span></button>}
+        {request && <a class="btn btn--line" href={`mailto:${request}`} data-address={request}>{copy.request}</a>}
+      </p>
       <dl class="facts">
         {work.rows.map((row) => <div><dt>{row.label}</dt><dd><Phrases text={row.text} /></dd></div>)}
         {work.feat && <div><dt>{terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} /><Unbroken text={work.feat.text} /></dd></div>}
@@ -123,7 +119,7 @@ const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '
 </BaseLayout>
 
 <style>
-  .work__hd div p, .work__lead, .names p, .work__more dd { text-wrap: balance; }
+  .work__from, .work__lead, .names p, .work__more dd { text-wrap: balance; }
   /* a button does nothing without a script; the paper itself is one press away */
   :global(html:not(.js)) .case { display: none; }
   .names { max-width: 46rem; }

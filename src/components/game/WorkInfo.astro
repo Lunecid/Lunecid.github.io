@@ -20,6 +20,7 @@ const { work, copy } = Astro.props;
   <div class="info__do">
     <dl>
       {work.rows.map((row) => <><dt>{row.label}</dt><dd>{row.text}</dd></>)}
+      {work.role && <><dt>{copy.terms.role}</dt><dd>{work.role}</dd></>}
       {work.feat && <><dt>{copy.terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} /><Unbroken text={work.feat.text} /></dd></>}
     </dl>
     {(work.href || work.pdf) && (

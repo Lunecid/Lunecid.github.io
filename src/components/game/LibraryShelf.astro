@@ -79,7 +79,7 @@ const tabs = [
   .shelf li { scroll-snap-align: start; }
   /* wide: the street is hung so that its screen starts at the page's left edge, and the dark wall beside it carries the words */
   @media (min-width: 80rem) {
-    .library { reading-flow: grid-order; } /* the Tab key follows the eye where the browser knows how */
+    .library { reading-flow: grid-rows; } /* the Tab key follows the eye where the browser knows how */
     .choose { order: 1; }
     .pick { --h: min(47.5rem, 56.6vw - 3.46rem); height: calc(var(--h) - 7.5rem); margin-top: .5rem; }
     .pick__set { position: absolute; inset: 0; height: auto; }

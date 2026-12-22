@@ -79,9 +79,12 @@ describe('GitHubSection.astro', () => {
     }
   });
 
-  it('one markup for both versions: the game version\'s board inside the section the guard hides, no box elsewhere', async () => {
+  it('one markup for both versions: the game version\'s board inside the section the guard hides, no box in the museum', async () => {
     const html = await section(fixture());
-    expect(html).toMatch(/<section id="github" class="wrap sec" aria-labelledby="github-title"[^>]*>\s*<div class="board board--right"/);
+    expect(html).toMatch(/<section id="github" class="wrap sec" aria-labelledby="github-title"[^>]*>\s*<div(?! class="board)/);
+    expect(await renderAstro(GitHubSection, { props: { lang: 'ko', data: fixture(), board: true } })).toMatch(/aria-labelledby="github-title"[^>]*>\s*<div class="board board--right"/);
+    expect(readSource('src/views/game/ProjectsView.astro')).toMatch(/<GitHubSection [^>]*\bboard\b/);
+    expect(readSource('src/views/data/ProjectsView.astro')).not.toMatch(/<GitHubSection [^>]*\bboard\b/);
     expect(html).toMatch(/<h2 id="github-title" class="sec__t"[^>]*>GitHub 활동<\/h2>/);
     expect(readSource('src/components/github/GitHubSection.astro')).not.toMatch(/variant|--gp-|--ed-/);
     expect(readSource('src/styles/museum.css')).not.toMatch(/\.board\b/);

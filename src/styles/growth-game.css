@@ -52,6 +52,7 @@
   @media (max-width: 83.99rem) { .grow-tube__name > b { font-size: var(--fs-label); } }
   .grow-tube__tip { position: absolute; bottom: calc(100% + .4rem); left: 50%; z-index: 1; display: grid; gap: .1rem; width: max-content; padding: .65rem .7rem; border: 1px solid var(--hud-line); background: var(--gp-k2); font-size: var(--fs-meta); line-height: 1.45; color: var(--hud-text); opacity: 0; visibility: hidden; transform: translateX(-50%); transition: opacity var(--dur-fade) linear; }
   .grow-tube__name .grow-tube__tip { top: calc(100% + .6rem); bottom: auto; }
+  .grow-tube__name:lang(en) .grow-tube__tip { left: 0; transform: none; } /* the longer English notes would lie on the results beside them */
   .grow-tube__tip b { color: var(--hud-strong); }
   /* the gap between the link and its note belongs to the note, so the pointer can go onto it */
   .grow-tube__tip::before { content: ""; position: absolute; inset: 100% 0 -.75rem; }

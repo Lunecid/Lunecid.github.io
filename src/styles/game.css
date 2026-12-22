@@ -87,11 +87,10 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 
 /* ── a work's page beside the library's list (LibraryFrame sets --main-edge) ── */
 .work { padding-inline: var(--main-edge); }
-.work__hd { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2.5rem; }
-.work__hd h1 { font-size: var(--fs-h1); font-weight: 800; line-height: 1.15; letter-spacing: var(--ls-title); color: var(--hud-strong); }
-.work__hd p { margin-top: .5rem; color: var(--hud-muted); }
-.work__hd .actions { flex: 1 0 100%; margin-top: 0; } /* under the title at every width, whatever a work offers */
+.work h1 { font-size: var(--fs-h1); font-weight: 800; line-height: 1.15; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+.work__from { margin-top: .5rem; color: var(--hud-muted); }
 .work__lead { max-width: 46rem; margin-top: 1.25rem; font-size: var(--fs-lead); line-height: 1.65; }
+.work > .actions { margin-top: 1.5rem; }
 .work .facts, .work .keys { margin-top: 2rem; }
 .work .keys + .facts { margin-top: 0; border-top: 0; }
 .work__more { margin-top: 1.25rem; font-size: var(--fs-small); line-height: 1.65; }

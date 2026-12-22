@@ -83,8 +83,9 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
   }
   /* On the version's home the bar lies on the first picture until the text in it reaches the bar (nav-menu.ts). */
   .hud-nav[data-over] { margin-bottom: calc(-1 * var(--nav-h)); }
-  /* while the picture runs under the bar a veil keeps its words clear of the lights */
-  :global(html.js) .hud-nav[data-over]:not([data-ground="true"], [data-open="true"]) { background: linear-gradient(var(--gp-veil-2), var(--gp-veil-1)); box-shadow: none; }
+  :global(html.js) .hud-nav[data-over]:not([data-ground="true"], [data-open="true"]) { background: none; box-shadow: none; }
+  /* while the picture runs under the bar a veil keeps its words clear of the lights; it fades out below the bar, so no edge crosses the picture */
+  :global(html.js) .hud-nav[data-over]:not([data-ground="true"], [data-open="true"])::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -1.75rem; background: linear-gradient(var(--gp-veil-2), var(--gp-veil-1) 60%, var(--gp-veil-0)); pointer-events: none; }
   .hud-nav__bar {
     position: relative;
     display: flex;
@@ -143,7 +144,8 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
     :global(html.js) .hud-nav[data-over]:not([data-ground="true"]) .hud-nav__list { visibility: hidden; }
     :global(html.js) .hud-nav[data-over]:not([data-ground="true"]) .hud-nav__tools { border-left-color: transparent; }
     /* as wide as the longest of its names, so the menu stands at the same place on every page; its letters end where the page does */
-    .hud-nav__cv { min-width: 5.5rem; justify-content: flex-end; margin-right: -.85rem; }
+    .hud-nav__cv { min-width: 4.15rem; justify-content: flex-end; margin-right: -.85rem; }
+    .hud-nav:lang(en) .hud-nav__cv { min-width: 5.5rem; }
   }
 
   /* between the phone bar and a full desktop one, English fills the line: the links stand closer */
@@ -197,6 +199,7 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
   /* the longer name takes the music switch's word on a phone and the switch itself on the narrowest ones: one line */
   @media (max-width: 26rem) { .hud-nav:lang(en) :global(.bgm__glyph + span) { display: none; } }
   @media (max-width: 23.4rem) { .hud-nav:lang(en) :global(.bgm) { display: none; } }
+  @media (max-width: 15rem) { .hud-nav__tools { flex-wrap: wrap; } } /* the browser's type doubled */
   @keyframes nav-panel-in { from { opacity: 0; transform: translateY(-8px); } }
   @keyframes nav-scrim-in { from { opacity: 0; } }
   :global(:root[data-motion="reduce"]) .hud-nav__panel,

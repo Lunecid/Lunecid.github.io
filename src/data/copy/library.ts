@@ -34,7 +34,8 @@ export interface LibraryCopy {
   papers: Record<string, PaperShelfCopy>;
   /** A project's result other than a prize. */
   results: Record<string, string>;
-  /** A work without a picture: what its tile says instead (the owner's own part). */
+  /** The owner's own part in each team project, in a few words: a row beside the big screen, and what a work without a
+   *  picture says on its tile. The project's page tells it in full. */
   parts: Record<string, string>;
 }
 
@@ -78,7 +79,14 @@ export const libraryCopy: Localized<LibraryCopy> = {
       },
     },
     results: { 'resort-menu-demand': '{project.resort-menu-demand.fact.teams}팀 중 {project.resort-menu-demand.fact.rank}위' },
-    parts: { 'seoul-apartment-automl': '주제 선정, 데이터 처리, 시각화' },
+    parts: {
+      'school-zone-blindspots': '문제 정의, 공공데이터 구축, XGBoost 모델, 공간 교차검증',
+      'kickick-park': '주제 선정, 전처리, Tableau 시각화, 웹사이트 구축',
+      'resort-menu-demand': '예측 파이프라인 전체 설계와 구현',
+      'youth-startup-location': '데이터 탐색, 데이터 엔지니어링',
+      'kbo-attendance': '웹 크롤링, 전처리',
+      'seoul-apartment-automl': '주제 선정, 데이터 처리, 시각화',
+    },
   },
   en: {
     title: 'Library',
@@ -119,6 +127,13 @@ export const libraryCopy: Localized<LibraryCopy> = {
       },
     },
     results: { 'resort-menu-demand': '{project.resort-menu-demand.fact.rank}nd of {project.resort-menu-demand.fact.teams} teams' },
-    parts: { 'seoul-apartment-automl': 'Topic, data processing, visualization' },
+    parts: {
+      'school-zone-blindspots': 'Problem framing, public-data pipeline, XGBoost model, spatial cross-validation',
+      'kickick-park': 'Topic, preprocessing, Tableau visualizations, website',
+      'resort-menu-demand': 'The whole forecasting pipeline',
+      'youth-startup-location': 'Data exploration, data engineering',
+      'kbo-attendance': 'Web crawling, data cleaning',
+      'seoul-apartment-automl': 'Topic, data processing, visualization',
+    },
   },
 };

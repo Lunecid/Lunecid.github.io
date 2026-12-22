@@ -131,7 +131,8 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
   }
   @media (min-width: 60rem) {
     /* as wide as the longest of its names, so the menu stands at the same place on every page; its letters end where the page does */
-    .data-nav__cv { min-width: 5.5rem; justify-content: flex-end; margin-right: -.85rem; }
+    .data-nav__cv { min-width: 4.15rem; justify-content: flex-end; margin-right: -.85rem; }
+    .data-nav:lang(en) .data-nav__cv { min-width: 5.5rem; }
     .data-nav__toggle, .data-nav__lang--panel, .data-nav__switch--panel { display: none; }
   }
 

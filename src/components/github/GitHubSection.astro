@@ -1,8 +1,8 @@
 ---
 // GitHub on the page that shows every work: the public repositories as rows and a year of contributions as small squares.
-// One markup for both versions: .board is the game's (a dark board with a neon tube); the museum has no such class, so
-// there the same rows stand on the bare wall. Renders nothing without usable data (missing, failed, out of date); a page
-// that outlives its data hides the section in the browser (stale-guard).
+// One markup for both versions: on a dark board with a neon tube in the game (`board`), on the bare wall in the museum.
+// Renders nothing without usable data (missing, failed, out of date); a page that outlives its data hides the section in
+// the browser (stale-guard).
 import type { Lang } from '../../i18n/ui';
 import { formatDate, formatNumber, formatYm, t } from '../../i18n/utils';
 import { usableGitHub, type GitHubData } from '../../lib/generated';
@@ -13,9 +13,10 @@ import Unbroken from '../research/Unbroken.astro';
 interface Props {
   lang: Lang;
   data: GitHubData | undefined;
+  board?: boolean;
 }
 
-const { lang, data } = Astro.props;
+const { lang, data, board = false } = Astro.props;
 const gh = usableGitHub(data);
 
 const CELL = 12;
@@ -35,7 +36,7 @@ const meta = (language: string | null, stars: number): string =>
 
 {gh && (
   <section id="github" class="wrap sec" aria-labelledby="github-title" data-fetched-at={gh.fetchedAt} data-max-age-days={gh.maxAgeDays}>
-    <div class="board board--right">
+    <div class={board ? 'board board--right' : undefined}>
       <header class="sec__hd">
         <h2 id="github-title" class="sec__t">{t(lang, 'section.github.title')}</h2>
         <a class="go" href={`https://github.com/${gh.login}`}>{t(lang, 'github.profile')} @{gh.login}&nbsp;<span aria-hidden="true">↗</span></a>
