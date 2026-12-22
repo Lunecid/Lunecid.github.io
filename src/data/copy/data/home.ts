@@ -20,12 +20,8 @@ export interface DataHomeCopy {
   featured: { title: string; more: string };
   works: Partial<Record<ProjectSlug, WorkLabel>>;
   research: { title: string; more: string; talk: string; text: string; data: string; cells: string; read: string };
-  rooms: {
-    title: string;
-    research: { count: string; shows: string };
-    projects: { count: string; shows: string };
-    records: { count: string; shows: string };
-  };
+  /** Each room's name comes from the menu; its line says what hangs there. */
+  rooms: { title: string; research: string; projects: string; records: string };
   news: string;
   education: string;
 }
@@ -63,9 +59,9 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
     },
     rooms: {
       title: '전시실',
-      research: { count: '논문 %n편, 석사 학위논문', shows: '교전 직전 {pub.cog-2026-engagement.fact.window}를 여섯 칸(파랑)으로 보고 교전 뒤의 결과(빨강)를 맞히는 시간축입니다.' },
-      projects: { count: '작품 %n점, {awards.name:top} {awards.count:top}회', shows: '네 상권 유형(가로)의 지표 일곱 가지(세로). 빨강은 평균보다 높고 파랑은 낮으며, 클수록 평균에서 멉니다.' },
-      records: { count: '학력, 수상, 자격, 이력서', shows: '위에서 아래로 2017–2027년. 큰 면 셋은 학위 과정이고, 회색은 프로젝트, 빨강은 수상, 노랑은 논문입니다.' },
+      research: '논문 %n편, 석사 학위논문',
+      projects: '작품 %n점, {awards.name:top} {awards.count:top}회',
+      records: '학력, 수상, 자격, 이력서',
     },
     news: '소식',
     education: '학력',
@@ -102,9 +98,9 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
     },
     rooms: {
       title: 'Rooms',
-      research: { count: '%n papers and the M.S. thesis', shows: 'A time axis: six steps over the {pub.cog-2026-engagement.fact.window} before a fight (blue), then what happens after it (red).' },
-      projects: { count: '%n works, {awards.name:top} ×{awards.count:top}', shows: 'Seven measures (rows) of four district types (columns). Red is above the average, blue below; the larger, the further from it.' },
-      records: { count: 'Education, awards, certificates, résumé', shows: '2017 to 2027, top to bottom. The three large planes are degrees; grey is projects, red awards, yellow papers.' },
+      research: '%n papers and the M.S. thesis',
+      projects: '%n works, {awards.name:top} ×{awards.count:top}',
+      records: 'Education, awards, certificates, résumé',
     },
     news: 'News',
     education: 'Education',

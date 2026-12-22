@@ -2,12 +2,12 @@
 // The general version's home: a museum by day, told in the order Mondrian himself worked in, from impressionist
 // landscapes to flat planes. The first room holds the one painted picture (the school-zone risk map in brush strokes) and
 // the oil lettering; after it everything is planes and straight lines: the featured works in their frames, the paper's
-// result as bars that can be counted, a door to each room (a chart of what is inside), then the news, the schools and
-// the ways to get in touch. Numbers come from the content through fact tokens.
+// result as bars that can be counted, the way to each room (its name, a coloured dot and one brush stroke: no picture competes
+// with the works above), then the news, the schools and the ways to get in touch. Numbers come from the content through fact tokens.
 import { Image, Picture } from 'astro:assets';
 import DataLayout from '../../layouts/DataLayout.astro';
 import AucCells from '../../components/museum/AucCells.astro';
-import Composition from '../../components/museum/Composition.astro';
+import RoomTitle from '../../components/museum/RoomTitle.astro';
 import Work from '../../components/museum/Work.astro';
 import oil from '../../assets/scene/oil-data.webp';
 import room from '../../assets/scene/room.webp';
@@ -18,7 +18,6 @@ import { t } from '../../i18n/utils';
 import { DOCUMENTS, SITE } from '../../config';
 import { dataHomeCopy } from '../../data/copy/data/home';
 import { overallAuc } from '../../data/research/cog-2026';
-import { signedSquares, timeAxis } from '../../lib/compositions';
 import { resolveDeep } from '../../lib/facts';
 import { homeHref, pageHref } from '../../lib/links';
 import { toPatchNotes } from '../../lib/news';
@@ -26,7 +25,6 @@ import { getFactSource, getNews, getPerson, getProject, getPublications, getResu
 import { glue, hasProjectPage, middotLine, unbrokenDots } from '../../lib/projects';
 import { educationSteps } from '../../lib/records';
 import { canonicalUrl, personJsonLd } from '../../lib/seo';
-import { yearsPicture, zScores } from '../../lib/museum';
 import { BASE_PATH } from '../../variants/ids';
 import { getVariant, pageMetaFor, resolveIdentity } from '../../variants';
 
@@ -69,11 +67,10 @@ const featured = (await resolveOrder(v.orders.homeFeatured, lang)).flatMap((item
 const publications = await getPublications();
 const papers = publications.filter((entry) => entry.data.format !== 'Thesis').length;
 const paper = publications.find((entry) => entry.data.highlight) ?? publications[0]!;
-const youth = (await getProject('youth-startup-location', lang)).data;
 const rooms = [
-  { key: 'research', href: pageHref(BASE_PATH.research, ctx), label: t(lang, 'nav.research'), picture: timeAxis(), count: counted(copy.rooms.research.count, papers), shows: copy.rooms.research.shows },
-  { key: 'projects', href: pageHref(BASE_PATH.projects, ctx), label: t(lang, 'nav.projects'), picture: signedSquares(zScores(youth)), count: counted(copy.rooms.projects.count, projectCount), shows: copy.rooms.projects.shows },
-  { key: 'records', href: pageHref(BASE_PATH.records, ctx), label: t(lang, 'nav.records'), picture: await yearsPicture(lang), count: copy.rooms.records.count, shows: copy.rooms.records.shows },
+  { key: 'research' as const, href: pageHref(BASE_PATH.research, ctx), label: t(lang, 'nav.research'), count: counted(copy.rooms.research, papers) },
+  { key: 'projects' as const, href: pageHref(BASE_PATH.projects, ctx), label: t(lang, 'nav.projects'), count: counted(copy.rooms.projects, projectCount) },
+  { key: 'records' as const, href: pageHref(BASE_PATH.records, ctx), label: t(lang, 'nav.records'), count: copy.rooms.records },
 ];
 const news = toPatchNotes(await getNews(), ctx, 4);
 const schools = educationSteps(resume, lang);
@@ -140,11 +137,8 @@ const schools = educationSteps(resume, lang);
     <ul class="doors" role="list">
       {rooms.map((door) => (
         <li class="door">
-          <div class="door__pic canvas"><Composition of={door.picture} alt="" /></div>
-          <div class="label">
-            <h3><a class="door__link" href={door.href}>{door.label}</a> <span class="door__count">{door.count}</span></h3>
-            <p>{door.shows}</p>
-          </div>
+          <RoomTitle room={door.key} as="h3"><a class="door__link" href={door.href}>{door.label}</a></RoomTitle>
+          <p>{door.count}</p>
         </li>
       ))}
     </ul>
@@ -222,25 +216,15 @@ const schools = educationSteps(resume, lang);
   .study__say .go { margin-top: .75rem; }
   @media (min-width: 60rem) { .study { grid-template-columns: minmax(0, 7fr) minmax(0, 4.4fr); gap: clamp(3rem, 6vw, 6.5rem); align-items: center; } }
 
-  /* ── three doors ── */
-  .doors { display: grid; gap: 2.5rem; }
+  /* ── the way to each room ── */
+  .doors { display: grid; gap: 2.25rem; }
   .door { position: relative; }
-  .door__pic { margin-bottom: 1.35rem; }
+  .door p { margin-top: .9rem; font-size: var(--fs-small); color: var(--ed-ink-2); }
   .door__link { color: inherit; text-decoration: none; }
   .door__link::after { content: ""; position: absolute; inset: 0; }
-  .door h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .9rem; font-size: var(--fs-h3); }
-  .door__count { font: 600 var(--fs-small)/1.6 var(--font-sans); letter-spacing: 0; color: var(--ed-ink-2); }
-  .door .label p { font-size: var(--fs-meta); }
-  @media (hover: hover) { .door:hover .door__link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; } }
-  .door__link:active { text-decoration: underline; text-underline-offset: .25em; }
   .door__link:focus-visible { outline: 0; }
   .door:has(.door__link:focus-visible) { outline: 3px solid var(--ed-focus); outline-offset: .5rem; }
   @media (min-width: 48rem) { .doors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3.6vw, 3.75rem); } }
-  @media (max-width: 47.99rem) {
-    .doors { gap: 1.75rem; }
-    .door { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.25rem; align-items: center; }
-    .door__pic { margin: 0; }
-  }
 
   /* ── the painter ── */
   .about { display: grid; gap: 2.5rem clamp(2rem, 4.6vw, 4.5rem); align-items: start; }

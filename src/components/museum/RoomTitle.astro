@@ -1,0 +1,33 @@
+---
+// A room's title: its name in the same oil paint as the DATA lettering, a small coloured dot after it and one stroke of a
+// flat brush right under it, the way a hand underlines a word. A room keeps its colour on every page (research blue,
+// projects red, records yellow). The letters stay text: a painted field shows through them.
+interface Props {
+  room: 'research' | 'projects' | 'records';
+  as: 'h1' | 'h3';
+  id?: string;
+}
+const { room, as: Tag, id } = Astro.props;
+---
+<Tag id={id} class="rt" data-room={room}><span class="rt__t"><slot /></span></Tag>
+
+<style>
+  .rt { --c: var(--ed-blue); --row: 0%; font-size: clamp(2.75rem, 1.9rem + 2.4vw, 4rem); line-height: 1.12; }
+  .rt[data-room="projects"] { --c: var(--ed-red); --row: 50%; }
+  .rt[data-room="records"] { --c: var(--ed-yellow); --row: 100%; }
+  .rt__t { color: transparent; background: var(--ed-ink) url('../../styles/scene/oil-blue.webp') 0 0 / 26rem auto; background-clip: text; }
+  .rt__t::after,
+  .rt::after { content: ""; background: var(--c); print-color-adjust: exact; forced-color-adjust: none; }
+  .rt__t::after { display: inline-block; width: .19em; height: .19em; margin-left: .2em; border-radius: 50%; }
+  .rt::after {
+    display: block; width: min(100%, 5.4em); aspect-ratio: 800 / 77; margin: .06em 0 0 -.06em; transform-origin: 0 50%;
+    mask: url('../../styles/scene/room-strokes.webp') 0 var(--row) / 100% 300% no-repeat; transition: transform var(--dur-lift) var(--ease-out);
+  }
+  /* the hand draws the line on a little */
+  @media (hover: hover) { .rt:has(a:hover)::after { transform: scaleX(1.08); } }
+  .rt:has(a:active)::after { transform: scaleX(1.08); }
+  /* paint is a background: where backgrounds are dropped, the letters are ink */
+  @media print { .rt__t { color: var(--ed-ink); background: none; } }
+  @media (forced-colors: active) { .rt__t { color: CanvasText; background: none; } }
+  @media (prefers-reduced-motion: reduce) { .rt::after { transition: none; } }
+</style>

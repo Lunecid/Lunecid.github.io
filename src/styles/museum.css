@@ -111,17 +111,6 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
 :is(h1, h2, h3, h4, figcaption, .label p) { text-wrap: balance; }
 main :is(p, li, dd) { text-wrap: pretty; }
 
-/* ── flat compositions (Composition.astro): the planes' colours ── */
-.comp { display: block; width: 100%; height: auto; background: var(--ed-lit); }
-.c-red { fill: var(--ed-red); }
-.c-blue { fill: var(--ed-blue); }
-.c-yellow { fill: var(--ed-yellow); }
-.c-ink { fill: var(--ed-ink); }
-.c-slate { fill: var(--ed-slate); }
-.c-stone { fill: var(--ed-stone); }
-.c-mist { fill: var(--ed-mist); }
-.c-white { fill: var(--ed-lit); }
-
 /* ── forced colours: the system repaints; a pressed or current item keeps a mark ── */
 @media (forced-colors: active) {
   .btn { border: 1px solid ButtonText; }
