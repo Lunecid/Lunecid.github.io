@@ -502,7 +502,7 @@ describe('character cards, Riot assets and game screenshots in credits', () => {
     // Screenshots: the owner's own captures, as evidence; then the Blizzard line
     expect(gameRecordImages.length).toBe(3);
     expect(kob).toContain(
-      "**게임 기록 스크린샷.** '내 게임 업적'의 스크린샷 세 장은 본인이 직접 찍은 전략적 팀 전투(라이엇 게임즈)와 하스스톤(블리자드 엔터테인먼트) 게임 화면으로, 기록의 증거로 보여 줍니다.",
+      "**게임 기록 스크린샷.** ‘내 게임 업적’의 스크린샷 세 장은 본인이 직접 찍은 전략적 팀 전투(라이엇 게임즈)와 하스스톤(블리자드 엔터테인먼트) 게임 화면으로, 기록의 증거로 보여 줍니다.",
     );
     expect(enb).toContain(
       "**Game record screenshots.** The three screenshots in “My game achievements” are my own captures of Teamfight Tactics (Riot Games) and Hearthstone (Blizzard Entertainment), shown as evidence of the records.",

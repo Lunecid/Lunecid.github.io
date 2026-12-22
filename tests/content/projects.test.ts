@@ -396,7 +396,7 @@ describe('project case-study files', () => {
     expect(bullets(enBody, '## My role')).not.toMatch(/cluster|model|dashboard|poster|report/i);
     expect(koBody).toContain('## 후속: BUSAN DATA WEEK 2025 출품');
     expect(enBody).toContain('## Follow-up: BUSAN DATA WEEK 2025 entry');
-    expect(koBody).toContain("팀 '부산한 부산'");
+    expect(koBody).toContain("팀 ‘부산한 부산’");
     expect(enBody).toContain('Busanhan Busan');
     // owner 2026-10-08: the DatoryLab final poster states the survival model's ROC-AUC 0.832, so it appears once, in that
     // section; the BUSAN DATA WEEK report has no such figure (drive survey, 2026-09-28) and 0.809 has no source at all.
@@ -498,5 +498,15 @@ describe('project case-study files', () => {
     const ko = data('ko', 'school-zone-blindspots');
     expect(ko.facts).toMatchObject({ points: { ko: '240,064' }, positives: { ko: '61,848' }, sources: { ko: '16' }, features: { ko: '32' }, blocks: { ko: '10' }, recall: { ko: '0.87' }, precision: { ko: '0.62' }, f1: { ko: '0.72' } });
     expect(ko.metrics?.rows.filter((r) => r.highlight).map((r) => r.fact)).toEqual(['f1']);
+  });
+});
+
+describe('Korean quotations in Markdown', () => {
+  // The Markdown step makes straight quotes typographic, but a particle written onto the closing one ('…'를) turns the
+  // opening one into ’ as well: those quotations carry their own ‘ and ’.
+  it('no straight single quotation has a particle written onto its closing mark', () => {
+    for (const path of [...listMarkdown(`${DIR}/ko`), ...listMarkdown('src/content/legal/ko')]) {
+      expect(readBody(path).match(/(?<![\p{L}\p{N}])'[^'\n]{1,40}'(?=[가-힣])/gu), path).toBeNull();
+    }
   });
 });

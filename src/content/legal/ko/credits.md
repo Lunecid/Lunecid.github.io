@@ -43,7 +43,7 @@ updated: '2026-12-22'
 
 **하스스톤 그림.** 연동 계정 카드의 하스스톤 그림은 블리자드 엔터테인먼트의 하스스톤 공식 소식 글(<https://hearthstone.blizzard.com/en-us/news/24008694>) 머리 이미지에서 여관주인 부분을 잘라 쓴 것입니다.
 
-**게임 기록 스크린샷.** '내 게임 업적'의 스크린샷 세 장은 본인이 직접 찍은 전략적 팀 전투(라이엇 게임즈)와 하스스톤(블리자드 엔터테인먼트) 게임 화면으로, 기록의 증거로 보여 줍니다.
+**게임 기록 스크린샷.** ‘내 게임 업적’의 스크린샷 세 장은 본인이 직접 찍은 전략적 팀 전투(라이엇 게임즈)와 하스스톤(블리자드 엔터테인먼트) 게임 화면으로, 기록의 증거로 보여 줍니다.
 
 <span lang="en">Hearthstone and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. in the U.S. and/or other countries.</span>
 
@@ -85,7 +85,7 @@ CC0 자료는 출처 표기 의무가 없지만 만든 분을 밝혀 둡니다.
 
 - 프로필 사진은 본인 사진입니다. 위치 정보 등 메타데이터를 지운 사본을 씁니다.
 - 연구와 프로젝트 그림은 본인이 만들었거나 본인이 참여한 팀이 만든 결과물입니다. 공공데이터를 쓴 그림은 각 사례 연구에 데이터 출처를 적었습니다.
-- 프로젝트 '사각지대를 예측하다'의 지도는 [OpenStreetMap](https://www.openstreetmap.org/copyright) 지도 위에 그렸습니다. 일반 버전 홈의 지도는 그 그림을 이 사이트의 색으로 다시 그린 것이며, 강과 해안 일부는 눈으로 보고 따라 그렸습니다. 지도 데이터는 OpenStreetMap 기여자들이 만들고 <span lang="en">Open Database License(ODbL)</span>로 공개한 것입니다.
+- 프로젝트 ‘사각지대를 예측하다’의 지도는 [OpenStreetMap](https://www.openstreetmap.org/copyright) 지도 위에 그렸습니다. 일반 버전 홈의 지도는 그 그림을 이 사이트의 색으로 다시 그린 것이며, 강과 해안 일부는 눈으로 보고 따라 그렸습니다. 지도 데이터는 OpenStreetMap 기여자들이 만들고 <span lang="en">Open Database License(ODbL)</span>로 공개한 것입니다.
 - 팀 프로젝트는 다른 팀원의 이름을 싣지 않고 팀 인원과 제 역할만 적었습니다.
 - 상장 이미지는 본인이 받은 상장이며, 생년월일과 다른 팀원 이름을 가린 판본입니다.
 - 학력 항목의 학교 심벌은 부산대학교와 광주과학기술원(GIST)이 공개한 UI 자료(부산대학교 심벌마크 기본형, GIST 심볼마크)를 변형 없이 학력 표시에만 쓴 것입니다. 상업적으로 쓰지 않으며, 각 학교가 요청하면 바로 내립니다.
