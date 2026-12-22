@@ -32,6 +32,7 @@ import { toCartridge, type CartridgeProps } from '../lib/projects';
 import { toPaperCard, toPaperCartridge } from '../lib/publications';
 import { toPatchNotes } from '../lib/news';
 import { canonicalUrl, personJsonLd } from '../lib/seo';
+import { fontFaceCss } from '../lib/fonts';
 import { resolveDeep } from '../lib/facts';
 import { BASE_PATH, type ModuleId, type VariantId } from '../variants/ids';
 import { captionFor, getVariant, pageMetaFor, resolveIdentity } from '../variants';
@@ -118,6 +119,8 @@ const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.e
   {leadChar && !leadChar.image.avifSrcSet && (
     <link slot="head" rel="preload" as="image" imagesrcset={leadChar.image.srcSet} imagesizes={HERO_SIZES} fetchpriority="high" />
   )}
+  {/* the face of the game hero's lettering */}
+  {!editorial && <Fragment slot="head"><style is:inline set:html={fontFaceCss(['coverDisplay'])}></style></Fragment>}
   {editorial ? (
     <DataHero
       lang={lang}
@@ -137,8 +140,7 @@ const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.e
       lang={lang}
       chars={heroChars}
       name={profile.name[lang]}
-      roman={hero.roman}
-      label={hero.label}
+      job={resolveIdentity(v, 'en', facts).headline.split(' · ')[0]!}
       slogan={splitTagline(identity.tagline)}
       meta={hero.meta}
       status={identity.status}

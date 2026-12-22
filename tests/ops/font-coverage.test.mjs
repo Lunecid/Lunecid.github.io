@@ -435,23 +435,28 @@ function coverSource(family) {
   return cmapCodePoints(cmap);
 }
 
-test('MO-23: only the chooser declares the cover faces; each subset draws printable ASCII and every non-Hangul character the chooser shows; neither is preloaded', () => {
+test('MO-23: the chooser declares both cover faces, the game home only the display one (its lettering), no other page any; each subset draws printable ASCII and every non-Hangul character shown in it; none is preloaded', () => {
   /** @type {string[]} */
   const wrong = [];
   let chooserPages = 0;
+  let gameHomes = 0;
   for (const p of builtPages()) {
     const html = readFileSync(p.file, 'utf8');
     const doc = new JSDOM(html).window.document;
     const faces = fontFaces(doc).filter((f) => f.family === COVER_MONO_FAMILY || f.family === COVER_DISPLAY_FAMILY);
     const chooser = p.route === '/' || p.route === '/en/';
-    if (!chooser) {
-      if (faces.length > 0) wrong.push(`${p.route}: declares a cover face`);
-      continue;
-    }
-    chooserPages += 1;
-    if (faces.length !== 2) wrong.push(`${p.route}: ${faces.length} cover faces`);
+    const gameHome = p.route === '/game/' || p.route === '/en/game/';
+    const expected = chooser ? [COVER_DISPLAY_FAMILY, COVER_MONO_FAMILY] : gameHome ? [COVER_DISPLAY_FAMILY] : [];
+    const declared = faces.map((f) => f.family).sort();
+    if (declared.join() !== expected.join()) wrong.push(`${p.route}: declares the cover faces [${declared.join(', ')}]`);
+    if (expected.length === 0) continue;
+    if (chooser) chooserPages += 1;
+    else gameHomes += 1;
     if (/<link rel="preload"[^>]*sb-cover/.test(html)) wrong.push(`${p.route}: preloads a cover face`);
-    const shown = [...new Set((doc.body.textContent ?? '') + PRINTABLE_ASCII)].filter((ch) => !ignorable(ch) && !isHangul(/** @type {number} */ (ch.codePointAt(0))) && ch !== '\n' && ch !== '\t');
+    // the chooser sets its covers in both faces; the game home sets one line in the display face (in capitals)
+    const text = chooser ? doc.body.textContent ?? '' : (doc.querySelector('.hero__job')?.textContent ?? '').toUpperCase();
+    if (text === '') wrong.push(`${p.route}: no text in the cover face`);
+    const shown = [...new Set(text + PRINTABLE_ASCII)].filter((ch) => !ignorable(ch) && !isHangul(/** @type {number} */ (ch.codePointAt(0))) && ch !== '\n' && ch !== '\t');
     for (const f of faces) {
       const cmap = fontCmap(f.url);
       const source = coverSource(f.family);
@@ -461,6 +466,7 @@ test('MO-23: only the chooser declares the cover faces; each subset draws printa
     }
   }
   assert.equal(chooserPages, 2);
+  assert.equal(gameHomes, 2);
   assert.deepEqual(wrong, []);
 });
 

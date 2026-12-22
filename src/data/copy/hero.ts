@@ -4,12 +4,7 @@
 import { t, type Localized } from '../../i18n/utils';
 
 export interface HeroCopy {
-  /** Title card above the H1: the romanized name on Korean pages; none on English pages, where it only repeated the
-   *  H1 (final fix 2 item 11). */
-  roman: string | null;
-  /** Mockup label above the name (a bracket label, not a D-8 section number). */
-  label: string;
-  /** Affiliation + specialties (P2-16): the role is said once, on the player card. */
+  /** Affiliation + specialties (P2-16): no role here, the lettering over the name and the player card say it. */
   meta: string;
   ctas: { primary: { label: string; href: string } };
   /** cvLabel: the button text; the document name (D-7) comes from ui.ts nav.cvResume. */
@@ -23,8 +18,6 @@ export interface HeroCopy {
 
 export const heroCopy: Localized<HeroCopy> = {
   ko: {
-    roman: 'SEONGEUN BAEK',
-    label: '[ PLAYER PROFILE ]',
     meta: '부산대학교 데이터사이언스 석사과정 · 게임 텔레메트리 · 그래프 ML',
     ctas: { primary: { label: '연구 보기', href: '/research/' } },
     contact: { cvLabel: 'CV (PDF)' },
@@ -37,8 +30,6 @@ export const heroCopy: Localized<HeroCopy> = {
     },
   },
   en: {
-    roman: null,
-    label: '[ PLAYER PROFILE ]',
     meta: 'M.S. student in Data Science, Pusan National University · Game telemetry · Graph ML',
     ctas: { primary: { label: 'See research', href: '/research/' } },
     contact: { cvLabel: 'CV (PDF)' },

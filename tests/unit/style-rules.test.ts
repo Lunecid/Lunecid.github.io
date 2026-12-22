@@ -489,7 +489,7 @@ describe('style rules over src/**', () => {
     expect(violationsOf('font-weight')).toEqual([]);
   });
 
-  it('--font-card only in MembershipCard.astro, --font-anton only in tokens.css and PlayerLogView.astro; --font-cover only in the chooser sheet (MO-23)', () => {
+  it('--font-card only in MembershipCard.astro, --font-anton only in tokens.css and PlayerLogView.astro; --font-cover only in the chooser sheet (MO-23) and the game home hero, whose pages declare the face', () => {
     const files = walk(join(ROOT, 'src')).filter((f) => /\.(css|astro|ts|tsx|mjs|js|md|mdx)$/.test(f));
     expect(files).toEqual(expect.arrayContaining(GLOBAL_STYLES));
     const cardUsers = files.filter((f) => read(f).includes('var(--font-card'));
@@ -499,7 +499,7 @@ describe('style rules over src/**', () => {
     expect(read('src/styles/tokens.css')).toMatch(/--font-card:\s*var\(--font-anton,/);
     expect(read('src/styles/tokens.css')).toMatch(/--font-cover:\s*"SB Cover Display",/);
     const coverUsers = files.filter((f) => read(f).includes('var(--font-cover'));
-    expect(coverUsers).toEqual(['src/styles/chooser.css']);
+    expect(coverUsers.sort()).toEqual(['src/components/hud/Hero.astro', 'src/styles/chooser.css']);
   });
 
   it('.prose max-width is the reading measure: 38em (ko) / 36em, about 66 characters (en) (P2-37)', () => {

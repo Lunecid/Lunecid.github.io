@@ -16,9 +16,10 @@ export const SERIF_KO_FAMILY = 'SB Serif KR';
  *  its LICENSE and name ID 0 declare none), width axis pinned at 112 %, weight 700–900. Data pages only. */
 export const DISPLAY_FAMILY = 'SB Display';
 
-/** The chooser covers (MO-23): JetBrains Mono pinned to wght 600 and Anton, each subset to the characters the chooser
- * pages show (plus printable ASCII), declared only by ChooserView (swap, not preloaded). OFL 1.1, no Reserved Font
- * Name; renamed families so they never stand in for the site-wide faces. */
+/** The chooser covers (MO-23): JetBrains Mono pinned to wght 600 and Anton, each subset to the characters shown on the
+ * pages that declare it (plus printable ASCII), swap, never preloaded. ChooserView declares both, the game home only
+ * Anton (its hero lettering). OFL 1.1, no Reserved Font Name; renamed families so they never stand in for the site-wide
+ * faces. */
 export const COVER_MONO_FAMILY = 'SB Cover Mono';
 export const COVER_DISPLAY_FAMILY = 'SB Cover Display';
 /** The chooser printout's banner and contents numbers (MO-29): Archivo pinned to wdth 112 and wght 900 over A–Z, 0–9,

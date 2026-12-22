@@ -131,7 +131,9 @@ astro-island[data-loading] .char-stage__streak { animation-play-state: paused; }
       linear-gradient(0deg, transparent 0, transparent var(--credit-gap), #000 calc(var(--credit-gap) + 110px), #000 calc(100% - 56px), transparent calc(100% - 4px), transparent 100%);
     mask-composite: intersect;
   }
-  .char-stage--hero .char-stage__controls { top: 16px; right: var(--gutter); left: auto; }
+  /* Below the desktop layout the stage spans the hero, so the row is bounded to the art's column (Hero.astro's grid is
+     1fr .9fr): long English labels wrap there instead of running across the lettering on the left. */
+  .char-stage--hero .char-stage__controls { top: 16px; left: calc(100% / 1.9); }
 }
 @media (min-width: 1068px) {
   /* v4 stage: designed right -60, top 52, width 780, capped at 66% so the copy never sits on visible art. The copy
@@ -153,7 +155,7 @@ astro-island[data-loading] .char-stage__streak { animation-play-state: paused; }
       linear-gradient(90deg, transparent 0, transparent calc(0.32 * var(--W)), #000 calc(0.50 * var(--W)), #000 calc(100% - 0.18 * var(--W)), transparent 100%),
       linear-gradient(0deg, transparent 0, transparent var(--credit-gap), #000 calc(var(--credit-gap) + 110px), #000 calc(100% - 56px), transparent 100%);
   }
-  .char-stage--hero .char-stage__controls { top: 72px; right: 28px; }
+  .char-stage--hero .char-stage__controls { top: 72px; right: 28px; left: auto; }
 }
 /* D-2 XL steps: the stage grows with the HUD container (src/lib/characters.ts HERO_SIZES follows these widths) */
 @media (min-width: 1600px) { .char-stage--hero .char-stage__frame { --W: min(900px, 66cqw); } }

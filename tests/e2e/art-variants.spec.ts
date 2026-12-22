@@ -122,8 +122,8 @@ test.describe('D-1 no-art build', () => {
     expect(pcard.y).toBeGreaterThan(artifact.y + artifact.height - 1);
     expect(artifact.width).toBeGreaterThan(560); // the wide chart layout fits
     await expect(page.locator('.hero__artifact .chart__scroll--wide')).toBeVisible();
-    const title = await box(page.locator('.hero__titlecard'));
-    expect(title.width, 'title card spans the row').toBeGreaterThan(700);
+    const job = await box(page.locator('.hero__job'));
+    expect(job.y + job.height, 'the lettering leads the copy').toBeLessThanOrEqual((await box(page.locator('#hero-name'))).y);
   });
 
   test('MAIN MENU at 1440px: rows span the full container, captions on the right of the same line', async ({ page }) => {
@@ -263,12 +263,13 @@ test.describe('with art (dist): the art shows and replaces the no-art layouts', 
     }
   });
 
-  test('tablet (768px): copy and art in two columns; the title card spans the whole row', async ({ page }) => {
+  test('tablet (768px): copy and art in two columns, the lettering in the copy\'s', async ({ page }) => {
     await openAt(page, '/game/', 768, 1024);
     const copy = await box(page.locator('.hero__copy'));
     expect(copy.width).toBeLessThan(768 * 0.6);
     await expect(page.locator('.char-stage--hero .char-stage__img')).toBeVisible();
-    expect((await box(page.locator('.hero__titlecard'))).width).toBeGreaterThan(700);
+    const words = await page.locator('.hero__job').evaluate((el) => Math.max(...[...el.children].map((c) => c.getBoundingClientRect().right)));
+    expect(words, 'the lettering ends inside the copy column').toBeLessThanOrEqual(copy.x + copy.width);
   });
 
   test('MAIN MENU: the side art sits next to the menu inside the HUD container, also at 1920px', async ({ page }) => {

@@ -22,6 +22,8 @@ const EN_TAGLINE = 'Beyond predicting players: building data that explains them.
 const STATUS = '2027년 2월 석사 졸업 예정 · 게임 데이터 분석가 채용과 박사과정 진학을 함께 준비하고 있습니다.';
 /** P1-7a: the class line is the version headline (HomeView passes it; en in upper case). */
 const CLASS_LINE = { ko: '게임 데이터 분석가 · 연구자', en: 'GAME DATA ANALYST · RESEARCHER' } as const;
+/** The lettering over the name: the job title of the English headline (HomeView: the part before ' · '), both languages. */
+const JOB = 'Game Data Analyst';
 
 const REMIELLE: StageCharacter = {
   id: 'remielle',
@@ -46,8 +48,7 @@ function props(overrides: Record<string, unknown> = {}): Record<string, unknown>
     lang: 'ko',
     chars: [],
     name: '백성은',
-    roman: copy.roman,
-    label: copy.label,
+    job: JOB,
     slogan: splitTagline(KO_TAGLINE),
     meta: copy.meta,
     status: STATUS,
@@ -79,13 +80,17 @@ function mediaBlock(source: string, min: number): string {
 }
 
 describe('Hero.astro', () => {
-  it('one h1 with the name, the [ PLAYER PROFILE ] label above it, and the status line as label | value', async () => {
+  it('one h1 with the name, the job title lettering above it, and the status line as label | value', async () => {
     const html = await renderAstro(Hero, { props: props() });
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(html).toMatch(/<h1 id="hero-name"[^>]*>백성은<\/h1>/);
     expect(html).toMatch(/<section class="hero hud-grid hero--no-art" aria-labelledby="hero-name"/);
-    expect(html).toMatch(/<p class="hero__label" lang="en"[^>]*>\[ PLAYER PROFILE \]<\/p>/);
-    expect(html.indexOf('hero__label')).toBeLessThan(html.indexOf('<h1'));
+    // ordinary English text in reading order, not a picture of it: the first word on the plate, a real space, the rest
+    expect(html).toMatch(/<p class="hero__job" lang="en"[^>]*><span class="hero__job-plate"[^>]*>Game<\/span> <span[^>]*>Data Analyst<\/span><\/p>/);
+    expect(textOf(html, 'hero__job')).toBe(JOB);
+    expect(html.indexOf('hero__job')).toBeLessThan(html.indexOf('<h1'));
+    // it replaced the HUD label and the romanized name line
+    expect(html).not.toMatch(/PLAYER PROFILE|SEONGEUN BAEK|hero__label|hero__titlecard/i);
     // P2-16: label and value are two grid cells, so a wrapped value never runs under "STATUS"
     expect(html).toMatch(
       /<p class="hero__status"[^>]*><span class="hero__status-label" lang="en"[^>]*>STATUS<\/span><span class="hero__status-value"[^>]*>2027년 2월 석사 졸업 예정/,
@@ -100,16 +105,14 @@ describe('Hero.astro', () => {
     expect(html).toMatch(/hero__slogan-lead/);
   });
 
-  it('final fix 2 item 11: the English hero has no title card repeating the name above the H1', async () => {
-    const en = await renderAstro(Hero, { props: props({ lang: 'en', name: 'Seongeun Baek', roman: resolveDeep(heroCopy.en, 'en', facts).roman }), url: '/en/game/' });
-    expect(en).not.toContain('hero__titlecard');
+  it('final fix 2 item 11: the English hero says the name once, in the H1', async () => {
+    const en = await renderAstro(Hero, { props: props({ lang: 'en', name: 'Seongeun Baek' }), url: '/en/game/' });
     expect(en.match(/Seongeun Baek/gi)).toHaveLength(1);
+    expect(textOf(en, 'hero__job')).toBe(JOB);
   });
 
-  it('P2-16: the title card shows the name only (no bare "2026"), and the role is said once (on the player card)', async () => {
+  it('P2-16: the headline is said once in the page language (on the player card); the meta line names no role', async () => {
     const html = await renderAstro(Hero, { props: props() });
-    expect(textOf(html, 'hero__titlecard')).toBe('SEONGEUN BAEK');
-    expect(html).not.toContain('hero__year');
     expect(html.match(/게임 데이터 분석가 · 연구자/g)).toHaveLength(1);
     expect(html).toMatch(/<p class="player-card__class" lang="ko"[^>]*>게임 데이터 분석가 · 연구자<\/p>/);
     for (const lang of ['ko', 'en'] as const) {
@@ -233,9 +236,36 @@ describe('Hero.astro', () => {
     // Tablet only (a range query, so none of it leaks into the desktop flex column): two columns only with a stage.
     const tablet = /@media \(min-width: 734px\) and \(max-width: 1067\.98px\) \{([\s\S]*?)\n {2}\}\n/.exec(source)?.[1] ?? '';
     expect(tablet).toMatch(/\.hero--art \.hero__inner\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, \.9fr\)/);
-    expect(tablet).toMatch(/\.hero--art \.hero__titlecard\s*\{[^}]*grid-column:\s*1 \/ -1/);
+    // three rows: the copy, the player card (it takes the spare height) and the credit
+    expect(tablet).toMatch(/\.hero--art \.hero__inner\s*\{[^}]*grid-template-rows:\s*auto 1fr auto/);
     expect(source).not.toMatch(/\n {4}\.hero__inner\s*\{[^}]*display:\s*grid/);
     expect(mediaBlock(source, 734)).not.toMatch(/\.hero--art/);
+  });
+
+  it('the lettering: the cover face in capitals on one line, smaller than the name at every step, the plate readable without its ground', () => {
+    const source = readSource('src/components/hud/Hero.astro');
+    const rule = (css: string, selector: string): string => new RegExp(`\\n *${selector.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+    const base = rule(source, '.hero__job');
+    expect(base).toMatch(/font: 400 min\([\d.]+rem, 10vw\)\/1 var\(--font-cover\);/);
+    expect(base).toMatch(/text-transform: uppercase;/);
+    // the fallback face is wider: a second line there would push the page down until the face arrives
+    expect(base).toMatch(/white-space: nowrap;/);
+    // rem size of the name (--fs-name) and of the lettering, phones and from 734px; 1068px and up only enlarge the name
+    const tokens = readSource('src/styles/tokens.css');
+    const names = [...tokens.matchAll(/--fs-name:\s*([\d.]+)rem/g)].map((m) => Number(m[1]));
+    const sizes = [base, rule(mediaBlock(source, 734), '.hero__job')].map((css) => Number(/min\(([\d.]+)rem/.exec(css)?.[1]));
+    expect(names.length).toBeGreaterThanOrEqual(3);
+    expect(sizes[0]).toBeLessThan(names[0]!);
+    expect(sizes[1]).toBeLessThan(names[1]!);
+    for (const name of names.slice(2)) expect(sizes[1]).toBeLessThan(name);
+    // system colours and paper drop the light ground, which would leave the first word in ink on nothing
+    const flat = /@media \(forced-colors: active\), print \{([\s\S]*?)\n {2}\}\n/.exec(source)?.[1] ?? '';
+    expect(rule(flat, '.hero__job-plate')).toMatch(/background: none;[\s\S]*color: inherit;[\s\S]*outline: 1px solid;/);
+  });
+
+  it('on phones the section ends with its usual air under the player card, not on the next section\'s line', () => {
+    const source = readSource('src/components/hud/Hero.astro');
+    expect(/\n {2}\.hero__inner \{([^}]*)\}/.exec(source)?.[1]).toMatch(/padding-bottom: var\(--section-pad-y\);/);
   });
 
   it('P1-1: at >=1068px the player card sits under the copy (align-self flex-start), not pushed to align-self: end', () => {
@@ -266,9 +296,9 @@ describe('Hero.astro', () => {
       expect(copy.contact).toEqual({ cvLabel: 'CV (PDF)' }); // owner 2026-11-28: no job-fit label or href
       expect(copy.contact.cvLabel).toBe('CV (PDF)');
       expect(copy.playerCard.photoAlt).toBe(t(lang, 'card.photoAlt'));
-      // final fix 2 item 11: the romanized title card only on Korean pages (on /en/ it repeated the H1)
-      expect(copy.roman).toBe(lang === 'ko' ? 'SEONGEUN BAEK' : null);
-      expect(copy.label).toBe('[ PLAYER PROFILE ]');
+      // the line over the name is the version's own job title (identity headline), so the copy holds no label for it
+      expect(copy).not.toHaveProperty('roman');
+      expect(copy).not.toHaveProperty('label');
     }
     expect(resolveDeep(heroCopy.ko, 'ko', facts).playerCard.badges).toEqual(['IEEE CoG 2026 ORAL', '최우수상 ×2']);
     // P2-16: the badge never truncates the award name

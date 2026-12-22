@@ -1106,6 +1106,24 @@ test('item 3: the English hero controls stay inside the gutters on a phone, and 
   }
 });
 
+test('the hero buttons keep to the art\'s column at tablet widths: no button row runs across the lettering or the name', async ({ page }) => {
+  test.skip(!HERO_ART, 'needs both hero characters');
+  for (const route of ['/game/', '/en/game/']) {
+    for (const width of [734, 768, 820, 1000, 1067]) {
+      await open(page, route, width, 1024);
+      const controls = page.locator('.char-stage__controls button');
+      await expect(controls.first()).toBeVisible();
+      const texts = await Promise.all(['.hero__job', '.hero__name'].map((sel) => box(page.locator(sel))));
+      for (const button of await controls.all()) {
+        const b = await box(button);
+        for (const t of texts) expect(b.x >= t.x + t.width || b.y >= t.y + t.height || b.y + b.height <= t.y, `${route} ${width}px: "${await button.textContent()}" clear of the text`).toBe(true);
+        expect(b.x + b.width, `${route} ${width}px: "${await button.textContent()}" inside the gutter`).toBeLessThanOrEqual(width - 32 + 0.5);
+        expect(await hitArea(button, 21, 0), `${route} ${width}px: "${await button.textContent()}" 44px tall target`).toBe(true);
+      }
+    }
+  }
+});
+
 test('item 4: on /stats/ the light band runs down to the footer (no dark strip between)', async ({ page }) => {
   // 1280×500: footer starts below the fold whether or not GoatCounter charts are present (CI has real data).
   // 2560×1440: short empty-stats pages keep the footer in view — both must sample after scroll.
@@ -1371,12 +1389,24 @@ test('item 10: choosing Eula in the hero moves Remielle to the MAIN MENU, and ba
   await expect.poll(sideSrc, { timeout: 5000 }).toContain('/eula.');
 });
 
-test('item 11: the English hero does not repeat the name above the H1', async ({ page }) => {
-  await open(page, '/en/game/', 1440);
-  await expect(page.locator('.hero__titlecard')).toHaveCount(0);
-  await expect(page.locator('h1')).toHaveText('Seongeun Baek');
-  await open(page, '/game/', 1440);
-  await expect(page.locator('.hero__titlecard')).toHaveText('SEONGEUN BAEK'); // the Korean page keeps the romanization
+test('item 11: the hero leads with the job title, on one line and smaller than the name, and says the name once', async ({ page }) => {
+  for (const [route, name] of [['/game/', '백성은'], ['/en/game/', 'Seongeun Baek']] as const) {
+    for (const width of [320, 390, 768, 1068, 1440]) {
+      await open(page, route, width);
+      const job = page.locator('.hero__job');
+      await expect(job).toHaveText('Game Data Analyst');
+      await expect(page.locator('h1')).toHaveText(name);
+      await expect(page.locator('.hero').getByText('Seongeun Baek')).toHaveCount(name === 'Seongeun Baek' ? 1 : 0);
+      const size = (sel: string): Promise<number> => page.locator(sel).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      const b = await box(job);
+      const h1 = await box(page.locator('h1'));
+      expect(await size('.hero__job'), `${route} ${width}px: the h1 stays the biggest text`).toBeLessThan(await size('h1'));
+      expect(b.height, `${route} ${width}px: one line`).toBeLessThan((await size('.hero__job')) * 1.6);
+      expect(b.y + b.height, `${route} ${width}px: above the name`).toBeLessThanOrEqual(h1.y);
+      const words = await job.evaluate((el) => Math.max(...[...el.children].map((c) => c.getBoundingClientRect().right)));
+      expect(words, `${route} ${width}px: inside the gutter`).toBeLessThanOrEqual(width - 16);
+    }
+  }
 });
 
 test('item 13: the largest first-screen image of each page loads eagerly; the rest stay lazy', async ({ page }) => {

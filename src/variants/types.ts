@@ -29,7 +29,7 @@ export interface VariantOrders {
 
 /** R-3: per-version identity copy. Strings may contain fact tokens and nothing else fact-like. */
 export interface IdentityCopy {
-  headline: Localized; // PDF headline, JSON-LD jobTitle, game hero class line (en.toUpperCase())
+  headline: Localized; // PDF headline, JSON-LD jobTitle, game hero class line (en.toUpperCase()) and lettering (en, before ' · ')
   siteTitle: Localized; // og:site_name (replaces ui.ts 'site.title')
   tagline: Localized; // hero slogan, records head, PDF tagline
   status: Localized; // hero STATUS line, records head

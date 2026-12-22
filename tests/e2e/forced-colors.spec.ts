@@ -25,6 +25,12 @@ test.describe('N14: forced colours', () => {
     await page.goto('/game/', { waitUntil: 'networkidle' });
     const frame = await page.locator('.cart:not(.cart--static) .cart__img').first().evaluate((el) => ({ o: getComputedStyle(el).outlineStyle, sh: getComputedStyle(el).boxShadow }));
     expect(frame).toEqual({ o: 'solid', sh: 'none' });
+    // the hero lettering: the plate's light ground is gone, so its word is framed and takes the text colour of the rest
+    const job = await page.locator('.hero__job').evaluate((el) => {
+      const plate = getComputedStyle(el.querySelector('.hero__job-plate')!);
+      return { framed: plate.outlineStyle, same: plate.color === getComputedStyle(el).color };
+    });
+    expect(job).toEqual({ framed: 'solid', same: true });
     expect(await page.locator('.edge').evaluate((el) => getComputedStyle(el).display)).toBe('none');
   });
 

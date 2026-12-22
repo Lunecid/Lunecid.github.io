@@ -1,6 +1,6 @@
 ---
 /**
- * Home hero (spec §3, mockup-port §3.5, Behance pattern 1 "title card").
+ * Home hero (spec §3, mockup-port §3.5): the job title leads as lettering, the name under it is the h1.
  * Copy is complete at first paint. The right-hand slot holds the character stage when art exists; without art
  * (D-1) it holds a real work artifact instead: the CoG AUC chart in a HUD bracket frame (no credit either way
  * unless art is shown). All hrefs arrive already localized (HomeView builds them with pageHref).
@@ -18,9 +18,8 @@ interface Props {
   lang: Lang;
   chars: StageCharacter[];
   name: string;
-  /** Romanized name above the H1 on Korean pages; null on English pages, where it would repeat the H1 (fix 2 item 11). */
-  roman: string | null;
-  label: string;
+  /** The job title in English on both languages' pages: the lettering over the name. */
+  job: string;
   slogan: [string, string];
   meta: string;
   status: string;
@@ -32,20 +31,16 @@ interface Props {
   swap: { groupLabel: string; replayLabel: string };
   playerCard: { label: string; classLine: string; badges: string[]; stats?: { label: string; value: string }[]; photoAlt: string };
 }
-const { lang, chars, name, roman, label, slogan, meta, status, ctas, contact, artifact, credit, swap, playerCard } = Astro.props;
+const { lang, chars, name, job, slogan, meta, status, ctas, contact, artifact, credit, swap, playerCard } = Astro.props;
 const hasArt = chars.length > 0;
 const metaParts = creditParts(meta);
+// "Game Data Analyst": the first word sits on the plate, the rest beside it
+const [jobPlate, ...jobRest] = job.split(' ');
 ---
 <section class:list={['hero', 'hud-grid', hasArt ? 'hero--art' : 'hero--no-art']} aria-labelledby="hero-name">
   <div class="hero__inner">
-    {roman && (
-      <div class="hero__titlecard" lang="en">
-        <span class="hero__roman">{roman}</span>
-      </div>
-    )}
-
     <div class="hero__copy">
-      <p class="hero__label" lang="en">{label}</p>
+      <p class="hero__job" lang="en"><span class="hero__job-plate">{jobPlate}</span> <span>{jobRest.join(' ')}</span></p>
       <h1 id="hero-name" class="hero__name">{name}</h1>
       <p class="hero__slogan"><span class="hero__slogan-lead">{slogan[0]}</span>{slogan[1] && <><br class="hero__br" /> {slogan[1]}</>}</p>
       <p class="hero__meta">
@@ -151,30 +146,33 @@ const metaParts = creditParts(meta);
     margin-inline: auto;
     display: flex;
     flex-direction: column;
-  }
-  .hero__titlecard {
-    position: relative;
-    z-index: 4;
-    /* Final review fix 1 item 3: decorative text only. From 734 to 1067px it spans the whole row above the stage
-       (its own stacking context at z-index 2) and used to swallow every click and tap on the swap/replay buttons. */
-    pointer-events: none;
-    padding: 20px var(--gutter) 0;
-    font: 500 var(--fs-caption)/1.5 var(--font-mono);
-    letter-spacing: .3em;
-    color: var(--hud-muted);
+    padding-bottom: var(--section-pad-y);
   }
   .hero__copy {
     position: relative;
     z-index: 4;
     padding: 20px var(--gutter) 0;
   }
-  .hero__label {
-    font: 600 var(--fs-label)/1.5 var(--font-mono);
-    letter-spacing: .2em;
-    color: var(--hud-label);
+  /* The lettering: the cover face, about 7.9em wide. One line always (the fallback face is wider, and a second line
+     would push the page down until the face arrives) and smaller than the name at every step, so the h1 stays the
+     biggest text; the vw part keeps it inside the copy column. */
+  .hero__job {
+    display: flex;
+    align-items: baseline;
+    gap: .2em;
+    font: 400 min(2.125rem, 10vw)/1 var(--font-cover);
+    letter-spacing: .01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--hud-strong);
+  }
+  .hero__job-plate {
+    padding: .1em .1em .04em;
+    background: var(--hud-strong);
+    color: var(--hud-bg);
   }
   .hero__name {
-    margin-top: 10px;
+    margin-top: 16px;
     font-size: var(--fs-name);
     font-weight: 900;
     line-height: var(--lh-display);
@@ -321,9 +319,6 @@ const metaParts = creditParts(meta);
     max-width: 400px;
     margin-inline: auto;
   }
-  .hero--no-art .hero__inner {
-    padding-bottom: 32px;
-  }
 
   /* copy rise (v4: 22px, staggered), 0.6s per spec §4; static under the CRT intro and in reduced motion */
   .hero__copy > * {
@@ -377,20 +372,27 @@ const metaParts = creditParts(meta);
     }
   }
 
-  /* tablet: two columns (copy left, art right) only when a stage exists; the title card spans the full row.
+  /* system colours and paper drop the plate's ground: its word takes the text colour, framed */
+  @media (forced-colors: active), print {
+    .hero__job-plate {
+      background: none;
+      color: inherit;
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+  }
+
+  /* tablet: two columns (copy left, art right) only when a stage exists.
      Without art the artifact sits between the copy and the player card in one column. */
   @media (min-width: 734px) {
     .hero__br {
       display: inline;
     }
-    .hero__titlecard {
-      padding-top: 32px;
-    }
     .hero__copy {
       padding-top: 24px;
     }
-    .hero__label {
-      letter-spacing: .3em;
+    .hero__job {
+      font-size: min(2.875rem, 5.4vw);
     }
     .hero__pcard {
       padding-top: 24px;
@@ -399,9 +401,6 @@ const metaParts = creditParts(meta);
       width: min(100% - 2 * var(--gutter), 640px);
       margin-top: 32px;
       padding: 16px 20px 8px;
-    }
-    .hero--no-art .hero__inner {
-      padding-bottom: 44px;
     }
     .hero__credit {
       grid-column: 1 / -1;
@@ -416,24 +415,22 @@ const metaParts = creditParts(meta);
     .hero--art .hero__inner {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
-      grid-template-rows: auto auto 1fr auto;
+      grid-template-rows: auto 1fr auto;
       min-height: 560px;
-    }
-    .hero--art .hero__titlecard {
-      grid-column: 1 / -1;
+      padding-bottom: 0;
     }
     .hero--art .hero__copy {
       grid-column: 1;
-      grid-row: 2;
+      grid-row: 1;
     }
     .hero--art .hero__pcard {
       grid-column: 1;
-      grid-row: 3;
+      grid-row: 2;
       align-self: end;
     }
-    /* the credit follows the stage in the source (phone order); here it keeps the last row */
+    /* the credit follows the stage in the source (phone order); here it keeps the last row and closes the section */
     .hero--art .hero__credit {
-      grid-row: 4;
+      grid-row: 3;
     }
   }
 
@@ -450,18 +447,11 @@ const metaParts = creditParts(meta);
       min-height: 640px;
       padding-bottom: 56px;
     }
-    .hero__titlecard {
-      position: absolute;
-      top: 20px;
-      left: var(--gutter);
-      right: 28px;
-      padding: 0;
-    }
     /* P2-16: wide enough that "Seongeun Baek" stays on one line in English */
     .hero__copy {
       width: min(640px, 55%);
       margin-left: var(--gutter);
-      padding: 72px 0 0;
+      padding: 46px 0 0;
     }
     .hero__pcard {
       align-self: flex-start;
@@ -538,13 +528,17 @@ const metaParts = creditParts(meta);
     }
   }
 
-  /* G-018 (decision 8a): short landscape viewports — compress spacing/min-height only; keep titlecard and label. */
+  /* G-018 (decision 8a): short landscape viewports — the lettering takes its phone size with the name's, the rest only
+     loses spacing and min-height. */
   @media (min-width: 734px) and (max-height: 500px) {
     .hero--art .hero__inner {
       min-height: 0;
     }
     .hero__copy {
       padding-top: 12px;
+    }
+    .hero__job {
+      font-size: 2.125rem;
     }
     .hero__name {
       font-size: min(var(--fs-display), 12svh);

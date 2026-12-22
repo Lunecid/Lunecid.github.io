@@ -32,7 +32,7 @@ const GAME_CAPTIONS: Readonly<Record<CaptionKey, Localized>> = {
   pageResearch: same('RESEARCH'),
   pageProjects: same('SELECT YOUR PROJECT'),
   pageRecords: same('RECORDS'),
-  heroLabel: same('[ PLAYER PROFILE ]'),
+  heroLabel: same(''), // the hero opens with the job title lettering, not with a label
   nowPlaying: same('[ NOW PLAYING ]'),
 };
 

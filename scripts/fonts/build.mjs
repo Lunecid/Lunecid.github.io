@@ -57,9 +57,10 @@ export const SOURCES = {
 };
 
 /**
- * The chooser covers' faces (MO-23): every printable ASCII character (the owner may still change the Latin labels, and
- * the foot line is uppercased by CSS) plus every non-Hangul character the pages that declare the face show. The mono
- * face is pinned to wght 600, the only weight the covers set it in.
+ * The cover faces (MO-23; the display one also sets the game home's lettering): every printable ASCII character (the
+ * owner may still change the Latin labels, and both the foot line and the lettering are uppercased by CSS) plus every
+ * non-Hangul character the pages that declare the face show. The mono face is pinned to wght 600, the only weight the
+ * covers set it in.
  * @param {'coverMono' | 'coverDisplay'} face @param {string[]} htmls
  */
 export async function subsetCover(face, htmls) {
@@ -456,11 +457,11 @@ export async function buildFonts(distDir, { warn = (message) => console.warn(mes
     replace.set(FONT_URL.mono, write('mono', 'jetbrains-mono', mono, 0));
   }
 
-  // ── the chooser covers' mono and display faces (MO-23): chooser pages only, never preloaded ──
+  // ── the cover faces (MO-23): the chooser declares both, the game home the display one; never preloaded ──
   for (const face of /** @type {const} */ (['coverMono', 'coverDisplay'])) {
     const coverPages = pages.filter((p) => p.html.includes(FONT_URL[face]));
     if (coverPages.length === 0) continue;
-    const { data, chars } = await step(`subsetting the chooser cover face ${face}`, () => subsetCover(face, coverPages.map((p) => p.html)));
+    const { data, chars } = await step(`subsetting the cover face ${face}`, () => subsetCover(face, coverPages.map((p) => p.html)));
     replace.set(FONT_URL[face], write(face, face === 'coverMono' ? 'sb-cover-mono' : 'sb-cover-display', data, chars));
   }
 

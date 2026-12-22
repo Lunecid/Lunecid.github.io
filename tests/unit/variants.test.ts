@@ -127,6 +127,7 @@ describe('captions (P2-4, spec §8 editorial table)', () => {
       expect(captionFor(gameVariant, 'pageResearch', lang)).toBe('RESEARCH');
       expect(captionFor(gameVariant, 'pageProjects', lang)).toBe('SELECT YOUR PROJECT');
       expect(captionFor(gameVariant, 'pageRecords', lang)).toBe('RECORDS');
+      expect(captionFor(gameVariant, 'heroLabel', lang)).toBe(''); // the hero opens with the job title lettering, not a label
     }
   });
 
