@@ -27,6 +27,10 @@ audience:
   game: 'In a game, this is the same structure as forecasting next week''s demand for each shop item from its daily sales to prepare limited items and event stock.'
   research: 'Forecasting the next seven days from 28 days of a menu''s sales, I built a recursive BiGRU that feeds each forecast back as the next day''s input and a direct LightGBM that takes the horizon h as an input, and blended the two with a weight α(h) chosen per horizon on a holdout.'
 status: 'published'
+# the result: 32nd of the 817 teams in the online hackathon (body, DACON profile record)
+facts:
+  teams: { ko: '817', en: '817' }
+  rank: { ko: '32', en: '32' }
 ---
 
 ## Question

@@ -11,8 +11,8 @@ export const dataVariant: Variant = {
   layout: 'data',
   theme: 'editorial',
   identity: {
-    headline: { ko: '데이터 분석가', en: 'Data Analyst' },
-    siteTitle: { ko: '백성은 · 데이터 분석가', en: 'Seongeun Baek · Data Analyst' },
+    headline: { ko: '데이터 사이언티스트 & 분석가', en: 'Data Scientist & Analyst' },
+    siteTitle: { ko: '백성은 · 데이터 사이언티스트 & 분석가', en: 'Seongeun Baek · Data Scientist & Analyst' },
     tagline: { ko: '질문을 데이터로 바꾸고, 결과를 결정으로 잇습니다.', en: 'I turn questions into data, and results into decisions.' },
     // B-10 (owner): the general version's home status names the graduation only, never the Ph.D. — still so after the
     // GIST admission (2026-12-10); the education lineup lists it as a record
@@ -25,9 +25,9 @@ export const dataVariant: Variant = {
   },
   orders: {
     homeFeatured: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park'],
-    // owner 2026-10-08: resort-menu-demand (LG Aimers) before the two course projects, as in the game version
-    // owner 2026-12-10: the ACM SAC 2027 paper right after the CoG paper
-    projectsOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'pub:cog-2026-engagement', 'pub:sac-2027-evaluation-units', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl'],
+    // The exhibition room: every project (the papers hang in the research room). Owner 2026-10-08: resort-menu-demand
+    // (LG Aimers) before the two course projects.
+    projectsOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl'],
     recordsProjectsOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl'],
     pdfProjectOrder: ['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'pub:cog-2026-engagement'],
   },
@@ -65,8 +65,8 @@ export const dataVariant: Variant = {
   },
   pageMeta: {
     home: {
-      ko: { title: '백성은 · 데이터 분석가', description: '데이터 분석가 백성은의 포트폴리오. 연구, 프로젝트, 이력서.' },
-      en: { title: 'Seongeun Baek · Data Analyst', description: 'Portfolio of Seongeun Baek, data analyst. Research, projects, and résumé.' },
+      ko: { title: '백성은 · 데이터 사이언티스트 & 분석가', description: '데이터 사이언티스트이자 분석가인 백성은의 포트폴리오. 연구, 프로젝트, 이력서.' },
+      en: { title: 'Seongeun Baek · Data Scientist & Analyst', description: 'Portfolio of Seongeun Baek, data scientist and analyst. Research, projects, and résumé.' },
     },
     records: {
       ko: { title: '기록·이력서 · 백성은', description: '학력, 수상, 자격, 기술과 이력서 PDF.' },

@@ -1,99 +1,112 @@
-// src/data/copy/data/home.ts — the general version's home copy (spec §8 hero, §10.2 order, B-12). Facts appear only as
-// fact tokens (R-4; resolved with resolveDeep in HomeView); hrefs are base form (pageHref adds /data and /en).
+// src/data/copy/data/home.ts — the general version's home copy: the first room, the featured works' labels, the research
+// chart and the three rooms. Facts appear only as fact tokens (resolveDeep in the view), %n is a number the view counts;
+// hrefs are base form (pageHref).
+import type { ProjectSlug } from '../../../lib/routes';
 import type { Localized } from '../../../i18n/utils';
 
-/**
- * DS-4: one stat tile — a fact (value, with an optional small unit or prefix) and the words the site's own sentence
- * puts next to it. labelFirst: the sentence names the label first, so the tile's DOM order does too.
- */
-export interface StatDef {
-  value: string;
-  label: string;
-  unit?: string;
-  prefix?: string;
-  labelFirst?: boolean;
-}
-
-/** The words on and around the home map (RiskMap.astro). */
-export interface RiskMapCopy {
-  /** Says what the key, the place names and the note show: those are drawn for the eye only. */
-  alt: string;
-  key: { title: string; low: string; high: string; accidents: string };
-  places: { gimhae: string; gijang: string; busan: string };
-  /** The project's own Figure 4 caption, place and sentence apart. */
-  note: { place: string; text: string };
-  /** The base map's credit (openstreetmap.org/copyright). */
-  credit: string;
+/** A work's label under its frame: what it is made of, what it is, and the owner's own part in a team's work. */
+export interface WorkLabel {
+  made: string;
+  about: string;
+  role: string;
 }
 
 export interface DataHomeCopy {
-  /** §8 "근거 줄": the hero's evidence line (the hero shows it as the second and third stat tiles). */
-  evidence: string;
-  /** DS-4: the hero's stat tiles = the identity status line, then the evidence line, in their own order. */
-  heroStats: StatDef[];
-  /** DS-4: the research figure tiles: the paper's abstract numbers with fragments of the same-language abstract. */
-  researchStats: StatDef[];
-  cta: { projects: { label: string; href: string }; cv: { label: string } };
-  /** B-12: the hero figure is the school-zone project's risk map, in the site's inks; its words, caption and project link. */
-  heroFigure: { caption: string; href: string; map: RiskMapCopy };
-  /** §10.2 item 3: the CoG paper told as it is. */
-  researchSentence: string;
-  moreProjects: string;
+  /** The line under the tagline: when the degree comes and what has been recognised. */
+  status: string;
+  cta: { projects: { label: string; href: string }; cv: string };
+  /** The one painting of the first room: the project it belongs to, what it shows, the base map's credit. */
+  painting: { href: string; year: string; alt: string; shows: string; credit: string; more: string };
+  featured: { title: string; more: string };
+  works: Partial<Record<ProjectSlug, WorkLabel>>;
+  research: { title: string; more: string; talk: string; text: string; data: string; cells: string; read: string };
+  rooms: {
+    title: string;
+    research: { count: string; shows: string };
+    projects: { count: string; shows: string };
+    records: { count: string; shows: string };
+  };
+  news: string;
+  education: string;
 }
 
 export const dataHomeCopy: Localized<DataHomeCopy> = {
   ko: {
-    evidence: '{awards.name:top} {awards.count:top}회 · {pub.cog-2026-engagement.venueShort} {pub.cog-2026-engagement.format}',
-    heroStats: [
-      { value: '{person.graduation}', label: '석사 졸업 예정' },
-      { label: '{awards.name:top}', value: '{awards.count:top}회', labelFirst: true },
-      { label: '{pub.cog-2026-engagement.venueShort}', value: '{pub.cog-2026-engagement.format}', labelFirst: true },
-    ],
-    researchStats: [
-      { label: '한국 서버 마스터 이상 솔로 랭크', value: '{pub.cog-2026-engagement.fact.matches}', unit: '경기', labelFirst: true },
-      { label: 'LightGBM', prefix: 'AUC', value: '{pub.cog-2026-engagement.fact.bestAuc}', labelFirst: true },
-      { label: '비표 형식 신경망 기준선', value: '{pub.cog-2026-engagement.fact.neuralRange}', labelFirst: true },
-    ],
-    cta: { projects: { label: '프로젝트 보기', href: '/projects/' }, cv: { label: '이력서 PDF' } },
-    heroFigure: {
-      caption: '{project.school-zone-blindspots.title} — 부산 도로 지점별 어린이 보행자 사고 위험도를 예측한 지도입니다.',
+    status: '{person.graduation} 석사 졸업 예정 · {awards.name:top} {awards.count:top}회 · {pub.cog-2026-engagement.venueShort} {pub.cog-2026-engagement.format}',
+    cta: { projects: { label: '프로젝트 보기', href: '/projects/' }, cv: '이력서 (PDF)' },
+    painting: {
       href: '/projects/school-zone-blindspots/',
-      map: {
-        alt: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 지도. 색이 진할수록 예측 사고 확률이 높고, 검은 점은 실제 사고 지점입니다. 연산동은 위험도는 높지만 보호구역이 거의 없는 곳입니다.',
-        key: { title: '예측 사고 확률', low: '낮음', high: '높음', accidents: '실제 사고 지점' },
-        places: { gimhae: '김해', gijang: '기장', busan: '부산' },
-        note: { place: '연산동', text: '위험도는 높지만 보호구역이 거의 없는 곳' },
-        credit: '지도 데이터: OpenStreetMap',
-      },
+      year: '2025',
+      alt: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률을 유화처럼 그린 지도. 색이 붉고 진할수록 예측 확률이 높고, 어두운 점은 실제 사고 지점입니다.',
+      shows: '어린이 보행자 사고 예측 확률. 붉을수록 높고, 점은 실제 사고입니다.',
+      credit: '지도 데이터: OpenStreetMap',
+      more: '작품 보기',
     },
-    researchSentence: '공개 경기 기록으로 교전 결과를 예측한 연구입니다.',
-    moreProjects: '프로젝트 전체 보기',
+    featured: { title: '대표 프로젝트', more: '작품 %n점 모두 보기' },
+    works: {
+      'school-zone-blindspots': {
+        made: '공공데이터 {project.school-zone-blindspots.fact.sources}종, XGBoost',
+        about: '어린이 보행자 사고 위험을 예측한 {project.school-zone-blindspots.fact.points}개 지점',
+        role: '문제 정의 주도, 데이터·XGBoost·히트맵',
+      },
+      'youth-startup-location': { made: '생활인구·소비매출·음식점 데이터', about: '부산 행정동 상권을 네 유형으로 나눈 입지 제안', role: '데이터 탐색과 엔지니어링' },
+      'kickick-park': { made: 'Python, Tableau, Django', about: '킥보드 반납 사진을 올리면 점수가 쌓이는 웹 서비스', role: '주제 선정·전처리·시각화·웹사이트' },
+    },
+    research: {
+      title: '연구',
+      more: '연구 %n편 모두 보기',
+      talk: '{pub.cog-2026-engagement.venueShort} {pub.cog-2026-engagement.format}',
+      text: '교전 직전 {pub.cog-2026-engagement.fact.window}의 공개 경기 기록만으로 교전 뒤 어느 팀이 이득을 볼지 예측했습니다. 직접 설계한 표 형식 입력에 LightGBM을 쓴 조합이 신경망 일곱 개보다 높은 AUC를 냈습니다.',
+      data: '한국 서버 마스터 이상 솔로 랭크 {pub.cog-2026-engagement.fact.matches}경기 · 테스트 AUC, 세 시드 평균',
+      cells: '한 칸은 AUC 0.025이고, 왼쪽 끝은 무작위 수준인 0.5입니다. 노랑은 같은 표 입력을 쓴 MLP, 파랑은 나머지 신경망 여섯 개입니다.',
+      read: '논문 읽기',
+    },
+    rooms: {
+      title: '전시실',
+      research: { count: '논문 %n편, 석사 학위논문', shows: '교전 직전 {pub.cog-2026-engagement.fact.window}를 여섯 칸(파랑)으로 보고 교전 뒤의 결과(빨강)를 맞히는 시간축입니다.' },
+      projects: { count: '작품 %n점, {awards.name:top} {awards.count:top}회', shows: '네 상권 유형(가로)의 지표 일곱 가지(세로). 빨강은 평균보다 높고 파랑은 낮으며, 클수록 평균에서 멉니다.' },
+      records: { count: '학력, 수상, 자격, 이력서', shows: '위에서 아래로 2017–2027년. 큰 면 셋은 학위 과정이고, 회색은 프로젝트, 빨강은 수상, 노랑은 논문입니다.' },
+    },
+    news: '소식',
+    education: '학력',
   },
   en: {
-    evidence: '{awards.name:top} ×{awards.count:top} · {pub.cog-2026-engagement.format} at {pub.cog-2026-engagement.venueShort}',
-    heroStats: [
-      { label: 'M.S. expected', value: '{person.graduation}', labelFirst: true },
-      { label: '{awards.name:top}', value: '×{awards.count:top}', labelFirst: true },
-      { value: '{pub.cog-2026-engagement.format}', label: '{pub.cog-2026-engagement.venueShort}' },
-    ],
-    researchStats: [
-      { value: '{pub.cog-2026-engagement.fact.matches}', label: 'Korean Master+ ranked solo/duo', unit: 'matches' },
-      { label: 'LightGBM', prefix: 'AUC', value: '{pub.cog-2026-engagement.fact.bestAuc}', labelFirst: true },
-      { label: 'non-tabular neural baselines', value: '{pub.cog-2026-engagement.fact.neuralRange}', labelFirst: true },
-    ],
-    cta: { projects: { label: 'See projects', href: '/projects/' }, cv: { label: 'Résumé PDF' } },
-    heroFigure: {
-      caption: '{project.school-zone-blindspots.title} — a map of the predicted child-pedestrian accident risk at each road point in Busan.',
+    status: 'M.S. expected {person.graduation} · {awards.name:top} ×{awards.count:top} · {pub.cog-2026-engagement.format} at {pub.cog-2026-engagement.venueShort}',
+    cta: { projects: { label: 'See projects', href: '/projects/' }, cv: 'Résumé (PDF)' },
+    painting: {
       href: '/projects/school-zone-blindspots/',
-      map: {
-        alt: 'Map of predicted child-pedestrian accident probability across Busan road points. The darker the colour, the higher the predicted accident probability; black dots: recorded accidents. Yeonsan-dong: high risk but almost no school zone.',
-        key: { title: 'Predicted accident probability', low: 'Low', high: 'High', accidents: 'Recorded accidents' },
-        places: { gimhae: 'Gimhae', gijang: 'Gijang', busan: 'Busan' },
-        note: { place: 'Yeonsan-dong', text: 'High risk but almost no school zone' },
-        credit: 'Map data: OpenStreetMap',
-      },
+      year: '2025',
+      alt: 'A map of Busan painted like an oil painting: the predicted probability of a child-pedestrian accident at each road point. The redder and darker, the higher; dark dots are recorded accidents.',
+      shows: 'Child-pedestrian accident risk: redder is higher, dots are recorded accidents.',
+      credit: 'Map data: OpenStreetMap',
+      more: 'See the work',
     },
-    researchSentence: 'A study that predicts engagement outcomes from public match records.',
-    moreProjects: 'See all projects',
+    featured: { title: 'Selected projects', more: 'See all %n works' },
+    works: {
+      'school-zone-blindspots': {
+        made: '{project.school-zone-blindspots.fact.sources} public datasets, XGBoost',
+        about: 'Child-pedestrian accident risk at {project.school-zone-blindspots.fact.points} road points',
+        role: 'led the problem definition; data, XGBoost, heatmaps',
+      },
+      'youth-startup-location': { made: 'Foot traffic, spending and restaurant data', about: 'Busan’s commercial districts in four types, for young founders', role: 'data exploration and engineering' },
+      'kickick-park': { made: 'Python, Tableau, Django', about: 'A web service that gives points for photos of returned kick scooters', role: 'topic, preprocessing, charts, website' },
+    },
+    research: {
+      title: 'Research',
+      more: 'See all %n papers',
+      talk: '{pub.cog-2026-engagement.venueShort}, {pub.cog-2026-engagement.format}',
+      text: 'I predicted which team gains from a fight using only the {pub.cog-2026-engagement.fact.window} of public match records before it. LightGBM on engineered tabular input reached a higher AUC than all seven neural networks.',
+      data: '{pub.cog-2026-engagement.fact.matches} Korean Master+ ranked solo/duo matches · test AUC, mean of three seeds',
+      cells: 'One cell is 0.025 AUC, and the left edge is chance (0.5). Yellow is the MLP on the same tabular input; blue are the other six neural networks.',
+      read: 'Read the paper',
+    },
+    rooms: {
+      title: 'Rooms',
+      research: { count: '%n papers and the M.S. thesis', shows: 'A time axis: six steps over the {pub.cog-2026-engagement.fact.window} before a fight (blue), then what happens after it (red).' },
+      projects: { count: '%n works, {awards.name:top} ×{awards.count:top}', shows: 'Seven measures (rows) of four district types (columns). Red is above the average, blue below; the larger, the further from it.' },
+      records: { count: 'Education, awards, certificates, résumé', shows: '2017 to 2027, top to bottom. The three large planes are degrees; grey is projects, red awards, yellow papers.' },
+    },
+    news: 'News',
+    education: 'Education',
   },
 };

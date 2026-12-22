@@ -1,26 +1,84 @@
-// src/data/copy/home.ts — home-only copy (hero and MAIN MENU copy live in ./hero.ts).
-// Hrefs are never stored here; views build them with pageHref.
-// The CoG card comes from the publication's frontmatter card (toPaperCartridge, A-16).
-import type { Localized } from '../../i18n/utils';
+// src/data/copy/home.ts — the game version's home: the title screen, the achievements, the favourite games and the player
+// card. Facts are tokens (resolveDeep in the view); %n is a number and %q a name the view fills in from the data; hrefs are
+// base form (pageHref).
+import { t, type Localized } from '../../i18n/utils';
+import type { IconName } from '../../components/game/Icon.astro';
 
-interface HomeCopy {
-  moreProjects: string;
-  researchNowPlaying: string;
-  helloRecords: string[];
+export interface GameHomeCopy {
+  /** Over the name. */
+  role: string;
+  /** The street picture: what is on the billboard. */
+  street: string;
+  menu: { label: string; items: { num: string; href: string; title: string; caption: string }[] };
+  feats: {
+    title: string;
+    /** The two ranks reached in games, hung as neon signs: the picture's alt, and the note with the best place. */
+    alt: string;
+    best: string;
+    items: { icon: IconName; title: string; note: string }[];
+  };
+  favorites: { title: string; more: string };
+  notes: string;
+  card: { title: string; mail: string };
 }
 
-export const homeCopy: Localized<HomeCopy> = {
+export const homeCopy: Localized<GameHomeCopy> = {
   ko: {
-    moreProjects: '프로젝트 전체 보기',
-    // owner 2026-12-10: the planned PUBG study became the accepted ACM SAC 2027 paper (oral presentation in April 2027)
-    // owner 2026-12-20: the M.S. thesis was approved (2026-12-18), so it left the in-progress part
-    researchNowPlaying: '진행 중: CoG 논문 저널 확장 / 발표 예정: {pub.sac-2027-evaluation-units.venueShort} 정규 논문',
-    // owner 2026-12-10: the papers line names the accepted ACM SAC 2027 paper next to the CoG talk
-    helloRecords: ['{pub.cog-2026-engagement.venueShort} 구두 발표 · {pub.sac-2027-evaluation-units.venueShort} 논문 채택', '{awards.name:top} ×{awards.count:top} · {awards.name:encouragement} ×{awards.count:encouragement}', '{cert.adsp.short} · {cert.cds-bigdata-2.short}'],
+    role: '게이머 & 게임 데이터 분석가',
+    street: '비 온 밤의 네온 골목. 큰 전광판에 지금 하는 게임, 젠레스 존 제로의 레미엘이 나옵니다.',
+    menu: {
+      label: '사이트 메뉴',
+      items: [
+        { num: '01', href: '/research/', title: t('ko', 'nav.research'), caption: 'LoL 교전 · 배틀그라운드 탈락 예측' },
+        { num: '02', href: '/projects/', title: t('ko', 'nav.projects'), caption: '{awards.name:top} {awards.count:top}회' },
+        { num: '03', href: '/records/', title: t('ko', 'nav.records'), caption: '학력 · 수상 · 이력서' },
+        { num: '04', href: '/player-log/', title: t('ko', 'nav.playerLog'), caption: '좋아하는 게임 %n개' },
+      ],
+    },
+    feats: {
+      title: '업적',
+      alt: '네온으로 만든 왕관과 별',
+      best: '%q 최고 %n위',
+      items: [
+        { icon: 'mic', title: '{pub.cog-2026-engagement.venueShort}', note: '{pub.cog-2026-engagement.format} · 스페인 마드리드' },
+        { icon: 'book', title: '{pub.sac-2027-evaluation-units.venueShort}', note: '정규 논문 채택 · {pub.sac-2027-evaluation-units.format} 예정' },
+        { icon: 'cup', title: '{award.busan-mayor-award.name}', note: '{project.school-zone-blindspots.title} · {award.busan-mayor-award.year}' },
+        { icon: 'cup', title: '{award.multicampus-grand-award.name}', note: '{project.kickick-park.title} · 멀티캠퍼스 {award.multicampus-grand-award.year}' },
+        { icon: 'medal', title: '{award.cds-encouragement-award.name}', note: '{award.cds-encouragement-award.contest} · {award.cds-encouragement-award.year}' },
+        { icon: 'card', title: '{cert.adsp.short} · {cert.cds-bigdata-2.short}', note: '%n년 취득' },
+      ],
+    },
+    favorites: { title: '좋아하는 게임', more: '플레이 로그에서 보기' },
+    notes: '패치 노트',
+    card: { title: '플레이어 카드', mail: '이메일' },
   },
   en: {
-    moreProjects: 'See all projects',
-    researchNowPlaying: 'In progress: journal extension of the CoG paper / Upcoming talk: {pub.sac-2027-evaluation-units.venueShort} regular paper',
-    helloRecords: ['{pub.cog-2026-engagement.venueShort} oral presentation · {pub.sac-2027-evaluation-units.venueShort} paper accepted', '{awards.name:top} ×{awards.count:top} · {awards.name:encouragement} ×{awards.count:encouragement}', '{cert.adsp.short} · {cert.cds-bigdata-2.short}'],
+    role: 'Gamer & Game Data Analyst',
+    street: 'A neon alley on a rainy night. The big billboard shows the game I play now: Remielle of Zenless Zone Zero.',
+    menu: {
+      label: 'Site menu',
+      items: [
+        { num: '01', href: '/research/', title: t('en', 'nav.research'), caption: 'Predicting LoL and PUBG' },
+        { num: '02', href: '/projects/', title: t('en', 'nav.projects'), caption: '{awards.name:top} ×{awards.count:top}' },
+        { num: '03', href: '/records/', title: t('en', 'nav.records'), caption: 'Education · awards · CV' },
+        { num: '04', href: '/player-log/', title: t('en', 'nav.playerLog'), caption: '%n favorite games' },
+      ],
+    },
+    feats: {
+      title: 'Achievements',
+      alt: 'A crown and a star in neon tubes',
+      best: '%q, best rank %n',
+      items: [
+        { icon: 'mic', title: '{pub.cog-2026-engagement.venueShort}', note: '{pub.cog-2026-engagement.format} · Madrid, Spain' },
+        { icon: 'book', title: '{pub.sac-2027-evaluation-units.venueShort}', note: 'Regular paper accepted · oral presentation upcoming' },
+        { icon: 'cup', title: '{award.busan-mayor-award.name}', note: '{project.school-zone-blindspots.title} · {award.busan-mayor-award.year}' },
+        { icon: 'cup', title: '{award.multicampus-grand-award.name}', note: '{project.kickick-park.title} · Multicampus {award.multicampus-grand-award.year}' },
+        { icon: 'medal', title: '{award.cds-encouragement-award.name}', note: '{award.cds-encouragement-award.contest} · {award.cds-encouragement-award.year}' },
+        { icon: 'card', title: '{cert.adsp.short} · {cert.cds-bigdata-2.short}', note: 'Certified in %n' },
+      ],
+    },
+    favorites: { title: 'Favorite games', more: 'See them in the player log' },
+    notes: 'Patch notes',
+    card: { title: 'Player card', mail: 'Email' },
   },
 };

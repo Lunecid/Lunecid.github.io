@@ -1,0 +1,152 @@
+---
+// The game version's home: a neon street at night. The first screen is a title screen (the game played now on a billboard,
+// the name, a menu with one cursor); after it the library with every work, the achievements as neon signs, the favourite
+// games, the news and the player card. Facts come from the content through fact tokens, never from here.
+import { getCollection } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Favorites from '../../components/game/Favorites.astro';
+import Feats from '../../components/game/Feats.astro';
+import LibraryShelf from '../../components/game/LibraryShelf.astro';
+import PatchNotes from '../../components/game/PatchNotes.astro';
+import PlayerCard from '../../components/game/PlayerCard.astro';
+import TitleMenu from '../../components/game/TitleMenu.astro';
+import street from '../../assets/scene/street.webp';
+import streetTall from '../../assets/scene/street-tall.webp';
+import type { Lang } from '../../i18n/ui';
+import { ui } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { DOCUMENTS, SITE } from '../../config';
+import { homeCopy } from '../../data/copy/home';
+import { characterCredit } from '../../lib/characters';
+import { creditParts } from '../../lib/credit';
+import { resolveDeep } from '../../lib/facts';
+import { rankedTiers } from '../../lib/game-records';
+import { getLibrary } from '../../lib/library';
+import { homeHref, pageHref } from '../../lib/links';
+import { toPatchNotes } from '../../lib/news';
+import { getFactSource, getNews, getPerson, getResume } from '../../lib/portfolio';
+import { glue, middotLine } from '../../lib/projects';
+import { educationSteps } from '../../lib/records';
+import { canonicalUrl, personJsonLd } from '../../lib/seo';
+import { GAME_IDS } from '../../types';
+import { getVariant, pageMetaFor, resolveIdentity } from '../../variants';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const variant = 'game';
+const ctx = { lang, variant } as const;
+const v = getVariant(variant);
+const facts = await getFactSource();
+const identity = resolveIdentity(v, lang, facts);
+const meta = pageMetaFor('home', lang, variant, facts);
+const copy = resolveDeep(homeCopy[lang], lang, facts);
+const person = await getPerson();
+const resume = await getResume();
+const counted = (text: string, n: number): string => text.replace('%n', String(n));
+const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+const games = (await getCollection('favorites')).map((entry) => entry.data).filter((game) => !game.locked)
+  .sort((a, b) => GAME_IDS.indexOf(a.id) - GAME_IDS.indexOf(b.id));
+const records = (await getCollection('gameRecords')).map((entry) => entry.data);
+// the best place of a record that names one ('정규전 최고 293위')
+const ranks = rankedTiers(records, games, lang, ui[lang]['gameRecords.tier']).map(({ label, value }) => {
+  const game = games.find((g) => g.title[lang] === label);
+  const best = records.find((record) => record.game === game?.id && !record.alt && record.rank !== undefined);
+  return { value, note: middotLine([label, best?.rank ? counted(copy.feats.best.replace('%q', best.queue[lang]), best.rank) : '']) };
+});
+const certified = Math.max(...resume.certifications.map((c) => Number(c.date.slice(0, 4))));
+const menu = copy.menu.items.map((item) => ({ ...item, href: pageHref(item.href, ctx), caption: counted(item.caption, games.length) }));
+const credit = characterCredit(['remielle'], lang);
+const tall = await getImage({ src: streetTall, width: 1170, format: 'webp', quality: 82 });
+const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', quality: 80 });
+---
+
+<BaseLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="home" notices={['cognosphere', 'zzz-fan-guide', 'fan-content', 'riot-assets', 'blizzard']} jsonLd={personJsonLd(lang, { jobTitle: identity.headline, url: canonicalUrl(homeHref(lang, variant)) }, resume.researchIds)}>
+  <section class="title" aria-labelledby="home-name">
+    <picture class="title__pic">
+      <source media="(max-width: 47.99rem)" type="image/webp" srcset={`${tallSmall.src} 780w, ${tall.src} 1170w`} sizes="100vw" />
+      <Image src={street} alt={copy.street} widths={[1200, 1600, 2000, 2400]} sizes="100vw" format="webp" quality={82} loading="eager" fetchpriority="high" />
+    </picture>
+    <div class="title__in">
+      <span data-bar-end aria-hidden="true"></span>
+      <p class="title__role">{copy.role}</p>
+      <h1 id="home-name">{person.name[lang]}</h1>
+      <p class="title__tag">{identity.tagline.split(/(?<=[,;:]) /).map((clause) => <><span>{clause}</span> </>)}</p>
+      <p class="title__now">{middotLine(identity.status.split(' · ').map(glue))}</p>
+      <div class="title__menu"><TitleMenu label={copy.menu.label} items={menu} /></div>
+    </div>
+    {credit && <p class="title__credit">{creditParts(credit).map((part) => <><span>{part}</span> </>)}</p>}
+  </section>
+
+  <LibraryShelf library={await getLibrary(lang)} />
+
+  <Feats title={copy.feats.title} alt={copy.feats.alt} ranks={ranks} items={copy.feats.items.map((item) => ({ ...item, title: item.icon === 'card' ? middotLine(item.title.split(' · ').map(glue)) : item.title, note: middotLine(sentence(counted(item.note, certified)).split(' · ')) }))} />
+
+  <Favorites title={copy.favorites.title} more={{ href: pageHref('/player-log/#favorite-games', ctx), label: copy.favorites.more }} games={games.map((game) => ({ id: game.id, title: game.title[lang] }))} />
+
+  <div class="wrap sec duo">
+    <PatchNotes title={copy.notes} notes={toPatchNotes(await getNews(), ctx, 4)} />
+    <PlayerCard
+      lang={lang}
+      title={copy.card.title}
+      name={person.name[lang]}
+      place={resume.profile.location[lang]}
+      schools={educationSteps(resume, lang)}
+      cv={{ href: DOCUMENTS[v.documents.resume[lang]], label: t(lang, 'nav.cvResume') }}
+      github={SITE.githubUrl}
+      mail={{ href: `mailto:${SITE.email}`, label: copy.card.mail }}
+    />
+  </div>
+</BaseLayout>
+
+<style>
+  .title { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: clamp(42rem, min(100svh, 62.5vw), 100rem); overflow: hidden; isolation: isolate; }
+  .title__pic { position: absolute; inset: 0; z-index: -2; }
+  .title__pic :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 64% 12%; }
+  /* the wall behind the words, the road at the foot and the sky under the bar darken; the billboard stays clear */
+  .title::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(90deg, var(--gp-veil-2), var(--gp-veil-1) 26%, var(--gp-veil-0) 52%),
+      linear-gradient(0deg, var(--gp-k0), var(--gp-veil-0) 16%),
+      linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 7rem);
+  }
+  .title__in { max-width: 36rem; margin-left: var(--edge); padding: 6rem 0 3.25rem; }
+  .title__role { font-size: clamp(1.0625rem, .9rem + .55vw, 1.375rem); font-weight: 700; color: var(--hud-strong); }
+  .title h1 { margin: .35rem 0 1rem -.04em; font-size: var(--fs-hero); font-weight: 900; line-height: 1; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  .title h1:lang(en) { font-size: clamp(3rem, 1.2rem + 5.4vw, 6.25rem); }
+  .title__tag { font-size: var(--fs-lead); line-height: 1.65; }
+  /* the line breaks after its comma, never inside a clause that fits */
+  .title__tag span { display: inline-block; }
+  .title__now { margin-top: .75rem; font-size: var(--fs-small); color: var(--hud-muted); }
+  .title__menu { margin-top: 2rem; }
+  .title__credit { position: absolute; right: var(--edge); bottom: 1rem; max-width: 26rem; padding: .35rem .6rem; background: var(--gp-veil-1); font-size: var(--fs-min); line-height: 1.5; text-align: right; color: var(--hud-muted); }
+  .title__credit span { white-space: nowrap; }
+  .duo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+
+  /* stacked: the picture on top, the words on the road under it */
+  @media (max-width: 59.99rem) {
+    .title { --p: min(62.5vw, 60svh); display: block; min-height: 0; overflow: visible; }
+    .title__pic { position: relative; inset: auto; display: block; height: var(--p); }
+    .title__pic :global(img) { object-position: 60% 30%; }
+    .title::before { inset: 0 0 auto; height: var(--p); background: linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-0) 6rem, var(--gp-veil-0) 55%, var(--gp-k0)); }
+    .title__in { max-width: none; margin: -5rem 0 0; padding: 0 var(--edge); }
+    .title__menu { max-width: 36rem; }
+    .title__credit { position: static; max-width: none; margin: 1rem var(--edge) 0; padding: 0; background: none; text-align: left; }
+    .duo { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* the phone's own picture is taller than it is wide; its height gives way so the whole menu stays on the first screen */
+  @media (max-width: 47.99rem) {
+    .title { --p: clamp(16rem, 100svh - 29.5rem, 27rem); }
+    .title__pic :global(img) { object-position: 50% 50%; }
+    .title__in { margin-top: calc((16rem - var(--p)) * .59); }
+    .title__menu { margin-top: 1.25rem; }
+  }
+  @media print { .title { min-height: 0; } .title__pic, .title::before, .title__credit { display: none; } .title__in { margin: 0; padding: 0; } .duo { display: block; } }
+</style>

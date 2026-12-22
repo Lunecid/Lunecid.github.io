@@ -1,0 +1,63 @@
+---
+// Achievements: the two ranks reached in games hang on the wall as neon signs (one picture, src/assets/scene/neon-ranks.webp,
+// the words are real text under each sign); what was reached at work is listed under them.
+import { Image } from 'astro:assets';
+import neon from '../../assets/scene/neon-ranks.webp';
+import Icon, { type IconName } from './Icon.astro';
+
+interface Props {
+  title: string;
+  alt: string;
+  ranks: { value: string; note: string }[];
+  items: { icon: IconName; title: string; note: string }[];
+}
+const { title, alt, ranks, items } = Astro.props;
+---
+<section class="sec" aria-labelledby="feats-title">
+  <h2 id="feats-title" class="sec__t wrap">{title}</h2>
+  <div class="neon">
+    <Image src={neon} alt={alt} widths={[800, 1200, 1600, 2000]} sizes="(min-width: 78rem) 75rem, 100vw" format="webp" quality={82} loading="lazy" />
+    {ranks.map((rank) => <p><b>{rank.value}</b> {rank.note}</p>)}
+  </div>
+  <div class="wrap">
+    <ul class="feats" role="list">
+      {items.map((item) => <li><Icon name={item.icon} /><b>{item.title}</b><span>{item.note}</span></li>)}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .neon { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; justify-items: center; max-width: 75rem; aspect-ratio: 2.5; margin-inline: auto; padding: 0 2.5% 1.5rem; text-align: center; }
+  /* the wall fades into the night on all four sides, and the signs keep their outer strokes */
+  .neon :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent), linear-gradient(transparent, black 12%, black 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent), linear-gradient(transparent, black 12%, black 88%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  .neon p { position: relative; color: var(--hud-muted); }
+  .neon b { display: block; font-size: clamp(1.25rem, .9rem + 1.6vw, 2rem); font-weight: 800; line-height: 1.35; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  .feats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--hud-divider); background: var(--hud-divider); }
+  .feats li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-content: start; gap: 0 1rem; padding: 1.35rem 1.25rem 1.5rem; background: var(--gp-k1); }
+  .feats :global(svg) { grid-row: 1 / 3; width: 2.75rem; height: 2.75rem; color: var(--hl2); }
+  .feats b { font-size: var(--fs-lead); font-weight: 800; line-height: 1.4; color: var(--hud-strong); }
+  .feats span { font-size: var(--fs-meta); line-height: 1.5; color: var(--hud-muted); }
+  /* below the wide layout the words stand under the signs, not between their tubes */
+  @media (max-width: 69.99rem) {
+    .neon { aspect-ratio: auto; padding: 38vw .5rem 0; margin-bottom: 1.5rem; }
+    .neon :global(img) { height: 44vw; inset: 0 0 auto; }
+    .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 47.99rem) {
+    .feats { grid-template-columns: minmax(0, 1fr); }
+    .neon p { font-size: var(--fs-label); line-height: 1.5; }
+    .feats li { grid-template-columns: 2rem minmax(0, 1fr); padding: 1rem; }
+    .feats :global(svg) { width: 2rem; height: 2rem; }
+  }
+  @media print { .neon { aspect-ratio: auto; padding: 0; } .neon :global(img) { display: none; } }
+</style>

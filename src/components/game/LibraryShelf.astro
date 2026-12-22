@@ -1,0 +1,109 @@
+---
+// The library on the home: the picked work on the big screen across the street, its facts beside it, and under it the
+// shelf with every work. The other works wait in <template>s, so their pictures load only when one is picked.
+import type { Library } from '../../lib/library';
+import Face from './Face.astro';
+import Screen from './Screen.astro';
+import Tile from './Tile.astro';
+import WorkInfo from './WorkInfo.astro';
+
+interface Props {
+  library: Library;
+}
+const { library } = Astro.props;
+const { copy, works } = library;
+const [first, ...rest] = works;
+if (!first) throw new Error('LibraryShelf: the library is empty');
+const SIZES = '(min-width: 80rem) 52rem, (min-width: 48rem) 57vw, 24rem';
+const tabs = [
+  { kind: 'all', label: copy.tabs.all, n: works.length },
+  { kind: 'research', label: copy.tabs.research, n: works.filter((work) => work.kind === 'research').length },
+  { kind: 'project', label: copy.tabs.project, n: works.filter((work) => work.kind === 'project').length },
+];
+---
+<section class="library" aria-labelledby="library-title" data-library>
+  <h2 id="library-title" class="sec__t wrap">{copy.title}</h2>
+  <div class="pick">
+    <div class="pick__set"><Screen picture={first.picture} title={first.title} part={first.part} sizes={SIZES} /></div>
+    <div class="pick__info" data-pick-info><WorkInfo work={first} copy={copy} /></div>
+    <p class="sr-only" role="status" data-pick-status></p>
+  </div>
+  <div class="choose">
+    <div class="tabs choose__tabs" role="group" aria-label={copy.tabs.label}>
+      {tabs.map((tab) => <button type="button" aria-pressed={tab.kind === 'all' ? 'true' : 'false'} data-shelf-kind={tab.kind}>{tab.label} <b>{tab.n}</b></button>)}
+    </div>
+    <ul class="shelf" role="list" aria-label={copy.shelf} data-shelf>
+      {works.map((work) => <li data-kind={work.kind}><Tile work={work} picked={work === first} /></li>)}
+    </ul>
+  </div>
+  {rest.map((work) => (
+    <template data-work-template={work.id}>
+      <div data-face><Face picture={work.picture} title={work.title} part={work.part} sizes={SIZES} eager /></div>
+      <div data-info><WorkInfo work={work} copy={copy} /></div>
+    </template>
+  ))}
+</section>
+
+<script>
+  import { initLibraryShelf } from '../../scripts/library-shelf';
+  document.querySelectorAll<HTMLElement>('[data-library]').forEach(initLibraryShelf);
+</script>
+
+<style>
+  .library { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: var(--section-pad-y); }
+  .pick { --h: clamp(21.6rem, 52vw, 40rem); position: relative; margin-top: 1.25rem; }
+  .pick__set { position: relative; height: calc(var(--h) - 2.1rem); overflow: hidden; isolation: isolate; }
+  .pick__set::before, .pick__set::after { content: ""; position: absolute; z-index: 1; inset-inline: 0; pointer-events: none; }
+  .pick__set::before { top: 0; height: 1.9rem; background: linear-gradient(var(--gp-k0), var(--gp-veil-0)); }
+  .pick__set::after { bottom: 0; height: 6rem; background: linear-gradient(var(--gp-veil-0), var(--gp-veil-1) 45%, var(--gp-k0)); }
+  .pick__info { padding: 1rem var(--edge) 0; }
+  .choose { margin-top: 1.25rem; }
+  .choose__tabs { display: none; padding-inline: calc(var(--edge) - .75rem); }
+  :global(html.js) .choose__tabs { display: flex; }
+  .shelf {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 12.75rem;
+    gap: .75rem;
+    justify-content: start;
+    margin-top: .5rem;
+    padding: .25rem var(--edge) 1.25rem;
+    overflow-x: auto;
+    scroll-padding-inline: var(--edge);
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hud-line) transparent;
+  }
+  .shelf li { scroll-snap-align: start; }
+  /* wide: the street is hung so that its screen starts at the page's left edge, and the dark wall beside it carries the words */
+  @media (min-width: 80rem) {
+    .pick { --h: min(47.5rem, 56.6vw - 3.46rem); height: calc(var(--h) - 7.5rem); margin-top: .5rem; }
+    .pick__set { position: absolute; inset: 0; height: auto; }
+    .pick__set :global(.screen) {
+      top: .75rem;
+      left: var(--edge);
+      transform: translateX(-26.471%);
+      -webkit-mask-image: linear-gradient(90deg, transparent, black 14%, black 75.4%, color-mix(in srgb, black 30%, transparent) 77%, transparent 81%);
+      mask-image: linear-gradient(90deg, transparent, black 14%, black 75.4%, color-mix(in srgb, black 30%, transparent) 77%, transparent 81%);
+    }
+    .pick__set::after { height: calc(var(--h) * .3614 - 8.25rem); }
+    .pick__info { position: absolute; z-index: 2; top: 0; right: var(--edge); display: grid; align-content: center; width: min(26.5rem, 29.5vw); height: 100%; padding: 0; }
+    .choose { margin-top: .75rem; }
+  }
+  /* a phone shows the shelf first: the work you press appears right under your thumb */
+  @media (max-width: 47.99rem) {
+    .choose { order: 1; }
+    .pick { order: 2; margin-top: 0; }
+    .shelf { grid-auto-columns: 10.5rem; }
+  }
+  /* a work that has just been picked fades in once */
+  .pick :global([data-fresh]) { animation: work-in var(--dur-fade) linear; }
+  @keyframes work-in { from { opacity: 0; } }
+  :global(:root[data-motion="reduce"]) .pick :global([data-fresh]) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .pick :global([data-fresh]) { animation: none; } }
+  @media print {
+    .pick, .pick__set { height: auto; }
+    .choose__tabs { display: none; }
+    .shelf { grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); grid-auto-columns: auto; padding-inline: 0; overflow: visible; }
+  }
+</style>

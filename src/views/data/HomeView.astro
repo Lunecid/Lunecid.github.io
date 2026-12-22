@@ -1,0 +1,289 @@
+---
+// The general version's home: a museum by day, told in the order Mondrian himself worked in, from impressionist
+// landscapes to flat planes. The first room holds the one painted picture (the school-zone risk map in brush strokes) and
+// the oil lettering; after it everything is planes and straight lines: the featured works in their frames, the paper's
+// result as bars that can be counted, a door to each room (a chart of what is inside), then the news, the schools and
+// the ways to get in touch. Numbers come from the content through fact tokens.
+import { Image, Picture } from 'astro:assets';
+import DataLayout from '../../layouts/DataLayout.astro';
+import AucCells from '../../components/museum/AucCells.astro';
+import Composition from '../../components/museum/Composition.astro';
+import Work from '../../components/museum/Work.astro';
+import oil from '../../assets/scene/oil-data.webp';
+import room from '../../assets/scene/room.webp';
+import roomTall from '../../assets/scene/room-tall.webp';
+import photo from '../../assets/photo/photo-id.webp';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { DOCUMENTS, SITE } from '../../config';
+import { dataHomeCopy } from '../../data/copy/data/home';
+import { overallAuc } from '../../data/research/cog-2026';
+import { signedSquares, timeAxis } from '../../lib/compositions';
+import { resolveDeep } from '../../lib/facts';
+import { homeHref, pageHref } from '../../lib/links';
+import { toPatchNotes } from '../../lib/news';
+import { getFactSource, getNews, getPerson, getProject, getPublications, getResume, resolveOrder } from '../../lib/portfolio';
+import { glue, hasProjectPage, middotLine, unbrokenDots } from '../../lib/projects';
+import { educationSteps } from '../../lib/records';
+import { canonicalUrl, personJsonLd } from '../../lib/seo';
+import { yearsPicture, zScores } from '../../lib/museum';
+import { BASE_PATH } from '../../variants/ids';
+import { getVariant, pageMetaFor, resolveIdentity } from '../../variants';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const variant = 'data';
+const ctx = { lang, variant } as const;
+const v = getVariant(variant);
+const facts = await getFactSource();
+const identity = resolveIdentity(v, lang, facts);
+const meta = pageMetaFor('home', lang, variant, facts);
+const copy = resolveDeep(dataHomeCopy[lang], lang, facts);
+const person = await getPerson();
+const resume = await getResume();
+const cvHref = DOCUMENTS[v.documents.resume[lang]];
+const counted = (text: string, n: number): string => text.replace('%n', String(n));
+
+const zone = (await getProject('school-zone-blindspots', lang)).data;
+const works = await resolveOrder(v.orders.projectsOrder, lang);
+const projectCount = works.filter((work) => work.kind === 'project').length;
+const featured = (await resolveOrder(v.orders.homeFeatured, lang)).flatMap((item) => {
+  if (item.kind !== 'project') return [];
+  const { data } = item.entry;
+  const label = copy.works[item.slug];
+  return [{
+    slug: item.slug,
+    title: data.title,
+    href: hasProjectPage(data) ? pageHref(`${BASE_PATH.projects}${item.slug}/`, ctx) : null,
+    picture: data.cover ? { src: data.cover.src, alt: data.cover.alt } : null,
+    lines: [
+      middotLine([data.period.end.slice(0, 4), glue(data.team), label ? unbrokenDots(label.made) : '']),
+      ...(label ? [label.about, unbrokenDots(`${t(lang, 'project.role')}: ${label.role}`)] : []),
+      ...(data.award || !data.org ? [] : [data.org.split(' · ')[0]!]),
+    ],
+    award: data.award ? (data.award.name.includes('(') ? data.award.name : `${data.award.name} · ${data.award.org}`) : undefined,
+  }];
+});
+const publications = await getPublications();
+const papers = publications.filter((entry) => entry.data.format !== 'Thesis').length;
+const paper = publications.find((entry) => entry.data.highlight) ?? publications[0]!;
+const youth = (await getProject('youth-startup-location', lang)).data;
+const rooms = [
+  { key: 'research', href: pageHref(BASE_PATH.research, ctx), label: t(lang, 'nav.research'), picture: timeAxis(), count: counted(copy.rooms.research.count, papers), shows: copy.rooms.research.shows },
+  { key: 'projects', href: pageHref(BASE_PATH.projects, ctx), label: t(lang, 'nav.projects'), picture: signedSquares(zScores(youth)), count: counted(copy.rooms.projects.count, projectCount), shows: copy.rooms.projects.shows },
+  { key: 'records', href: pageHref(BASE_PATH.records, ctx), label: t(lang, 'nav.records'), picture: await yearsPicture(lang), count: copy.rooms.records.count, shows: copy.rooms.records.shows },
+];
+const news = toPatchNotes(await getNews(), ctx, 4);
+const schools = educationSteps(resume, lang);
+---
+
+<DataLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="home" jsonLd={personJsonLd(lang, { jobTitle: identity.headline, url: canonicalUrl(homeHref(lang, variant)) }, resume.researchIds)}>
+  <section class="room" aria-labelledby="home-name">
+    <div class="room__set">
+      <picture class="room__pic">
+        <source media="(max-width: 59.99rem)" type="image/webp" srcset={roomTall.src} width={roomTall.width} height={roomTall.height} />
+        <Image src={room} alt={copy.painting.alt} width={2400} format="webp" quality={88} loading="eager" fetchpriority="high" />
+      </picture>
+      <div class="label room__label">
+        <p class="room__work"><span><b data-serif>{zone.title}</b>, {copy.painting.year}</span> <a class="go" href={pageHref(copy.painting.href, ctx)}>{copy.painting.more}<span class="sr-only">: {zone.title}</span>&nbsp;<span aria-hidden="true">→</span></a></p>
+        <p>{copy.painting.shows} <span class="room__credit">{copy.painting.credit}</span></p>
+      </div>
+    </div>
+    <div class="room__words">
+      <Image class="room__oil" src={oil} alt="DATA" width={766} format="webp" quality={90} loading="eager" />
+      <span data-bar-end aria-hidden="true"></span>
+      <h1 id="home-name">{person.name[lang]}</h1>
+      <p class="room__role" data-serif>{identity.headline}</p>
+      <p class="room__line">{identity.tagline}</p>
+      <p class="room__now">{middotLine(copy.status.split(' · ').map(glue))}</p>
+      <p class="actions">
+        <a class="btn btn--fill" href={pageHref(copy.cta.projects.href, ctx)}>{copy.cta.projects.label} <span aria-hidden="true">→</span></a>
+        <a class="go" href={cvHref} title={t(lang, 'nav.cvResume')} download>{copy.cta.cv}&nbsp;<span aria-hidden="true">↓</span></a>
+      </p>
+    </div>
+  </section>
+
+  <section class="wrap sec" aria-labelledby="featured-title">
+    <header class="sec__hd">
+      <h2 id="featured-title" class="sec__t">{copy.featured.title}</h2>
+      <a class="go" href={pageHref(BASE_PATH.projects, ctx)}>{counted(copy.featured.more, projectCount)}&nbsp;<span aria-hidden="true">→</span></a>
+    </header>
+    <div class="line">
+      {featured.map((work, i) => (
+        <Work href={work.href} title={work.title} picture={work.picture} lines={work.lines} award={work.award} sizes={['(min-width: 60rem) 38vw, (min-width: 48rem) 90vw, 86vw', '(min-width: 60rem) 24vw, (min-width: 48rem) 43vw, 86vw', '(min-width: 60rem) 21vw, (min-width: 48rem) 43vw, 86vw'][i]!} />
+      ))}
+    </div>
+  </section>
+
+  <section class="wrap sec" aria-labelledby="research-title">
+    <header class="sec__hd">
+      <h2 id="research-title" class="sec__t">{copy.research.title}</h2>
+      <a class="go" href={pageHref(BASE_PATH.research, ctx)}>{counted(copy.research.more, publications.length)}&nbsp;<span aria-hidden="true">→</span></a>
+    </header>
+    <div class="study">
+      <div class="study__chart"><AucCells rows={overallAuc} /></div>
+      <div class="study__say">
+        <h3 class="t3">{paper.data.shortTitle?.[lang] ?? paper.data.title}</h3>
+        <p class="study__talk">{copy.research.talk}</p>
+        <p>{copy.research.text}</p>
+        <p class="study__note">{copy.research.data}</p>
+        <p class="study__note">{copy.research.cells}</p>
+        <a class="go" href={pageHref(paper.data.caseStudy ?? BASE_PATH.research, ctx)}>{copy.research.read}&nbsp;<span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap sec" aria-labelledby="rooms-title">
+    <header class="sec__hd"><h2 id="rooms-title" class="sec__t">{copy.rooms.title}</h2></header>
+    <ul class="doors" role="list">
+      {rooms.map((door) => (
+        <li class="door">
+          <div class="door__pic canvas"><Composition of={door.picture} alt="" /></div>
+          <div class="label">
+            <h3><a class="door__link" href={door.href}>{door.label}</a> <span class="door__count">{door.count}</span></h3>
+            <p>{door.shows}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <div class="wrap sec about">
+    <div class="about__photo"><Picture src={photo} alt={t(lang, 'card.photoAlt')} formats={['avif', 'webp']} fallbackFormat="webp" widths={[240, 360]} sizes="(min-width: 72rem) 15rem, (min-width: 48rem) 11rem, 9rem" loading="lazy" /></div>
+    <section aria-labelledby="news-title">
+      <h2 id="news-title" class="sec__t">{copy.news}</h2>
+      <ol class="rows" role="list">
+        {news.map((item) => (
+          <li class="news">
+            <time datetime={item.dateIso}>{item.dateLabel}</time>
+            <div>
+              <h3 class="news__t">{item.href ? <a href={item.href}>{item.short ?? item.text}</a> : (item.short ?? item.text)}</h3>
+              {item.short && <p>{item.text}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+    <section aria-labelledby="schools-title">
+      <h2 id="schools-title" class="sec__t">{copy.education}</h2>
+      <ol class="rows" role="list">
+        {schools.map((step) => <li><h3 class="news__t">{step.school}</h3><p>{step.degree}</p><p>{step.period}</p></li>)}
+      </ol>
+      <p class="actions">
+        <a class="go" href={`mailto:${SITE.email}`}>{t(lang, 'action.email')}</a>
+        <a class="go" href={cvHref} title={t(lang, 'nav.cvResume')} download>{copy.cta.cv}&nbsp;<span aria-hidden="true">↓</span></a>
+        <a class="go" href={SITE.githubUrl} lang="en">GitHub&nbsp;<span aria-hidden="true">↗</span></a>
+      </p>
+    </section>
+  </div>
+</DataLayout>
+
+<style>
+  /* ── the first room: one picture of fixed shape, wide enough to cover its box. The label is placed in the picture's own
+        percent, so it stays under the painting at every width ── */
+  .room { --h: clamp(42rem, min(100svh, 62.5vw), 100rem); position: relative; height: var(--h); overflow: hidden; }
+  .room__set { position: absolute; left: 50%; bottom: 0; width: max(100%, 1.6 * var(--h)); aspect-ratio: 1.6; transform: translateX(-50%); }
+  .room__pic, .room__pic :global(img) { display: block; width: 100%; height: 100%; }
+  /* the floor runs out into the wall of the next section */
+  .room__pic { mask-image: linear-gradient(black 94%, transparent); }
+  .room__label { position: absolute; left: 57.4%; top: 69.4%; width: 33.4%; font-size: var(--fs-meta); line-height: 1.55; }
+  .room__label p { color: var(--ed-ink); }
+  .room__work { display: flex; align-items: baseline; justify-content: space-between; gap: 0 1.5rem; }
+  .room__work b { font-size: var(--fs-body); }
+  .room__work .go { flex: none; min-height: 1.5rem; }
+  .room__credit { font-size: var(--fs-label); color: var(--ed-ink-2); white-space: nowrap; }
+  .room__words { position: absolute; left: var(--edge); top: 50%; width: min(44rem, 46vw); transform: translateY(-50%); }
+  .room__words :global(.room__oil) { display: block; width: clamp(15rem, 27vw, 33rem); height: auto; margin: 0 0 clamp(1.25rem, 2.4vw, 2.75rem) -.3rem; }
+  .room h1 { font-size: clamp(2.75rem, 4.7vw, 5.75rem); line-height: 1.12; }
+  .room__role { margin-top: .4rem; font-size: clamp(1.25rem, 2vw, 2.375rem); line-height: 1.35; }
+  .room__line { margin-top: .9rem; font-size: var(--fs-lead); line-height: 1.6; }
+  .room__now { margin-top: .2rem; color: var(--ed-ink-2); font-size: var(--fs-small); }
+  .room .actions { margin-top: 1.5rem; gap: .5rem 1.75rem; }
+
+  /* ── the featured works share one centre line, their labels one top line ── */
+  .line { display: grid; gap: 3rem; }
+  @media (min-width: 48rem) {
+    .line { grid-template: auto auto / 1fr 1fr; gap: 3rem clamp(2rem, 4.6vw, 4.5rem); }
+    .line > :global(:first-child) { grid-column: 1 / -1; }
+  }
+  @media (min-width: 60rem) {
+    .line { grid-template: auto auto / 1.62fr 1.06fr .94fr; row-gap: 0; }
+    .line > :global(*) { grid-row: span 2; grid-template-rows: subgrid; row-gap: 1.6rem; }
+    .line > :global(:first-child) { grid-column: auto; }
+  }
+
+  /* ── the chart and what it says ── */
+  .study { display: grid; gap: 2.5rem; }
+  .study__say > p { margin-top: .9rem; }
+  .study__say > .study__talk { margin-top: .25rem; font-weight: 700; }
+  .study__say > .study__note { font-size: var(--fs-meta); line-height: 1.65; color: var(--ed-ink-2); }
+  .study__say .go { margin-top: .75rem; }
+  @media (min-width: 60rem) { .study { grid-template-columns: minmax(0, 7fr) minmax(0, 4.4fr); gap: clamp(3rem, 6vw, 6.5rem); align-items: center; } }
+
+  /* ── three doors ── */
+  .doors { display: grid; gap: 2.5rem; }
+  .door { position: relative; }
+  .door__pic { margin-bottom: 1.35rem; }
+  .door__link { color: inherit; text-decoration: none; }
+  .door__link::after { content: ""; position: absolute; inset: 0; }
+  .door h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .9rem; font-size: var(--fs-h3); }
+  .door__count { font: 600 var(--fs-small)/1.6 var(--font-sans); letter-spacing: 0; color: var(--ed-ink-2); }
+  .door .label p { font-size: var(--fs-meta); }
+  @media (hover: hover) { .door:hover .door__link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; } }
+  .door__link:active { text-decoration: underline; text-underline-offset: .25em; }
+  .door__link:focus-visible { outline: 0; }
+  .door:has(.door__link:focus-visible) { outline: 3px solid var(--ed-focus); outline-offset: .5rem; }
+  @media (min-width: 48rem) { .doors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3.6vw, 3.75rem); } }
+  @media (max-width: 47.99rem) {
+    .doors { gap: 1.75rem; }
+    .door { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+    .door__pic { margin: 0; }
+  }
+
+  /* ── the painter ── */
+  .about { display: grid; gap: 2.5rem clamp(2rem, 4.6vw, 4.5rem); align-items: start; }
+  .about__photo { width: 9rem; }
+  .about__photo :global(img) { display: block; width: 100%; height: auto; }
+  .about .sec__t { margin-bottom: 1rem; }
+  .news { display: grid; gap: 0 1.5rem; }
+  .news time, .rows p { color: var(--ed-ink-2); }
+  .news time { font-size: var(--fs-meta); }
+  .news__t { font: 700 var(--fs-body)/1.55 var(--font-sans) !important; letter-spacing: 0 !important; }
+  .rows p { font-size: var(--fs-small); line-height: 1.65; }
+  .about .actions { margin-top: 1rem; gap: 0 1.75rem; }
+  @media (min-width: 48rem) {
+    .about { grid-template-columns: 11rem minmax(0, 1fr); }
+    .about__photo { width: 100%; grid-row: span 2; }
+    .news { grid-template-columns: 6.5rem minmax(0, 1fr); }
+  }
+  @media (min-width: 72rem) {
+    .about { grid-template-columns: 15rem minmax(0, 1.25fr) minmax(0, 1fr); }
+    .about__photo { grid-row: auto; }
+  }
+
+  /* below 60rem the wall is as close as the painting: tablets put it beside the words, phones above them */
+  @media (max-width: 59.99rem) {
+    .room { height: auto; overflow: visible; }
+    .room__set { position: static; width: auto; aspect-ratio: auto; transform: none; }
+    .room__pic, .room__pic :global(img) { height: auto; }
+    .room__label { position: static; width: auto; padding: .5rem var(--edge) 0; }
+    .room__work .go { min-height: var(--tap); }
+    .room__words { position: static; width: auto; padding: 1.25rem var(--edge) 0; transform: none; }
+    .room__words :global(.room__oil) { width: 11rem; margin-bottom: 1rem; }
+    .room .actions { margin-top: 1.1rem; }
+  }
+  @media (min-width: 48rem) and (max-width: 59.99rem) {
+    .room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; }
+    .room__words { grid-area: 1 / 1; padding: calc(var(--nav-h) + .5rem) 0 0 var(--edge); }
+    .room__set { grid-area: 1 / 2; }
+    .room__pic { mask-image: linear-gradient(black 82%, transparent), linear-gradient(90deg, transparent, black 9%); mask-composite: intersect; }
+    .room__label { padding: 0 var(--edge) 0 9%; }
+  }
+  @media print {
+    .room { height: auto; }
+    .room__set { position: static; width: 100%; transform: none; }
+    .room__label, .room__words { position: static; width: auto; transform: none; padding: 1rem 0 0; }
+  }
+</style>

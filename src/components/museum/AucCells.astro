@@ -1,0 +1,48 @@
+---
+// The paper's test AUC of eight models as separate bars of equal cells (Van der Leck's rule): one cell is 0.025 AUC and
+// every bar starts at chance (0.5), so cells can be counted. The name, the bar and the number stand in one row at every
+// width. The bars are drawn for the eye; the list says the same in words.
+import type { overallAuc } from '../../data/research/cog-2026';
+import { CHANCE_AUC } from '../../data/research/cog-2026';
+
+interface Props {
+  rows: typeof overallAuc;
+}
+const { rows } = Astro.props;
+const CELL = 0.025;
+const CELLS = 8; // the scale ends at 0.7
+const U = 100;
+const GAP = 4;
+const bar = (auc: number): { x: number; w: number }[] => {
+  const n = (auc - CHANCE_AUC) / CELL;
+  return Array.from({ length: Math.ceil(n - 1e-9) }, (_, i) => ({ x: i * U, w: Math.round((Math.min(1, n - i) * U - (n - i >= 1 ? GAP : 0)) * 10) / 10 }));
+};
+const hue = (row: (typeof rows)[number]): string => (row.highlight ? 'red' : row.group === 'tabular' ? 'yellow' : 'blue');
+---
+<ol class="cells" role="list">
+  {rows.map((row) => (
+    <li class:list={['cells__row', row.highlight && 'cells__row--top']}>
+      <span class="cells__name" lang="en">{row.model}</span>
+      <svg class="cells__bar" viewBox={`0 0 ${CELLS * U} 100`} preserveAspectRatio="none" aria-hidden="true">
+        {bar(row.auc).map((c) => <rect class={`c-${hue(row)}`} x={c.x} y="0" width={c.w} height="100" />)}
+      </svg>
+      <span class="cells__auc" data-serif>{row.auc.toFixed(3)}</span>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .cells { display: grid; gap: .625rem; }
+  .cells__row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) calc(var(--fs-h3) * 2.9); gap: 0 1.25rem; align-items: center; }
+  .cells__name { font-size: var(--fs-small); color: var(--ed-ink-2); }
+  .cells__bar { display: block; width: 100%; height: clamp(1.75rem, 1.1rem + 1.5vw, 2.75rem); }
+  .cells__auc { font-size: var(--fs-h3); line-height: 1; text-align: right; }
+  .cells__row--top .cells__name { font-weight: 700; color: var(--ed-ink); }
+  .cells__row--top .cells__auc { color: var(--ed-red-deep); }
+  @media (max-width: 47.99rem) {
+    .cells { gap: .9rem; }
+    .cells__row { grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; }
+    .cells__bar { grid-column: 1 / -1; grid-row: 2; height: 1.75rem; }
+    .cells__auc { font-size: var(--fs-sub); }
+  }
+</style>

@@ -1,0 +1,16 @@
+---
+// The signs of what was earned, drawn in one line weight: a talk, an accepted paper, a prize, a mention, a certificate.
+export type IconName = 'mic' | 'book' | 'cup' | 'medal' | 'card';
+interface Props {
+  name: IconName;
+}
+const PATHS: Record<IconName, string> = {
+  mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7',
+  book: 'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z',
+  cup: 'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 14v4M8 21h8M9.5 18h5',
+  medal: 'M8 3h8l-2.5 6h-3zM12 9a5.75 5.75 0 1 1 0 11.5A5.75 5.75 0 0 1 12 9z',
+  card: 'M3 5h18v14H3zM7 10h6M7 14h4M17 10.5v3.5',
+};
+const { name } = Astro.props;
+---
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={PATHS[name]} /></svg>

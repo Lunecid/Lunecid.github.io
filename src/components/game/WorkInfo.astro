@@ -1,0 +1,47 @@
+---
+// What stands beside the big screen: the picked work's title, one sentence, its facts and the way in.
+import type { LibraryCopy } from '../../data/copy/library';
+import type { LibraryWork } from '../../lib/library';
+import Icon from './Icon.astro';
+
+interface Props {
+  work: LibraryWork;
+  copy: LibraryCopy;
+}
+const { work, copy } = Astro.props;
+---
+<div class="info">
+  <div class="info__say">
+    <h3>{work.title}</h3>
+    <p class="info__from">{work.from}</p>
+    <p class="info__line">{work.line}</p>
+  </div>
+  <div class="info__do">
+    <dl>
+      {work.rows.map((row) => <><dt>{row.label}</dt><dd>{row.text}</dd></>)}
+      {work.feat && <><dt>{copy.terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} />{work.feat.text}</dd></>}
+    </dl>
+    {(work.href || work.pdf) && (
+      <p class="actions">
+        {work.href && <a class="btn btn--fill" href={work.href}>{copy.open}<span class="sr-only">: {work.title}</span> <span aria-hidden="true">→</span></a>}
+        {work.pdf && <a class="btn btn--line" href={work.pdf}>{copy.pdf}</a>}
+      </p>
+    )}
+  </div>
+</div>
+
+<style>
+  .info h3 { font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2rem); font-weight: 800; line-height: 1.28; letter-spacing: var(--ls-title); color: var(--hud-strong); text-wrap: balance; }
+  .info__from { margin-top: .4rem; font-weight: 500; color: var(--hud-muted); }
+  .info__line { margin-top: 1rem; line-height: 1.7; }
+  dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .45rem 1.25rem; font-size: var(--fs-small); line-height: 1.5; }
+  dt { color: var(--hud-muted); }
+  dd { font-weight: 600; }
+  .actions { margin-top: 1.75rem; }
+  /* two columns between the phone and the wide screen: the words on the left, the facts and the way in on the right */
+  @media (min-width: 48rem) and (max-width: 79.99rem) {
+    .info { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 3rem; }
+  }
+  @media (max-width: 47.99rem) { .info__do { margin-top: 1.25rem; } }
+  @media (min-width: 80rem) { .info__do { margin-top: 1.25rem; } }
+</style>

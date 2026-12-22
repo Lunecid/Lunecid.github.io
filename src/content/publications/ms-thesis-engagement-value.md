@@ -117,4 +117,9 @@ thumbnail:
   alt: "Figure 1.2 of the thesis (labels in Korean), the research questions and the analysis steps by chapter. Chapter 3: match records (states every minute, events at the time they occur; 209,999 Korean-server solo-ranked matches), then finding engagements (kills linked within 14 seconds and a radius of 2,000, with the prediction time 10 seconds before). Chapter 4, RQ1, defining the outcome: engagement value, the change in the blue team’s win probability over the outcome window. Chapter 5, RQ2a, baseline and comparison: direction prediction, comparing a prediction model with a baseline model that uses only win probability and game time on the same engagements. Chapter 5, RQ2b, position inputs and the limits of prediction: analysing the prediction model by inputs, engagements and patches — whether position inputs are used (models with and without them), when the gain shrinks (by frame age and participant count), and the scope (the fixed model applied to later patches of the same and the next season)."
   altKo: "논문 그림 1.2, 연구 질문과 장별 분석 단계. 3장: 경기 기록(상태는 1분마다, 사건은 발생 시각에; 한국 서버 솔로 랭크 209,999경기)에서 교전 찾기(시간 14초, 반경 2,000 이내로 연결된 킬의 묶음, 예측 시점은 그 10초 전). 4장·RQ1 결과의 정의: 교전 가치, 결과 구간 동안 블루 팀 승리 확률의 변화. 5장·RQ2a 기준과 비교: 방향 예측, 같은 교전에서 예측 모델과 승리 확률과 경기 시간만 쓰는 기준 모델을 비교. 5장·RQ2b 위치 입력과 예측의 한계: 입력, 교전, 패치를 나누어 예측 모델을 점검 — 위치 입력이 쓰이는가(위치 입력을 제외한 모델과 포함한 모델 비교), 언제 이득이 감소하는가(프레임 나이와 참여 인원별 기준 대비 이득), 적용 범위(고정한 모델을 같은 시즌과 다음 시즌의 이후 패치에 적용)."
 highlight: false
+facts:
+  # 요약과 초록의 수, 인준일은 presentation과 같다(news 2026-12-18).
+  matches: { ko: "209,999", en: "209,999" }
+  engagements: { ko: "652,286", en: "652,286" }
+  approved: { ko: "2026.12.18", en: "Dec 18, 2026" }
 ---

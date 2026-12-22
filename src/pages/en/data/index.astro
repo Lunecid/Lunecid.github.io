@@ -1,7 +1,6 @@
 ---
-// P2-2a: one page module per version (contract §2.2). Astro inlines the CSS of every module this page imports, so it
-// imports only its version's layout and hands it to the shared view. (DataLayout since P2-2.)
-import DataLayout from '../../../layouts/DataLayout.astro';
-import HomeView from '../../../views/HomeView.astro';
+// The general version's home. A page module imports one version's view only: Astro inlines the CSS of every module a page
+// imports.
+import HomeView from '../../../views/data/HomeView.astro';
 ---
-<HomeView lang="en" variant="data" layout={DataLayout} />
+<HomeView lang="en" />

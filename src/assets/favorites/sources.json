@@ -1,0 +1,112 @@
+[
+  {
+    "file": "tile-1.webp",
+    "game": "zzz",
+    "use": "the game's icon (fan content, non-commercial)",
+    "source": {
+      "kind": "download",
+      "url": "https://launcher-webstatic.hoyoverse.com/launcher-public/2026/09/02/6d1cf7d5575dfb9d0518ba9ecb42ad7c_6846688113956008266.ico",
+      "note": "reduced and re-encoded as WebP; nothing in it is changed"
+    },
+    "sourceSha256": "b8d3735765919b5de8c533740d423ddf15525135c9f2a94b3e9526e668608be5",
+    "terms": "https://www.hoyolab.com/article/30075725",
+    "outputSha256": "6badd3de3bdb0477b79dae6429a67d21253b706bca7f68678a2994d2b01e11a2",
+    "retrieved": "2026-12-22"
+  },
+  {
+    "file": "tile-2.webp",
+    "game": "genshin",
+    "use": "the game's icon (fan content, non-commercial)",
+    "source": {
+      "kind": "download",
+      "url": "https://fastcdn.hoyoverse.com/static-resource-v2/2025/10/11/329c587494692a8e3724d10deb406844_5995617087587994357.ico",
+      "note": "reduced and re-encoded as WebP; nothing in it is changed"
+    },
+    "sourceSha256": "fd823732f607fd4d6bc79e65b7500039b79ed0bf316a7e74d6895c18ec760c2c",
+    "terms": "https://www.hoyolab.com/article/143107",
+    "outputSha256": "b6d33a184b1ec4f8e9880febd2a0e59acda8f36693b33e10d0b5876a6cdb6a7a",
+    "retrieved": "2026-12-22"
+  },
+  {
+    "file": "tile-3.webp",
+    "game": "lol",
+    "use": "champion art in place of the icon, which needs a written licence",
+    "source": {
+      "kind": "download",
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/Teemo.png",
+      "note": "Data Dragon; reduced and re-encoded as WebP; nothing in it is changed"
+    },
+    "sourceSha256": "bbf4b7238b1f62dc02b39208db764588d18a712a7ea96205f5932730c08a62ee",
+    "terms": "https://www.riotgames.com/en/legal",
+    "outputSha256": "8bcf9db3d0342c85509776008f47341accfc67f72ff7a2f78de1364f598e0331",
+    "retrieved": "2026-12-22"
+  },
+  {
+    "file": "tile-4.webp",
+    "game": "tft",
+    "use": "tactician art in place of the icon, which needs a written licence",
+    "source": {
+      "kind": "download",
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-tactician/6001.png",
+      "note": "Data Dragon; reduced and re-encoded as WebP; nothing in it is changed"
+    },
+    "sourceSha256": "8e1ca00505abb90deb45eabe4d062edecd7cd32a72fc8e111ab6a9bf70600812",
+    "terms": "https://www.riotgames.com/en/legal",
+    "outputSha256": "6ecdf269836521d939c664554d08e92860a37f64d3b074af4d70ac668e2ed689",
+    "retrieved": "2026-12-22"
+  },
+  {
+    "file": "tile-5.svg",
+    "game": "dnf",
+    "use": "a neon sign of our own: the holder's terms do not allow the icon without permission",
+    "source": {
+      "kind": "drawn",
+      "note": "two crossed swords"
+    },
+    "outputSha256": "411d0f526bbb8fb4059a6b1df2b23db2b6cbefc610eb5f4543675cb37494ae7c"
+  },
+  {
+    "file": "tile-6.svg",
+    "game": "cyphers",
+    "use": "a neon sign of our own: the holder's terms do not allow the icon without permission",
+    "source": {
+      "kind": "drawn",
+      "note": "a bolt"
+    },
+    "outputSha256": "8ecafb0b44edd281e9a76689a5755766d8186d26589ad0711663ff03470d27c4"
+  },
+  {
+    "file": "tile-7.svg",
+    "game": "eternal-return",
+    "use": "a neon sign of our own: the holder's terms do not allow the icon without permission",
+    "source": {
+      "kind": "drawn",
+      "note": "a clock hand turning back"
+    },
+    "outputSha256": "d235b44e39fade560c6d44f798c79ef6594e210f41c44b3feaa468d9ae344936"
+  },
+  {
+    "file": "tile-8.svg",
+    "game": "hearthstone",
+    "use": "the game's mark, unaltered (non-commercial, personal)",
+    "source": {
+      "kind": "download",
+      "url": "https://blz-contentstack-images.akamaized.net/v3/assets/bltc965041283bac56c/bltafcd5caf17fcf646/6a501387fc05ddb9ded8d33a/HS_Icon_SVG.svg",
+      "note": "the file as published on the holder's own site"
+    },
+    "sourceSha256": "a03b9ba6249b697e1753df446f1361f948af778978b4ae1e45ae84a14caf1a43",
+    "terms": "https://www.blizzard.com/en-us/legal/c1ae32ac-7ff9-4ac3-a03b-fc04b8697010/blizzard-legal-faq",
+    "outputSha256": "a03b9ba6249b697e1753df446f1361f948af778978b4ae1e45ae84a14caf1a43",
+    "retrieved": "2026-12-22"
+  },
+  {
+    "file": "tile-9.svg",
+    "game": "football-manager",
+    "use": "a neon sign of our own in the team's red and white, no crest or logo (owner 2026-10-10)",
+    "source": {
+      "kind": "drawn",
+      "note": "a pitch from above"
+    },
+    "outputSha256": "1495e84f85640e2d0be6c21c49f282a7b4062b81453fbbaadcf739480e917e27"
+  }
+]

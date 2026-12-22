@@ -1,0 +1,82 @@
+---
+// The title screen's menu: four rows and one yellow cursor. The cursor follows the pointer, the focus and the arrow keys,
+// so there is never a second mark on screen. Without JavaScript it rests on the first row and the links work as links.
+interface Props {
+  label: string;
+  items: { num: string; href: string; title: string; caption: string }[];
+}
+const { label, items } = Astro.props;
+---
+<nav class="menu" aria-label={label} data-title-menu>
+  <ol role="list">
+    {items.map((item, i) => (
+      <li data-selected={i === 0 ? '' : undefined}>
+        <a href={item.href}><span class="menu__num num" aria-hidden="true">{item.num}</span><span class="menu__name">{item.title}</span> <span class="menu__cap">{item.caption}</span></a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<script>
+  import { playSfx } from '../../lib/sound';
+
+  // A mouse that stands still also sends pointermove when the page scrolls under it or the keyboard moves the focus: only
+  // one that really moved may take the cursor. This listener runs after the menu's own, which compares with the last place.
+  let x = Number.NaN;
+  let y = Number.NaN;
+  window.addEventListener('pointermove', (event) => { x = event.clientX; y = event.clientY; }, { passive: true });
+
+  document.querySelectorAll<HTMLElement>('[data-title-menu]').forEach((menu) => {
+    const rows = [...menu.querySelectorAll('li')];
+    const links = rows.map((row) => row.querySelector('a')).filter((a): a is HTMLAnchorElement => a !== null);
+    let selected = 0;
+    const select = (index: number): void => {
+      if (index === selected) return;
+      selected = index;
+      rows.forEach((row, i) => row.toggleAttribute('data-selected', i === index));
+      void playSfx('move');
+    };
+    links.forEach((link, index) => link.addEventListener('focus', () => select(index)));
+    menu.addEventListener('pointermove', (event) => {
+      if (Number.isNaN(x) || (event.clientX === x && event.clientY === y)) return;
+      const index = rows.findIndex((row) => event.target instanceof Node && row.contains(event.target));
+      if (index < 0) return;
+      select(index);
+      if (menu.contains(document.activeElement)) links[index]?.focus({ preventScroll: true });
+    }, { passive: true });
+    menu.addEventListener('keydown', (event) => {
+      const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+      const to: Record<string, number> = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: links.length - 1 };
+      const target = index < 0 ? undefined : to[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      links[(target + links.length) % links.length]?.focus();
+    });
+  });
+</script>
+
+<style>
+  .menu { max-width: 31rem; border-top: 1px solid var(--hud-divider); }
+  .menu li { border-bottom: 1px solid var(--hud-divider); }
+  .menu a {
+    display: grid;
+    grid-template-columns: 2.25rem max-content minmax(0, 1fr);
+    align-items: center;
+    min-height: 3.5rem;
+    padding: .25rem 1rem .25rem .75rem;
+    font-size: var(--fs-lead);
+    font-weight: 700;
+    line-height: var(--lh-sub);
+    color: var(--hud-strong);
+    text-decoration: none;
+    transition: background-color var(--dur-hover) linear, color var(--dur-hover) linear;
+  }
+  .menu__num { font-size: var(--fs-label); font-weight: 500; color: var(--hud-muted); }
+  .menu__cap { padding-left: .75rem; font-size: var(--fs-meta); font-weight: 500; line-height: 1.35; color: var(--hud-muted); text-align: right; }
+  .menu [data-selected] { border-color: var(--accent); }
+  .menu [data-selected] a { background: var(--accent); color: var(--accent-ink); }
+  .menu [data-selected] :is(.menu__num, .menu__cap) { color: var(--gp-y-ink-2); }
+  .menu a:active { background: var(--accent-hover); }
+  @media (forced-colors: active) { .menu [data-selected] a { forced-color-adjust: none; background: Highlight; color: HighlightText; } .menu [data-selected] :is(.menu__num, .menu__cap) { color: inherit; } }
+  @media print { .menu { display: none; } }
+</style>

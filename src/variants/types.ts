@@ -22,7 +22,7 @@ export function parseOrderItem(item: OrderItem): { kind: 'project'; slug: Projec
 
 export interface VariantOrders {
   homeFeatured: readonly OrderItem[]; // exactly 3, all with a page
-  projectsOrder: readonly OrderItem[]; // every project slug once + every publication that has `card` once
+  projectsOrder: readonly OrderItem[]; // game: the library, every publication and every project once; data: every project once
   recordsProjectsOrder: readonly ProjectRef[]; // every PROJECT_SLUG once (publications have their own #publications)
   pdfProjectOrder: readonly OrderItem[]; // every item with any true pdf flag the version's résumés use, once
 }

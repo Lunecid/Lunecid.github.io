@@ -1,0 +1,56 @@
+---
+// One cover on the shelf. With JavaScript a press puts the work on the big screen, and a press on the work already there
+// opens its page; without it the cover is a plain link. A work without a page is a button the script switches on.
+import { Picture } from 'astro:assets';
+import type { LibraryWork } from '../../lib/library';
+import { fitWidths, sourceSize } from '../../lib/images';
+
+interface Props {
+  work: LibraryWork;
+  picked?: boolean;
+}
+const { work, picked = false } = Astro.props;
+const Tag = work.href ? 'a' : 'button';
+const own = work.href ? { href: work.href } : { type: 'button' as const, disabled: true };
+---
+<Tag class="tile" {...own} data-work={work.id} aria-current={picked ? 'true' : undefined}>
+  {work.picture ? (
+    <span class:list={['tile__pic', { 'tile__pic--whole': work.picture.fit === 'contain' }]}>
+      <Picture src={work.picture.src} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={fitWidths([240, 360, 480], sourceSize(work.picture.src).width)} sizes="13rem" loading="lazy" />
+    </span>
+  ) : <span class="tile__pic tile__pic--none">{work.part}</span>}
+  <span class="tile__t"><b>{work.title}</b> {work.prize ? <span>{work.year} · <span class="ach">{work.prize}</span></span> : <span>{work.from}</span>}</span>
+</Tag>
+
+<style>
+  .tile {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: var(--gp-k1);
+    outline: 1px solid var(--hud-divider);
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--dur-hover) linear;
+  }
+  .tile:disabled { color: inherit; cursor: default; }
+  .tile__pic { display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; background: var(--gp-w-panel); }
+  .tile__pic :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  .tile__pic--whole :global(img) { object-fit: contain; }
+  .tile__pic--none { padding: .75rem; background: var(--gp-k2); font-size: var(--fs-label); font-weight: 600; line-height: 1.5; text-align: center; color: var(--hud-muted); }
+  .tile__t { display: block; padding: .7rem .8rem .85rem; font-size: var(--fs-label); line-height: 1.45; color: var(--hud-muted); }
+  .tile__t b { display: block; font-size: var(--fs-small); font-weight: 700; line-height: 1.4; color: var(--hud-strong); }
+  .tile__t > span { display: block; margin-top: .15rem; }
+  .tile[aria-current] { outline: 3px solid var(--accent); }
+  @media (hover: hover) { .tile:not(:disabled):hover { background: var(--gp-k3); } }
+  .tile:not(:disabled):active { background: var(--gp-k3); }
+  .tile:focus-visible { outline: 3px solid var(--gp-t0); outline-offset: 2px; }
+  .tile[aria-current]:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  @media (forced-colors: active) { .tile[aria-current] { outline-color: Highlight; } }
+</style>

@@ -61,13 +61,13 @@ export const gameVariant: Variant = {
   },
   orders: {
     homeFeatured: ['pub:cog-2026-engagement', 'project:school-zone-blindspots', 'project:kickick-park'],
-    // P2 Task 6 (P-07 F-062, owner decision 13, audit 2026-09-29): the page-less card comes before youth-startup-location,
-    // so a linked case study closes the grid. Owner 2026-12-10: the ACM SAC 2027 paper is the second wide card. At four
-    // columns the two papers share the first row, then a row of four projects and a row of two double-width cards
-    // (ProjectCartridge: two wide cards first → the last two span two columns); a double slot holds a linked case study
-    // (F-062), so the page-less card moves before kbo-attendance and youth-startup-location. At two columns the six
-    // projects fill three rows without a span.
-    projectsOrder: ['pub:cog-2026-engagement', 'pub:sac-2027-evaluation-units', 'project:school-zone-blindspots', 'project:kickick-park', 'project:resort-menu-demand', 'project:seoul-apartment-automl', 'project:kbo-attendance', 'project:youth-startup-location'],
+    // The library's shelf: every paper and every project. The two papers at conferences and the two prize-winning
+    // projects come first, the work without a page of its own last.
+    projectsOrder: [
+      'pub:cog-2026-engagement', 'pub:sac-2027-evaluation-units', 'project:school-zone-blindspots', 'project:kickick-park',
+      'pub:ms-thesis-engagement-value', 'project:resort-menu-demand', 'project:youth-startup-location', 'project:kbo-attendance',
+      'pub:dbr-counseling-keywords', 'project:seoul-apartment-automl',
+    ],
     recordsProjectsOrder: ['project:school-zone-blindspots', 'project:kickick-park', 'project:youth-startup-location', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl'],
     // A-17: equals today's end-month sort (tests/unit/resume-model.test.ts pins that).
     pdfProjectOrder: ['pub:cog-2026-engagement', 'project:youth-startup-location', 'project:school-zone-blindspots', 'project:kickick-park'],

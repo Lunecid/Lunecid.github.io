@@ -86,4 +86,7 @@ thumbnail:
   alt: "Figure 1 of the paper (labels in Korean). Within the analysis scope (2,876 training records, 14 daily-life items, single-type classification into five groups), counseling records (children’s responses and the counselor’s assessment of the suspected maltreatment type) are preprocessed (selecting children’s responses, morphological analysis, group assignment) into shared vocabulary data (record × word, group × word, each group’s usage rate). Group-level keyword selection (one group against the other four) and correspondence analysis of the full vocabulary (five groups × 1,450 words, the group differences summarized on four axes) are linked word by word, leading to a per-word interpretation (differences by whether maltreatment is suspected, differences among suspected types) and a per-list comparison (the share of keywords reflecting each difference). A bottom row covers validation and release: evaluating the keyword lists, 360 validation records, and release criteria."
   altKo: "논문 그림 1. 분석 범위(학습 기록 2,876건, 일상생활 14개 항목, 단일 유형 분류·5개 집단)에서 상담 기록(아동 응답, 상담사가 평가한 학대의심 유형)을 자료 전처리(아동 응답 선별, 형태소 분석, 집단 배정)해 공통 어휘 자료(기록×단어, 집단×단어, 집단별 사용 비율)를 만들고, 집단별 특징어 선정(한 집단과 나머지 네 집단 비교)과 전체 어휘의 대응분석(5개 집단×1,450개 단어, 집단 간 차이를 네 축으로 요약)을 같은 단어로 연결해 단어별 해석(의심 여부에 따른 차이, 의심 유형 간 차이)과 목록별 비교(각 차이를 반영하는 특징어의 비중)로 잇습니다. 아래 줄은 검증과 공개(특징어 목록 평가, 검증 기록 360건, 공개 기준 적용)입니다."
 highlight: false
+facts:
+  # 3.1절: 학습용 기록 수(요약과 같다)
+  records: { ko: "2,876", en: "2,876" }
 ---
