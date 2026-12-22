@@ -18,7 +18,7 @@ const { items, tone, class: className } = Astro.props;
 ---
 <ul class:list={['ed-stats', `ed-stats--${tone}`, className]} role="list">
   {items.map((item, i) => {
-    const value = <span class="ed-stat__v">{item.prefix && <small>{item.prefix}</small>}{item.value}{item.unit && <small>{item.unit}</small>}</span>;
+    const value = <span class:list={['ed-stat__v', { 'ed-stat__v--words': !/\d/.test(item.value) }]}>{item.prefix && <small>{item.prefix}</small>}{item.value}{item.unit && <small>{item.unit}</small>}</span>;
     const label = <span class="ed-stat__k">{item.label}</span>;
     return (
       <li class="ed-stat" data-paint-text={tone === 'figure' && i === 0 ? '' : undefined}>{item.labelFirst ? <Fragment>{label}{value}</Fragment> : <Fragment>{value}{label}</Fragment>}{item.bar !== undefined && <span class="ed-stat__bar" aria-hidden="true"><i style={`--ed-p: ${(item.bar * 100).toFixed(2)}%`}></i></span>}</li>

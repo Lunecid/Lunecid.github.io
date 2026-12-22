@@ -756,6 +756,8 @@
 :root[data-variant="data"] .ed-side .ed-stats { flex-direction: column; margin-top: 10px; }
 :root[data-variant="data"] .ed-side .ed-stat { padding: 12px 14px; }
 :root[data-variant="data"] .ed-side .ed-stat__v { font-size: var(--fs-ed-h2); }
+/* "presentation" at the numbers' size is wider than the sidebar and broke inside the word */
+:root[data-variant="data"] .ed-side .ed-stat__v--words:lang(en) { font: 800 var(--fs-body)/1.35 var(--font-sans); }
 :root[data-variant="data"] .ed-side__links { display: flex; flex-direction: column; margin-top: 16px; }
 /* timelines: square black marks on a grey line */
 :root[data-variant="data"] .ed-tl { position: relative; margin-top: 24px; padding-left: 26px; }

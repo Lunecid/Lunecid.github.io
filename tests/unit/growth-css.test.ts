@@ -47,6 +47,10 @@ describe('growth infographic sheets (GR-2, GR-3)', () => {
       for (const other of ['src/styles/tokens.css', 'src/styles/base.css', 'src/styles/hud.css', 'src/styles/read.css', 'src/styles/game.css']) expect(read(other)).not.toContain(name);
     });
 
+    it(`${sheet.file}: a table column is never narrower than its longest word (the body's overflow-wrap: anywhere squeezed it to syllables)`, () => {
+      expect(body).toMatch(/-tv table \{[^}]*overflow-wrap: break-word/);
+    });
+
     it(`${sheet.file}: :hover only inside @media (hover: hover), each with an :active twin`, () => {
       const outside = body.replace(/@media \(hover: hover\) \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
       expect(outside).not.toMatch(/:hover/);

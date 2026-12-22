@@ -188,7 +188,7 @@
 }
 :root[data-variant="data"] .gd-tv summary:active { text-decoration-thickness: var(--ed-ul-on); }
 :root[data-variant="data"] .gd-tv__scroll { margin-top: 10px; overflow-x: auto; }
-:root[data-variant="data"] .gd-tv table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: var(--fs-caption); line-height: 1.5; }
+:root[data-variant="data"] .gd-tv table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: var(--fs-caption); line-height: 1.5; overflow-wrap: break-word; }
 :root[data-variant="data"] .gd-tv caption { padding: 0 0 8px; text-align: left; color: var(--ed-ink-2); }
 :root[data-variant="data"] .gd-tv th, :root[data-variant="data"] .gd-tv td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ed-line); }
 :root[data-variant="data"] .gd-tv thead th { font-weight: 800; background: var(--ed-n-100); border-bottom: 2px solid var(--ed-ink); }

@@ -25,6 +25,11 @@ describe('StatTiles.astro (DS-4)', () => {
     expect(pieces).toEqual(['한국 서버 마스터 이상 솔로 랭크', '206,442', '경기', 'LightGBM', 'AUC', '0.675', '2027년 2월', '석사 졸업 예정']);
   });
 
+  it('a value without a digit is marked as words, so a narrow column can set it smaller than its numbers', async () => {
+    const html = await renderAstro(StatTiles, { props: { items: [{ label: 'Top Excellence Award', value: '×2', labelFirst: true }, { label: 'IEEE CoG 2026', value: 'oral presentation', labelFirst: true }], tone: 'plain' } });
+    expect([...html.matchAll(/class="(ed-stat__v[^"]*)"[^>]*>([^<]+)</g)].map((m) => [m[2], m[1]])).toEqual([['×2', 'ed-stat__v'], ['oral presentation', 'ed-stat__v ed-stat__v--words']]);
+  });
+
   it('plain and band tones paint nothing; the numbers are set tabular in editorial.css', async () => {
     for (const tone of ['plain', 'band'] as const) {
       const html = await renderAstro(StatTiles, { props: { items, tone } });
