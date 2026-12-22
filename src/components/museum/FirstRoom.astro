@@ -28,8 +28,8 @@ interface Props {
 const { works, copy } = Astro.props;
 ---
 <div class="set" data-hung>
-  <div class="wall">
-    <picture class="wall__pic">
+  <div class="hang">
+    <picture class="hang__pic">
       <source media="(max-width: 59.99rem)" type="image/webp" srcset={roomTall.src} width={roomTall.width} height={roomTall.height} />
       <Image src={room} alt={works[0]!.alt} width={2400} format="webp" quality={88} loading="eager" fetchpriority="high" data-hung-room />
     </picture>
@@ -40,7 +40,7 @@ const { works, copy } = Astro.props;
       <img class="bare" src={canvas.src} alt="" width={canvas.width} height={canvas.height} loading="lazy" decoding="async" data-hung-canvas />
     </div>
   </div>
-  <div class="label plate">
+  <div class="label tag">
     <div class="says">
       {works.map((work, i) => (
         <div class="say" data-hung-label data-off={i > 0 ? '' : undefined}>
@@ -65,10 +65,10 @@ const { works, copy } = Astro.props;
   /* One picture of fixed shape, wide enough to cover its box. The frame's opening, the label and the marks are placed in the
      picture's own percent, so they stay on the wall at every width. */
   .set { position: absolute; left: 50%; bottom: 0; width: max(100%, 1.6 * var(--h)); aspect-ratio: 1.6; transform: translateX(-50%); }
-  .wall { position: relative; height: 100%; }
-  .wall__pic, .wall__pic :global(img) { display: block; width: 100%; height: 100%; }
+  .hang { position: relative; height: 100%; }
+  .hang__pic, .hang__pic :global(img) { display: block; width: 100%; height: 100%; }
   /* the floor runs out into the wall of the next section */
-  .wall { mask-image: linear-gradient(black 94%, transparent); }
+  .hang { mask-image: linear-gradient(black 94%, transparent); }
   .opening { position: absolute; left: 57.92%; top: 23.4%; width: 32.42%; height: 42.93%; }
   .opening :global(img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
   .bare { opacity: 0; transition: opacity var(--dur-hang-in) var(--ease-out); }
@@ -76,7 +76,7 @@ const { works, copy } = Astro.props;
   .set[data-hung="away"] .bare { opacity: 1; transition: opacity var(--dur-hang-out) var(--ease-in); }
   .set[data-hung="away"] .say { opacity: 0; transition: opacity var(--dur-hang-out) var(--ease-in); }
 
-  .plate { position: absolute; left: 57.4%; top: 69.4%; width: 37%; font-size: var(--fs-meta); line-height: 1.55; }
+  .tag { position: absolute; left: 57.4%; top: 69.4%; width: 37%; font-size: var(--fs-meta); line-height: 1.55; }
   /* all labels lie on one place, so the longest sets the height and nothing moves when they change */
   .says { display: grid; }
   .say[data-off] { visibility: hidden; }
@@ -108,23 +108,23 @@ const { works, copy } = Astro.props;
 
   @media (max-width: 59.99rem) {
     .set { position: static; width: auto; aspect-ratio: auto; transform: none; }
-    .wall, .wall__pic, .wall__pic :global(img) { height: auto; }
+    .hang, .hang__pic, .hang__pic :global(img) { height: auto; }
     .opening { left: 10.35%; top: 20.1%; width: 79.3%; height: 70.83%; }
-    .plate { position: static; width: auto; padding: .5rem var(--edge) 0; }
+    .tag { position: static; width: auto; padding: .5rem var(--edge) 0; }
     .say__work { align-items: center; min-height: var(--tap); }
     .turns { position: static; display: flex; margin: .25rem 0 0 -.95rem; }
     .turn { width: 2.6rem; height: var(--tap); }
   }
   @media (min-width: 48rem) and (max-width: 59.99rem) {
-    .wall { mask-image: linear-gradient(black 94%, transparent), linear-gradient(90deg, transparent, black 7%); mask-composite: intersect; }
-    .plate { padding: 0 var(--edge) 0 9%; }
+    .hang { mask-image: linear-gradient(black 94%, transparent), linear-gradient(90deg, transparent, black 7%); mask-composite: intersect; }
+    .tag { padding: 0 var(--edge) 0 9%; }
   }
   :root[data-motion="reduce"] :is(.bare, .say) { transition: none; }
   @media (prefers-reduced-motion: reduce) { .bare, .say { transition: none; } }
   @media (forced-colors: active) { .turn::before { background: ButtonText; forced-color-adjust: none; } .turn[aria-current]::before { background: Highlight; } }
   @media print {
     .set { position: static; width: 100%; transform: none; }
-    .plate { position: static; width: auto; padding: 1rem 0 0; }
+    .tag { position: static; width: auto; padding: 1rem 0 0; }
     .turns { display: none; }
   }
 </style>
