@@ -56,5 +56,12 @@ const size = picture ? sourceSize(picture.src) : null;
   .stage__cap :global(.chart__table) { flex: 1; margin-top: 0; }
   @media (max-width: 69.99rem) { .stage { --h: clamp(17rem, 70vw, 34rem); } }
   @media (max-width: 47.99rem) { .stage { --h: 66vw; } }
+  /* on a phone the caption makes room for the link on its first lines only and runs on at full width under them */
+  @media screen and (max-width: 39.99rem) {
+    .stage__cap { position: relative; }
+    .stage__cap p::before { content: ""; float: right; width: 7.25rem; height: 2rem; }
+    .stage__cap p:lang(ko)::before { width: 5.5rem; }
+    .stage__cap :global(.go) { position: absolute; right: var(--main-edge); }
+  }
   @media print { .stage__street { height: auto; overflow: visible; } .stage__over, .stage__street::after, .stage__cap :global(.go) { display: none; } .stage__street :global(img) { max-height: 90mm; } }
 </style>

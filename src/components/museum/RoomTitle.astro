@@ -18,7 +18,8 @@ const { room, as: Tag, id } = Astro.props;
   .rt__t { color: transparent; background: var(--ed-ink) url('../../styles/scene/oil-blue.webp') 0 0 / 26rem auto; background-clip: text; }
   .rt__t::after,
   .rt::after { content: ""; background: var(--c); print-color-adjust: exact; forced-color-adjust: none; }
-  .rt__t::after { display: inline-block; width: .19em; height: .19em; margin-left: .2em; border-radius: 50%; }
+  /* the dot takes no room in the line, or it would drop to a line of its own where only the name fits */
+  .rt__t::after { display: inline-block; width: .19em; height: .19em; margin: 0 -.39em 0 .2em; border-radius: 50%; }
   .rt::after {
     display: block; width: min(100%, 5.4em); aspect-ratio: 800 / 77; margin: .06em 0 0 -.06em; transform-origin: 0 50%;
     mask: url('../../styles/scene/room-strokes.webp') 0 var(--row) / 100% 300% no-repeat; transition: transform var(--dur-lift) var(--ease-out);

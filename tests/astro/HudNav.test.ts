@@ -73,7 +73,8 @@ describe('HudNav.astro', () => {
     expect(html).toMatch(/class="hud-nav__cv"[^>]*>이력서<span class="sr-only"[^>]*> \(PDF\)<\/span><\/a>/);
     const academic = await renderAstro(HudNav, { props: { ...KO, cvHref: '/cv/seongeun-baek-cv-academic.pdf', cvLabel: 'Academic CV (PDF)' } });
     expect(firstTag(academic, /<a [^>]*class="hud-nav__cv"[^>]*>/)).toContain('title="Academic CV (PDF)"');
-    expect(academic).toMatch(/class="hud-nav__cv"[^>]*>Academic CV</);
+    // on a phone the bar has room for "CV" alone: the first word is still in the link's name
+    expect(academic).toMatch(/class="hud-nav__cv"[^>]*><span class="sr-narrow"[^>]*>Academic <\/span>CV<span class="sr-only"[^>]*> \(PDF\)<\/span></);
   });
 
   it('menu button controls #hud-menu with aria-expanded=false', async () => {

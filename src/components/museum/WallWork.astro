@@ -42,5 +42,12 @@ const image = { src: picture.src, alt: picture.alt, formats: ['avif', 'webp'] as
   figcaption p { max-width: 44rem; padding-block: .7rem; text-wrap: pretty; }
   figcaption b { color: var(--ed-ink); }
   figcaption :global(.go) { flex: none; }
+  /* on a phone the caption makes room for the link on its first lines only and runs on at full width under them */
+  @media screen and (max-width: 39.99rem) {
+    figcaption { position: relative; }
+    figcaption p::before { content: ""; float: right; width: 7.25rem; height: 2rem; }
+    figcaption p:lang(ko)::before { width: 5.5rem; }
+    figcaption :global(.go) { position: absolute; right: 0; }
+  }
   @media print { .frame { width: min(100%, calc(90mm * var(--r))); margin: 0; } figcaption :global(.go) { display: none; } }
 </style>

@@ -44,13 +44,13 @@ const pct = (share: number): string => `${(share * 100).toFixed(2).replace(/\.?0
   .keys__bar > i { display: block; width: var(--p); height: 100%; background: var(--bar-off); print-color-adjust: exact; }
   .keys__nums .keys__bar { margin: .1rem 0 .5rem; }
   .keys__nums .keys__bar > i, [data-top] .keys__bar > i { background: var(--bar-on); }
-  .keys li { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; min-height: 2.5rem; font-size: var(--fs-small); font-weight: 600; }
+  .keys li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; min-height: 2.5rem; font-size: var(--fs-small); font-weight: 600; }
   .keys li .keys__n { margin: 0; font-size: var(--fs-h3); }
   @container (min-width: 44rem) { .keys ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2.5rem; } .keys li { grid-template-columns: auto minmax(0, 1fr) auto; } }
   @container (min-width: 66rem) {
     .keys__in:has(.keys__scores) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
     .keys ul { display: block; }
-    .keys li { grid-template-columns: 4.25rem minmax(0, 1fr) auto; }
+    .keys li { grid-template-columns: 5rem minmax(0, 1fr) auto; }
   }
   @media (forced-colors: active) { .keys__bar { border: 1px solid CanvasText; } .keys__bar > i { forced-color-adjust: none; background: CanvasText; } }
   @media print { .keys { break-inside: avoid; } }

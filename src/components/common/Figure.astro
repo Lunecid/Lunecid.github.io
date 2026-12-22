@@ -63,6 +63,12 @@ const picture = { src, alt, formats: ['avif', 'webp'] as ('avif' | 'webp')[], fa
   .fig__pic:has(:global(video)) :global(.fig__full) { inset: 100% 0 auto auto; width: 7rem; }
   figcaption { min-height: var(--tap); padding: .75rem 6.5rem 0 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--read-muted); text-wrap: pretty; }
   figcaption b { margin-right: .35em; color: var(--read-text); }
+  /* on a phone it leaves the room on its first lines only and runs on at full width under them */
+  @media screen and (max-width: 39.99rem) {
+    figcaption { padding-right: 0; }
+    figcaption::before { content: ""; float: right; width: 6.5rem; height: 2rem; }
+    figcaption:lang(ko)::before { width: 5rem; }
+  }
   .fig:not(:has(figcaption)) { padding-bottom: var(--tap); }
   @media print { .fig :global(.fig__full) { display: none; } .fig { break-inside: avoid; } figcaption { padding-right: 0; } }
 </style>
