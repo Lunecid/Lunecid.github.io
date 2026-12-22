@@ -108,11 +108,11 @@ html.js .site-ach__nojs { display: none; }
 
   /* A heading stays with its text and a picture with its caption. A paper with its abstract and BibTeX open is longer
      than a page: it breaks inside the abstract, which leaves no page half empty, and never inside the BibTeX. */
-  h2, h3, h4, .sec__hd, .pub__panel-label { break-after: avoid; }
+  h2, h3, h4, .sec__hd, .pub__panel-label, p:has(+ :is(ol, ul, table)) { break-after: avoid; }
   figure, tr, .pub, .bib, .sec__hd { break-inside: avoid; }
   .pub:has(.pub__panel) { break-inside: auto; }
-  figcaption { break-before: avoid; }
-  p, li { orphans: 3; widows: 3; }
+  /* the address never has the last sheet to itself */
+  figcaption, footer { break-before: avoid; }
 
   /* A link prints the address it leads to: the external ones (not those of the BibTeX block) and the site's own PDFs,
      with the site's address before them. On screen the ::after of a .hit link is its press area, so it is put back to

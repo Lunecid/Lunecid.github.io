@@ -116,5 +116,5 @@ const meta = (language: string | null, stars: number): string =>
   .gh__day--l3 { fill-opacity: .8; }
   .gh__ends { display: flex; justify-content: space-between; margin-top: .5rem; font-size: var(--fs-label); line-height: 1.5; color: var(--hud-muted); }
   /* on paper the game version writes a link's address after it, so the name is running text there */
-  @media print { .gh__name { display: inline; } .gh__scroll { overflow: visible; } .gh__cal { min-width: 0; } .gh__repos > li { break-inside: avoid; } }
+  @media print { .gh__name { display: inline; } .gh__scroll { overflow: visible; } .gh__cal { min-width: 0; } .gh__repos > li, .gh__year { break-inside: avoid; } }
 </style>

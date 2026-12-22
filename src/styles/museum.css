@@ -156,6 +156,7 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
   .go { display: inline; }
   .btn { display: inline; text-align: start; border: 0; padding: 0; min-height: 0; background: none; color: var(--ed-ink); text-decoration: underline; }
   .panel, .lit, .lamp { background: none; box-shadow: none; }
+  .sect:last-child { padding-bottom: 0; }
   .frame { padding: 0; border: 0; box-shadow: none; }
   .canvas { box-shadow: none; }
   :is(.fig, .ww):target figcaption b { box-shadow: none; }
