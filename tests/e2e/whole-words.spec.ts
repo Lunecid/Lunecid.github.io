@@ -3,10 +3,11 @@ import { test, expect, dataPath, gamePath } from './helpers';
 // The body breaks a word anywhere when its box is too narrow for it (overflow-wrap: anywhere), so a box a few pixels
 // short of its longest word cut that word in two ("Excellenc / e", "2026.12.15까 / 지"). Widths are those of phones,
 // tablets and laptops where these boxes are narrowest; a break after a hyphen, slash, bracket or <wbr> is a normal one.
+// A desktop page keeps 15px free for its scrollbar and a phone's does not, so 335 here is the layout of a 320px phone.
 const BOXES = [
   { to: gamePath, base: '/', in: '.hud-nav', widths: [744, 768, 820, 1080] },
   { to: dataPath, base: '/', in: 'body', widths: [320, 360, 390, 430, 744, 768, 820, 1080, 1180, 1280] },
-  { to: dataPath, base: '/records/', in: 'main', widths: [320, 360, 390, 430, 744, 768, 820, 1080, 1180] },
+  { to: dataPath, base: '/records/', in: 'main', widths: [335, 360, 390, 430, 744, 768, 820, 1080, 1180] },
   { to: dataPath, base: '/projects/school-zone-blindspots/', in: '.pd-ed__award', widths: [744, 768, 820, 1024, 1280] },
   { to: dataPath, base: '/projects/kickick-park/', in: '.pd-ed__award', widths: [744, 768, 820, 1024, 1280] },
   { to: dataPath, base: '/research/', in: '.gd-lanes', widths: [1195, 1280, 1440, 1920] },
