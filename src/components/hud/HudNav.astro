@@ -51,7 +51,7 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
       {bgmAvailable && <BgmToggle src={MEDIA.bgm} />}
       {altLangHref !== null && <p class="hud-nav__lang hud-nav__lang--bar"><a href={altLangHref} hreflang={other} lang={other}>{languages[other]}</a></p>}
       {base !== null && <VariantSwitch lang={lang} variant={variant} base={base} placement="bar" />}
-      <a class="hud-nav__cv" href={cvHref} title={cvLabel} download>{cvLead && <span class="sr-narrow">{cvLead}</span>}{cvName}<span class="sr-only"> (PDF)</span></a>
+      <a class="hud-nav__cv" href={cvHref} title={cvLabel} download><span>{cvLead && <span class="sr-narrow">{cvLead}</span>}{cvName}</span><span class="sr-only"> (PDF)</span></a>
       <button
         class="hud-nav__toggle"
         type="button"

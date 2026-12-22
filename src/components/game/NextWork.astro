@@ -1,7 +1,7 @@
 ---
-// The foot of a work's page: the next work of the library that has a page (after the last one, the first).
+// The foot of a work's page: the next work of the list beside it that has a page (after the last one, the first).
 import { Picture } from 'astro:assets';
-import type { Library } from '../../lib/library';
+import { byKind, type Library } from '../../lib/library';
 import { fitWidths, sourceSize } from '../../lib/images';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
   current: string;
 }
 const { library, current } = Astro.props;
-const open = library.works.filter((work) => work.href);
+const open = byKind(library).flatMap((group) => group.works).filter((work) => work.href);
 const next = open[(open.findIndex((work) => work.id === current) + 1) % open.length]!;
 ---
 <a class="next" href={next.href}>

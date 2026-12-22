@@ -42,7 +42,7 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
     <div class="data-nav__tools">
       {altLangHref !== null && <p class="data-nav__lang data-nav__lang--bar"><a href={altLangHref} hreflang={other} lang={other}>{languages[other]}</a></p>}
       <VariantSwitch lang={lang} variant="data" base={base} placement="bar" />
-      <a class="data-nav__cv" href={cvHref} title={cvLabel} download>{cvLead && <span class="sr-narrow">{cvLead}</span>}{cvName}<span class="sr-only"> (PDF)</span></a>
+      <a class="data-nav__cv" href={cvHref} title={cvLabel} download><span>{cvLead && <span class="sr-narrow">{cvLead}</span>}{cvName}</span><span class="sr-only"> (PDF)</span></a>
       <button
         class="data-nav__toggle"
         type="button"

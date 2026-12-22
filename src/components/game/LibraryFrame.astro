@@ -3,7 +3,7 @@
 // game launcher shows what you own. Below 70rem the list is a strip of covers above the page; the script brings the
 // picked cover to its middle. On the library's own page the covers are the page, so the strip stays away there.
 import { Picture } from 'astro:assets';
-import type { Library } from '../../lib/library';
+import { byKind, type Library } from '../../lib/library';
 import { fitWidths, sourceSize } from '../../lib/images';
 
 interface Props {
@@ -12,8 +12,8 @@ interface Props {
   current?: string;
 }
 const { library, current } = Astro.props;
-const { copy, works } = library;
-const groups = (['research', 'project'] as const).map((kind) => ({ kind, label: copy.tabs[kind], works: works.filter((work) => work.kind === kind) }));
+const { copy } = library;
+const groups = byKind(library);
 ---
 <div class:list={["lib", { "lib--home": current === undefined }]}>
   <nav class="lib__list" aria-label={copy.shelf} data-library-list>

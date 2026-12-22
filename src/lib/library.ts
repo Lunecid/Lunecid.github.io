@@ -111,6 +111,9 @@ export interface Library {
   works: LibraryWork[];
 }
 
+/** The list beside every work's page: the papers, then the projects, each in the library's order. */
+export const byKind = ({ copy, works }: Library) => (['research', 'project'] as const).map((kind) => ({ kind, label: copy.tabs[kind], works: works.filter((work) => work.kind === kind) }));
+
 /** The library in the game version's order, with its words in the page language. */
 export async function getLibrary(lang: Lang): Promise<Library> {
   const ctx: HrefContext = { lang, variant: 'game' };
