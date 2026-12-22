@@ -141,16 +141,20 @@ describe('PublicationItem.astro', () => {
     const published = await render({ lang: 'ko', paper: { ...ko, pdf: '/papers/cog-2026.pdf', doi: '10.1109/CoG.2026.1' } });
     expect(published).not.toContain('pub__pending');
     // owner 2026-11-28: visible "PDF", named for its file (one name, one destination on /records/)
-    expect(published).toMatch(/<a[^>]*href="\/papers\/cog-2026\.pdf"[^>]*type="application\/pdf"[^>]*>PDF<span class="sr-only"[^>]*> \(논문 저자 최종본\)<\/span><\/a>/);
-    expect(published).toMatch(/<a[^>]*href="https:\/\/doi\.org\/10\.1109\/CoG\.2026\.1"[^>]*>DOI<\/a>/);
+    const links = [...published.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ tag: m[1]!, text: m[2]!.replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').trim() }));
+    const to = (href: string) => links.find((link) => link.tag.includes(`href="${href}"`));
+    expect(to('/papers/cog-2026.pdf')!.tag).toContain('type="application/pdf"');
+    expect(to('/papers/cog-2026.pdf')!.text).toBe('PDF (논문 저자 최종본) ↗');
+    expect(to('https://doi.org/10.1109/CoG.2026.1')!.text).toBe('DOI ↗');
   });
 
   it('Code link to the tag', async () => {
     const html = await render({ lang: 'ko', paper: ko });
-    expect(html).toMatch(/<a[^>]*href="https:\/\/github\.com\/Lunecid\/LOL_teamfight_Lab\/tree\/v1\.0-cog2026"[^>]*>Code/);
     // owner 2026-12-11 (named change): both papers link their code since PUBG_Lab joined, so the paper's venue names the
-    // link for assistive technology (one name, one destination, F-058); the visible label stays "Code ↗" (label in name)
-    expect(html).toMatch(/<a[^>]*href="https:\/\/github\.com\/Lunecid\/LOL_teamfight_Lab\/tree\/v1\.0-cog2026"[^>]*>Code<span class="sr-only"[^>]*> \(IEEE CoG 2026\)<\/span> <span aria-hidden="true"[^>]*>↗<\/span><\/a>/);
+    // link for assistive technology (one name, one destination, F-058); the visible label stands first (label in name)
+    const code = /<a[^>]*href="https:\/\/github\.com\/Lunecid\/LOL_teamfight_Lab\/tree\/v1\.0-cog2026"[^>]*>([\s\S]*?)<\/a>/.exec(html)![1]!;
+    expect(code.replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').trim()).toBe('코드 (IEEE CoG 2026) ↗');
+    expect(code).toMatch(/<span aria-hidden="true"[^>]*>↗<\/span>/);
     const noCode = await render({ lang: 'ko', paper: { ...ko, code: null } });
     expect(noCode).not.toContain('LOL_teamfight_Lab');
   });

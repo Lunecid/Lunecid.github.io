@@ -158,7 +158,7 @@ describe('ImageViewer', () => {
     expect(dialog).toHaveAttribute('open');
     expect(screen.getByRole('button', { name: LABELS.close })).toHaveFocus();
     expect(within(dialog).getByRole('img', { name: CERT.alt })).toHaveAttribute('src', CERT.src);
-    expect(screen.getByText(CERT.caption)).toBeInTheDocument();
+    expect(dialog.querySelector('.image-viewer__cap')).toHaveTextContent(CERT.caption); // its joints are spans of their own
     expect(document.documentElement).toHaveClass('is-scroll-locked');
     await waitFor(() => expect(dialog).toHaveAttribute('data-state', 'open'));
   });

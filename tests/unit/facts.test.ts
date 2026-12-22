@@ -37,7 +37,7 @@ describe('fact tokens (R-4, contract §3)', () => {
     // CA-8 dropped (site-v1 e92f8f0): no project carries `facts`, so a project fact is unknown on the committed data.
     expect(() => resolveFacts('{project.kickick-park.fact.tableauFigures}', 'ko', src)).toThrow(UnknownFactTokenError);
     expect(both('{cert.adsp.short}')).toEqual(['ADsP', 'ADsP']);
-    expect(both('{cert.cds-bigdata-2.short}')).toEqual(['CDS 빅데이터 2급', 'CDS Big Data Level 2']);
+    expect(both('{cert.cds-bigdata-2.short}')).toEqual(['CDS빅데이터 2급', 'CDS Big Data Level 2']);
     expect(both('{cert.adsp.name}')).toEqual(['데이터분석 준전문가(ADsP)', 'Advanced Data Analytics Semi-Professional (ADsP)']);
   });
 
@@ -45,7 +45,7 @@ describe('fact tokens (R-4, contract §3)', () => {
     expect(resolveFacts('{awards.name:top} ×{awards.count:top} · {awards.name:encouragement} ×{awards.count:encouragement}', 'ko', src)).toBe('최우수상 ×2 · 장려상 ×1');
     expect(resolveFacts('{awards.name:top} ×{awards.count:top} · {awards.name:encouragement} ×{awards.count:encouragement}', 'en', src)).toBe('Top Excellence Award ×2 · Honorable Mention (Encouragement Award) ×1');
     expect(resolveFacts('FIG · {pub.cog-2026-engagement.venueAbbr} · AUC BY MODEL', 'en', src)).toBe('FIG · CoG 2026 · AUC BY MODEL');
-    expect(resolveFacts('{cert.adsp.short} · {cert.cds-bigdata-2.short}', 'ko', src)).toBe('ADsP · CDS 빅데이터 2급');
+    expect(resolveFacts('{cert.adsp.short} · {cert.cds-bigdata-2.short}', 'ko', src)).toBe('ADsP · CDS빅데이터 2급');
   });
 
   // owner 2026-11-28 (named change): the job-fit table left the site, and its table.* scope (FactContext) with it

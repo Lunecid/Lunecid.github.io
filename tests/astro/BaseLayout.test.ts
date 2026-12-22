@@ -179,7 +179,8 @@ describe('BaseLayout.astro', () => {
     expect(firstTag(await render(), /<html[^>]*>/)).not.toContain('data-sfx');
   });
 
-  it('skip link targets #main', async () => {
+  it('skip link targets #main, or the work beside the library\'s list', async () => {
+    expect(await render({ skipTo: '#work' })).toMatch(/<a class="skip-link" href="#work"/);
     const html = await render();
     expect(html).toMatch(/<a class="skip-link" href="#main"[^>]*>본문으로 건너뛰기<\/a>/);
     expect(html.indexOf('class="skip-link"')).toBeLessThan(html.indexOf('<header'));

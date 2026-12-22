@@ -32,7 +32,7 @@ describe('StatsView', () => {
     const head = html.slice(html.indexOf('<h1'), html.indexOf('id="summary"'));
     expect(head).toMatch(new RegExp(`<p data-fetched-at="${at}" data-max-age-days="7"[^>]*>기준 시각<br[^>]*><time datetime="${at}"`));
     expect(head).toMatch(/GoatCounter로 세어 공개합니다\.<\/p>/);
-    expect(head).toMatch(/<a class="go" href="https:\/\/lunecid\.goatcounter\.com\/"[^>]*>GoatCounter 전체 대시보드 보기/);
+    expect(head).toMatch(/<a class="go" href="https:\/\/lunecid\.goatcounter\.com\/"[^>]*><span[^>]*>GoatCounter 전체 대시보드 보기/);
     expect(titles(await render('en'))).toEqual(['1 Visitor stats', '2 Visits', '2 Daily visits', '2 Top pages', '2 Referrers']);
   });
 

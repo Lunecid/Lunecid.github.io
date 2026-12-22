@@ -48,9 +48,12 @@ describe('FavoriteStage (좋아하는 게임)', () => {
     shown.forEach((game, i) => expect(words(panels[i])).toContain(words(new JSDOM(`<p>${game.why?.ko ?? ''}</p>`).window.document.body)));
   });
 
-  it('loses no fact: one that only names the favourite characters is told by their row', () => {
-    const row = [...doc.querySelectorAll('.fg__who')].map((el) => el.lastChild?.textContent);
+  it('loses no fact: one that only names the favourite characters is told by their row, each with the game it is from', () => {
+    const cast = [...doc.querySelectorAll('.fg__who')];
+    const games = cast.map((el) => el.querySelector('small')!.textContent);
+    const row = cast.map((el, i) => words(el)!.slice(0, -games[i]!.length).trim());
     expect(row).toEqual(['레미엘', '유라', '모나']);
+    expect(games).toEqual(['젠레스 존 제로', '원신', '원신']);
     const panels = [...doc.querySelectorAll('.fg__game')];
     shown.forEach((game, i) => {
       const facts = [...panels[i].querySelectorAll('dl > div')].map((el) => `${words(el.querySelector('dt'))}: ${words(el.querySelector('dd'))}`);

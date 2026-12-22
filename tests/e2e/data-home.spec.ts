@@ -114,10 +114,12 @@ test.describe('the works take turns in the frame', () => {
     await page.getByRole('button', { name: go }).click();
     await expect(page.getByRole('button', { name: stop })).toBeFocused();
     await page.mouse.move(5, 700);
+    await turnOf(3); // the button keeps the focus after its press and does not hold back what it has set going
+    await marks.nth(3).focus();
     await page.clock.runFor(30_000);
-    expect(await hanging(page), 'nothing changes while the focus is there').toEqual(await workAt(page, 2));
+    expect(await hanging(page), 'nothing changes while the focus is on a mark').toEqual(await workAt(page, 3));
     await nowhere();
-    await turnOf(3);
+    await turnOf(4);
   });
 
   for (const by of ['the system', 'the switch in the footer']) {

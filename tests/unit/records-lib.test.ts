@@ -74,17 +74,17 @@ describe('records helpers', () => {
 
   it('projectSummaryItems keeps resume.yaml order, localizes hrefs and throws on an unknown ref', () => {
     const projects = [
-      { id: 'ko/school-zone-blindspots', data: { title: '베타', summary: '베타 요약', period: { start: '2024-01', end: '2024-03' }, org: '멀티캠퍼스', team: '3인 팀', status: 'published' as const } },
-      { id: 'ko/kickick-park', data: { title: '알파', summary: '알파 요약', period: { start: '2025-04', end: '2025-07' }, org: '부산광역시', team: '4인 팀', status: 'published' as const } },
-      { id: 'en/kickick-park', data: { title: 'Alpha', summary: 'Alpha summary', period: { start: '2025-04', end: '2025-07' }, org: 'Busan', team: '4-person team', status: 'published' as const } },
-      { id: 'ko/gamma', data: { title: '감마', summary: '감마 요약', period: { start: '2023-09', end: '2024-01' }, org: '멀티캠퍼스', team: '4인 팀', status: 'card' as const } },
+      { id: 'ko/school-zone-blindspots', data: { title: '베타', summary: '베타 요약', period: { start: '2024-01', end: '2024-03' }, org: '멀티캠퍼스', team: '3인 팀', role: '모델링', status: 'published' as const } },
+      { id: 'ko/kickick-park', data: { title: '알파', summary: '알파 요약', period: { start: '2025-04', end: '2025-07' }, org: '부산광역시', team: '4인 팀', role: '전처리', status: 'published' as const } },
+      { id: 'en/kickick-park', data: { title: 'Alpha', summary: 'Alpha summary', period: { start: '2025-04', end: '2025-07' }, org: 'Busan', team: '4-person team', role: 'Preprocessing', status: 'published' as const } },
+      { id: 'ko/gamma', data: { title: '감마', summary: '감마 요약', period: { start: '2023-09', end: '2024-01' }, org: '멀티캠퍼스', team: '4인 팀', role: '분석', status: 'card' as const } },
     ];
     // Real page slugs: pageHref rejects a project without a page (A-4).
     const ko = projectSummaryItems([{ ref: 'kickick-park' }, { ref: 'school-zone-blindspots' }], projects, { lang: 'ko', variant: 'game' });
     expect(ko.map((item) => item.href)).toEqual(['/game/projects/kickick-park/', '/game/projects/school-zone-blindspots/']);
     // D-4: a 'card' project has no page, so its row is not a link.
     expect(projectSummaryItems([{ ref: 'gamma' }], projects, { lang: 'ko', variant: 'game' })[0]?.href).toBeNull();
-    expect(ko[0]).toEqual({ href: '/game/projects/kickick-park/', title: '알파', period: '2025.04 – 2025.07', org: '부산광역시', team: '4인 팀', summary: '알파 요약' });
+    expect(ko[0]).toEqual({ href: '/game/projects/kickick-park/', title: '알파', period: '2025.04 – 2025.07', org: '부산광역시', team: '4인 팀', summary: '알파 요약', role: '전처리' });
     const en = projectSummaryItems([{ ref: 'kickick-park' }], projects, { lang: 'en', variant: 'game' });
     expect(en[0]).toMatchObject({ href: '/en/game/projects/kickick-park/', title: 'Alpha', period: 'Apr 2025 – Jul 2025', team: '4-person team' });
     expect(() => projectSummaryItems([{ ref: 'school-zone-blindspots' }], projects, { lang: 'en', variant: 'game' })).toThrow('records: unknown project ref "school-zone-blindspots" (en)');

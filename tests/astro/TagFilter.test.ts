@@ -88,7 +88,7 @@ async function mount(opts: { api?: Api; reduce?: boolean; search?: string } = {}
       if (api === 'callback-only' && typeof arg !== 'function') throw new window.TypeError('parameter 1 is not of type Function');
       const update = typeof arg === 'function' ? (arg as () => void) : (arg as { update: () => void }).update;
       stub.runUpdate = update;
-      return {};
+      return { ready: Promise.resolve() };
     };
   }
   window.eval(js);

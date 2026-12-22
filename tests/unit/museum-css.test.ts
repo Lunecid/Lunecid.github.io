@@ -40,7 +40,8 @@ describe('two ways of painting, kept apart (owner 2026-12-22)', () => {
 
 describe('museum.css', () => {
   it('the serif is set on headings and [data-serif] only: the build puts exactly their characters into the file', () => {
-    const heads = ':root:is([data-variant="data"], [data-variant="neutral"]) :is(h1, h2, h3, h4, [data-serif])';
+    // the case sheet (.cs) keeps its own faces
+    const heads = ':root:is([data-variant="data"], [data-variant="neutral"]) :is(h1, h2, h3, h4, [data-serif]):where(:not(.cs *))';
     expect(ruleOf(heads)!.get('font-family')).toBe('var(--font-serif)');
     const setters = rules().filter((r) => /--font-serif/.test([...r.decls].filter(([k]) => !k.startsWith('--')).map(([, v]) => v).join(' ')));
     expect(setters.map((r) => r.selector)).toEqual([heads]);

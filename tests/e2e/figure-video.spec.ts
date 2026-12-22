@@ -1,6 +1,7 @@
 // The LG Aimers figure animation (FigureVideo.astro, src/scripts/figure-video.ts) in a real browser: the still stays in
-// the flow; with motion on the video plays over it once the figure is on screen, under reduced motion only the button
-// starts it, nothing downloads before it plays, and print shows the still alone.
+// the flow; with motion on the video plays over it once the figure is on screen (on the museum's wall, and under reduced
+// motion everywhere, only the button starts it), at its end the still and the button come back, nothing downloads before
+// it plays, and print shows the still alone.
 import type { Page } from '@playwright/test';
 import { test, expect, openAt } from './helpers';
 
@@ -11,23 +12,35 @@ const DATA_EN = '/en/data/projects/resort-menu-demand/';
 const stillOf = (page: Page) => page.locator('.stage .screen__face img, .ww .frame img');
 
 for (const route of [GAME, DATA_EN]) {
-  test(`${route}: with motion on, the animation plays over the still when the figure is on screen`, async ({ page }) => {
+  test(`${route}: with motion on, the animation plays over the still ${route === GAME ? 'when the figure is on screen' : 'at a press of its button'}, and gives way to it at its end`, async ({ page }) => {
     await openAt(page, route, 1280);
     const box = page.locator('[data-figvid]');
     await expect(box).toHaveCount(1);
     await expect(stillOf(page)).toHaveCount(1); // the still stays in the flow (layout, alt text, print)
     await box.scrollIntoViewIfNeeded();
-    await expect(box).toHaveAttribute('data-figvid-state', /^(playing|ended)$/);
+    const button = box.locator('[data-figvid-play]');
+    if (route !== GAME) {
+      await page.waitForTimeout(700);
+      await expect(box, 'a work on the wall does not start by itself').toHaveAttribute('data-figvid-state', 'still');
+      await button.click();
+    }
+    await expect(box).toHaveAttribute('data-figvid-state', 'playing');
     const video = box.locator('video');
     await expect(video).toBeVisible();
     await expect(video).toHaveAttribute('aria-label', route.startsWith('/en/') ? 'Figure 1 animation' : '그림 1 애니메이션');
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 10_000 }).toBeGreaterThan(0.5);
     // VP9 first: every Chromium plays it (Playwright's has no H.264); Safari falls back to the MP4
     expect(await video.evaluate((v: HTMLVideoElement) => v.currentSrc)).toMatch(/\/video\/resort-menu-pipeline\.webm$/);
-    await expect(box.locator('[data-figvid-play]')).toBeHidden();
+    await expect(button).toBeHidden();
     // the video lies exactly over the still
     const [still, over] = await Promise.all([stillOf(page).boundingBox(), video.boundingBox()]);
     for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(over![side] - still![side]), side).toBeLessThanOrEqual(1);
+    // its last frame is the still: at the end no control lies on the finished figure
+    await video.evaluate((v: HTMLVideoElement) => { v.currentTime = v.duration - 0.2; });
+    await expect(box).toHaveAttribute('data-figvid-state', 'still');
+    await expect(video).toBeHidden();
+    await expect(button).toBeVisible();
+    if (route !== GAME) await expect(button, 'the focus the button gave the video comes back').toBeFocused();
   });
 }
 

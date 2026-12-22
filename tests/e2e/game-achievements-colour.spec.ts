@@ -1,5 +1,5 @@
 // On the neon street yellow means "press me" and cyan means data and achievements. An achievement cannot be pressed, so
-// everything about one is cyan and nothing is yellow. The two drawings of game ranks keep the colours of their own games.
+// everything about one is cyan and nothing is yellow. The linked accounts keep the colours of their own games.
 import { readFileSync } from 'node:fs';
 import type { Locator } from '@playwright/test';
 import { test, expect, openAt } from './helpers';
@@ -64,12 +64,12 @@ test.describe('achievements on the game palette', () => {
     expect([await style(close, 'outline-style'), await style(close, 'outline-width'), await style(close, 'outline-color')]).toEqual(['solid', '3px', WHITE]);
   });
 
-  test('the games\' own colours stay as they are, and the two drawings are painted with them', async ({ page }) => {
+  test('the games\' own colours, worn by the linked accounts, stay as they are', async ({ page }) => {
     // the literals of tokens.css: the night palette must not re-point any of them
     const tokens = readFileSync('src/styles/tokens.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const root = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('\n}', tokens.indexOf(':root {')));
-    const expected = [...root.matchAll(/(--(?:gm|skin)-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim().replace(/\s+/g, ' ')] as const);
-    expect(expected.length).toBeGreaterThan(40);
+    const expected = [...root.matchAll(/(--skin-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim().replace(/\s+/g, ' ')] as const);
+    expect(expected.length).toBeGreaterThan(25);
     await openAt(page, PLAYER_LOG, 1440);
     // resolved colours are compared, not source text (the build minifies the literals); the hex board is a picture
     const moved = await page.evaluate((pairs) => {
@@ -85,20 +85,5 @@ test.describe('achievements on the game palette', () => {
       return out.map(([name]) => name);
     }, expected);
     expect(moved).toEqual([]);
-
-    const painted = {
-      'TFT crown': await style(page.locator('.gm__emblem .crown'), 'fill'),
-      'TFT tier': await style(page.locator('.gm .rec__tier'), 'color'),
-      'Hearthstone rim': await style(page.locator('.hsq__medal .rim'), 'fill'),
-      'Hearthstone gem': await style(page.locator('.hsq__medal .face'), 'fill'),
-      'Hearthstone tier': await style(page.locator('.hsq .rec__tier'), 'color'),
-    };
-    expect(painted).toEqual({
-      'TFT crown': 'rgb(251, 175, 81)', // --gm-amber
-      'TFT tier': 'rgb(251, 175, 81)',
-      'Hearthstone rim': 'rgb(203, 174, 110)', // --skin-hs-rim-mid
-      'Hearthstone gem': 'rgb(240, 160, 64)', // --skin-hs-gem-light
-      'Hearthstone tier': 'rgb(236, 206, 175)', // --skin-hs-parch-2
-    });
   });
 });

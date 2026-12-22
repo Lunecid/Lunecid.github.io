@@ -73,8 +73,8 @@ describe('HudNav.astro', () => {
     expect(html).toMatch(/class="hud-nav__cv"[^>]*><span[^>]*>이력서<\/span><span class="sr-only"[^>]*> \(PDF\)<\/span><\/a>/);
     const academic = await renderAstro(HudNav, { props: { ...KO, cvHref: '/cv/seongeun-baek-cv-academic.pdf', cvLabel: 'Academic CV (PDF)' } });
     expect(firstTag(academic, /<a [^>]*class="hud-nav__cv"[^>]*>/)).toContain('title="Academic CV (PDF)"');
-    // on a phone the bar has room for "CV" alone: the first word is still in the link's name
-    expect(academic).toMatch(/class="hud-nav__cv"[^>]*><span[^>]*><span class="sr-narrow"[^>]*>Academic <\/span>CV<\/span><span class="sr-only"[^>]*> \(PDF\)<\/span></);
+    // the bar says "CV", as long a word as 이력서, so the menu stays where it is on every page: the first word is in the link's name
+    expect(academic).toMatch(/class="hud-nav__cv"[^>]*><span[^>]*><span class="sr-only"[^>]*>Academic <\/span>CV<\/span><span class="sr-only"[^>]*> \(PDF\)<\/span></);
   });
 
   it('menu button controls #hud-menu with aria-expanded=false', async () => {
@@ -117,12 +117,12 @@ describe('HudNav.astro', () => {
     expect(data).not.toContain('플레이 로그');
   });
 
-  it('on the home the bar lies on the title screen: marked for the script, solid again without it and while the menu is open', async () => {
+  it('on the home the bar lies on the title screen under a veil: marked for the script, solid again without it and while the menu is open', async () => {
     expect(firstTag(await renderAstro(HudNav, { props: { ...KO, over: true } }), /<header[^>]*>/)).toMatch(/ data-over(="")?[ >]/);
     expect(firstTag(await renderAstro(HudNav, { props: KO }), /<header[^>]*>/)).not.toContain('data-over');
     const css = readSource('src/components/hud/HudNav.astro');
     // the bar loses its ground only where the script can give it back (html.js), never while the panel is open
-    expect(css).toMatch(/:global\(html\.js\) \.hud-nav\[data-over\]:not\(\[data-ground="true"\], \[data-open="true"\]\) \{ background: none;/);
+    expect(css).toMatch(/:global\(html\.js\) \.hud-nav\[data-over\]:not\(\[data-ground="true"\], \[data-open="true"\]\) \{ background: linear-gradient\(var\(--gp-veil-2\), var\(--gp-veil-1\)\);/);
     expect(css).toMatch(/:global\(html:not\(\.js\)\) \.hud-nav \{ position: relative; margin-bottom: 0; \}/);
     expect(css).toContain("initBarGround('[data-hud-nav][data-over]')");
   });

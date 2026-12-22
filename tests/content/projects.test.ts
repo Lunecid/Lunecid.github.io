@@ -244,13 +244,24 @@ describe('project case-study files', () => {
     // One name for the award division (awards.yaml, news).
     expect(readBody(fileOf('en', 'school-zone-blindspots'))).toContain('Big Data Analysis Division of the 2025 Big Data Utilization Contest');
     expect(readBody(fileOf('en', 'school-zone-blindspots'))).not.toMatch(/analysis track/i);
-    // The KBO card reads as a team analysis with the owner's part (D-9), not as the owner's statistics.
+    // The KBO card reads as a team analysis (D-9), not as the owner's statistics; the owner's part is the role.
     // owner 2026-10-08: five members (the slides and the report list five; 4조 was the group number)
-    expect(data('ko', 'kbo-attendance').summary).toMatch(/5인 팀.*저는 KBO 정규 시즌 데이터를 웹 크롤링으로 수집하고 전처리했습니다/);
-    expect(data('en', 'kbo-attendance').summary).toMatch(/five-person course project.*I crawled and cleaned the KBO regular-season data/);
+    expect(data('ko', 'kbo-attendance').summary).toMatch(/수업 팀 프로젝트/);
+    expect(data('en', 'kbo-attendance').summary).toMatch(/^A team course project/);
+    expect([data('ko', 'kbo-attendance').team, data('en', 'kbo-attendance').team]).toEqual(['5인 팀', '5-person team']);
+    expect(data('ko', 'kbo-attendance').role).toMatch(/KBO 정규 시즌 데이터를 웹 크롤링으로 수집하고 전처리했습니다/);
+    expect(data('en', 'kbo-attendance').role).toMatch(/^Crawled KBO regular-season data .* and cleaned it\.$/);
   });
 
-  it('final review fix 1 item 1: the KickKick summary credits the team with the photo-judgment model and me only with my role parts', () => {
+  it('a summary tells what the project is and what the team did; my part is said once, in the role under it', () => {
+    for (const slug of PROJECT_SLUGS) {
+      expect(data('ko', slug).summary, `ko/${slug}`).not.toMatch(/저는|제가|제 역할/);
+      expect(data('en', slug).summary, `en/${slug}`).not.toMatch(/\bI\b|\bmy\b/i);
+      expect([data('ko', slug).role.length > 0, data('en', slug).role.length > 0], slug).toEqual([true, true]);
+    }
+  });
+
+  it('final review fix 1 item 1: the KickKick summary credits the team with the photo-judgment model, the role credits me only with my parts', () => {
     // The page body: the public repo's web service adds fixed points per upload, the judgment model was trained
     // separately by the team (teamTools, D-9); my role is the district (gu) Tableau visualisation and building the
     // website (owner, 2026-09-28: no data cleaning), and, superseding that, topic selection and preprocessing too
@@ -258,19 +269,11 @@ describe('project case-study files', () => {
     // The summary feeds the page lede, meta/OG descriptions, the OG image and /records/.
     const ko = data('ko', 'kickick-park');
     const en = data('en', 'kickick-park');
-    const [koTeam, koMine] = ko.summary.split('저는');
-    const [enTeam, enMine] = en.summary.split(/\bI\b/);
-    expect(koMine, 'ko summary has an "저는 …" clause for my part').toBeDefined();
-    expect(enMine, 'en summary has an "I …" clause for my part').toBeDefined();
-    expect(koTeam).toMatch(/5인 팀이[^,]*판정 모델을 학습/);
-    expect(enTeam).toMatch(/five-person/i);
-    expect(enTeam).toMatch(/the team trained a parking-judgment model/);
-    expect(koMine).not.toMatch(/판정|판단/);
-    expect(enMine).not.toMatch(/judg/i);
-    for (const part of ['Tableau', '자치구별', '웹사이트 구축']) expect(koMine, `ko: ${part}`).toContain(part);
-    for (const part of ['Tableau', '(gu)', 'website']) expect(enMine, `en: ${part}`).toContain(part);
-    for (const part of ['주제 선정', '전처리']) expect(koMine, `ko: ${part}`).toContain(part);
-    for (const part of ['topic', 'preprocessing']) expect(enMine, `en: ${part}`).toContain(part);
+    expect(ko.summary).toMatch(/팀은 [^.]*판정하는 모델도 학습했습니다/);
+    expect(en.summary).toMatch(/The team also trained a model that judges/);
+    expect([ko.team, en.team]).toEqual(['5인 팀', '5-person team']);
+    expect(ko.role).not.toMatch(/판정|판단/);
+    expect(en.role).not.toMatch(/judg/i);
     expect(ko.role).toBe('주제 선정과 전처리, 자치구별 Tableau 시각화, 웹사이트 구축을 맡았습니다.');
     expect(en.role).toBe('Handled topic selection and preprocessing, made Tableau visualizations of Seoul district (gu) data and built the website.');
     // owner 2026-09-30: the role section names the topic selection and preprocessing (it no longer denies them).
@@ -382,10 +385,12 @@ describe('project case-study files', () => {
     const en = data('en', 'youth-startup-location');
     expect(ko.org).toBe('부산대학교 데이터사이언스전문대학원 · DatoryLab');
     expect(en.org).toBe('Pusan National University Graduate School of Data Science · DatoryLab');
-    expect(ko.type).toBe('데이토리 랩 과제');
-    expect(en.type).toBe('Datory Lab task');
-    expect(ko.summary).toMatch(/^4인 팀이.*저는 데이터 탐색과 엔지니어링을 맡았습니다\.$/);
-    expect(en.summary).toMatch(/^A four-person team .*; I did the data exploration and data engineering\.$/);
+    expect([ko.type, en.type]).toEqual(['과제', 'Lab task']); // the lab is named once, in the organisation above
+    expect([ko.team, en.team]).toEqual(['4인 팀', '4-person team']);
+    expect(ko.summary).toMatch(/팀 프로젝트입니다\.$/);
+    expect(en.summary).toMatch(/^A team project /);
+    expect(ko.role).toMatch(/탐색과 데이터 엔지니어링을 맡았습니다\.$/);
+    expect(en.role).toMatch(/^Explored .* did the data engineering\.$/);
     expect(ko.role).not.toMatch(/군집|모델|대시보드|포스터|보고서/);
     expect(en.role).not.toMatch(/cluster|model|dashboard|poster|report/i);
     const koBody = readBody(fileOf('ko', 'youth-startup-location'));

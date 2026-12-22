@@ -54,10 +54,11 @@ describe('PaperSheet.astro', () => {
     expect(sheetsOf(html)).toHaveLength(1);
   });
 
-  it('"Abstract—" and "Index Terms—" are headings run into the text of their labelled sections', async () => {
+  it('"Abstract—" and "Index Terms—" are headings run into the text of their parts, which are no regions of their own', async () => {
     const html = await render('en', [en]);
-    expect(html).toMatch(/<section(?=[^>]*aria-labelledby="abstract-en")[^>]*>\s*<h4[^>]*id="abstract-en"[^>]*>Abstract<span aria-hidden="true"[^>]*>—<\/span><\/h4><p class="paper__text"[^>]*>We study/);
-    expect(html).toMatch(/<section(?=[^>]*aria-labelledby="terms-en")[^>]*>\s*<h4[^>]*id="terms-en"[^>]*>Index Terms<span aria-hidden="true"[^>]*>—<\/span><\/h4><p class="paper__text"[^>]*>League of Legends, esports analytics/);
+    expect(html).toMatch(/<div class="paper__block"[^>]*>\s*<h4[^>]*id="abstract-en"[^>]*>Abstract<span aria-hidden="true"[^>]*>—<\/span><\/h4><p class="paper__text"[^>]*>We study/);
+    expect(html).toMatch(/<div class="paper__block paper__block--terms"[^>]*>\s*<h4[^>]*id="terms-en"[^>]*>Index Terms<span aria-hidden="true"[^>]*>—<\/span><\/h4><p class="paper__text"[^>]*>League of Legends, esports analytics/);
+    expect(html).not.toContain('<section'); // the page's own section is called Abstract already
     expect(await render('en', [{ ...en, terms: null }])).not.toContain('Index Terms');
   });
 

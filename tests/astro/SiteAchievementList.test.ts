@@ -40,14 +40,11 @@ describe('SiteAchievementList', () => {
     expect(html).toMatch(/<script[^>]*type="module"/);
   });
 
-  it('the abstract achievement names no single page (it fires on /, /research/ and /records/)', () => {
-    const reader = defs.find((d) => d.id === 'abstract-reader');
-    expect(reader).toBeDefined();
-    for (const lang of ['ko', 'en'] as const) {
-      for (const text of [reader!.description[lang], reader!.hint[lang]]) {
-        expect(text, `${lang}: ${text}`).not.toMatch(/연구 페이지|연구 목록|기록 페이지|홈|Research page|research list|Records page|home/i);
-      }
-    }
+  it('the hint of the abstract achievement names a page that has the button (a paper\'s own page has none); what it says of the reader names no page', () => {
+    const reader = defs.find((d) => d.id === 'abstract-reader')!;
+    for (const lang of ['ko', 'en'] as const) expect(reader.description[lang]).not.toMatch(/페이지|목록|page|list/i);
+    expect(reader.hint.ko).toMatch(/연구 페이지.*\[초록\]/);
+    expect(reader.hint.en).toMatch(/\[Abstract\].*Research page/);
   });
 
   it('Hangul inside English achievement text is marked lang="ko"', async () => {

@@ -36,12 +36,11 @@ test.describe('growth picture', () => {
   test.skip(({ browserName }) => browserName !== 'chromium');
 
   for (const route of PAGES) {
-    test(`${route}: #growth follows the page header and precedes #interests, in the page's language`, async ({ page }) => {
+    test(`${route}: the papers come first, the growth picture closes the page, in the page's language`, async ({ page }) => {
       const problems = collectProblems(page);
       await openAt(page, route, 1280);
       const order = await page.locator('main section[id]').evaluateAll((all) => all.map((el) => el.id));
-      expect(order.indexOf('growth'), order.join(',')).toBeGreaterThan(-1);
-      expect(order.indexOf('interests'), order.join(',')).toBeGreaterThan(order.indexOf('growth'));
+      expect(order).toEqual(['publications', 'in-progress', 'interests', 'growth']);
       expect(await page.locator('#growth-title').textContent()).toBe(route.startsWith('/en/') ? 'Growing as a data analyst' : '성장하는 데이터 분석가');
       if (route.startsWith('/en/')) expect(await page.locator('#growth').innerText()).not.toMatch(/[가-힣]/);
       expect(problems).toEqual([]);
@@ -144,6 +143,41 @@ test.describe('growth picture', () => {
           expect(seen.over, `${name}: points under the tooltip`).toBe(0);
         }
       }
+    });
+
+    test(`the notes of the tube (${lang}): the pointer may walk into one, Escape puts it away until the pointer or the focus comes again`, async ({ page }) => {
+      await openAt(page, gamePath('/research/', lang), 1440, 1000, { reducedMotion: true });
+      const quest = page.locator('#growth .grow-tube__quest').nth(2);
+      const note = quest.locator('.grow-tube__tip');
+      const point = quest.locator('.grow-tube__point');
+      const shown = () => note.evaluate((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      await point.scrollIntoViewIfNeeded();
+      await point.hover();
+      await expect.poll(shown).toBe(true);
+      const [from, to] = [(await point.boundingBox())!, (await note.boundingBox())!];
+      const end = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+      for (let i = 1; i <= 12; i++) {
+        await page.mouse.move(from.x + from.width / 2 + ((end.x - from.x - from.width / 2) * i) / 12, from.y + from.height / 2 + ((end.y - from.y - from.height / 2) * i) / 12);
+        expect(await shown(), `step ${i} of 12 on the way into the note`).toBe(true);
+      }
+      await page.keyboard.press('Escape');
+      await expect.poll(shown).toBe(false);
+      await page.mouse.move(5, 5);
+      await point.hover();
+      await expect.poll(shown, { message: 'the pointer comes again' }).toBe(true);
+      await page.mouse.move(5, 5);
+      await expect.poll(shown).toBe(false);
+      // the same with the keyboard
+      await page.locator('#growth .grow-tube__quest').nth(1).focus();
+      await page.keyboard.press('Tab');
+      await expect(quest).toBeFocused();
+      await expect.poll(shown).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect.poll(shown).toBe(false);
+      await expect(quest, 'Escape leaves the focus where it is').toBeFocused();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await expect.poll(shown, { message: 'the focus comes again' }).toBe(true);
     });
 
     test(`the years (${lang}): no word lies on a plane, on another project's words or on the name of a level`, async ({ page }) => {

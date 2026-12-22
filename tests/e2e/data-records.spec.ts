@@ -32,7 +32,7 @@ for (const lang of ['ko', 'en'] as const) {
         const link = index.locator(`a[href="#${id}"]`);
         const entries = await page.locator(`#${id} :is([data-education], .rr, .creds li, .tools dl > div, [data-document])`).count();
         expect(entries, id).toBeGreaterThan(0);
-        await expect(link.locator('span'), id).toHaveText(String(entries));
+        await expect(link.locator('b'), id).toHaveText(String(entries));
         await link.click();
         // the heading comes to stand under the bar, and on a phone under the index, which stays there
         await expect.poll(() => page.locator(`#${id} > h2`).evaluate((h2) => {

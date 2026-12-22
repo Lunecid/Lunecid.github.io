@@ -5,9 +5,10 @@ import { renderAstro } from './helpers';
 
 const person: RecordsPerson = {
   name: '백성은',
-  headline: '게임 데이터 분석가 · 연구자',
+  headline: '게이머 & 게임 데이터 분석가',
   status: ['2027년 2월 석사 졸업 예정', '2027년 3월 박사과정 진학 예정'],
   tagline: '이해하는 데이터를 만듭니다.',
+  about: '석사과정에서 게임 데이터를 연구합니다.',
   documents: [
     { id: 'resume-ko', label: '국문 이력서 (2쪽)', href: '/cv/ko.pdf' },
     { id: 'resume-en', label: '영문 이력서 (1쪽)', href: '/cv/en.pdf' },

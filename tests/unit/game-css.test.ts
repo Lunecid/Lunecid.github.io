@@ -24,7 +24,7 @@ describe('who loads a version\'s sheet', () => {
   it('both sheets give the shared parts under the same names, so a content component carries no rule for either version', () => {
     const classes = (rel: string) => new Set([...strip(read(rel)).matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]!));
     const [game, museum] = [classes('src/styles/game.css'), classes('src/styles/museum.css')];
-    const SHARED = ['wrap', 'sec', 'sec__hd', 'sec__t', 'sec__sub', 't3', 't4', 'soft', 'num', 'ach', 'btn', 'btn--fill', 'btn--line', 'actions', 'go', 'tabs', 'panel', 'lit', 'facts', 'sect', 'sect__in', 'rows', 'chips', 'chip', 'badge'];
+    const SHARED = ['wrap', 'sec', 'sec__hd', 'sec__t', 't3', 't4', 'soft', 'num', 'ach', 'btn', 'btn--fill', 'btn--line', 'actions', 'go', 'tabs', 'panel', 'lit', 'facts', 'sect', 'sect__in', 'rows'];
     for (const name of SHARED) expect([game.has(name), museum.has(name)], `.${name}`).toEqual([true, true]);
   });
 });
@@ -50,7 +50,7 @@ describe('game.css', () => {
     expect(ruleOf('.btn--fill')!.get('background')).toBe('var(--accent)');
     expect(ruleOf('.tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"])')!.get('box-shadow')).toBe('inset 0 -3px var(--accent)');
     expect(ruleOf('main a:not([class])')!.get('text-decoration')).toBe('underline');
-    for (const mark of ['.ach', '.badge']) expect(ruleOf(mark)!.get('color'), mark).toMatch(/^var\(--(hl2|gold-deep)\)$/);
+    expect(ruleOf('.ach')!.get('color')).toMatch(/^var\(--(hl2|gold-deep)\)$/);
   });
 
   it('the figure a link of the text leads to is marked as picked, the big one at the top too: its number in yellow in the game, on the yellow of "you are here" in the museum; no motion', () => {

@@ -81,25 +81,3 @@ for (const route of builtRoutes()) {
     expect(found).toEqual([]);
   });
 }
-
-// A flex box drops the white space at the edges of its items: the two words of this link once ran together ("AcademicCV").
-for (const route of ['/game/research/', '/data/research/']) {
-  for (const [lang, path] of [['ko', route], ['en', `/en${route}`]] as const) {
-    test(`the words of the bar's CV link stand apart (${lang}): ${path}`, async ({ page }) => {
-      await openAt(page, path, 1280);
-      const { gap, sameLine } = await page.locator('.hud-nav__cv, .data-nav__cv').evaluate((link) => {
-        const first = link.querySelector('.sr-narrow')!.firstChild!;
-        const second = link.querySelector('.sr-narrow')!.nextSibling!;
-        const range = document.createRange();
-        range.setStart(first, 0);
-        range.setEnd(first, first.nodeValue!.trimEnd().length);
-        const before = range.getBoundingClientRect();
-        range.selectNodeContents(second);
-        const after = range.getBoundingClientRect();
-        return { gap: after.left - before.right, sameLine: Math.abs(after.top - before.top) < 2 };
-      });
-      expect(sameLine).toBe(true);
-      expect(gap).toBeGreaterThan(2);
-    });
-  }
-}

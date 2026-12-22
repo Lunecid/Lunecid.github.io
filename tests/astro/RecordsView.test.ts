@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DOCUMENTS, SITE } from '../../src/config';
+import { homeCopy } from '../../src/data/copy/home';
 import type { Lang } from '../../src/i18n/ui';
 import { anchorsFor } from '../../src/lib/routes';
 import { getVariant, resolveIdentity } from '../../src/variants';
@@ -83,7 +84,8 @@ for (const variant of ['game', 'data'] as const satisfies readonly VariantId[]) 
       it('the person: name, role, what is ahead, one sentence and the contacts; no schools here', () => {
         const identity = resolveIdentity(getVariant(variant), lang, loadFactSource());
         const text = read(profile());
-        for (const part of [lang === 'ko' ? '백성은' : 'Seongeun Baek', identity.headline, ...identity.status.split(' · '), identity.tagline]) expect(text).toContain(part);
+        const role = variant === 'game' ? homeCopy[lang].role : identity.headline;
+        for (const part of [lang === 'ko' ? '백성은' : 'Seongeun Baek', role, ...identity.status.split(' · '), identity.tagline]) expect(text).toContain(part);
         const hrefs = linksOf(profile()).map((link) => link.href);
         for (const href of [`mailto:${SITE.email}`, SITE.githubUrl, SITE.daconUrl]) expect(hrefs).toContain(href);
         expect(profile()).not.toContain('data-education');

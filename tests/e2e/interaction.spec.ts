@@ -253,7 +253,7 @@ test.describe('focus rings', () => {
 });
 
 test.describe('legal tables on a phone', () => {
-  for (const [route, status] of [['/credits/', '연동 시 표시'], ['/en/credits/', 'Shown when linked']] as const) {
+  for (const [route, status] of [['/credits/', /^외부 링크만 사용/], ['/en/credits/', /^Outbound links only/]] as const) {
     test(`${route}: platform, then notice, then status, one column wide, in the page's own face; to a screen reader still a table`, async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 900 });
       await page.goto(route, { waitUntil: 'networkidle' });
@@ -266,7 +266,7 @@ test.describe('legal tables on a phone', () => {
       expect(boxes[2]!.top).toBeGreaterThanOrEqual(boxes[1]!.bottom - 1);
       const [scrollWidth, clientWidth] = await table.evaluate((el) => [el.scrollWidth, el.clientWidth]);
       expect(scrollWidth, 'no sideways scroller').toBeLessThanOrEqual(clientWidth! + 1);
-      // no letter-spaced code face on the status, a Korean word on one page and a sentence on the other
+      // no letter-spaced code face on the status
       const type = await cells.last().evaluate((el) => ({ family: getComputedStyle(el).fontFamily, spacing: getComputedStyle(el).letterSpacing }));
       expect(type).toEqual({ family: await page.locator('body').evaluate((el) => getComputedStyle(el).fontFamily), spacing: 'normal' });
       // stacking sets display: block, which takes the table away from a screen reader unless its roles are written out
@@ -498,6 +498,25 @@ test.describe('under a finger', () => {
 
 test.describe('favourite games', () => {
   test.use({ reducedMotion: 'no-preference' });
+
+  for (const [width, height] of [[1280, 720], [390, 844]] as const) test(`${width}×${height}: a tile of the home opens its own game in the play log`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const home of ['/game/', '/en/game/']) {
+      for (const at of [0, 4, 8]) {
+        await page.goto(home, { waitUntil: 'networkidle' });
+        const tile = page.locator('.favs a').nth(at);
+        const game = (await tile.textContent())!.replace(/\s+/g, ' ').trim();
+        await tile.click();
+        await expect(page).toHaveURL(new RegExp(`/game/player-log/\\?game=${at + 1}#favorite-games$`));
+        const picked = page.locator('#favorite-games [role="tab"][aria-selected="true"]');
+        await expect(picked, `${home} tile ${at + 1}`).toHaveText(game);
+        const words = page.locator('.fg__game:visible');
+        await expect(words).toHaveCount(1);
+        // beside the list its large name, on a phone (where the words follow the picture) its icon in the strip
+        await expect(page.viewportSize()!.width < 768 ? picked : words.locator('.fg__name'), 'what opened is named in sight').toBeInViewport({ ratio: 1 });
+      }
+    }
+  });
 
   test('a picked game: its words stand there at once, its picture stands still within 0.85 s of the press, so games can be compared quickly', async ({ page }) => {
     await page.goto('/game/player-log/', { waitUntil: 'networkidle' });

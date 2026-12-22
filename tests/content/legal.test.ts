@@ -148,7 +148,7 @@ describe('legal content', () => {
     expect(kind(/^a neon sign of our own/)).toEqual(['dnf', 'cyphers', 'eternal-return', 'football-manager']);
     for (const t of tiles) expect(t.terms !== undefined, `${t.game}: a downloaded file names its holder's terms`).toBe(t.source.kind === 'download');
     const ko = raw('ko', 'credits').split('\n').find((l) => l.startsWith('**좋아하는 게임 아이콘.**')) ?? '';
-    const en = raw('en', 'credits').split('\n').find((l) => l.startsWith('**Icons of my favourite games.**')) ?? '';
+    const en = raw('en', 'credits').split('\n').find((l) => l.startsWith('**Icons of my favorite games.**')) ?? '';
     expect(ko.split('.').map((x) => x.trim()).filter((x) => /간판/.test(x)).join()).toMatch(/던전앤파이터, 사이퍼즈, 이터널 리턴, 풋볼 매니저/);
     for (const name of ['젠레스 존 제로', '원신', '하스스톤', '리그 오브 레전드', '전략적 팀 전투']) expect(ko, name).toContain(name);
     for (const name of ['Zenless Zone Zero', 'Genshin Impact', 'Hearthstone', 'League of Legends', 'Teamfight Tactics', 'Dungeon & Fighter, Cyphers, Eternal Return and Football Manager']) expect(en, name).toContain(name);
@@ -183,10 +183,10 @@ describe('legal content', () => {
     expect(row('en')).toBe('| [Gowun Batang](https://github.com/yangheeryu/Gowun-Batang) | The Gowun Batang Project Authors | SIL Open Font License 1.1 |');
     expect(raw('ko', 'credits')).toContain('“SB Museum”은 이 사이트를 위해 Gowun Batang(<span lang="en">SIL Open Font License 1.1</span>)에서 제목에 나오는 글자만 추려 만든 서브셋이며, 원본의 저작권·라이선스 기록은 글꼴 파일 안에 그대로 두었습니다.');
     expect(raw('en', 'credits')).toContain("“SB Museum”, the face of the general version's titles, is a subset of Gowun Batang (SIL Open Font License 1.1) made for this site with only the characters the titles use; the original copyright and license records stay inside the font file.");
-    // MO-29 (named): Noto Serif KR now serves the paper page only (DS-1: data pages left it; MO-23: the chooser did)
+    // MO-29 (named): Noto Serif KR now serves the paper pages only (DS-1: data pages left it; MO-23: the chooser did)
     expect(raw('ko', 'credits')).toContain('논문 페이지의 한글에 쓰는 Noto Serif KR');
     expect(raw('ko', 'credits')).not.toContain('선택 화면 제목의 한글');
-    expect(raw('en', 'credits')).toContain('Noto Serif KR, used for the Korean text of the paper page, is subset');
+    expect(raw('en', 'credits')).toContain('Noto Serif KR, used for the Korean text of the paper pages, is subset');
     expect(raw('en', 'credits')).not.toContain('the page where you choose a portfolio');
     expect(raw('ko', 'credits')).not.toContain('일반 버전 제목의 한글');
     expect(raw('en', 'credits')).not.toContain('Korean headings of the general version');
@@ -426,10 +426,19 @@ describe('account cards in privacy and credits; the owner-only relay only once i
     }
   });
 
+  it('the faces of the case study window are credited, each under its own licence row', () => {
+    const faces = readFileSync(join(root, 'src/lib/fonts.ts'), 'utf8');
+    for (const [name, url] of [['Lora', 'https://github.com/cyrealtype/Lora-Cyrillic'], ['Playfair Display', 'https://github.com/clauseggers/Playfair-Display'], ['Open Sans', 'https://github.com/googlefonts/opensans']]) {
+      for (const lang of LANGS) expect(raw(lang, 'credits'), `${lang} ${name}`).toMatch(new RegExp(`\\| \\[${name}\\]\\(${url}\\) \\| .*SIL Open Font License 1\\.1`));
+    }
+    expect(faces).toMatch(/CASE_/);
+  });
+
   it('credits game-data statuses and the Valve row', () => {
     const row = (lang: L, start: string) => raw(lang, 'credits').split('\n').find((l) => l.startsWith(start)) ?? '';
-    expect(row('ko', '| 네오플 |')).toMatch(/\| 연동 시 표시 \|$/);
-    expect(row('en', '| Neople |')).toMatch(/\| Shown when linked \|$/);
+    // a source is named when a card of the site uses it: the Neople account is not linked
+    expect(row('ko', '| 네오플 |')).toBe('');
+    expect(row('en', '| Neople |')).toBe('');
     expect(row('ko', '| Enka.Network |')).toMatch(/\| 플레이 로그 계정 카드 \|$/);
     expect(row('en', '| Enka.Network |')).toMatch(/\| Player Log account cards \|$/);
     const valveKo = row('ko', '| Valve(Steam) |');
@@ -440,8 +449,8 @@ describe('account cards in privacy and credits; the owner-only relay only once i
       expect(v).toContain('Valve Corporation');
       expect(v).not.toContain('nofollow');
     }
-    expect(body('ko', 'credits')).toContain('플레이 로그의 계정 카드는 아래 출처에서 받은 데이터로 만듭니다. 아래 고지는 이 페이지와 플레이 로그에 함께 표시합니다.');
-    expect(body('en', 'credits')).toContain('The account cards on the Player Log are built from the sources below. The notices below are shown on this page and on the Player Log.');
+    expect(body('ko', 'credits')).toContain('플레이 로그의 계정 카드는 아래 출처에서 받은 데이터로 만들고, 카드를 보여 줄 때는 그 카드의 고지를 플레이 로그에도 표시합니다.');
+    expect(body('en', 'credits')).toContain('The account cards on the Player Log are built from the sources below; when cards are shown, their notices appear on the Player Log as well.');
   });
 });
 
@@ -477,7 +486,7 @@ describe('character cards, Riot assets and game screenshots in credits', () => {
         "**쇼케이스 그림.** 플레이 로그 '좋아하는 게임' 쇼케이스의 이즈리얼 그림은 라이엇 게임즈가 <span lang=\"en\">Data Dragon</span>으로 공개한 이즈리얼 기본 일러스트(가운데 맞춤판)이고, 펭구 그림은 전략적 팀 전투 공식 홈페이지(<https://teamfighttactics.leagueoflegends.com/>)에 실린 펭구 그림입니다. 둘 다 같은 정책에 따라 씁니다.",
       );
       expect(enb).toContain(
-        "**Showcase art.** The Ezreal picture in the Player Log's “Games I play” showcase is his base splash art (the centred version) published through Riot's Data Dragon; the Pengu picture is from the official Teamfight Tactics website (<https://teamfighttactics.leagueoflegends.com/>). Both are used under the same policy.",
+        "**Showcase art.** The Ezreal picture in the Player Log's “Favorite games” showcase is his base splash art (the centered version) published through Riot's Data Dragon; the Pengu picture is from the official Teamfight Tactics website (<https://teamfighttactics.leagueoflegends.com/>). Both are used under the same policy.",
       );
     }
     expect(ko).toContain('[“Legal Jibber Jabber” 정책](https://www.riotgames.com/en/legal)');
@@ -509,7 +518,7 @@ describe('character cards, Riot assets and game screenshots in credits', () => {
     expect(valveKo).toContain('Steam 카드에는 본인의 Steam 아바타를 보여 줍니다.');
     expect(valveEn).toContain('The Steam card shows my own Steam avatar.');
     // Riot's logos are not used: the only sentence that names them says why
-    for (const [t, why] of [[kob, '라이엇 게임즈는 서면 허가 없이 로고를 쓰지 못하게 하므로'], [enb, 'Riot Games does not allow its logos without a written licence']] as const) {
+    for (const [t, why] of [[kob, '라이엇 게임즈는 서면 허가 없이 로고를 쓰지 못하게 하므로'], [enb, 'Riot Games does not allow its logos without a written license']] as const) {
       expect(t).toContain(why);
       expect(t.replace(why, '')).not.toMatch(/(라이엇|블리자드|하스스톤|Riot|Blizzard|Hearthstone)[^.\n]{0,40}(로고|logo)/i);
     }

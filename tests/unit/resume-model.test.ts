@@ -308,10 +308,12 @@ describe('buildResumeModel', () => {
     // The web's pending rule (publications.ts): with neither a PDF nor a DOI the status note follows the format label.
     const note = { ko: 'IEEE Xplore 게재 예정', en: 'To appear in IEEE Xplore' };
     const pending = publications.map((p) => ({ ...p, data: { ...p.data, doi: null, pdf: null, statusNote: note } }));
-    const ko = buildResumeModel(inputs('resume-ko', { publications: pending })).publications[0];
-    expect(ko.note).toBe('구두 발표 · IEEE Xplore 게재 예정');
-    expect(ko.doi).toBeNull();
-    expect(buildResumeModel(inputs('resume-en', { publications: pending })).publications[0].note).toBe('Oral presentation · To appear in IEEE Xplore');
+    // the first paper's talk is still to come, the CoG talk was given
+    const ko = buildResumeModel(inputs('resume-ko', { publications: pending })).publications;
+    expect([ko[0]!.note, ko.at(-1)!.note]).toEqual(['구두 발표 예정 · IEEE Xplore 게재 예정', '구두 발표 · IEEE Xplore 게재 예정']);
+    expect(ko[0]!.doi).toBeNull();
+    const english = buildResumeModel(inputs('resume-en', { publications: pending })).publications;
+    expect([english[0]!.note, english.at(-1)!.note]).toEqual(['Oral presentation (upcoming) · To appear in IEEE Xplore', 'Oral presentation · To appear in IEEE Xplore']);
   });
 
   // owner 2026-12-20: a paper written in Korean is cited in Korean in the Korean documents and as its English record

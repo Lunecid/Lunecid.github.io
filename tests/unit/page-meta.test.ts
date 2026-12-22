@@ -53,8 +53,8 @@ describe('PAGE_META', () => {
         expect(meta[lang].description.trim().length, `${key}.${lang}.description`).toBeGreaterThan(0);
       }
     }
-    expect(gameVariant.pageMeta.home.ko.title).toBe('백성은 · 게임 데이터 분석가·연구자');
-    expect(gameVariant.pageMeta.home.en.title).toBe('Seongeun Baek · Game Data Analyst & Researcher');
+    expect(gameVariant.pageMeta.home.ko.title).toBe('백성은 · 게이머 & 게임 데이터 분석가');
+    expect(gameVariant.pageMeta.home.en.title).toBe('Seongeun Baek · Gamer & Game Data Analyst');
     expect(PAGE_META['research-story'].ko.title).toBe('교전 결과 예측 논문 · 백성은');
     expect(PAGE_META['not-found']).toEqual({ ko: { title: '페이지를 찾을 수 없습니다 · 백성은', description: '페이지를 찾을 수 없습니다. Page not found.' }, en: { title: 'Page not found · Seongeun Baek', description: 'Page not found. 페이지를 찾을 수 없습니다.' } });
   });
@@ -104,8 +104,8 @@ describe('PAGE_META', () => {
       const data = paperMetaFor('sac-2027-evaluation-units', lang, 'data', facts);
       expect(data.title).toBe(game.title);
       expect(data.description).not.toBe(game.description);
-      expect(game.description).toMatch(lang === 'ko' ? /배틀로얄/ : /team pairs/);
-      expect(data.description).toMatch(lang === 'ko' ? /결정이 비교하는 쌍/ : /than the decision does/);
+      expect(game.description).toMatch(lang === 'ko' ? /배틀로얄/ : /pairs of teams/);
+      expect(data.description).toMatch(lang === 'ko' ? /결정이 비교하는 쌍/ : /the metric and the decision compare different pairs/);
       expect(paperMetaFor('cog-2026-engagement', lang, 'data', facts)).toEqual(paperMetaFor('cog-2026-engagement', lang, 'game', facts));
     }
   });
@@ -126,9 +126,9 @@ describe('PAGE_META', () => {
     expect(ui.en['playerLog.intro']).toContain('achievements');
   });
 
-  it('P2-30: the /projects/ lead (also its meta description) names the game log research', () => {
-    expect(PAGE_META.projects.ko.description).toBe('게임 로그 연구와 공공데이터 경진대회에서 한 데이터 분석 사례 연구입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.');
-    expect(PAGE_META.projects.en.description).toMatch(/^Data analysis case studies from game log research and public-data competitions/);
+  it('P2-30: the lead of the library (also its meta description) names the papers, which stand in it beside the projects', () => {
+    expect(PAGE_META.projects.ko.description).toMatch(/^논문과 석사 학위논문, 프로젝트를 모두 모은 라이브러리입니다\./);
+    expect(PAGE_META.projects.en.description).toMatch(/^Every paper and project in one library/);
   });
 
   it('P2-33: the /stats/ description matches the GoatCounter state', () => {

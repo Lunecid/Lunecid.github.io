@@ -55,7 +55,7 @@ describe('FavoriteGames: what the server sends', () => {
   it('names no panel after a tab that is hidden without JavaScript, and offers no control that does nothing', () => {
     expect(doc.querySelector('[role="tabpanel"], .fg__game[tabindex], .fg__game[aria-labelledby]')).toBeNull();
     const cast = [...doc.querySelectorAll('.fg__who')];
-    expect(cast.map((el) => el.textContent?.replace(/<[^>]*>/g, ''))).toEqual(['레미엘', '유라', '모나']);
+    expect(cast.map((el) => el.textContent?.replace(/<[^>]*>/g, ''))).toEqual(['레미엘 젠레스 존 제로', '유라 원신', '모나 원신']); // each with the game it is from
     for (const el of cast) {
       expect(el.hasAttribute('disabled')).toBe(true);
       expect(el.hasAttribute('aria-pressed')).toBe(false);
@@ -105,6 +105,21 @@ describe('FavoriteGames: the list is a tab list', () => {
     }
     // only the picked game's panel is a tab stop
     expect([...container.querySelectorAll('[role="tabpanel"]')].map((el) => el.getAttribute('tabindex'))).toEqual(['0', null, null, null]);
+  });
+
+  it.each([
+    ['?game=2', '원신', '1'],
+    ['?game=4', '던전앤파이터', '3'],
+    ['?game=99', '젠레스 존 제로', '0'],
+    ['?game=x', '젠레스 존 제로', '0'],
+    ['', '젠레스 존 제로', '0'],
+  ])('a tile of the home opens its game by its place in the list: "%s" shows %s', (search, name, place) => {
+    window.history.replaceState(null, '', `/game/player-log/${search}#favorite-games`);
+    const { container } = render(<FavoriteGames {...props()} />);
+    expect(words(container)).toBe(name);
+    expect(tabs().findIndex((tab) => tab.getAttribute('aria-selected') === 'true')).toBe(Number(place));
+    expect(tabs().findIndex((tab) => tab.tabIndex === 0), 'the arrow keys start there').toBe(Number(place));
+    window.history.replaceState(null, '', '/');
   });
 
   it('the icons are decoration and lazy', () => {
@@ -191,19 +206,19 @@ describe('FavoriteGames: who stands on the stage', () => {
     const user = userEvent.setup();
     const { container } = render(<FavoriteGames {...props()} />);
     const cast = within(screen.getByRole('group', { name: '최애 캐릭터' }));
-    expect(cast.getAllByRole('button').map((el) => el.textContent)).toEqual(['레미엘', '유라', '모나']);
+    expect(cast.getAllByRole('button').map((el) => el.textContent)).toEqual(['레미엘 젠레스 존 제로', '유라 원신', '모나 원신']);
     expect(cast.getAllByRole('button').map((el) => el.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
-    await user.click(cast.getByRole('button', { name: '모나' }));
+    await user.click(cast.getByRole('button', { name: /^모나/ }));
     expect(cast.getAllByRole('button').map((el) => el.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true']);
     expect(tabs()[1]).toHaveAttribute('aria-selected', 'true');
     expect(words(container)).toBe('원신');
     await waitFor(() => expect(onStage(container)).toEqual(['mona']));
     // the same game, its other character
-    await user.click(cast.getByRole('button', { name: '유라' }));
+    await user.click(cast.getByRole('button', { name: /^유라/ }));
     await waitFor(() => expect(onStage(container)).toEqual(['eula']));
     expect(playSfx).toHaveBeenCalledTimes(2);
     // a second press on the one that is there does nothing
-    await user.click(cast.getByRole('button', { name: '유라' }));
+    await user.click(cast.getByRole('button', { name: /^유라/ }));
     expect(playSfx).toHaveBeenCalledTimes(2);
     // a game without a favourite presses none of them
     await user.click(tabs()[2]);

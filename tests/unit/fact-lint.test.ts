@@ -25,9 +25,11 @@ const facts = loadFactSource();
 const SKIP_KEYS = new Set(['href', 'num', 'id', 'figure', 'kind', 'orders', 'modules', 'prefix', 'layout', 'theme', 'documents', 'nav']);
 /** Label-number values (`num`: the title menu's lines): digits only, never a fact. */
 const LABEL_NUMBER = /^\d{2}$/;
-/** CA-9: literals that are not common-frame facts; each must match exactly once. (None since the job-fit table, the
- *  only holder of one, left the site: owner 2026-11-28.) */
-const FACT_LINT_EXCEPTIONS: { where: string; literal: string; why: string }[] = [];
+/** CA-9: literals that are not common-frame facts; each must match exactly once. */
+const FACT_LINT_EXCEPTIONS: { where: string; literal: string; why: string }[] = [
+  { where: 'src/data/copy/home.ts homeCopy.ko.feats.alt', literal: '293', why: 'the lettering of the neon sign in the picture, which its alt text reads out' },
+  { where: 'src/data/copy/home.ts homeCopy.en.feats.alt', literal: '293', why: 'the lettering of the neon sign in the picture, which its alt text reads out' },
+];
 /** Terms whose digit is part of the word, not a fact (stripped everywhere before the digit check). */
 const TERMS: { literal: string; why: string }[] = [
   { literal: '제1저자', why: '"first author": a term (the growth infographic, src/data/growth.ts), not a count' },

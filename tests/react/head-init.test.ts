@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '../../src/config';
 import { HEAD_INIT_SCRIPT } from '../../src/lib/head-init';
+import { MOTION_EVENT } from '../../src/lib/motion-pref';
 
 const root = document.documentElement;
 const run = (): void => { new Function(HEAD_INIT_SCRIPT)(); };
@@ -41,8 +42,23 @@ describe('HEAD_INIT_SCRIPT', () => {
     expect(root.getAttribute('data-motion')).toBe('full');
   });
 
+  it('a page that comes back from the page cache takes over what was switched on the page between, and says so', () => {
+    const told = vi.fn();
+    window.addEventListener(MOTION_EVENT, told);
+    run();
+    localStorage.setItem(STORAGE_KEYS.motion, 'off');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+    expect([root.getAttribute('data-motion'), told.mock.calls.length], 'an ordinary load').toEqual(['full', 0]);
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(root.getAttribute('data-motion')).toBe('reduce');
+    expect(told).toHaveBeenCalled();
+    window.removeEventListener(MOTION_EVENT, told);
+    localStorage.clear();
+  });
+
   it('is self-contained: the storage key is a literal, nothing is imported', () => {
     expect(HEAD_INIT_SCRIPT).toContain(`'${STORAGE_KEYS.motion}'`);
+    expect(HEAD_INIT_SCRIPT).toContain(`'${MOTION_EVENT}'`);
     expect(HEAD_INIT_SCRIPT).not.toMatch(/\b(import|export|require)\b/);
     expect(HEAD_INIT_SCRIPT.trim().startsWith('(function')).toBe(true);
   });

@@ -23,15 +23,15 @@ test.describe('the title menu of the game home', () => {
   }
 });
 
-test.describe('the membership card of the player log: nothing on it covers anything else', () => {
+test.describe('the status window of the player log: nothing on it covers anything else', () => {
   for (const lang of LANGS) {
     test(gamePath('/player-log/', lang), async ({ page }) => {
       await openAt(page, gamePath('/player-log/', lang), 375);
       for (const width of [320, 375, 768, 1068, 1160, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         const card = await box(page.locator('.mcard'));
-        const parts = await page.locator('.mcard :is(.mcard__title, .mcard__photo, .mcard__field, .mcard__since, .mcard__sticker)').all();
-        expect(parts.length, 'title, photo, three fields, date and sticker').toBe(7);
+        const parts = await page.locator('.mcard :is(.mcard__title, .mcard__photo, .mcard__field, .mcard__talk)').all();
+        expect(parts.length, 'title, photo, three fields and the talk').toBe(6);
         const boxes = await Promise.all(parts.map(box));
         const names = await Promise.all(parts.map((part) => part.evaluate((el) => `${el.classList[0]} ${el.textContent!.trim().slice(0, 12)}`)));
         const met = boxes.flatMap((a, i) => [
@@ -41,7 +41,7 @@ test.describe('the membership card of the player log: nothing on it covers anyth
         expect(met, `${width}px`).toEqual([]);
         // parts that touch do not lie over each other either, and a card may be squeezed without any of them meeting
         const [title, photo] = [boxes[names.findIndex((name) => name.startsWith('mcard__title'))]!, boxes[names.findIndex((name) => name.startsWith('mcard__photo'))]!];
-        expect(photo.x - (title.x + title.width), `${width}px: room between the title and the photo`).toBeGreaterThan(8);
+        expect(title.x - (photo.x + photo.width), `${width}px: room between the photo and the title`).toBeGreaterThan(8);
         if (width >= 1068) expect(card.width, `${width}px: the card`).toBeGreaterThan(400);
       }
     });
@@ -343,7 +343,8 @@ test.describe('one link name, one destination', () => {
     for (const route of routesOf('/research/')) {
       await openAt(page, route, 1440);
       expect(await sameNameOtherPlace(page), route).toEqual([]);
-      await expect(page.locator('main a[href="https://github.com/Lunecid/PUBG_Lab"]'), route).toHaveAccessibleName('Code (ACM SAC 2027)');
+      const code = route.startsWith('/en/') ? 'Code' : '코드';
+      await expect(page.locator('main a[href="https://github.com/Lunecid/PUBG_Lab"]'), route).toHaveAccessibleName(`${code} (ACM SAC 2027)`);
     }
   });
 });

@@ -8,7 +8,7 @@ const PAGES = [
   { base: '/', ids: ['featured-projects', 'research-highlight', 'patch-notes', 'hello'], fill: 1 },
   { base: '/projects/', ids: ['project-list'], fill: 0 },
   { base: '/projects/school-zone-blindspots/', ids: [], fill: 0 },
-  { base: '/research/', ids: ['growth', 'interests', 'publications', 'in-progress'], fill: 0 },
+  { base: '/research/', ids: ['publications', 'in-progress', 'interests', 'growth'], fill: 0 },
   { base: '/records/', ids: ['profile', 'education', 'publications', 'projects', 'awards', 'inventory', 'skills', 'documents'], fill: 1 },
 ] as const;
 const WIDTHS = [375, 768, 1280] as const;

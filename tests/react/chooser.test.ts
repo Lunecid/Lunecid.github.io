@@ -1,7 +1,7 @@
 // The opening's script: the arrow keys between the two roads, and the walk down the chosen one before its link is followed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { WALK_MS, initChooser } from '../../src/scripts/chooser';
+import { STAY_MS, WALK_MS, initChooser } from '../../src/scripts/chooser';
 
 let natives: string[] = [];
 let walks: string[] = [];
@@ -133,6 +133,54 @@ describe('the fork', () => {
     click(m.data);
     vi.advanceTimersByTime(WALK_MS);
     expect(walks).toEqual(['/game/', '/data/']);
+  });
+
+  it('a page that is still here long after the walk stands at the crossing again', () => {
+    click(m.game);
+    vi.advanceTimersByTime(WALK_MS + STAY_MS - 1);
+    expect(m.fork.hasAttribute('data-walk')).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect([m.fork.hasAttribute('data-walk'), m.gameRoad.hasAttribute('data-walking')]).toEqual([false, false]);
+    click(m.data);
+    vi.advanceTimersByTime(WALK_MS);
+    expect(walks).toEqual(['/game/', '/data/']);
+  });
+
+  it('a page left during the walk does not walk on when it returns', () => {
+    click(m.game);
+    window.dispatchEvent(new Event('pagehide'));
+    vi.advanceTimersByTime(WALK_MS + STAY_MS);
+    expect(walks).toEqual([]);
+  });
+
+  it('the signpost goes when a reader\'s own text settings make the words reach its arms, and comes back', async () => {
+    const at = (el: Element, top: number, height = 0): void => { el.getBoundingClientRect = () => ({ top, height }) as DOMRect; };
+    let measure = (): void => {};
+    vi.stubGlobal('ResizeObserver', class { constructor(done: () => void) { measure = done; } observe(): void {} });
+    m = mount(`<div data-chooser>${['game', 'data'].map((id) => road(id, `/cv/${id}.pdf`).replace('<h2>', '<div class="road__txt"></div><h2>')).join('')}<div class="fork__sign"></div></div>`);
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } });
+    initChooser(document, { navigate: () => {} });
+    await Promise.resolve();
+    const [left, right] = [...document.querySelectorAll('.road__txt')];
+    at(document.querySelector('.fork__sign')!, 100, 1000); // its arms end at 456
+    at(left!, 470);
+    at(right!, 480);
+    measure();
+    expect(m.fork.hasAttribute('data-crowded')).toBe(false);
+    at(right!, 440);
+    measure();
+    expect(m.fork.hasAttribute('data-crowded')).toBe(true);
+    at(right!, 480);
+    measure();
+    expect(m.fork.hasAttribute('data-crowded')).toBe(false);
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, 'fonts');
+  });
+
+  it('the script and the sheet place the arms of the signpost by one number', () => {
+    const share = Number(/const ARMS = ([\d.]+);/.exec(readFileSync('src/scripts/chooser.ts', 'utf8'))?.[1]);
+    const below = Number(/var\(--txt\) \/ ([\d.]+)/.exec(readFileSync('src/styles/chooser.css', 'utf8'))?.[1]);
+    expect(share + below).toBeCloseTo(1, 6);
   });
 
   it('wires nothing without exactly two roads', () => {

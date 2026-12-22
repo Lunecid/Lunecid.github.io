@@ -29,13 +29,13 @@ afterEach(() => {
 });
 
 describe('initGrowthReveal', () => {
-  it('a part comes on when most of it is on screen, once', () => {
+  it('a part comes on when a third of it is on screen, once', () => {
     initGrowthReveal();
     expect([...watch.seen].map((el) => el.id)).toEqual(['chart', 'a', 'b', 'c']);
     watch.show('chart', 0);
-    watch.show('chart', 0.45);
+    watch.show('chart', 0.2);
     expect(lit()).toEqual([]);
-    watch.show('chart', 0.6);
+    watch.show('chart', 0.3);
     expect(lit()).toEqual(['chart']);
     expect(watch.seen.has(document.getElementById('chart')!)).toBe(false);
   });
@@ -44,7 +44,7 @@ describe('initGrowthReveal', () => {
     initGrowthReveal();
     watch.show('chart', 0.2, 399);
     expect(lit()).toEqual([]);
-    watch.show('chart', 0.3, 400);
+    watch.show('chart', 0.2, 400);
     expect(lit()).toEqual(['chart']);
   });
 

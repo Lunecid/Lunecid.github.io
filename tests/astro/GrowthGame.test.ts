@@ -165,7 +165,7 @@ describe('game/Growth.astro: the growth picture as a quest log in neon', () => {
 
   it('one module script, no inline handler, nothing of the museum', () => {
     const parts = ['Growth', 'GrowthTube', 'GrowthLog'].map((name) => readSource(`src/components/game/${name}.astro`));
-    expect(parts[0]).toMatch(/<script>\s*import \{ initGrowthReveal \} from '..\/..\/scripts\/growth-reveal';/);
+    for (const name of ['growth-notes', 'growth-reveal']) expect(parts[0]).toMatch(new RegExp(`<script>[\\s\\S]*from '../../scripts/${name}';[\\s\\S]*</script>`));
     expect(parts.join('').match(/<script\b/g)).toHaveLength(1);
     expect(parts.join('')).not.toMatch(/\son[a-z]+=|\/museum\//);
   });

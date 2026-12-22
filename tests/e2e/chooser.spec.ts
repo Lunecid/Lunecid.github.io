@@ -78,6 +78,81 @@ test.describe('two roads of equal weight', () => {
     });
   }
 
+  // WCAG 2.2 SC 1.4.12: the spacing a reader may set
+  for (const [width, height] of [[1440, 900], [1024, 768], [844, 390], [768, 1024], [390, 844], [320, 640]] as const) {
+    test(`${width}×${height}: with the reader's own text spacing no words meet, both roads stay the same size, and the post steps back where they need its place`, async ({ page }) => {
+      for (const route of ['/', '/en/']) {
+        await openAt(page, route, width, height);
+        await page.evaluate(() => {
+          const wide = new CSSStyleSheet();
+          wide.replaceSync('* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }');
+          document.adoptedStyleSheets.push(wide);
+        });
+        await page.waitForTimeout(150); // the roads hear of their words' new size with the next frames
+        const met = await page.evaluate(() => {
+          const words = [...document.querySelectorAll('.fork__name, .road__role, .road__line, .road__btn, .road__cv, .nt-header a')].map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return { name: `${el.className} "${el.textContent!.trim().slice(0, 16)}"`, r: range.getBoundingClientRect() };
+          });
+          const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          const found = words.flatMap((a, i) => words.slice(i + 1).filter((b) => meets(a.r, b.r)).map((b) => `${a.name} × ${b.name}`));
+          const post = document.querySelector<HTMLElement>('.fork__post')!;
+          if (post.checkVisibility({ visibilityProperty: true })) {
+            // the arms of the post in its picture
+            const p = post.getBoundingClientRect();
+            const arms = new DOMRect(p.left + 0.06 * p.width, p.top + 0.165 * p.height, 0.86 * p.width, 0.191 * p.height);
+            found.push(...words.filter((word) => meets(word.r, arms)).map((word) => `the post × ${word.name}`));
+          }
+          for (const el of document.querySelectorAll('.road')) {
+            const r = el.getBoundingClientRect();
+            for (const w of el.querySelectorAll('.road__role, .road__line, .road__btn, .road__cv')) {
+              const box = w.getBoundingClientRect();
+              if (box.left < r.left || box.right > r.right + 1 || box.top < r.top || box.bottom > r.bottom + 1) found.push(`${w.className} leaves its road`);
+            }
+          }
+          const [night, day] = [...document.querySelectorAll('.road')].map((el) => el.getBoundingClientRect());
+          return { words: words.length, found, uneven: Math.max(Math.abs(night!.height - day!.height), Math.abs(night!.width - day!.width)) > 1 };
+        });
+        expect(met.words, route).toBeGreaterThanOrEqual(10);
+        expect(met.found, route).toEqual([]);
+        expect(met.uneven, `${route}: one road larger than the other`).toBe(false);
+      }
+    });
+  }
+
+  for (const [width, height] of [[1280, 800], [768, 1024], [390, 844], [320, 640]] as const) {
+    test(`${width}×${height}: with the browser's type set twice as large no words meet or break inside, and nothing runs off to the side`, async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      for (const route of ['/', '/en/']) {
+        await openAt(page, route, width, height);
+        const look = await page.evaluate(() => {
+          const words = [...document.querySelectorAll('.fork__name, .road__role, .road__line, .road__btn, .road__cv, .nt-header a')].map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return { name: `${el.className} "${el.textContent!.trim().slice(0, 16)}"`, r: range.getBoundingClientRect() };
+          });
+          const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          const found = words.flatMap((a, i) => words.slice(i + 1).filter((b) => meets(a.r, b.r)).map((b) => `${a.name} × ${b.name}`));
+          // a word whose letters stand on two lines
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.parentElement!.checkVisibility() || node.parentElement!.closest('script, style, .sr-only, .skip-link')) continue;
+            for (const { 0: word, index } of node.nodeValue!.matchAll(/\S+/g)) {
+              range.setStart(node, index);
+              range.setEnd(node, index + word.length);
+              if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) found.push(`"${word}" is cut`);
+            }
+          }
+          return { root: getComputedStyle(document.documentElement).fontSize, found, sideways: document.documentElement.scrollWidth - innerWidth };
+        });
+        expect(look, route).toEqual({ root: '32px', found: [], sideways: 0 });
+      }
+    });
+  }
+
   test('each side names its version, leads to its home and offers its own résumé; Tab and the arrow keys go game → data', async ({ page }) => {
     await openAt(page, '/', 1440);
     await expect(page.locator('main h1')).toHaveText('백성은');
@@ -88,8 +163,11 @@ test.describe('two roads of equal weight', () => {
     expect(await cv('data')).toMatch(/\.pdf$/);
     expect(await cv('game')).not.toBe(await cv('data'));
 
+    // the page has no footer: the privacy page, which says what a visit leaves behind, stands beside the language
+    await expect(page.locator('.nt-header a').first()).toHaveAttribute('href', '/privacy/');
+
     const order: string[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await page.keyboard.press('Tab');
       order.push(await page.evaluate(() => document.activeElement?.getAttribute('data-choose-variant') ?? document.activeElement?.className ?? ''));
       const ring = await page.evaluate(() => (document.activeElement && document.activeElement !== document.body ? [getComputedStyle(document.activeElement).outlineStyle, getComputedStyle(document.activeElement).outlineWidth] : null));

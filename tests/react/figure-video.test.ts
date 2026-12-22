@@ -55,7 +55,7 @@ describe('initFigureVideos (src/scripts/figure-video.ts)', () => {
     expect(playSpy).not.toHaveBeenCalled();
   });
 
-  it('with motion on, plays once when it comes into view, over the still, and stops on its last frame', () => {
+  it('with motion on, plays once when it comes into view, over the still; at its end the still is back with its button', () => {
     const { box, video, button, playSpy } = figure();
     initFigureVideos(document, { io, reduced: () => false });
     FakeIO.all[0]?.report(true);
@@ -65,8 +65,29 @@ describe('initFigureVideos (src/scripts/figure-video.ts)', () => {
     expect(button.hidden).toBe(true);
     expect(FakeIO.all[0]?.disconnected).toBe(true);
     video.dispatchEvent(new Event('ended'));
-    expect(box.dataset.figvidState).toBe('ended');
-    expect(video.hidden).toBe(false); // the last frame, which is the still, with the controls to replay
+    expect(box.dataset.figvidState).toBe('still');
+    expect(video.hidden).toBe(true);
+    expect(button.hidden).toBe(false);
+    expect(document.activeElement).toBe(document.body); // it was started by the page, so it moves no focus
+  });
+
+  it('at its end the focus goes from the video to the button that plays it again', () => {
+    const { video, button, playSpy } = figure();
+    initFigureVideos(document, { io, reduced: () => false });
+    button.click();
+    video.dispatchEvent(new Event('ended'));
+    expect(document.activeElement).toBe(button);
+    button.click();
+    expect(playSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('a framed work (data-figvid="wait") plays only when its button is pressed', () => {
+    const { box, button, playSpy } = figure();
+    box.dataset.figvid = 'wait';
+    initFigureVideos(document, { io, reduced: () => false });
+    expect(FakeIO.all).toHaveLength(0);
+    button.click();
+    expect(playSpy).toHaveBeenCalledTimes(1);
   });
 
   it('under reduced motion it never starts by itself; the button starts it and moves focus to the video', () => {

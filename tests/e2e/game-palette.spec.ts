@@ -114,8 +114,7 @@ function colourMisuse(page: Page): Promise<{ looked: number; found: string[] }> 
     const found: string[] = [];
     let looked = 0;
     for (const el of document.querySelectorAll('body *')) {
-      // the emblems of the two ranks wear their own game's colours
-      if (el.closest('.sr-only, .rec__stage') || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      if (el.closest('.sr-only') || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
       looked++;
       // the tubes, lines and glows are drawn with borders, shadows and gradients, many of them on ::before and ::after
       for (const part of [null, '::before', '::after']) {
@@ -187,10 +186,11 @@ test.describe('the game version’s colours', () => {
         for (const [base, places] of pages) {
           for (const route of [base, `/en${base}`]) {
             await openAt(page, route, width, height);
-            // the letters alone, without their glow, on a still page, with no unlock note over them
+            // the letters alone, without their glow, on a still page, with no unlock note over them; a place as high as the
+            // window stands in it whole
             await page.evaluate(() => {
               const still = new CSSStyleSheet();
-              still.replaceSync('*, *::before, *::after { text-shadow: none !important; animation: none !important; transition: none !important; } .ach-toast-region { display: none !important; } [data-bare] * { color: transparent !important; }');
+              still.replaceSync('*, *::before, *::after { text-shadow: none !important; animation: none !important; transition: none !important; scroll-margin: 0 !important; } :root { scroll-padding: 0 !important; } .ach-toast-region { display: none !important; } [data-bare] * { color: transparent !important; }');
               document.adoptedStyleSheets.push(still);
             });
             for (const selector of places) {

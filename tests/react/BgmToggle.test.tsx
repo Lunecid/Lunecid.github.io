@@ -306,6 +306,43 @@ describe('BgmToggle', () => {
     expect(JSON.parse(sessionStorage.getItem(BGM_TIME_KEY)!)).toMatchObject({ t: 55 });
   });
 
+  describe('back through the page cache', () => {
+    const back = (persisted = true): boolean => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted }));
+
+    it('the track the leaving press faded out comes back up; an ordinary load changes nothing', async () => {
+      const user = userEvent.setup();
+      mount('<a href="/records/">records</a>');
+      await user.click(screen.getByRole('button', { name: 'BGM' }));
+      await vi.waitFor(() => expect(lastAudio().play).toHaveBeenCalled());
+      fireEvent.click(screen.getByText('records'));
+      const ramps = lastGain().gain.linearRampToValueAtTime;
+      const before = ramps.mock.calls.length;
+      back(false);
+      expect(ramps.mock.calls.length).toBe(before);
+      back();
+      expect(ramps.mock.calls.at(-1)?.[0]).toBe(BGM_VOLUME);
+    });
+
+    it('turned off on the page between: it stops here too', async () => {
+      const user = userEvent.setup();
+      const button = mount();
+      await user.click(button);
+      await vi.waitFor(() => expect(lastAudio().play).toHaveBeenCalled());
+      localStorage.setItem(STORAGE_KEYS.sound, 'off');
+      back();
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      expect(lastGain().gain.linearRampToValueAtTime.mock.calls.at(-1)).toEqual([0, BGM_FADE_OUT]);
+    });
+
+    it('turned on on the page between: it plays here too', async () => {
+      const button = mount();
+      localStorage.setItem(STORAGE_KEYS.sound, 'on');
+      back();
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      await vi.waitFor(() => expect(lastAudio().play).toHaveBeenCalledTimes(1));
+    });
+  });
+
   it('hidden tab pauses and visible tab resumes when on', async () => {
     const user = userEvent.setup();
     mount();

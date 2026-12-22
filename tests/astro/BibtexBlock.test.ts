@@ -5,30 +5,26 @@ import { readSource, renderAstro } from './helpers';
 const BIBTEX = '@inproceedings{baek2026killconditioned,\n  author    = {Baek, Seongeun and Kwon, Joonho},\n  booktitle = {2026 IEEE Conference on Games (CoG)},\n  year      = {2026}\n}\n';
 
 describe('BibtexBlock.astro', () => {
-  it('a labelled section with a BibTeX h2, one block span per source line and no scroll region', async () => {
-    const html = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX } });
-    expect(html).toMatch(/<section(?=[^>]*id="bibtex")(?=[^>]*aria-labelledby="bibtex-title")(?=[^>]*data-bib)[^>]*>/);
-    expect(html).toMatch(/<h2[^>]*id="bibtex-title"[^>]*>BibTeX<\/h2>/);
+  it('one block span per source line and no scroll region', async () => {
+    const html = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX, id: 'pub-bib' } });
     const lines = [...html.matchAll(/<span class="bib__line"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
     expect(lines).toEqual(BIBTEX.trimEnd().split('\n'));
     expect(html).not.toMatch(/<pre[^>]*tabindex/); // lines wrap; nothing scrolls
   });
 
-  it('copy button: three stacked labels (복사 / 복사했습니다 / 복사 실패), described by the heading; a polite status region', async () => {
-    const html = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX } });
-    expect(html).toMatch(/<button(?=[^>]*type="button")(?=[^>]*data-bib-copy)(?=[^>]*data-state="idle")(?=[^>]*aria-describedby="bibtex-title")[^>]*>/);
-    expect(html).toMatch(/<span data-label="idle"[^>]*>복사<\/span>/);
-    expect(html).toMatch(/<span data-label="done"[^>]*>복사했습니다<\/span>/);
-    expect(html).toMatch(/<span data-label="fail"[^>]*>복사 실패<\/span>/);
+  it('copy button: three stacked labels (복사 / 복사했습니다 / 복사 실패); a polite status region', async () => {
+    const html = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX, id: 'pub-bib' } });
+    expect(html).toMatch(/<button(?=[^>]*type="button")(?=[^>]*data-bib-copy)(?=[^>]*data-state="idle")[^>]*>/);
+    for (const [state, label] of [['idle', '복사'], ['done', '복사했습니다'], ['fail', '복사 실패']]) expect(html).toMatch(new RegExp(`<span data-label="${state}"[^>]*>${label}<`));
     expect(html).toMatch(/<p(?=[^>]*class="sr-only")(?=[^>]*role="status")(?=[^>]*data-done="BibTeX를 클립보드에 복사했습니다\.")[^>]*><\/p>/);
 
-    const en = await renderAstro(BibtexBlock, { props: { lang: 'en', bibtex: BIBTEX } });
-    expect(en).toMatch(/<span data-label="idle"[^>]*>Copy<\/span>/);
+    const en = await renderAstro(BibtexBlock, { props: { lang: 'en', bibtex: BIBTEX, id: 'pub-bib' } });
+    expect(en).toMatch(/<span data-label="idle"[^>]*>Copy</);
     expect(en).toMatch(/data-done="BibTeX copied to the clipboard\."/);
   });
 
-  it('heading={false} (inside a paper\'s fold): no h2 and no region landmark, the copy button names itself', async () => {
-    const html = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX, id: 'pub-bib', heading: false } });
+  it('no heading and no region landmark of its own (it lies in a paper\'s fold or under its sheet): the copy button names itself', async () => {
+    const html = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX, id: 'pub-bib' } });
     expect(html).toMatch(/<div(?=[^>]*id="pub-bib")(?=[^>]*class="bib")(?=[^>]*data-bib)[^>]*>/);
     expect(html).not.toMatch(/<section/);
     expect(html).not.toMatch(/<h2/);

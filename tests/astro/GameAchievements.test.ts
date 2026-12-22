@@ -66,11 +66,20 @@ describe('GameAchievements (내 게임 업적)', () => {
     expect(html.match(/<time datetime="(\d{4}-\d{2}-\d{2})"/g)).toHaveLength(3);
   });
 
-  it('the drawings and their tier word are decoration; the medal carries the rank', async () => {
+  it('each panel hangs under its neon sign, which is decoration: the words under it say what it stands for', async () => {
     const html = await render('ko');
-    expect(html).toMatch(/<text class="hsq__num"[^>]*>293<\/text>/);
-    expect(html.match(/<svg class="(gm__emblem|hsq__medal)"[^>]*aria-hidden="true"/g)).toHaveLength(2);
-    expect([...html.matchAll(/<p[^>]*class="rec__tier"[^>]*aria-hidden="true"[^>]*>([^<]*)<\/p>/g)].map((m) => m[1])).toEqual(records.filter((_, i) => i !== 1).map((r) => r.tier?.en));
+    const signs = [...html.matchAll(/<div class="rec__sign" data-sign="(\w+)"[^>]*>\s*<img\b([^>]*)>\s*<\/div>\s*<h3/g)];
+    expect(signs.map((m) => m[1])).toEqual(['crown', 'wreath']);
+    for (const [, , img] of signs) {
+      expect(img).toMatch(/\salt(?:=""|\s|$)/);
+      expect(img).toMatch(/loading="lazy"/);
+    }
+    expect(html).not.toMatch(/rec__tier|<text\b/);
+  });
+
+  it('a game without a sign stops the build', async () => {
+    const all = props('ko');
+    await expect(renderAstro(GameAchievements, { props: { ...all, records: [{ ...all.records[0]!, game: 'lol' }] } })).rejects.toThrow(/no sign for game 'lol'/);
   });
 
   it('the trigger: data-viewer="game-records", data-viewer-id = the record id, no data-cert-id; no-JS href = a /_astro/ WebP', async () => {
@@ -82,7 +91,7 @@ describe('GameAchievements (내 게임 업적)', () => {
       expect(attr(tag, 'href')).toMatch(/^\/_astro\/[a-z0-9-]+\.1280w\.webp$/);
       expect(tag).not.toMatch(/data-cert-id/);
       expect(attr(tag, 'aria-haspopup')).toBe('dialog');
-      expect(attr(tag, 'data-viewer-label')).toBe('기록 증빙');
+      expect(attr(tag, 'data-viewer-label')).toBe('기록 스크린샷');
       expect(Number(attr(tag, 'data-viewer-w'))).toBeGreaterThan(0);
       expect(Number(attr(tag, 'data-viewer-h'))).toBeGreaterThan(0);
       expect(attr(tag, 'data-viewer-srcset')).toMatch(/ 640w, /);
@@ -95,13 +104,13 @@ describe('GameAchievements (내 게임 업적)', () => {
     expect(html).not.toMatch(/<button\b/);
     // three links with the same words are told apart by the record and its account
     expect([...html.matchAll(/class="ev__label"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => text(m[1]))).toEqual([
-      '증빙 보기 · 그랜드마스터 달성 · 루네시드#Lune', '증빙 보기 · 그랜드마스터 달성 · 하트눈#KR1', '증빙 보기 · 정규전 전설 · 최고 293위 · SEK#31221',
+      '스크린샷 보기 · 그랜드마스터 달성 · 루네시드#Lune', '스크린샷 보기 · 그랜드마스터 달성 · 하트눈#KR1', '스크린샷 보기 · 정규전 전설 · 최고 293위 · SEK#31221',
     ]);
   });
 
   it('the screenshots are lazy with width and height, inside the trigger, alt = what the screenshot shows', async () => {
     const html = await render('ko');
-    const imgs = html.match(/<img\b[^>]*>/g) ?? [];
+    const imgs = (html.match(/<img\b[^>]*>/g) ?? []).filter((img) => attr(img, 'alt')); // the signs have no text
     expect(imgs).toHaveLength(3);
     imgs.forEach((img, i) => {
       expect(attr(img, 'loading')).toBe('lazy');
@@ -140,13 +149,11 @@ describe('GameAchievements (내 게임 업적)', () => {
     expect(body).not.toMatch(/스크린샷|달성|본계정|부계정|정규전|전설|그랜드마스터/);
   });
 
-  it('colours are tokens only; the light sweep runs once, transform and opacity only, with both reduce paths', () => {
+  it('colours are tokens only, nothing moves by itself, and the signs stay off paper', () => {
     const src = readSource('src/components/player-log/GameAchievements.astro');
     const css = src.slice(src.indexOf('<style>'));
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
-    expect(css).toMatch(/animation: game-ach-glint var\(--dur-glint\) ease-in-out 1;/);
-    expect(css).not.toMatch(/infinite/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.glint \{ animation: none !important; \}/);
-    expect(css).toMatch(/:root\[data-motion="reduce"\] \.glint \{ animation: none !important; \}/);
+    expect(css).not.toMatch(/animation|@keyframes/);
+    expect(css).toMatch(/@media print \{[\s\S]*\.rec__sign, \.ev__label \{ display: none; \}/);
   });
 });

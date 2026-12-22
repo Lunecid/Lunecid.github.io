@@ -13,14 +13,14 @@ describe('Figure.astro', () => {
     const en = await render({ lang: 'en', alt: 'Bar chart of district scores', caption: 'Districts ranked by total score.', number: 2 });
     // the id the body's citation links to sits on the <figure>, never on the figcaption
     expect(en).toMatch(/<figure id="figure-2" class="fig"/);
-    expect(en).toMatch(/<figcaption[^>]*><b[^>]*>Figure 2<\/b> Districts ranked by total score\.<\/figcaption>/);
+    expect(en).toMatch(/<figcaption data-full="View full size"[^>]*><span class="fig__say"[^>]*><b[^>]*>Figure 2<\/b> Districts ranked by total score\.<\/span><\/figcaption>/);
     expect(en.match(/<a /g)).toHaveLength(1);
     for (const attr of ['aria-label="View full size · Figure 2"', 'data-viewer="figures"', 'aria-haspopup="dialog"', 'data-viewer-label="Figure 2"', 'data-viewer-caption="Districts ranked by total score."', 'data-viewer-alt="Bar chart of district scores"']) expect(link(en)).toContain(attr);
     expect(link(en)).toMatch(/ href="[^"]+"/);
     expect(en).toMatch(/<span[^>]*>View full size<\/span><\/a>/);
     expect(en).toMatch(/<img[^>]*alt="Bar chart of district scores"/);
     const ko = await render({ number: 2 });
-    expect(ko).toMatch(/<figcaption[^>]*><b[^>]*>그림 2<\/b> 행정동별 합계 점수 순위\.<\/figcaption>/);
+    expect(ko).toMatch(/<figcaption data-full="크게 보기"[^>]*><span class="fig__say"[^>]*><b[^>]*>그림 2<\/b> 행정동별 합계 점수 순위\.<\/span><\/figcaption>/);
     expect(link(ko)).toContain('aria-label="크게 보기 · 그림 2"');
     expect(ko).toMatch(/>크게 보기<\/span><\/a>/);
   });
@@ -28,7 +28,7 @@ describe('Figure.astro', () => {
   it('without a number: no id, no label, the link names the picture; without a caption no figcaption', async () => {
     const html = await render({ class: 'story-fig' });
     expect(html).toMatch(/<figure class="fig story-fig"/);
-    expect(html).toMatch(/<figcaption[^>]*>\s*행정동별 합계 점수 순위\.<\/figcaption>/);
+    expect(html).toMatch(/<figcaption[^>]*><span class="fig__say"[^>]*>\s*행정동별 합계 점수 순위\.<\/span><\/figcaption>/);
     expect(link(html)).toContain('aria-label="크게 보기 · 막대그래프"');
     expect(await render({ caption: null })).not.toContain('<figcaption');
   });
@@ -69,7 +69,9 @@ describe('Figure.astro', () => {
     expect(src).toMatch(/\.fig :global\(\.fig__full\) \{ position: absolute; inset: 0;/);
     expect(src).toMatch(/\.fig__pic span \{ position: absolute; top: 100%; right: 0;[^}]*min-height: var\(--tap\);/);
     // the caption leaves the words their room, so they never lie on it
-    expect(src).toMatch(/figcaption \{ min-height: var\(--tap\); padding: \.75rem 6\.5rem 0 0;/);
+    expect(src).toMatch(/figcaption \{ [^}]*min-height: var\(--tap\);/);
+    // the room the caption keeps for the link is as wide as the link's own words, whatever their size and spacing
+    expect(src).toMatch(/figcaption::before \{ content: attr\(data-full\);[^}]*visibility: hidden;/);
     expect(src).toMatch(/@media print \{ \.fig :global\(\.fig__full\) \{ display: none; \}/);
   });
 
@@ -81,20 +83,28 @@ describe('Figure.astro', () => {
   });
 
   // An optional table of the figure's data ("표로 보기"); each column header is resolved per page language.
-  const table = { columns: [{ ko: '열 가', en: 'Column A' }, { ko: '열 나', en: 'Column B' }], rows: [['행 1', '0.5'], ['행 2', '−1.5']] };
+  const table = {
+    columns: [{ ko: '열 가', en: 'Column A' }, { ko: '열 나', en: 'Column B' }, { ko: '열 다', en: 'Column C' }],
+    rows: [['1', '0.5', '없음'], ['2', '−12,790.4', '3']],
+  };
 
-  it('the table of its data stands after the caption: headers in the page language, the first cell a row header, numbers right-aligned', async () => {
+  it('the table of its data stands after the caption: headers in the page language, the first cell a row header, a column of numbers flush right with its heading', async () => {
     const ko = await render({ number: 2, table });
     expect(ko).toMatch(/<\/figcaption>\s*<details class="chart__table" data-screen-only[^>]*>\s*<summary class="chart__summary" id="figure-2-table"[^>]*>표로 보기<\/summary>/);
     expect(ko).toMatch(/<div class="chart__table-scroll" data-table-scroll data-label-id="figure-2-table"/);
     expect(ko).toMatch(/<table[^>]*>\s*<caption class="sr-only"[^>]*>행정동별 합계 점수 순위\.<\/caption>/); // named by the figure's caption
-    expect(ko).toMatch(/<th scope="col"[^>]*>열 가<\/th><th scope="col"[^>]*>열 나<\/th>/);
-    expect(ko).toMatch(/<tr[^>]*><th scope="row"[^>]*>행 1<\/th><td class="num"[^>]*>0\.5<\/td><\/tr>/);
-    expect(ko).toMatch(/<td class="num"[^>]*>−1\.5<\/td>/);
+    const cells = [...ko.matchAll(/<(th|td)([^>]*)>([^<]*)<\/\1>/g)].map((m) => [m[3], /scope="(\w+)"/.exec(m[2]!)?.[1] ?? null, m[2]!.includes('chart__no')]);
+    expect(cells).toEqual([
+      ['열 가', 'col', false], ['열 나', 'col', true], ['열 다', 'col', false],
+      // the first column names the rows, also where the names are numbers (a ranking); a column with one word is words
+      ['1', 'row', false], ['0.5', null, true], ['없음', null, false],
+      ['2', 'row', false], ['−12,790.4', null, true], ['3', null, false],
+    ]);
+    expect(readSource('src/components/common/FigureTable.astro')).toMatch(/\.chart__no \{[^}]*text-align: right;/);
     expect(ko).not.toContain('Column A');
     expect(ko.indexOf('</details>')).toBeLessThan(ko.indexOf('</figure>'));
     const en = await render({ lang: 'en', number: 3, table });
-    expect(en).toMatch(/<th scope="col"[^>]*>Column A<\/th>/);
+    expect(en).toMatch(/<th[^>]*>Column A<\/th>/);
     expect(en).toMatch(/<summary[^>]*id="figure-3-table"[^>]*>View as table<\/summary>/);
     expect(en).not.toContain('열 가');
     expect(await render({ number: 2 })).not.toMatch(/<details|chart__table/);

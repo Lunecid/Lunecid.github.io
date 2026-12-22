@@ -45,8 +45,8 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
     const en = resolveIdentity(gameVariant, 'en', facts);
     expect(ko.headline).toBe('게임 데이터 분석가 · 연구자');
     expect(en.headline).toBe('Game Data Analyst · Researcher');
-    expect(ko.siteTitle).toBe('백성은 · 게임 데이터 분석가·연구자');
-    expect(en.siteTitle).toBe('Seongeun Baek · Game Data Analyst & Researcher');
+    expect(ko.siteTitle).toBe('백성은 · 게이머 & 게임 데이터 분석가');
+    expect(en.siteTitle).toBe('Seongeun Baek · Gamer & Game Data Analyst');
     expect(ko.tagline).toBe('플레이어를 예측하는 데서 멈추지 않고, 이해하는 데이터를 만듭니다.');
     expect(en.tagline).toBe('Beyond predicting players: building data that explains them.');
     // owner 2026-12-10 (named): the Ph.D. is decided — the status names the GIST admission instead of preparing for both
@@ -82,20 +82,20 @@ describe('versions (spec §4.2, contract §1.6–§1.7)', () => {
     expect(NEUTRAL_IDENTITY.siteTitle).toEqual({ ko: '백성은', en: 'Seongeun Baek' });
     expect(NEUTRAL_IDENTITY.oneLiner).toEqual({
       ko: '데이터로 사람의 행동을 읽는 분석가입니다. 보고 싶은 포트폴리오를 고르세요.',
-      en: 'I read human behaviour from data. Choose the portfolio you want to see.',
+      en: 'I read human behavior from data. Choose the portfolio you want to see.',
     });
   });
 
   it('pageMetaFor: version override first, else the common PAGE_META; tokens resolved', () => {
-    expect(pageMetaFor('home', 'ko', 'game', facts)).toEqual({ title: '백성은 · 게임 데이터 분석가·연구자', description: '게임 데이터 분석가·연구자 백성은의 포트폴리오. 연구, 프로젝트, 이력서, 플레이 로그.' });
-    expect(pageMetaFor('home', 'en', 'game', facts).title).toBe('Seongeun Baek · Game Data Analyst & Researcher');
+    expect(pageMetaFor('home', 'ko', 'game', facts)).toEqual({ title: '백성은 · 게이머 & 게임 데이터 분석가', description: '게이머이자 게임 데이터 분석가인 백성은의 포트폴리오. 연구, 프로젝트, 이력서, 플레이 로그.' });
+    expect(pageMetaFor('home', 'en', 'game', facts).title).toBe('Seongeun Baek · Gamer & Game Data Analyst');
     expect(pageMetaFor('records', 'ko', 'game', facts).description).toBe('학력, 수상, 자격, 기술과 이력서 PDF.'); // owner 2026-11-28: the fit table is no longer named
     expect(pageMetaFor('home', 'ko', 'data', facts)).toEqual({ title: '백성은 · 데이터 사이언티스트 & 분석가', description: '데이터 사이언티스트이자 분석가인 백성은의 포트폴리오. 연구, 프로젝트, 이력서.' });
     expect(pageMetaFor('home', 'en', 'data', facts)).toEqual({ title: 'Seongeun Baek · Data Scientist & Analyst', description: 'Portfolio of Seongeun Baek, data scientist and analyst. Research, projects, and résumé.' });
     expect(pageMetaFor('records', 'ko', 'data', facts)).toEqual({ title: '기록·이력서 · 백성은', description: '학력, 수상, 자격, 기술과 이력서 PDF.' });
     expect(pageMetaFor('records', 'en', 'data', facts)).toEqual(pageMetaFor('records', 'en', 'game', facts));
-    expect(pageMetaFor('projects', 'ko', 'data', facts).description).toBe('공공데이터 경진대회, 부산시·부산테크노파크 데이토리 랩(Datory Lab) 과제, 멀티캠퍼스 부트캠프 프로젝트와 연구에서 한 데이터 분석 사례 연구입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.');
-    expect(pageMetaFor('projects', 'en', 'data', facts)).toEqual({ title: 'Projects · Seongeun Baek', description: 'Data analysis case studies from a public-data competition, a Busan Technopark Datory Lab task, a Multicampus bootcamp and research, with my role in each.' });
+    expect(pageMetaFor('projects', 'ko', 'data', facts).description).toBe('공공데이터 경진대회, 부산시·부산테크노파크 DatoryLab 과제, LG Aimers 해커톤, 수업과 멀티캠퍼스 부트캠프에서 한 데이터 분석 프로젝트입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.');
+    expect(pageMetaFor('projects', 'en', 'data', facts)).toEqual({ title: 'Projects · Seongeun Baek', description: 'Data analysis projects from a public-data contest, a Busan Technopark DatoryLab task, the LG Aimers hackathon, a course and a bootcamp, with my role in each.' });
     expect(pageMetaFor('projects', 'ko', 'game', facts)).toEqual(PAGE_META.projects.ko);
     expect(pageMetaFor('research', 'en', 'data', facts)).toEqual({ title: 'Research · Seongeun Baek', description: 'Papers on engagement outcome prediction and on how the evaluation unit changes design conclusions, plus work in progress and research interests.' });
     expect(pageMetaFor('research', 'en', 'game', facts)).toEqual(PAGE_META.research.en);
@@ -114,7 +114,7 @@ describe('the general version\'s final copy (P2-9, spec §10.1)', () => {
   // implication ("일반버전에서 강조해야할 점(일반화된 함의)"); no game name, unlike the game version's sentence
   it('about: the owner\'s wording, facts only, 합니다체, with the venue through its token', () => {
     expect(dataVariant.identity.about.ko).toBe('부산대학교 데이터사이언스전문대학원 석사과정에 재학하고 있습니다. 공공데이터 경진대회에서 주제 제안부터 데이터 처리, 예측 모델, 공간 매핑, 시각화까지 전 과정을 함께했고, 팀 프로젝트에서는 주제 선정과 데이터 수집·전처리, 시각화, 웹페이지 구현을 맡았습니다. 공개 경기 기록으로 교전 결과를 예측한 연구를 {pub.cog-2026-engagement.venueShort}에서 구두 발표했습니다. 평가 지표가 비교하는 쌍이 결정이 비교하는 쌍과 다르면 모델 설계의 결론이 바뀐다는 연구는 {pub.sac-2027-evaluation-units.venueShort} 정규 논문으로 채택되었습니다.');
-    expect(dataVariant.identity.about.en).toBe('I am an M.S. student at the Graduate School of Data Science, Pusan National University. In a public-data competition I took part in the whole process, from proposing the topic to data processing, the predictive model, spatial mapping and visualization; in team projects I handled topic selection, data collection and preprocessing, visualization and building a website. I presented a study that predicts engagement outcomes from public match records as an oral paper at {pub.cog-2026-engagement.venueShort}. A study showing that design conclusions change when a metric compares other pairs than the decision it serves was accepted to {pub.sac-2027-evaluation-units.venueShort} as a regular paper.');
+    expect(dataVariant.identity.about.en).toBe('I am an M.S. student at the Graduate School of Data Science, Pusan National University. In a public-data competition I took part in the whole process, from proposing the topic to data processing, the predictive model, spatial mapping and visualization; in team projects I handled topic selection, data collection and preprocessing, visualization and building a website. I presented a study that predicts engagement outcomes from public match records as an oral paper at {pub.cog-2026-engagement.venueShort}. A study showing that design conclusions change when the metric and the decision compare different pairs was accepted to {pub.sac-2027-evaluation-units.venueShort} as a regular paper.');
     expect(resolveIdentity(getVariant('data'), 'ko', facts).about).toContain('IEEE CoG 2026에서 구두 발표했습니다.');
     expect(resolveIdentity(getVariant('data'), 'ko', facts).about).toContain('ACM SAC 2027 정규 논문으로 채택되었습니다.');
     for (const lang of ['ko', 'en'] as const) {
@@ -127,7 +127,7 @@ describe('the general version\'s final copy (P2-9, spec §10.1)', () => {
     const expected = {
       home: { ko: ['백성은 · 데이터 사이언티스트 & 분석가', '데이터 사이언티스트이자 분석가인 백성은의 포트폴리오. 연구, 프로젝트, 이력서.'], en: ['Seongeun Baek · Data Scientist & Analyst', 'Portfolio of Seongeun Baek, data scientist and analyst. Research, projects, and résumé.'] },
       records: { ko: ['기록·이력서 · 백성은', '학력, 수상, 자격, 기술과 이력서 PDF.'] },
-      projects: { ko: ['프로젝트 · 백성은', '공공데이터 경진대회, 부산시·부산테크노파크 데이토리 랩(Datory Lab) 과제, 멀티캠퍼스 부트캠프 프로젝트와 연구에서 한 데이터 분석 사례 연구입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.'], en: ['Projects · Seongeun Baek', 'Data analysis case studies from a public-data competition, a Busan Technopark Datory Lab task, a Multicampus bootcamp and research, with my role in each.'] },
+      projects: { ko: ['프로젝트 · 백성은', '공공데이터 경진대회, 부산시·부산테크노파크 DatoryLab 과제, LG Aimers 해커톤, 수업과 멀티캠퍼스 부트캠프에서 한 데이터 분석 프로젝트입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.'], en: ['Projects · Seongeun Baek', 'Data analysis projects from a public-data contest, a Busan Technopark DatoryLab task, the LG Aimers hackathon, a course and a bootcamp, with my role in each.'] },
       // owner 2026-12-11 (named): both papers, the SAC one by its general implication
       research: { ko: ['연구 · 백성은', '공개 경기 기록으로 교전 결과를 예측한 논문, 평가 단위가 모델 설계의 결론을 바꾼다는 논문, 진행 중인 연구와 연구 관심사입니다.'], en: ['Research · Seongeun Baek', 'Papers on engagement outcome prediction and on how the evaluation unit changes design conclusions, plus work in progress and research interests.'] },
     } as const;

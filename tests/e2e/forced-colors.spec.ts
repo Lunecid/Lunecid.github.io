@@ -93,6 +93,40 @@ test.describe('forced colours', () => {
     expect(await page.locator('article.paper .paper__sheet').first().evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid');
   });
 
+  test('what was told by a colour alone is still told: the marks and the pause sign of the turning picture, the step of a case, the white drawings of the games', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme, reducedMotion: 'no-preference' });
+      await page.goto('/data/', { waitUntil: 'networkidle' });
+      const turns = await page.locator('.turn').evaluateAll((all) => all.map((el) => {
+        const [own, sign] = [getComputedStyle(el), getComputedStyle(el, '::before')];
+        return { on: el.hasAttribute('aria-current'), stop: el.classList.contains('turn--stop'), ground: own.backgroundColor, sign: sign.backgroundImage === 'none' ? sign.backgroundColor : 'bars' };
+      }));
+      expect(turns.filter((turn) => turn.stop).map((turn) => turn.sign), colorScheme).toEqual(['bars']);
+      const marks = turns.filter((turn) => !turn.stop);
+      expect(marks.filter((turn) => turn.on), `${colorScheme}: one picture hangs`).toHaveLength(1);
+      expect(new Set(marks.map((turn) => turn.sign)).size, `${colorScheme}: its mark looks different`).toBe(2);
+      for (const turn of marks) expect(turn.sign, colorScheme).not.toBe(turn.ground);
+
+      // a white drawing on the system's white would be gone
+      const dark = (selector: string) => page.locator(selector).evaluateAll((all) => all.map((el) => Math.max(...getComputedStyle(el).backgroundColor.match(/\d+/g)!.slice(0, 3).map(Number)) < 90));
+      await page.goto('/game/', { waitUntil: 'networkidle' });
+      expect(await dark('.favs__tile'), colorScheme).toEqual(Array.from({ length: 9 }, () => true));
+      await page.goto('/game/player-log/', { waitUntil: 'networkidle' });
+      expect(await dark('.fg__icon'), colorScheme).toEqual(Array.from({ length: 9 }, () => true));
+
+      await page.goto('/game/research/cog-2026-engagement/', { waitUntil: 'networkidle' });
+      await page.locator('button[data-case]').click();
+      await expect(page.locator('dialog.cs.is-open')).toBeVisible();
+      const lines = await page.locator('.cs-steps button').evaluateAll((all) => {
+        const sheet = getComputedStyle(document.querySelector('.cs__sheet')!).backgroundColor;
+        return all.map((el) => ({ on: el.getAttribute('aria-current') === 'step', line: getComputedStyle(el).borderBottomColor !== sheet }));
+      });
+      expect(lines.filter((step) => step.on), colorScheme).toHaveLength(1);
+      expect(lines.filter((step) => step.line !== step.on), `${colorScheme}: only the step that is read keeps its line`).toEqual([]);
+    }
+  });
+
   test('a followed figure link still marks the figure it leads to', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light', reducedMotion: 'reduce' });
     for (const path of ['/game/projects/school-zone-blindspots/', '/data/projects/school-zone-blindspots/']) {

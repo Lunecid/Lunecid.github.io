@@ -38,7 +38,7 @@ describe('InterestCards.astro: what the research is about, a row a question', ()
     expect(readable).toMatch(/<figure id="interests-auc"[^>]*>\s*<p data-bars>bars<\/p>\s*<figcaption/);
     [logs, graphs, readable].forEach((row, i) => {
       expect(row!.match(/<figure\b/g)).toHaveLength(1);
-      expect(row).toMatch(new RegExp(`<figcaption[^>]*><b[^>]*>그림 ${i + 1}</b>`));
+      expect(row).toMatch(new RegExp(`<figcaption[^>]*>(?:<span[^>]*>)?<b[^>]*>그림 ${i + 1}</b>`));
       expect(row!.indexOf('<h3')).toBeLessThan(row!.indexOf('<figure'));
     });
     expect(readable).toContain(figureCopy.aucOverall.caption.ko);

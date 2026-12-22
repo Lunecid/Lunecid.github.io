@@ -49,7 +49,7 @@ describe('general home copy', () => {
     expect(data.ko.research.text).toContain('신경망 일곱 개보다 높은 AUC');
     expect(data.ko.research.cells).toContain('파랑은 나머지 신경망 여섯 개');
     expect(data.en.research.text).toContain('a higher AUC than all seven neural networks');
-    expect(data.en.research.cells).toContain('blue are the other six neural networks');
+    expect(data.en.research.cells).toContain('blue the other six neural networks');
     // eight cells reach the end of the scale, and no bar passes it
     expect(Math.max(...overallAuc.map((row) => row.auc))).toBeLessThanOrEqual(CHANCE_AUC + 8 * AUC_CELL);
   });

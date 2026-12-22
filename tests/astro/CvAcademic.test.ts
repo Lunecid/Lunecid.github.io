@@ -52,7 +52,7 @@ describe('CvAcademic', () => {
     const cog = html.slice(html.indexOf('Kill-Conditioned Engagement Outcome Prediction'));
     expect(cog.slice(0, cog.indexOf('</li>'))).not.toMatch(/to appear/i);
     // owner 2026-12-11 (named change): its code, PUBG_Lab, follows the note
-    expect(html).toMatch(/print__meta">Oral presentation · To appear in the proceedings of ACM SAC &#39;27 · <a href="https:\/\/github\.com\/Lunecid\/PUBG_Lab">Code<\/a><\/p>/);
+    expect(html).toMatch(/print__meta">Oral presentation \(upcoming\) · To appear in the proceedings of ACM SAC &#39;27 · <a href="https:\/\/github\.com\/Lunecid\/PUBG_Lab">Code<\/a><\/p>/);
     expect(html.indexOf('Which Pairs Does AUC Compare?')).toBeLessThan(html.indexOf('Kill-Conditioned Engagement Outcome Prediction'));
   });
 

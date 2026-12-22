@@ -60,6 +60,21 @@ test('the title menu: Tab order is stable with the mouse parked over a later row
   await expect(links.nth(1)).toBeFocused();
 });
 
+test('the skip link lands on the page, on a work\'s page past the list of works beside it', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'the list stands beside the work on a wide window');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [route, target] of [['/game/records/', 'main'], ['/data/projects/kickick-park/', 'main'], ['/game/projects/kickick-park/', 'work'], ['/en/game/research/cog-2026-engagement/', 'work']] as const) {
+    await page.goto(route, { waitUntil: 'networkidle' });
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.skip-link'), route).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(`#${target}`), route).toBeFocused();
+    await page.keyboard.press('Tab');
+    const next = await page.evaluate((id) => ({ inside: !!document.activeElement?.closest(`#${id}`), list: !!document.activeElement?.closest('.lib__list, .lib__work') }), target);
+    expect(next, route).toEqual({ inside: true, list: false });
+  }
+});
+
 test('certificate modal opens with Enter, traps Tab, closes with Esc and restores focus', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'keyboard check runs on desktop');
   await page.goto('/game/records/', { waitUntil: 'load' });

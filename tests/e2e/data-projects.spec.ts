@@ -106,7 +106,7 @@ test.describe('a work’s page', () => {
       await openAt(page, dataPath('/projects/school-zone-blindspots/'), width);
       const plate = page.locator('.plate');
       await expect(plate.locator('h1')).toHaveText('사각지대를 예측하다');
-      await expect(plate.locator('dt')).toHaveText(['기간', '재료', '만든 사람', '내 역할', '소속', '수상']);
+      await expect(plate.locator('dt')).toHaveText(['기간', '재료', '만든 사람', '내 역할', '구분', '수상']);
       await expect(plate.locator('dd.ach')).toContainText('최우수상');
       await expect(page.locator('.keys__nums .keys__n')).toHaveText(['240,064', '16', '32', '10']);
       await expect(page.locator('.keys__nums .keys__bar')).toHaveCount(1);
