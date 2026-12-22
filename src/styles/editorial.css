@@ -386,12 +386,13 @@
   -webkit-mask-box-image: var(--ed-rag); }
 :root[data-variant="data"] .ed-spread__y { position: absolute; z-index: 0; right: 0; top: var(--ed-sft); width: var(--ed-ycw); height: var(--ed-ych); background: var(--ed-paint-yh); -webkit-mask-box-image: var(--ed-rag); }
 :root[data-variant="data"] .ed-spread__img { position: relative; margin-inline: 16px; padding: 8px; background: var(--ed-bg); border: 1px solid var(--ed-line); }
-:root[data-variant="data"] .ed-spread__tab { position: absolute; left: 24px; bottom: -14px; z-index: 1; }
+/* hung from its top edge: with larger text it grows down over the caption's air, not up over the map */
+:root[data-variant="data"] .ed-spread__tab { position: absolute; left: 24px; top: calc(100% - 14px); z-index: 1; }
 :root[data-variant="data"] .ed-spread__cap { position: relative; margin: 26px 0 0 auto; max-width: 30rem; padding: 16px 18px 18px; background: var(--ed-bg); }
 :root[data-variant="data"] .ed-spread__cap .ed-link { white-space: nowrap; }
 /* the home's map (RiskMap.astro): the key is a row above it in the frame; place names, one note and the base map's credit
    stand on it, placed by the picture's own coordinates. A map under 540 px has no room for the note, and the credit
-   stands under it. */
+   stands under it; the limit is in rem, because larger text runs out of room sooner. */
 :root[data-variant="data"] .ed-map { position: relative; container-type: inline-size; }
 :root[data-variant="data"] .ed-map__over { position: absolute; inset: 0 0 auto; aspect-ratio: 1600 / 784; font-size: var(--fs-min); line-height: 1.35; color: var(--ed-ink-2); }
 :root[data-variant="data"] .ed-map__over > * { position: absolute; }
@@ -403,13 +404,13 @@
 :root[data-variant="data"] .ed-map__lead * { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 :root[data-variant="data"] .ed-map__note { left: 63.2%; top: 58%; max-width: 14.5em; text-wrap: balance; }
 :root[data-variant="data"] .ed-map__note b { display: block; font-size: var(--fs-caption); color: var(--ed-ink); }
-:root[data-variant="data"] .ed-map .ed-map__credit { position: absolute; right: 0; bottom: 0; padding: 4px 6px; font-size: var(--fs-min); line-height: 1.35; color: var(--ed-ink-2); }
-@container (max-width: 539px) {
+:root[data-variant="data"] .ed-map .ed-map__credit { position: absolute; right: 0; bottom: 0; padding: 4px 6px; font-size: var(--fs-min); line-height: 1.35; color: var(--ed-link); }
+@container (max-width: 33.6875rem) {
   :root[data-variant="data"] :is(.ed-map__lead, .ed-map__note) { display: none; }
   :root[data-variant="data"] .ed-map__place--gimhae { left: 13%; }
   :root[data-variant="data"] .ed-map__place--gijang { left: 58%; top: 15%; }
   :root[data-variant="data"] .ed-map__place--busan { left: 61%; top: 74%; }
-  :root[data-variant="data"] .ed-map .ed-map__credit { position: static; display: block; width: max-content; margin-left: auto; padding: 6px 0 2px; }
+  :root[data-variant="data"] .ed-map .ed-map__credit { position: relative; display: block; width: max-content; margin-left: auto; padding: 6px 0 .35em; }
 }
 :root[data-variant="data"] .ed-map__key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-bottom: 8px; font-size: var(--fs-caption); line-height: 1.5; color: var(--ed-ink-2); }
 :root[data-variant="data"] .ed-map__key-title { font-weight: 700; color: var(--ed-ink); }

@@ -21,7 +21,7 @@ describe('RiskMap.astro: the general home\'s Figure 1', () => {
       const over = rest.slice(rest.indexOf('<div class="ed-map__over"'), rest.indexOf('<a '));
       expect(over).toMatch(/^<div class="ed-map__over" aria-hidden="true"/);
       expect(text(over)).toBe(`${Object.values(copy.places).join(' ')} ${copy.note.place} ${copy.note.text}`);
-      expect(rest).toMatch(/<a class="ed-map__credit" href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>[^<]*OpenStreetMap<\/a>/);
+      expect(rest).toMatch(/<a class="hit ed-map__credit" href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>[^<]*OpenStreetMap<\/a>/);
       if (lang === 'en') expect(html).not.toMatch(/[가-힣]/);
     });
   }

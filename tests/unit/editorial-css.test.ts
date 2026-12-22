@@ -100,6 +100,15 @@ describe('src/styles/editorial.css (P2-1, spec §8)', () => {
     expect(decl(`${SCOPE} .ed-card:has(.hit:focus-visible)`, 'outline-offset')).toBe('8px');
   });
 
+  // the browser's text size scales the words but not the map: the phone layout starts where the words stop fitting
+  it('the map\'s words and tab follow the text size: the phone layout is asked for in rem, the tab hangs from the map\'s edge', () => {
+    const query = rules.find((r) => splitSelectors(r.selector).includes(`${SCOPE} .ed-map__place--gimhae`) && r.media !== null)?.media;
+    expect(query).toBe('@container (max-width: 33.6875rem)'); // 539px at the default size
+    expect(decl(`${SCOPE} .ed-spread__tab`, 'top')).toBe('calc(100% - 14px)');
+    expect(decl(`${SCOPE} .ed-spread__tab`, 'bottom')).toBeUndefined();
+    expect(decl(`${SCOPE} .ed-map .ed-map__credit`, 'color')).toBe('var(--ed-link)'); // a link outside a sentence: ink, 44 px (.hit)
+  });
+
   it('records: a skill and its links share the first baseline (the links are 44 px tall boxes)', () => {
     expect(decl(`${SCOPE} .skills-ed :is(th, td)`, 'vertical-align')).toBe('baseline');
   });
