@@ -93,7 +93,7 @@ function withTemplate(og: Omit<OgInput, 'template'>, route: string, src: OgSourc
       ...og,
       template,
       eyebrow: NEUTRAL_IDENTITY.siteTitle[info.lang],
-      artifact: { kind: 'versions', game: { mode: `[ MODE ${copy.game.num} ]`, title: copy.game.title }, data: { kicker: copy.data.kicker, title: copy.data.title } },
+      artifact: { kind: 'versions', game: { mode: 'GAME', title: copy.game.role.join(' ') }, data: { kicker: 'DATA', title: copy.data.role.join(' ') } },
     };
   }
   const key = SHARED_EYEBROW[info.base];

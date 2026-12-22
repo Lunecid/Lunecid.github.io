@@ -1,19 +1,21 @@
-// src/data/copy/chooser.ts — the chooser's copy (spec §6, A안). Facts only as tokens (R-4); `num` is a label number
-// (fact-lint skips the key).
+// src/data/copy/chooser.ts — the words of the opening: two roads, one to the arcade, one to the museum. The line under each
+// title is that version's own tagline (src/variants), so it is not repeated here.
 import type { Localized } from '../../i18n/utils';
+import type { VariantId } from '../../variants/ids';
 
-export interface ChooserCopy {
-  game: { num: string; title: string; evidence: string; cta: string };
-  data: { kicker: string; title: string; evidence: string; cta: string; chartCaption: string };
+export interface RoadCopy {
+  /** The two halves of the title; a narrow road breaks between them. */
+  role: readonly [string, string];
+  cta: string;
 }
 
-export const chooserCopy: Localized<ChooserCopy> = {
+export const chooserCopy: Localized<Readonly<Record<VariantId, RoadCopy>>> = {
   ko: {
-    game: { num: '01', title: '게임 데이터 분석가', evidence: '{pub.cog-2026-engagement.venueShort} {pub.cog-2026-engagement.format}', cta: '게임 버전 보기' },
-    data: { kicker: '일반 버전', title: '데이터 분석가', evidence: '{awards.name:top} {awards.count:top}회', cta: '일반 버전 보기', chartCaption: '모델별 AUC' },
+    game: { role: ['게이머', '& 게임 데이터 분석가'], cta: '게임 버전 보기' },
+    data: { role: ['데이터 사이언티스트', '& 분석가'], cta: '일반 버전 보기' },
   },
   en: {
-    game: { num: '01', title: 'Game Data Analyst', evidence: 'Oral at {pub.cog-2026-engagement.venueShort}', cta: 'View game version' },
-    data: { kicker: 'General version', title: 'Data Analyst', evidence: '{awards.name:top} ×{awards.count:top}', cta: 'View general version', chartCaption: 'AUC by model' },
+    game: { role: ['Gamer', '& Game Data Analyst'], cta: 'View game version' },
+    data: { role: ['Data Scientist', '& Analyst'], cta: 'View general version' },
   },
 };

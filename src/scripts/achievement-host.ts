@@ -192,32 +192,19 @@ export function initAchievementHost(region: HTMLElement): () => void {
           };
         });
 
-        // F-028: hold the queue until sb:intro-done (or data-intro absent), then ~950ms. Immediate under reduce.
+        // F-028: hold the queue ~950ms, so a toast never covers the page's first paint. Immediate under reduce.
         effect('entrance', String(state.reduce), () => {
           if (state.reduce) {
             set({ ready: true });
             return;
           }
           let cancelled = false;
-          let delayTimer = 0;
-          const arm = () => {
-            delayTimer = window.setTimeout(() => {
-              if (!cancelled) set({ ready: true });
-            }, ENTRANCE_HOLD_MS);
-          };
-          if (!document.documentElement.hasAttribute('data-intro')) {
-            arm();
-            return () => {
-              cancelled = true;
-              window.clearTimeout(delayTimer);
-            };
-          }
-          const onDone = () => arm();
-          window.addEventListener('sb:intro-done', onDone, { once: true });
+          const delayTimer = window.setTimeout(() => {
+            if (!cancelled) set({ ready: true });
+          }, ENTRANCE_HOLD_MS);
           return () => {
             cancelled = true;
             window.clearTimeout(delayTimer);
-            window.removeEventListener('sb:intro-done', onDone);
           };
         });
       } while (dirty);

@@ -32,7 +32,6 @@ The following settings are stored only in your browser (localStorage and session
 - Sound on/off and reduced motion
 - Site achievements you have unlocked
 - Which of the four menu sections and which languages you have opened (for achievements)
-- Whether you have already seen the start-screen effect (the chooser's document-opening effect and the CRT intro) and the home text entrance in this visit
 - The background-music position so it continues on the next page (sessionStorage; cleared when the tab closes, ignored after 30 minutes)
 
 ## Game account data
