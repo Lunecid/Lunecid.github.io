@@ -124,6 +124,11 @@ const { works, copy } = Astro.props;
     .turns { position: static; display: flex; margin: .25rem 0 0 -.95rem; }
     .turn { width: 2.6rem; height: var(--tap); }
   }
+  /* a phone's first view holds the name and what they do, also under the browser's own bars */
+  @media (max-width: 47.99rem) {
+    .tag { padding-top: 0; }
+    .turns { margin-block: -.5rem -.25rem; }
+  }
   @media (min-width: 48rem) and (max-width: 59.99rem) {
     .hang { mask-image: linear-gradient(black 94%, transparent), linear-gradient(90deg, transparent, black 7%); mask-composite: intersect; }
     .tag { padding: 0 var(--edge) 0 9%; }
@@ -136,6 +141,7 @@ const { works, copy } = Astro.props;
     .turn[aria-current]::before { background: Highlight; }
     /* the pause sign keeps its two bars, or it would be one more square */
     .turn--stop:not([data-stopped])::before { background: linear-gradient(90deg, ButtonText 34%, ButtonFace 34% 66%, ButtonText 66%); }
+    .turn--stop[data-stopped]::before { background: ButtonText; }
   }
   @media print {
     .set { position: static; width: 100%; transform: none; }

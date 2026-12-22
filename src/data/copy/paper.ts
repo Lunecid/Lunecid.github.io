@@ -78,7 +78,7 @@ export const paperCopy: Localized<PaperCopy> = {
       place: { Oral: 'Conference', Poster: 'Conference', Workshop: 'Conference', Journal: 'Journal', Thesis: 'Thesis' },
       talk: 'Talk',
       degree: 'Degree',
-      state: 'Status',
+      state: 'Publication',
     },
     roles: { first: 'first author', advisor: 'advisor' },
     request: 'Request the full text by email',

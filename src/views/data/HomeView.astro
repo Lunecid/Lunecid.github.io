@@ -245,6 +245,10 @@ const schools = educationSteps(resume, lang);
     .room__words :global(.room__oil) { width: 11rem; margin-bottom: 1rem; }
     .room .actions { margin-top: 1.1rem; }
   }
+  @media (max-width: 47.99rem) {
+    .room__words { padding-top: .5rem; }
+    .room__words :global(.room__oil) { margin-bottom: .5rem; }
+  }
   @media (min-width: 48rem) and (max-width: 59.99rem) {
     .room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; }
     .room__words { grid-area: 1 / 1; padding: calc(var(--nav-h) + .5rem) 0 0 var(--edge); }

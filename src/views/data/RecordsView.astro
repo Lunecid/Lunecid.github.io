@@ -102,7 +102,7 @@ const { person } = page;
 
   /* the archive's index: how much there is of what, each number a way to it */
   .index { margin-top: clamp(2.5rem, 5vw, 5rem); }
-  .index a { display: flex; align-items: baseline; gap: .4rem; min-height: var(--tap); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
+  .index a { display: flex; align-items: baseline; gap: .4rem; min-width: var(--tap); min-height: var(--tap); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
   .index span { text-decoration: underline 1px; text-underline-offset: .3em; }
   @media (hover: hover) { .index a:hover span { text-decoration-thickness: 2px; } }
   .index a:active span { text-decoration-thickness: 2px; }

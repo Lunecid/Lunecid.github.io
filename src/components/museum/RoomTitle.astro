@@ -15,7 +15,7 @@ const { room, as: Tag, id } = Astro.props;
   .rt { --c: var(--ed-blue); --row: 0%; font-size: clamp(2.75rem, 1.9rem + 2.4vw, 4rem); line-height: 1.12; }
   .rt[data-room="projects"] { --c: var(--ed-red); --row: 50%; }
   .rt[data-room="records"] { --c: var(--ed-yellow); --row: 100%; }
-  .rt[data-room="records"]:lang(en) { --stroke: 7em; } /* a longer name */
+  h1.rt[data-room="records"]:lang(en) { --stroke: 7em; } /* a longer name; the doors on the home keep strokes of one length */
   .rt__t { color: transparent; background: var(--ed-ink) url('../../styles/scene/oil-blue.webp') 0 0 / 26rem auto; background-clip: text; }
   .rt__t::after,
   .rt::after { content: ""; background: var(--c); print-color-adjust: exact; forced-color-adjust: none; }

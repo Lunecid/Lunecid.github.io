@@ -115,9 +115,11 @@ for (const route of routes) {
         const parent = a.parentElement;
         if (parent && (parent.tagName === 'P' || parent.tagName === 'LI') && (parent.textContent ?? '').trim() !== (a.textContent ?? '').trim()) continue;
         // What a finger meets: from the link's middle, how far each way the page still answers with this link. A link
-        // stretched over its work or its row by a pseudo-element counts with all of it.
+        // stretched over its work or its row by a pseudo-element counts with all of it; one whose own box lets a press
+        // through (a row of the growth chart) by its words.
         a.scrollIntoView({ block: 'center', behavior: 'instant' });
-        const r = a.getClientRects()[0]!;
+        const words = getComputedStyle(a).pointerEvents === 'none' ? [...a.children].find((el) => (el.textContent ?? '').trim())! : a;
+        const r = words.getClientRects()[0]!;
         const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
         const reach = (dx: number, dy: number): number => {
           let n = 0;

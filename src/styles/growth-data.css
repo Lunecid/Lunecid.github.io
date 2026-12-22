@@ -37,6 +37,8 @@
   .grow-years__works li { grid-area: var(--row) / 1; }
   .grow-work { position: relative; display: flex; align-items: center; height: 100%; pointer-events: none; }
   .grow-work > * { pointer-events: auto; }
+  .grow-work__name { position: relative; }
+  .grow-work__name::after { content: ""; position: absolute; inset: -.35rem 0; }
   .grow-work__plane { position: absolute; inset: .25rem auto .25rem var(--from); width: var(--long); transform-origin: 0 50%; }
   .grow-work--after { padding-left: calc(var(--name) + .85rem); }
   .grow-work--before { justify-content: flex-end; padding-right: calc(100% - var(--name) + .85rem); text-align: right; }
@@ -118,7 +120,7 @@
 
 /* ── the planes are hung one after another in the order of time, once; the pale steps and all words are there from the start ── */
 @media screen and (prefers-reduced-motion: no-preference) {
-  :root.js[data-motion="full"] .grow-work__plane { transition: transform var(--dur-enter) var(--ease-out) calc(var(--i) * var(--dur-rise) / 3); }
+  :root.js[data-motion="full"] .grow-work__plane { transition: transform var(--dur-enter) var(--ease-out) calc(var(--i) * var(--dur-rise)); }
   :root.js[data-motion="full"] .grow-years:not([data-lit]) .grow-work__plane { transform: scaleX(0); }
   @media (max-width: 67.99rem) { :root.js[data-motion="full"] .grow-years:not([data-lit]) .grow-work__plane { transform: scaleY(0); } }
 }

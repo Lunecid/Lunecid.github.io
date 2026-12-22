@@ -54,7 +54,7 @@ for (const { variant, lang, route } of ROUTES) {
 
       const abstract = page.locator('#abstract');
       await expect(abstract.getByRole('heading', { level: 2 })).toHaveText(lang === 'ko' ? '초록' : 'Abstract');
-      const text = (sheet: string) => page.locator(`#abstract [data-sheet][lang="${sheet}"] ${variant === 'game' ? 'section:first-child .prose' : 'section[aria-labelledby^="abstract"] .paper__text'}`);
+      const text = (sheet: string) => page.locator(`#abstract [data-sheet][lang="${sheet}"] ${variant === 'game' ? '> div:first-child .prose' : '.paper__block:first-of-type .paper__text'}`);
       expect(plain((await text('en').innerText()))).toBe(plain(PUB.abstract));
       await expect(abstract.locator('[data-sheet][lang="en"]')).toContainText(/Index Terms/);
       if (lang === 'ko') {

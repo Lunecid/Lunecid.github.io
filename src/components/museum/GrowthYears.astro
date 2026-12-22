@@ -30,7 +30,7 @@ const names = { award: copy.legend.award, talk: copy.legend.talk, rank: copy.leg
           <li style={`--i: ${i}; --from: ${share(from)}; --long: ${share(len)}; --name: ${share(name.at)}; --len: ${len}; --row: ${rowOf(step.role.level, lane)}; --level: ${step.role.level}; --top: ${top}`}>
             <a class:list={['grow-work', `grow-work--${name.side}`]} href={`#gr-c-${step.id}`}>
               <i class:list={['grow-work__plane', `grow-is-${step.award?.kind ?? 'other'}`]}></i>
-              <span class="grow-work__name"><b>{step.title}</b> <span class="grow-work__role">{step.role.name}</span> <span>{shortPeriod(step, lang)}{step.award && <Fragment>&nbsp;· <strong>{wonLine(step)}</strong></Fragment>}</span></span>
+              <span class="grow-work__name"><b>{step.title}</b> <span>{shortPeriod(step, lang)}{step.award && <Fragment>&nbsp;· <strong>{wonLine(step)}</strong></Fragment>}</span> <span class="grow-work__role">{step.role.name}</span></span>
             </a>
           </li>
         ))}
