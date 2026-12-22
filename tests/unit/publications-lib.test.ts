@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { publicationSchema } from '../../src/content/schemas';
 import { figureCopy } from '../../src/data/research/cog-2026';
-import { tagLabel } from '../../src/content/tags';
-import { CASE_IDS, bibtexField, koreanView, paragraphs, talkPhrase, toPaperCard, toPaperCartridge, toPaperPage } from '../../src/lib/publications';
+import { talkPhrase } from '../../src/lib/facts';
+import { CASE_IDS, bibtexField, koreanView, paragraphs, toPaperCard, toPaperPage } from '../../src/lib/publications';
 import { readFrontmatter } from '../content/helpers';
 
 const file = fileURLToPath(new URL('../../src/content/publications/cog-2026-engagement.md', import.meta.url));
@@ -40,7 +40,7 @@ describe('toPaperCard', () => {
       { name: 'Seongeun Baek', me: true },
       { name: 'Joonho Kwon', me: false },
     ]);
-    expect(ko.oral).toBe(true);
+    expect(ko.talk).toBe('구두 발표');
     expect(ko.venueShort).toBe('IEEE CoG 2026');
     expect(ko.year).toBe(2026);
     expect(ko.code).toBe('https://github.com/Lunecid/lol-engagement-cog2026');
@@ -48,6 +48,7 @@ describe('toPaperCard', () => {
     expect(ko.bibtex.endsWith('}')).toBe(true);
 
     const en = toPaperCard(entry(), { lang: 'en', variant: 'game' });
+    expect(en.talk).toBe('Oral presentation');
     expect(en.titleGloss).toBeNull();
     expect(en.abstract).toBe(parsed.abstract);
     expect(en.abstractLang).toBe('en');
@@ -69,6 +70,8 @@ describe('toPaperCard', () => {
       expect(sac.tldr[lang]).toMatch(/PUBG/);
       expect(sac.tldrData?.[lang]).not.toMatch(/PUBG/);
       expect(sac.tldrData?.[lang]).toMatch(lang === 'ko' ? /그룹 안/ : /within groups?/);
+      // its talk is still ahead, so the card says so
+      expect(toPaperCard(sacEntry, { lang, variant: 'game' }).talk).toBe(lang === 'ko' ? '구두 발표 예정' : 'Oral presentation (upcoming)');
       // the CoG paper has no general summary of its own: the same line on both versions
       expect(toPaperCard(entry(), { lang, variant: 'data' }).tldr).toBe(parsed.tldr[lang]);
     }
@@ -92,13 +95,11 @@ describe('toPaperCard', () => {
 });
 
 describe('case-study ids (D1)', () => {
-  it('the CoG card and paper card carry the overlay id; a publication without a case does not', () => {
+  it('the CoG card carries the overlay id; a publication without a case does not', () => {
     expect(CASE_IDS).toEqual(['cog-2026-engagement']);
     expect(toPaperCard(entry(), { lang: 'ko', variant: 'game' }).caseId).toBe('cog-2026-engagement');
-    expect(toPaperCartridge(entry(), 'en', '/x/').caseId).toBe('cog-2026-engagement');
     const other = { ...entry(), id: 'another-paper' } as CollectionEntry<'publications'>;
     expect(toPaperCard(other, { lang: 'ko', variant: 'data' }).caseId).toBeNull();
-    expect(toPaperCartridge(other, 'ko', '/x/').caseId).toBeUndefined();
     // no page, no overlay link: the card is not a link
     expect(toPaperCard(entry({ caseStudy: undefined }), { lang: 'ko', variant: 'game' }).caseId).toBeNull();
   });
@@ -198,7 +199,7 @@ describe('a paper written in Korean (koreanView)', () => {
     expect(ko.authorsLang).toBe('ko');
     expect([ko.venue, ko.venueShort, ko.venueLang]).toEqual(['데이타베이스연구', '데이타베이스연구', 'ko']);
     expect(ko.statusNote).toBe('데이타베이스연구 게재 예정');
-    expect(ko.oral).toBe(false);
+    expect(ko.talk).toBeNull();
     expect(ko.thesis).toBe(false);
     expect(toPaperCard(thesis, { lang: 'en', variant: 'data' }).thesis).toBe(true); // the general plate counts it apart
     expect(toPaperCard(entry(), { lang: 'ko', variant: 'game' }).thesis).toBe(false);
@@ -249,42 +250,20 @@ describe('a paper written in Korean (koreanView)', () => {
   });
 });
 
-describe('toPaperCartridge', () => {
-  it('builds the CoG card as the old hand-built HomeView/ProjectsView card (tags, tools, sticker)', () => {
-    for (const lang of ['ko', 'en'] as const) {
-      const card = toPaperCartridge(entry(), lang, '/x/');
-      expect(card).toEqual({
-        href: '/x/',
-        title: parsed.shortTitle?.[lang],
-        meta: 'Python · LightGBM · PyTorch',
-        tagKeys: ['ml', 'collection'],
-        tags: [tagLabel('ml', lang), tagLabel('collection', lang)],
-        cover: thumb,
-        coverFit: 'contain',
-        sticker: { text: 'ORAL', sr: lang === 'ko' ? '구두 발표' : 'oral presentation', kind: 'oral' },
-        // owner 2026-11-28: the wall-label line; each part is one unbroken unit (no-break spaces), the break follows the middot
-        credit: lang === 'ko' ? 'IEEE\u00a0CoG\u00a02026\u00a0· 구두\u00a0발표' : 'IEEE\u00a0CoG\u00a02026\u00a0· Oral\u00a0presentation',
-        wide: true,
-        caseId: 'cog-2026-engagement',
-      });
-    }
-    expect(toPaperCartridge(entry(), 'ko', '/x/').title).toBe('리그 오브 레전드 교전 결과 예측');
-    expect(toPaperCartridge(entry(), 'en', '/x/').title).toBe('Predicting League of Legends engagement outcomes');
-    expect(toPaperCartridge(entry({ format: 'Poster' }), 'ko', null)).not.toHaveProperty('sticker');
-    expect(toPaperCartridge(entry(), 'ko', null)).not.toHaveProperty('href');
-    expect(() => toPaperCartridge(entry({ card: undefined }), 'ko', '/x/')).toThrow(/has no card/);
-    // Owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045). The cover is the publication thumbnail, the
-    // paper's Fig. 1 (label-horizon), with the approved Fig. 1 alt texts (figureCopy.labelHorizon), never a manuscript crop
+describe('the CoG paper on the shelves', () => {
+  // Owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045), with the approved Fig. 1 alt texts, never a manuscript crop.
+  it('is shown by its Fig. 1', () => {
     expect(parsed.thumbnail.src).toBe('../../assets/research/cog-2026/label-horizon.webp');
     expect(parsed.thumbnail.alt).toBe(figureCopy.labelHorizon.alt.en);
     expect(parsed.thumbnail.altKo).toBe(figureCopy.labelHorizon.alt.ko);
   });
+});
 
-  // 2026-12-10: an accepted paper's talk is still ahead (ACM SAC 2027, April 2027), so its card line says so
-  it('says a talk is upcoming while the paper is accepted, as the paper page does', () => {
-    const accepted = (format: 'Oral' | 'Poster' | 'Journal') => entry({ status: 'accepted', format });
-    expect(toPaperCartridge(accepted('Oral'), 'ko', '/x/').credit).toBe('IEEE\u00a0CoG\u00a02026\u00a0· 구두\u00a0발표\u00a0예정');
-    expect(toPaperCartridge(accepted('Oral'), 'en', '/x/').credit).toBe('IEEE\u00a0CoG\u00a02026\u00a0· Oral\u00a0presentation\u00a0(upcoming)');
+describe('talkPhrase', () => {
+  // 2026-12-10: an accepted paper's talk is still ahead (ACM SAC 2027, April 2027), so every line says so
+  it('says a talk is upcoming while the paper is accepted', () => {
+    expect(talkPhrase({ status: 'accepted', format: 'Oral' }, 'ko')).toBe('구두 발표 예정');
+    expect(talkPhrase({ status: 'accepted', format: 'Oral' }, 'en')).toBe('oral presentation (upcoming)');
     expect(talkPhrase({ status: 'accepted', format: 'Poster' }, 'en')).toBe('poster presentation (upcoming)');
     // not a talk, or the talk is given: the format alone
     expect(talkPhrase({ status: 'accepted', format: 'Journal' }, 'ko')).toBe('학술지 논문');

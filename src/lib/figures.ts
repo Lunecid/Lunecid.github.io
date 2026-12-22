@@ -5,10 +5,7 @@
 // `inlineAfter` snippet goes right after the first block whose text contains the snippet (e.g. "그림 1" / "Figure 1"),
 // in figure order when several share a block; figures without one stay in the fallback list after the body, in their
 // order. A snippet that no block contains throws, so a body edit that drops a citation fails the build.
-// P2-5 adds the general version's caption label and body headings (editorialFigureLabel, serifHeadings); audit P-06
-// adds the citation links (linkFigureCitations, F-065) and the table header scopes (boxTables, F-086).
-import type { Lang } from '../i18n/ui';
-import { t } from '../i18n/utils';
+// linkFigureCitations makes the text's "그림 n" links to the figures, boxTables gives wide tables their own scroll box.
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
@@ -197,37 +194,4 @@ export function linkFigureCitations(html: string, count: number): string {
   }
   const tail = html.slice(cursor);
   return out + (skip === 0 ? linkText(tail) : tail);
-}
-
-/** The general version's figure caption label (spec §8): '그림 n —' / 'Fig. n —', n = the number the body cites. */
-export function editorialFigureLabel(lang: Lang, n: number): string {
-  return t(lang, 'figure.editorial', { n });
-}
-
-/**
- * The general version's case-study body headings (spec §8 제목: 세리프, P2-3 rule): every top-level <h2>–<h4> of a
- * rendered Markdown fragment gains data-serif, so it is set in "SB Serif KR Head" and the font build subsets its
- * Hangul. Nested headings, attributes, text and whitespace are returned unchanged; a heading that already carries
- * data-serif is left alone. Well-formed HTML is assumed (Markdown output, as topLevelBlocks).
- */
-export function serifHeadings(html: string): string {
-  const tag = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*>/g;
-  let depth = 0;
-  let cursor = 0;
-  let out = '';
-  for (let m = tag.exec(html); m; m = tag.exec(html)) {
-    const token = m[0];
-    if (token.startsWith('<!--')) continue;
-    if (token.startsWith('</')) {
-      depth -= 1;
-      continue;
-    }
-    const name = (m[1] ?? '').toLowerCase();
-    if (depth === 0 && /^h[2-4]$/.test(name) && !/\sdata-serif(?=[\s=>/])/.test(token)) {
-      out += `${html.slice(cursor, m.index)}${token.slice(0, -1)} data-serif>`;
-      cursor = m.index + token.length;
-    }
-    if (!VOID.has(name) && !token.endsWith('/>')) depth += 1;
-  }
-  return out + html.slice(cursor);
 }

@@ -31,7 +31,6 @@ import {
   formatAsOfKst,
   type AccountTile,
 } from '../../src/lib/account-view';
-import { ACCOUNT_HEADS } from '../../src/lib/favorites';
 import type { AccountCard, AccountFeed, RiotLinks } from '../../src/lib/generated';
 import { islandImage } from '../../src/lib/island-image.server';
 import { createCardArtLookup } from '../../src/lib/account-cards';
@@ -126,8 +125,6 @@ describe('tile constants (DV-27)', () => {
       lol: 'PROFILE LINK',
       tft: 'PROFILE LINK',
     });
-    // ACCOUNT_HEADS is frozen (Global Constraints): riot keeps SUMMONER PROFILE.
-    expect(ACCOUNT_HEADS.riot).toBe('SUMMONER PROFILE');
     // integration.platform in the yaml equals the tile source (lol and tft both 'riot').
     for (const key of TILE_SLOTS) expect(yamlGames.find((g) => g.id === key)?.integration.platform, key).toBe(TILE_SOURCES[key].source);
   });

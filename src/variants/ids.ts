@@ -14,7 +14,7 @@ export function isVariantId(value: unknown): value is VariantId {
 export const VARIANT_PREFIX: { readonly game: '/game'; readonly data: '/data' } = { game: '/game', data: '/data' };
 
 /** §4.3: the one list of game modules. B-2, §4.2 and §12 all point here. */
-export const MODULE_IDS = ['characterArt', 'mainMenu', 'bgm', 'sfx', 'achievements', 'playerLog', 'audienceGame'] as const;
+export const MODULE_IDS = ['mainMenu', 'bgm', 'sfx', 'achievements', 'playerLog', 'audienceGame'] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 export const VARIANT_MODULES: Readonly<Record<VariantId, readonly ModuleId[]>> = { game: MODULE_IDS, data: [] };
 

@@ -244,7 +244,10 @@ describe('records data files', () => {
   });
 
   it('P2-28: one form per term in the site copy (석사 학위논문, Ph.D., public match records (Riot API), lab full name first)', () => {
-    const copyFiles = ['src/data/resume.yaml', 'src/data/research-page.ts', 'src/data/growth.ts', 'src/data/copy/pages.ts', 'src/data/copy/home.ts', 'src/data/copy/hero.ts'];
+    // the facts file, the two page modules with texts, and every copy module but the case sheets (they quote the
+    // paper's own keywords)
+    const copyFiles = ['src/data/resume.yaml', 'src/data/research-page.ts', 'src/data/growth.ts', ...listDataFiles(join(DATA, 'copy')).map(rel).filter((f) => !f.includes('/copy/case/'))];
+    expect(copyFiles.length).toBeGreaterThan(8);
     for (const file of copyFiles) {
       const content = readFileSync(join(ROOT, file), 'utf8');
       expect(content, file).not.toMatch(/석사학위|석사 학위 논문/);

@@ -1,40 +1,8 @@
 // src/variants/game.ts — the game data analyst version (the published site). Copy moved here from resume.yaml profile,
 // ui.ts site.title and pages.ts (R-3); facts are tokens (R-4). The research page's lab note (formerly research-page.ts
 // forLabs, then identity.labNote) left both versions on 2026-12-11 (owner: "블록 없애").
-import { ui } from '../i18n/ui';
-import type { Localized } from '../i18n/utils';
 import { BASE_PATH, VARIANT_MODULES, VARIANT_PREFIX } from './ids';
-import type { CaptionKey, Variant } from './types';
-
-const fromUi = (key: keyof typeof ui.ko): Localized => ({ ko: ui.ko[key], en: ui.en[key] });
-const same = (text: string): Localized => ({ ko: text, en: text });
-
-/** Today's HUD captions (A-30: the data version copies them until P2-4). */
-const GAME_CAPTIONS: Readonly<Record<CaptionKey, Localized>> = {
-  research: fromUi('section.research'),
-  publications: fromUi('section.publications'),
-  projects: fromUi('section.projects'),
-  selectProject: fromUi('section.selectProject'),
-  patchNotes: fromUi('section.patchNotes'),
-  profile: fromUi('section.profile'),
-  background: fromUi('section.background'),
-  achievements: fromUi('section.achievements'),
-  inventory: fromUi('section.inventory'),
-  skills: fromUi('section.skills'),
-  documents: fromUi('section.documents'),
-  interests: fromUi('section.interests'),
-  inProgress: fromUi('section.inProgress'),
-  github: fromUi('section.github'),
-  figures: fromUi('section.figures'),
-  links: fromUi('section.links'),
-  projectDetails: fromUi('section.projectDetails'),
-  researchContribution: fromUi('section.researchContribution'),
-  pageResearch: same('RESEARCH'),
-  pageProjects: same('SELECT YOUR PROJECT'),
-  pageRecords: same('RECORDS'),
-  heroLabel: same(''), // the hero opens with the job title lettering, not with a label
-  nowPlaying: same('[ NOW PLAYING ]'),
-};
+import type { Variant } from './types';
 
 export const gameVariant: Variant = {
   id: 'game',
@@ -78,7 +46,6 @@ export const gameVariant: Variant = {
     { key: 'records', base: BASE_PATH.records },
     { key: 'player-log', base: BASE_PATH.playerLog },
   ],
-  captions: GAME_CAPTIONS,
   pageMeta: {
     home: {
       ko: { title: '백성은 · 게임 데이터 분석가·연구자', description: '게임 데이터 분석가·연구자 백성은의 포트폴리오. 연구, 프로젝트, 이력서, 플레이 로그.' },

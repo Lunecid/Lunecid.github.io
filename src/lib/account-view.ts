@@ -26,7 +26,7 @@ export type AccountGlyph = 'GI' | 'ZZZ' | 'STM' | 'LOL' | 'TFT';
 /** The site's own HUD monograms (R-11: no game logo). */
 export const TILE_GLYPHS: Readonly<Record<AccountTileKey, AccountGlyph>> = { genshin: 'GI', zzz: 'ZZZ', steam: 'STM', lol: 'LOL', tft: 'TFT' };
 
-/** The dialog's mono profile label (lang="en"). ACCOUNT_HEADS in favorites.ts stays untouched (DV-27). */
+/** The dialog's mono profile label (lang="en"). */
 export const DIALOG_HEADS: Readonly<Record<AccountTileKey, string>> = {
   genshin: 'ADVENTURER PROFILE',
   zzz: 'INTER-KNOT PROFILE',

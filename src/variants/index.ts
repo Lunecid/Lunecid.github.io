@@ -7,11 +7,11 @@ import type { NavSection } from '../types';
 import { dataVariant } from './data';
 import { gameVariant } from './game';
 import type { VariantId } from './ids';
-import type { CaptionKey, IdentityCopy, PageMetaText, Variant, VariantPageKey } from './types';
+import type { IdentityCopy, PageMetaText, Variant, VariantPageKey } from './types';
 
 export * from './ids';
 export type * from './types';
-export { CAPTION_KEYS, parseOrderItem } from './types';
+export { parseOrderItem } from './types';
 export { NEUTRAL_IDENTITY } from './neutral';
 
 export const VARIANTS: Readonly<Record<VariantId, Variant>> = { game: gameVariant, data: dataVariant };
@@ -53,10 +53,6 @@ export function paperMetaFor(id: string, lang: Lang, variant: VariantId, facts: 
   if (!text) throw new Error(`paperMetaFor: no meta for the paper '${id}' (src/data/copy/pages.ts PAPER_META)`);
   const general = variant === 'data' ? PAPER_META_DATA[id as PaperMetaId]?.[lang] : undefined;
   return { title: resolveFacts(text.title, lang, facts), description: resolveFacts((general ?? text).description, lang, facts) };
-}
-
-export function captionFor(variant: Variant, key: CaptionKey, lang: Lang): string {
-  return variant.captions[key][lang];
 }
 
 /** CA-18: the base path of a nav section of this version; throws when the version has no such section. */

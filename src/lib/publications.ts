@@ -2,11 +2,9 @@
 // and the paper page data of /research/<id>/ (D-15: abstract only, in paper typography).
 import type { ImageMetadata } from 'astro';
 import type { CollectionEntry } from 'astro:content';
-import { tagLabel } from '../content/tags';
 import type { Lang } from '../i18n/ui';
-import { FORMAT_PHRASE, talkPhrase } from './facts';
+import { talkPhrase } from './facts';
 import { pageHref, type HrefContext } from './links';
-import { glue, middotLine, type CartridgeProps } from './projects';
 import { CASE_ID } from '../data/research/cog-2026-case';
 
 /** Publications with a case-study overlay (src/lib/case/*): their cards and lists open it; /case/<id>/<lang>.json. */
@@ -39,7 +37,7 @@ export interface PaperCardData {
   venueLang?: Lang; // absent: 'en'
   venueShort: string;
   year: number;
-  oral: boolean;
+  talk: string | null; // the paper's own talk in words: '구두 발표', '구두 발표 예정' while it is still ahead; null without one
   tldr: string;
   abstract: string;
   abstractLang: Lang; // ko page shows abstractKo (abstractLang 'ko'); en shows abstract
@@ -51,6 +49,9 @@ export interface PaperCardData {
   thumb: ImageMetadata;
   thumbAlt: string; // altKo on ko pages
 }
+
+/** With a capital first letter, as a phrase that stands alone in English ('Oral presentation'). */
+const sentence = (phrase: string): string => phrase.charAt(0).toUpperCase() + phrase.slice(1);
 
 export function toPaperCard(entry: CollectionEntry<'publications'>, ctx: HrefContext): PaperCardData {
   const lang = ctx.lang;
@@ -73,7 +74,7 @@ export function toPaperCard(entry: CollectionEntry<'publications'>, ctx: HrefCon
     venueLang: ko ? 'ko' : 'en',
     venueShort: ko ? (d.venueShortKo ?? d.venueShort) : d.venueShort,
     year: d.year,
-    oral: d.format === 'Oral',
+    talk: d.format === 'Oral' || d.format === 'Poster' ? sentence(talkPhrase(d, lang)) : null,
     // owner 2026-12-11: the general version reads a paper's general implication where it has one (tldrData)
     tldr: (ctx.variant === 'data' && d.tldrData ? d.tldrData : d.tldr)[lang],
     abstract: lang === 'ko' ? d.abstractKo : d.abstract,
@@ -154,36 +155,5 @@ export function toPaperPage(entry: CollectionEntry<'publications'>, lang: Lang):
     doi: d.doi,
     pdf: d.pdf,
     bibtex: d.bibtex.trimEnd(),
-  };
-}
-
-// talkPhrase moved to ./facts (next to FORMAT_PHRASE) so the growth infographic can say an upcoming talk too; re-exported.
-export { talkPhrase };
-
-/**
- * The CoG card on home and /projects/ (A-16; views built it by hand from src/data/copy/home.ts until P1-7b): title =
- * shortTitle, meta = the card's tool line, tags = card.tags, the thumbnail as a contained cover (the paper's Fig. 1,
- * owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045)),
- * an ORAL sticker for an oral paper.
- */
-export function toPaperCartridge(entry: CollectionEntry<'publications'>, lang: Lang, href: string | null): CartridgeProps {
-  const d = entry.data;
-  if (!d.card) throw new Error(`publications: ${entry.id} has no card (tags, tools) in its frontmatter`);
-  return {
-    ...(href === null ? {} : { href }),
-    title: d.shortTitle ? d.shortTitle[lang] : d.title,
-    meta: d.card.tools.join(' · '),
-    tagKeys: [...d.card.tags],
-    tags: d.card.tags.map((key) => tagLabel(key, lang)),
-    cover: d.thumbnail.src,
-    coverFit: 'contain',
-    ...(d.format === 'Oral' ? { sticker: { text: 'ORAL', sr: FORMAT_PHRASE[lang].Oral, kind: 'oral' as const } } : {}),
-    // the wall-label line (owner 2026-11-28): the venue (its short name carries the year) and the presentation format,
-    // its first letter a capital (it opens a part of the line: 'IEEE CoG 2026 · Oral presentation'); each part is one
-    // unbroken unit, so the line wraps only after the middot. An accepted paper's talk is still ahead (2026-12-10: ACM SAC
-    // 2027, April 2027), so its line says so, as the paper page's status line does ('구두 발표 예정').
-    credit: middotLine([glue(d.venueShort), glue(talkPhrase(d, lang).replace(/^\p{Ll}/u, (letter) => letter.toUpperCase()))]),
-    wide: true,
-    ...(href !== null && hasCase(entry.id) ? { caseId: entry.id } : {}),
   };
 }

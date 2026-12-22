@@ -37,7 +37,7 @@ const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lan
         <Fragment>{i > 0 ? ', ' : ''}{author.me ? <strong>{author.name}</strong> : author.name}</Fragment>
       ))}
     </p>
-    <p class="pub__venue"><span lang={paper.venueLang ?? 'en'}>{paper.venue}</span>{paper.oral && <span class="ach pub__oral"><Icon name="mic" />{t(lang, 'research.oralPresentation')}</span>}</p>
+    <p class="pub__venue"><span lang={paper.venueLang ?? 'en'}>{paper.venue}</span>{paper.talk && <span class="ach pub__talk"><Icon name="mic" />{paper.talk}</span>}</p>
     <p class="pub__tldr">{paper.tldr}</p>
     <PaperLinks lang={lang} paper={paper} />
   </div>
@@ -60,7 +60,7 @@ const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lan
   .pub__authors { margin-top: .4rem; }
   .pub__authors strong { font-weight: 700; color: var(--hud-strong); }
   .pub__venue { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-  .pub__oral { font-weight: 700; white-space: nowrap; }
+  .pub__talk { font-weight: 700; white-space: nowrap; }
   .pub__tldr { max-width: var(--measure); margin-top: .75rem; line-height: 1.7; }
   @media (min-width: 48rem) { .pub:not(.pub--compact) { grid-template-columns: 12rem minmax(0, 1fr); } }
   @media (min-width: 60rem) { .pub:not(.pub--compact) { grid-template-columns: 15rem minmax(0, 1fr); gap: 0 clamp(2rem, 3.5vw, 3.5rem); } }

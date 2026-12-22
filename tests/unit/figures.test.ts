@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blockText, boxTables, coverFigureIndex, editorialFigureLabel, linkFigureCitations, placeFigures, serifHeadings, topLevelBlocks } from '../../src/lib/figures';
+import { blockText, boxTables, coverFigureIndex, linkFigureCitations, placeFigures, topLevelBlocks } from '../../src/lib/figures';
 import { readFrontmatter } from '../content/helpers';
 
 const BODY = [
@@ -155,26 +155,5 @@ describe('linkFigureCitations (P-06 F-065: a figure the body cites is one click 
     const linked = linkFigureCitations('<p>좁혔습니다(그림 1, 2).</p>\n<p>다음</p>', 2);
     const { parts } = placeFigures(linked, ['그림 1, 2', '그림 1, 2']);
     expect(parts.map((p) => p.kind)).toEqual(['html', 'figure', 'figure', 'html']);
-  });
-});
-
-describe('editorialFigureLabel (P2-5, spec §8)', () => {
-  it('numbers a caption the way the body cites it', () => {
-    expect(editorialFigureLabel('ko', 3)).toBe('그림 3 —');
-    expect(editorialFigureLabel('en', 3)).toBe('Fig. 3 —');
-  });
-});
-
-describe('serifHeadings (P2-5: case-study body headings in the serif heading face, Task 3 rule)', () => {
-  it('marks every top-level h2–h4, keeps their attributes and content, and touches nothing else', () => {
-    const html = '<h2 id="question">질문</h2>\n<p>본문 <strong>강조</strong></p>\n<h3>방법 <code>x</code></h3><ul><li><h4>안쪽</h4></li></ul><h4 class="k">결과</h4>';
-    expect(serifHeadings(html)).toBe(
-      '<h2 id="question" data-serif>질문</h2>\n<p>본문 <strong>강조</strong></p>\n<h3 data-serif>방법 <code>x</code></h3><ul><li><h4>안쪽</h4></li></ul><h4 class="k" data-serif>결과</h4>',
-    );
-  });
-  it('is idempotent and leaves a fragment without headings unchanged', () => {
-    const once = serifHeadings('<h2>데이터</h2>');
-    expect(serifHeadings(once)).toBe(once);
-    expect(serifHeadings('<p>그림 1</p>')).toBe('<p>그림 1</p>');
   });
 });

@@ -9,7 +9,6 @@ export const PLAYER_LOG_COPY_STATUS: Readonly<Partial<Record<UiKey, { ko: CopySt
   'playerLog.gameAchievements': { ko: 'owner', en: 'placeholder' }, // the owner named the section "내 게임 업적"
   'gameRecords.tier': { ko: 'placeholder', en: 'placeholder' },
   'gameRecords.rank': { ko: 'placeholder', en: 'placeholder' }, // the ribbon wording follows the owner's "Legend" ruling
-  'gameRecords.reached': { ko: 'placeholder', en: 'placeholder' },
   'gameRecords.main': { ko: 'placeholder', en: 'placeholder' },
   'gameRecords.alt': { ko: 'placeholder', en: 'placeholder' },
   'gameRecords.dateCapture': { ko: 'placeholder', en: 'placeholder' },

@@ -47,13 +47,6 @@ export interface VariantNavItem {
   base: string;
 } // numbering ('01'…) is game markup, not config
 
-export const CAPTION_KEYS = [
-  'research', 'publications', 'projects', 'selectProject', 'patchNotes', 'profile', 'background', 'achievements',
-  'inventory', 'skills', 'documents', 'interests', 'inProgress', 'github', 'figures', 'links',
-  'projectDetails', 'researchContribution', 'pageResearch', 'pageProjects', 'pageRecords', 'heroLabel', 'nowPlaying',
-] as const;
-export type CaptionKey = (typeof CAPTION_KEYS)[number];
-
 export interface PageMetaText {
   title: string;
   description: string;
@@ -70,6 +63,5 @@ export interface Variant {
   orders: VariantOrders;
   documents: VariantDocuments;
   nav: readonly VariantNavItem[];
-  captions: Readonly<Record<CaptionKey, Localized>>;
   pageMeta: { home: Localized<PageMetaText>; records: Localized<PageMetaText> } & Partial<Record<Exclude<VariantPageKey, 'home' | 'records'>, Localized<PageMetaText>>>;
 }

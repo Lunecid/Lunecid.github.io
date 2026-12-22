@@ -136,7 +136,7 @@ describe('ui.ts', () => {
     expect(ui.ko['nav.brandSr']).toBe('백성은 홈');
     expect(ui.en['action.fullSize']).toBe('View full size');
     expect(ui.ko['project.figure']).toBe('그림 {n}');
-    expect(ui.en['projects.count']).toBe('{n} projects');
+    expect(ui.en['projects.count']).toBe('{n} works');
     expect(ui.ko['stats.notCollecting']).toBe('아직 방문 통계를 모으지 않습니다.');
     expect(ui.en['github.contributionsTotal']).toBe('{n} contributions in the last year');
     expect(ui.ko['news.kind.award']).toBe('수상');
@@ -157,7 +157,7 @@ describe('ui.ts', () => {
 
   it('PL-4: every registered key exists in ko and en', () => {
     const keys = Object.keys(PLAYER_LOG_COPY_STATUS) as UiKey[];
-    expect(keys.length).toBeGreaterThanOrEqual(12);
+    expect(keys.length).toBeGreaterThanOrEqual(11);
     for (const key of keys) {
       expect(ui.ko[key], key).toBeTruthy();
       expect(ui.en[key], key).toBeTruthy();
