@@ -1,7 +1,8 @@
 ---
-// GitHub Pages serves this one dist/404.html for every unknown path (R-1): one neutral page, rendered in Korean, with
-// both version homes and a language switch. EN_404_SCRIPT (src/lib/en-404.ts) rewrites it to English before first
-// paint when the path starts with /en/ (/en/…, /en/game/…, /en/data/…). No game module, no achievement trigger (A-8).
+// GitHub Pages serves this one file for every unknown path: a page outside both versions, rendered in Korean, with the
+// way to each version and to the other language. EN_404_SCRIPT (src/lib/en-404.ts) turns it English before the first
+// paint where the path starts with /en/, through the data-nf-* and data-nt-* hooks. The museum's answer to a missing
+// page: a frame with nothing in it, and its label.
 import NeutralLayout from '../layouts/NeutralLayout.astro';
 import { PAGE_META } from '../data/copy/pages';
 import { t } from '../i18n/utils';
@@ -11,27 +12,33 @@ import { chooserRoute } from '../lib/routes';
 
 // The 404 meta holds no fact token, so it is read directly (no collection read: the page also renders in vitest).
 const meta = PAGE_META['not-found'].ko;
+// "찾을 수 없습니다" is one phrase: a narrow label breaks the title before it
+const title = t('ko', '404.title').replace('찾을 수 없', '찾을\u00a0수\u00a0없');
 ---
 <NeutralLayout lang="ko" title={meta.title} description={meta.description} page="not-found" noindex altLangHref={chooserRoute('en')} ogSlug="home">
-  <section class="nf" aria-labelledby="nf-title">
-    <h1 id="nf-title" class="nf__title" data-nf-title>{t('ko', '404.title')}</h1>
-    <p class="nf__message" data-nf-message>{t('ko', '404.message')}</p>
-    <ul class="nf__links" role="list">
-      <li><a href={homeHref('ko', 'game')} data-nf-home="game">{t('ko', '404.gameHome')}</a></li>
-      <li><a href={homeHref('ko', 'data')} data-nf-home="data">{t('ko', '404.dataHome')}</a></li>
-    </ul>
+  <section class="wrap wall" aria-labelledby="nf-title">
+    <div class="nf__work lamp" aria-hidden="true"><div class="frame"><div class="nf__gap"></div></div></div>
+    <div class="nf__label">
+      <h1 id="nf-title" data-nf-title>{title}</h1>
+      <p data-nf-message>{t('ko', '404.message')}</p>
+      <ul class="nf__ways" role="list">
+        <li><a href={homeHref('ko', 'game')} data-nf-home="game" class="btn btn--line">{t('ko', '404.gameHome')}</a></li>
+        <li><a href={homeHref('ko', 'data')} data-nf-home="data" class="btn btn--line">{t('ko', '404.dataHome')}</a></li>
+      </ul>
+    </div>
   </section>
 </NeutralLayout>
 
 <script is:inline set:html={EN_404_SCRIPT} />
 
 <style>
-  .nf { max-width: var(--container); margin-inline: auto; padding: 64px var(--gutter) 80px; }
-  .nf__title { font-size: var(--fs-display); line-height: var(--lh-display); font-weight: 800; color: var(--nt-ink); }
-  .nf__message { margin-top: 16px; max-width: var(--measure); color: var(--nt-muted); }
-  .nf__links { margin: 24px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; }
-  /* Neutral 404 (P2-11, spec §7): the two version homes as outlined links on white. */
-  .nf__links a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 16px; border: var(--ed-rule-w) solid var(--nt-ink); color: var(--nt-ink); font-weight: 700; text-decoration: none; transition: background-color var(--dur-hover) linear; }
-  @media (hover: hover) { .nf__links a:hover { background: var(--nt-rule); } }
-  .nf__links a:active { background: var(--nt-rule); }
+  .frame { padding: clamp(1.5rem, 4vw, 3.5rem); }
+  /* the window of the mount: the bare wall behind it, a little in its shade */
+  .nf__gap { aspect-ratio: 3 / 2; background: var(--ed-bg); box-shadow: inset 0 .15rem .5rem color-mix(in srgb, var(--ed-ink) 26%, transparent); }
+  .nf__label p { margin-top: 1rem; font-size: var(--fs-lead); line-height: 1.65; }
+  h1 { font-size: var(--fs-h2); line-height: 1.25; }
+  .nf__ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; margin-top: 1.75rem; }
+  .nf__ways .btn { display: flex; height: 100%; padding-inline: .75rem; }
+  @media (min-width: 60rem) { .nf__label { align-self: end; } }
+  @media print { .nf__work { display: none; } }
 </style>

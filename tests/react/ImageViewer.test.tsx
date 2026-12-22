@@ -502,6 +502,33 @@ describe('ImageViewer', () => {
     expect((history.state as { viewer?: string } | null)?.viewer).toBe(viewerBefore);
   });
 
+  it('a picture without a number: its alt text is no label but reads under it, and never twice', async () => {
+    const user = userEvent.setup();
+    const alone = { ...FIG, label: FIG.alt };
+    render(
+      <>
+        {figTrigger(alone, 'with a caption')}
+        {figTrigger({ ...alone, src: '#full-fig-c', caption: undefined as unknown as string }, 'without a caption')}
+        {figTrigger(FIG_B, 'numbered')}
+        <ImageViewer labels={LABELS} />
+      </>,
+    );
+    const dialog = document.querySelector<HTMLDialogElement>('dialog.image-viewer')!;
+    const words = () => [dialog.querySelector('.image-viewer__strip')?.textContent, dialog.querySelector('.image-viewer__cap')?.textContent];
+    for (const [name, expected] of [
+      ['with a caption', [undefined, FIG.caption]],
+      ['without a caption', [undefined, FIG.alt]],
+      ['numbered', [FIG_B.label, FIG_B.caption]],
+    ] as const) {
+      await user.click(screen.getByRole('link', { name }));
+      await waitFor(() => expect(dialog).toHaveAttribute('data-state', 'open'));
+      expect(words(), name).toEqual(expected);
+      expect(dialog).toHaveAccessibleDescription(expected[1]);
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    }
+  });
+
   it('reduced motion: stage never gets a scale/translate transform while opening', async () => {
     document.documentElement.setAttribute('data-motion', 'reduce');
     const user = userEvent.setup();

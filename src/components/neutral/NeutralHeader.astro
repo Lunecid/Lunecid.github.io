@@ -1,7 +1,7 @@
 ---
-// Header of the neutral pages (chooser, shared pages, 404; spec §6–7): the name → the chooser ('/' follows a remembered
-// choice, contract A-23) and the language switch; on the chooser the switch alone (brand false). Sans, white.
-// data-nt-brand / data-nt-lang are the CA-24 hooks EN_404_SCRIPT rewrites; keep them and this attribute order.
+// The bar of the pages outside both versions: the owner's name, the way back to the opening, and the other language. On
+// the opening itself only the language stands here (brand false; chooser.css lays the bar on the pictures).
+// The English 404 (src/lib/en-404.ts) rewrites the text of data-nt-brand and data-nt-lang: they hold text only.
 import type { Lang } from '../../i18n/ui';
 import { languages } from '../../i18n/ui';
 import { otherLang } from '../../i18n/utils';
@@ -10,9 +10,9 @@ import { NEUTRAL_IDENTITY } from '../../variants/neutral';
 
 interface Props {
   lang: Lang;
-  /** The same page in the other language (on the chooser: the other chooser with ?choose); null when it has none. */
+  /** The same page in the other language (on the opening: the other opening with ?choose); null when it has none. */
   altLangHref: string | null;
-  /** false on the chooser (§6: only the language switch on top). */
+  /** false on the opening: the language switch alone. */
   brand?: boolean;
 }
 const { lang, altLangHref, brand = true } = Astro.props;
@@ -20,7 +20,7 @@ const other = otherLang(lang);
 ---
 <header class="nt-header">
   <div class:list={['container', 'nt-header__bar', { 'nt-header__bar--lang-only': !brand }]}>
-    {brand && <a class="nt-header__brand" href={chooserHref(lang)} data-nt-brand>{NEUTRAL_IDENTITY.siteTitle[lang]}</a>}
+    {brand && <a class="nt-header__brand" href={chooserHref(lang)} data-nt-brand data-serif>{NEUTRAL_IDENTITY.siteTitle[lang]}</a>}
     {altLangHref !== null && (
       <p class="nt-header__lang"><a href={altLangHref} hreflang={other} lang={other} data-nt-lang>{languages[other]}</a></p>
     )}
@@ -33,11 +33,17 @@ const other = otherLang(lang);
 </script>
 
 <style>
-  .nt-header { background: var(--nt-bg); border-bottom: var(--ed-rule-w) solid var(--nt-rule); }
+  .nt-header { background: var(--nt-bg); border-bottom: 1px solid var(--nt-rule); }
   .nt-header__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--nav-h); }
-  /* P2-10: the chooser's header has no brand (the modifier ChooserView.test pins); the switch keeps the right edge. */
   .nt-header__bar--lang-only { justify-content: flex-end; }
-  .nt-header__brand { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; color: var(--nt-ink); text-decoration: none; }
+  .nt-header__brand { display: inline-flex; align-items: center; min-width: var(--tap); min-height: var(--tap); font-size: 1.25rem; line-height: 1.2; color: var(--nt-ink); text-decoration: none; }
   .nt-header__lang { margin-left: auto; }
   .nt-header__lang a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding-inline: 4px; color: var(--nt-accent); }
+  /* beside the name: as in the general version's bar, its end on the text column's edge */
+  .nt-header__brand + .nt-header__lang a { justify-content: flex-end; padding-inline: 1rem 0; font: 600 var(--fs-meta)/1.2 var(--font-sans); color: var(--page-muted); text-decoration: none; transition: color var(--dur-hover) linear; }
+  @media (hover: hover) {
+    .nt-header__brand:hover, .nt-header__brand + .nt-header__lang a:hover { color: var(--nt-ink); text-decoration: underline; text-underline-offset: .35em; }
+  }
+  .nt-header__brand:active, .nt-header__brand + .nt-header__lang a:active { color: var(--nt-ink); text-decoration: underline; text-underline-offset: .35em; }
+  @media print { .nt-header:has(.nt-header__brand) { border: 0; } .nt-header__brand { min-height: 0; } .nt-header__brand + .nt-header__lang { display: none; } }
 </style>

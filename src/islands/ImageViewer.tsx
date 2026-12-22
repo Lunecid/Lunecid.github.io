@@ -1,4 +1,4 @@
-// Image viewer (figures + certificates): native <dialog> + showModal(), FLIP from thumbnail into a HUD frame,
+// Image viewer (figures + certificates): native <dialog> + showModal(), the picture grows from its thumbnail (FLIP),
 // Esc / close / backdrop / browser Back close it. Triggers are plain links rendered by Astro anywhere:
 //   <a href={fullSrc} data-viewer={group} data-viewer-w … data-viewer-h … aria-haspopup="dialog">
 // Without JS (or before hydration) the link opens the WebP. Thumbnail clicks inside the same <figure> also open.
@@ -50,15 +50,14 @@ const NAV_MS = 180;
 const HASH_PREFIX = '#view-';
 const OWNER = 'image-viewer';
 const DIALOG_PAD = 32;
-/** Chrome row above the frame: ≥44px close + 12px gap + slack for caption fit (B6). */
+/** The row over the picture (label, counter, close): 44px and its 12px gap, with slack so the caption always fits. */
 const LABEL_STRIP = 64;
-/** Extra top padding when a counter is shown (16 + --tap + 8 − base 16). */
-const COUNTER_TOP_EXTRA = 52;
 /** Fallback when the caption has not been measured yet (R8). */
 const CAPTION_RESERVE_FALLBACK = 90;
-/** Extra bottom reserve at narrow widths so caption clears relocated nav (R14). */
+/** Room the arrows take from the picture: a row under it on an upright phone, both sides of it everywhere else. */
 const NARROW_NAV_RESERVE = 60;
-const NARROW_MQ = '(max-width: 733.98px)';
+const WIDE_NAV_RESERVE = 96;
+const NARROW_MQ = '(max-width: 733.98px) and (orientation: portrait)';
 
 function reduced(): boolean {
   return prefersReducedNow();
@@ -68,13 +67,10 @@ function narrowViewport(): boolean {
   return typeof window !== 'undefined' && window.matchMedia(NARROW_MQ).matches;
 }
 
-function captionReservePx(capPx: number | null | undefined): number {
-  const base = capPx != null && capPx > 0 ? capPx : CAPTION_RESERVE_FALLBACK;
-  return base + (narrowViewport() ? NARROW_NAV_RESERVE : 0);
-}
-
-function topReserve(hasCounter: boolean): number {
-  return DIALOG_PAD + LABEL_STRIP + (hasCounter ? COUNTER_TOP_EXTRA : 0);
+/** Everything above and below the picture. */
+function reservePx(capPx: number | null | undefined, hasCaption: boolean, multi: boolean): number {
+  const caption = hasCaption ? capPx || CAPTION_RESERVE_FALLBACK : 0;
+  return DIALOG_PAD + LABEL_STRIP + caption + (multi && narrowViewport() ? NARROW_NAV_RESERVE : 0);
 }
 
 function findTriggerFromEventTarget(target: EventTarget | null): HTMLElement | null {
@@ -120,6 +116,9 @@ function readItems(): ViewerItem[] {
     used.add(id);
     const w = Number(trigger.dataset.viewerW) || 1600;
     const h = Number(trigger.dataset.viewerH) || 900;
+    const alt = trigger.dataset.viewerAlt ?? '';
+    // A picture without a number is labelled with its alt text (ViewerLink): a whole sentence reads under the picture.
+    const label = trigger.dataset.viewerLabel === alt ? '' : (trigger.dataset.viewerLabel ?? '');
     return {
       id,
       group: trigger.dataset.viewer ?? 'figures',
@@ -128,9 +127,9 @@ function readItems(): ViewerItem[] {
       sizes: trigger.dataset.viewerSizes,
       width: w,
       height: h,
-      label: trigger.dataset.viewerLabel ?? '',
-      caption: trigger.dataset.viewerCaption ?? '',
-      alt: trigger.dataset.viewerAlt ?? '',
+      label,
+      caption: trigger.dataset.viewerCaption ?? (label === '' ? alt : ''),
+      alt,
       certId: trigger.dataset.certId,
       trigger,
     };
@@ -142,27 +141,20 @@ function fitBox(
   h: number,
   capPx: number | null | undefined,
   hasCaption: boolean,
-  hasCounter: boolean,
+  multi: boolean,
 ): { width: number; height: number } {
-  const cap = hasCaption ? captionReservePx(capPx) : 24 + (narrowViewport() ? NARROW_NAV_RESERVE : 0);
-  const reserve = topReserve(hasCounter) + cap;
-  const maxW = Math.min(window.innerWidth * 0.92, w);
-  const maxH = Math.min(window.innerHeight - reserve, h);
+  const maxW = Math.min(window.innerWidth * 0.92 - (multi && !narrowViewport() ? WIDE_NAV_RESERVE : 0), w);
+  const maxH = Math.min(window.innerHeight - reservePx(capPx, hasCaption, multi), h);
   const scale = Math.min(maxW / w, maxH / h, 1);
   return { width: Math.max(1, w * scale), height: Math.max(1, h * scale) };
 }
 
-function boxVars(item: ViewerItem, capPx?: number | null, hasCounter = false): CSSProperties {
-  const hasCaption = Boolean(item.caption);
-  const box = fitBox(item.width, item.height, capPx, hasCaption, hasCounter);
-  const cap = hasCaption ? captionReservePx(capPx) : 24 + (narrowViewport() ? NARROW_NAV_RESERVE : 0);
+/** What the stage's width in ImageViewer.css is made of. */
+function boxVars(item: ViewerItem, capPx?: number | null, multi = false): CSSProperties {
   return {
     ['--viewer-ar' as string]: String(item.width / Math.max(item.height, 1)),
     ['--viewer-w-px' as string]: `${item.width}px`,
-    ['--viewer-cap' as string]: hasCaption ? `${capPx ?? CAPTION_RESERVE_FALLBACK}px` : '24px',
-    ['--viewer-reserve' as string]: `${topReserve(hasCounter) + cap}px`,
-    ['--viewer-w' as string]: `${box.width}px`,
-    ['--viewer-h' as string]: `${box.height}px`,
+    ['--viewer-reserve' as string]: `${reservePx(capPx, Boolean(item.caption), multi)}px`,
   };
 }
 
@@ -851,12 +843,16 @@ export default function ImageViewer({ labels }: ImageViewerProps) {
       {item && (
         <div className="image-viewer__column">
           <div className="image-viewer__chrome">
-            {item.label ? <p className="image-viewer__strip">{item.label}</p> : <span className="image-viewer__chrome-spacer" />}
+            {item.label && <p className="image-viewer__strip">{item.label}</p>}
+            {multi && (
+              <p className="image-viewer__counter" role="status" aria-live="polite">
+                {counterText}
+              </p>
+            )}
             <button
               ref={closeRef}
               type="button"
-              className="image-viewer__close cut cut--line"
-              style={{ ['--c' as string]: '8px', ['--cut-line' as string]: 'var(--accent)', ['--cut-fill' as string]: 'var(--hud-bg)' }}
+              className="image-viewer__close"
               onClick={closeFromUi}
               aria-label={labels.close}
             >
@@ -869,12 +865,7 @@ export default function ImageViewer({ labels }: ImageViewerProps) {
             </button>
           </div>
           <div ref={stageRef} className="image-viewer__stage" data-flip={flipMode} style={stageStyle}>
-            <div className="image-viewer__frame" aria-hidden="true">
-              <span className="image-viewer__corner image-viewer__corner--tl" />
-              <span className="image-viewer__corner image-viewer__corner--tr" />
-              <span className="image-viewer__corner image-viewer__corner--bl" />
-              <span className="image-viewer__corner image-viewer__corner--br" />
-            </div>
+            <div className="image-viewer__frame" aria-hidden="true" />
             <div
               ref={mediaRef}
               className="image-viewer__media"
@@ -916,25 +907,26 @@ export default function ImageViewer({ labels }: ImageViewerProps) {
         <>
           <button
             type="button"
-            className="image-viewer__nav image-viewer__nav--prev cut cut--line"
+            className="image-viewer__nav image-viewer__nav--prev"
             aria-label={labels.previous}
             aria-disabled={atStart ? 'true' : undefined}
             onClick={() => goTo(index - 1, 'prev')}
           >
-            <span aria-hidden="true">‹</span>
+            <svg viewBox="0 0 16 32" aria-hidden="true">
+              <path d="M13 3 3 16l10 13" />
+            </svg>
           </button>
           <button
             type="button"
-            className="image-viewer__nav image-viewer__nav--next cut cut--line"
+            className="image-viewer__nav image-viewer__nav--next"
             aria-label={labels.next}
             aria-disabled={atEnd ? 'true' : undefined}
             onClick={() => goTo(index + 1, 'next')}
           >
-            <span aria-hidden="true">›</span>
+            <svg viewBox="0 0 16 32" aria-hidden="true">
+              <path d="m3 3 10 13L3 29" />
+            </svg>
           </button>
-          <p className="image-viewer__counter" role="status" aria-live="polite">
-            {counterText}
-          </p>
         </>
       )}
     </dialog>

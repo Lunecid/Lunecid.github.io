@@ -1,10 +1,13 @@
 ---
-import { getEntry, render } from 'astro:content';
-import PageHeader from '../components/hud/PageHeader.astro';
+// Privacy and credits: a long Markdown text cut at its h2 into sections, a title at the left and its text beside it. What
+// stands before the first h2 is the page's lead; the date line the text closes with moves up into the head.
+import { getEntry } from 'astro:content';
+import SharedHead from '../components/neutral/SharedHead.astro';
 import { PAGE_META } from '../data/copy/pages';
 import type { Lang } from '../i18n/ui';
+import { formatDate, t } from '../i18n/utils';
 import NeutralLayout from '../layouts/NeutralLayout.astro';
-import { NEUTRAL_IDENTITY } from '../variants';
+import { cutSections, type PageSection } from '../lib/project-page';
 
 interface Props {
   lang: Lang;
@@ -12,25 +15,34 @@ interface Props {
 }
 const { lang, doc } = Astro.props;
 const entry = await getEntry('legal', `${lang}/${doc}`);
-if (!entry) throw new Error(`Legal entry missing: ${lang}/${doc}`);
-const { Content } = await render(entry);
+if (!entry?.rendered) throw new Error(`Legal entry missing: ${lang}/${doc}`);
+const { title, updated } = entry.data;
+const [line = '', dateLabel = t(lang, 'footer.lastUpdated')] = /<p>(최종 수정일|Last updated): [^<]+<\/p>\s*$/.exec(entry.rendered.html) ?? [];
+const cut = cutSections([{ kind: 'html', html: entry.rendered.html.slice(0, entry.rendered.html.length - line.length) }]);
+const sections = cut.filter((section) => section.id !== '');
+const text = (parts: PageSection[]): string => parts.flatMap((part) => part.blocks.map((block) => (block.kind === 'html' ? block.html : ''))).join('\n');
 const meta = PAGE_META[doc][lang];
-// shared page: NeutralLayout (P1-10)
 ---
 <NeutralLayout lang={lang} title={meta.title} description={meta.description} page={doc}>
-  <PageHeader lang={lang} variant="neutral" label={NEUTRAL_IDENTITY.siteTitle[lang]} title={entry.data.title} />
-  {/* P2-11: article.prose.nt-prose (neutral.css) spans the white band across the page and centres the text column */}
-  <article class="legal prose nt-prose">
-    <Content />
+  <article class="legal nt-prose">
+    <SharedHead title={title}>
+      <p slot="when">{dateLabel}<br /><time datetime={updated}>{formatDate(updated, lang)}</time></p>
+      <Fragment set:html={text(cut.filter((section) => section.id === ''))} />
+    </SharedHead>
+    <div class="wrap sects">
+      {sections.map((section) => (
+        <section class="sect" aria-labelledby={section.id}>
+          <h2 id={section.id}>{section.title}</h2>
+          <div class="sect__in"><div class="prose" set:html={text([section])} /></div>
+        </section>
+      ))}
+    </div>
   </article>
 </NeutralLayout>
 
 <script>
-  // Fix round 1 minor: below 734px the CSS stacks every row as a block (`display: block`, see the style block
-  // below) so it reads as one column; that display change also drops the *implicit* ARIA table/row/cell roles a
-  // browser only computes from a `display: table/table-row/table-cell` box (HTML-AAM). Markdown renders a plain
-  // <table> with no attribute hooks, so table semantics are restored explicitly here
-  // (role="table"/"rowgroup"/"row"/"columnheader"/"cell"; the technique of P1-11).
+  // Below 734px the rows are stacked blocks, and a table that is not laid out as one loses the roles a browser derives
+  // from it. Markdown writes a plain <table>, so the roles are set here.
   document.querySelectorAll<HTMLTableElement>('.legal table').forEach((table) => {
     table.setAttribute('role', 'table');
     table.querySelectorAll('thead, tbody').forEach((group) => group.setAttribute('role', 'rowgroup'));
@@ -41,46 +53,36 @@ const meta = PAGE_META[doc][lang];
 </script>
 
 <style>
-  /* Notice tables never scroll (Review Focus 1): a scroller would need tabindex/role/label
-     (axe scrollable-region-focusable). Fixed column widths tuned for the three notice columns. */
-  .legal :global(table) { display: table; width: 100%; overflow: visible; table-layout: fixed; font-size: var(--fs-meta); }
-  .legal :global(th:nth-child(1)) { width: 32%; }
-  .legal :global(th:nth-child(2)) { width: 45%; } /* the long notice / author column; the last column takes the rest */
-  .legal :global(th), .legal :global(td) { padding-inline: 6px; overflow-wrap: anywhere; }
-  .legal :global(blockquote) { overflow-wrap: anywhere; }
-  /* Final fix 2 item 16: the links that stand alone (a font name in its table cell, the contact address on its own
-     line) get the 44px target of .hit (base.css) without moving any text; links inside sentences keep plain text flow. */
-  .legal :global(td > a:only-child),
-  .legal :global(p > a[href^="mailto:"]:only-child) { position: relative; display: inline-block; }
-  .legal :global(td > a:only-child)::after,
-  .legal :global(p > a[href^="mailto:"]:only-child)::after {
+  .legal .prose { max-width: none; overflow-wrap: anywhere; }
+  .legal .prose > :global(:not(table)) { max-width: var(--measure); }
+  /* a long section keeps its title in view beside the text */
+  @media (min-width: 60rem) { .legal h2 { position: sticky; top: 2rem; align-self: start; } }
+
+  /* The notices never scroll sideways: a scroller would need a tab stop, a role and a name. */
+  .legal :global(table) { table-layout: fixed; }
+  .legal :global(:is(th, td)) { padding-block: .7rem; overflow-wrap: anywhere; } /* a row is a touch target high */
+  .legal :global(th:nth-child(1)) { width: 22%; }
+  .legal :global(th:nth-child(2)) { width: 50%; }
+  .legal :global(:is(th, td):not(:last-child)) { padding-right: 1.75rem; }
+  .legal :global(td:first-child) { font-weight: 700; }
+  .legal :global(tr:last-child > td) { border-bottom: 0; } /* the section ends on a line of its own */
+
+  /* a link that stands alone gets a full touch target without moving any text; links in a sentence stay text */
+  .legal :global(:is(td > a:only-child, p > a[href^="mailto:"]:only-child)) { position: relative; }
+  .legal :global(:is(td > a:only-child, p > a[href^="mailto:"]:only-child)::after) {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); transform: translate(-50%, -50%);
   }
-  @media (min-width: 734px) {
-    .legal :global(table) { font-size: var(--fs-small); }
-    .legal :global(th), .legal :global(td) { padding-inline: 12px; }
-  }
-  /* P2-25: below 734px a 3-column notice table (platform/font · notice/author · status/license) is too narrow to
-     read (the notice column alone was ~140px, wrapping the longest notices to 13-16 lines). Stack every row as a
-     block instead, in the same column order the markup already gives: title, then notice, then the status tag.
-     The header row stays in the DOM (screen readers still get the column names) but is visually hidden (the
-     technique of P1-11). */
+
+  /* three columns are too narrow to read there: every row becomes one block, its cells in the same order. The header row
+     stays for screen readers. */
   @media (max-width: 733.98px) {
-    .legal :global(table) { display: block; }
-    .legal :global(thead) {
-      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-    }
-    .legal :global(tbody) { display: block; }
-    .legal :global(tr) { display: block; padding-block: 14px; border-bottom: 1px solid var(--nt-rule); }
-    .legal :global(tr:first-child) { border-top: 1px solid var(--nt-ink); }
-    /* P2-11: neutral.css's .nt-prose td (padding, a rule under each cell) outranks this block; a stacked row keeps one
-       rule under the whole row and tight lines inside it. */
-    .legal :global(td),
-    :global(:root[data-variant="neutral"]) .legal :global(td) { display: block; padding: 3px 0; border-bottom: 0; overflow-wrap: anywhere; }
-    .legal :global(td:first-child) { font-weight: 700; font-size: 16px; color: var(--read-text); }
-    .legal :global(td:last-child) { margin-top: 4px; font: 600 var(--fs-caption)/1.5 var(--font-mono); letter-spacing: .04em; color: var(--read-muted); }
-    /* P1-10: Hangul set in a mono element reads badly with tracking added for a fixed-width alphabet that Hangul
-       does not have (fix round 1 minor) — a Korean page's status tag drops to the sans face, no letter-spacing. */
-    .legal :global(td:last-child:lang(ko)) { font-family: var(--font-sans); letter-spacing: 0; }
+    .legal :global(:is(table, tbody, tr, td)) { display: block; }
+    .legal :global(thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .legal :global(tbody tr) { padding-block: .9rem; border-bottom: 1px solid var(--read-line); }
+    .legal :global(tbody tr:first-child) { border-top: 1px solid var(--read-line-strong); }
+    .legal :global(tbody tr:last-child) { padding-bottom: 0; border-bottom: 0; }
+    .legal :global(td:nth-child(n)) { padding: .15rem 0; border: 0; }
+    .legal :global(td:first-child) { font-size: var(--fs-small); }
+    .legal :global(td:last-child) { color: var(--read-muted); }
   }
 </style>

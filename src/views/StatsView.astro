@@ -1,17 +1,21 @@
 ---
-import PageHeader from '../components/hud/PageHeader.astro';
+// The visit statistics: how many, day by day, on which pages and from where. The numbers come from the build's data and
+// leave the page once it is stale; the running total is the visitor's own request (StatsLiveTotal).
+import SharedHead from '../components/neutral/SharedHead.astro';
 import DailyChart from '../components/stats/DailyChart.astro';
 import RankTable from '../components/stats/RankTable.astro';
 import StatsSummary from '../components/stats/StatsSummary.astro';
 import { GOATCOUNTER } from '../config';
+import { statsCopy } from '../data/copy/outside';
 import { PAGE_META } from '../data/copy/pages';
 import type { Lang } from '../i18n/ui';
 import { t } from '../i18n/utils';
 import NeutralLayout from '../layouts/NeutralLayout.astro';
+import { goatcounterDashboardUrl } from '../lib/analytics';
 import { generated, usableStats } from '../lib/generated';
+import { formatAsOfKst } from '../lib/kst';
 import { allRoutes } from '../lib/routes';
 import { cleanPages, cleanReferrers } from '../lib/stats-hygiene';
-import { NEUTRAL_IDENTITY } from '../variants';
 
 interface Props {
   lang: Lang;
@@ -20,36 +24,41 @@ const { lang } = Astro.props;
 const meta = PAGE_META.stats[lang];
 const stats = generated.stats();
 const usable = GOATCOUNTER.code === null ? undefined : usableStats(stats);
-// Final review fix 1 item 8: the fetch already cleans both lists; cleaning again here keeps a stats.json written by an
-// older script (or edited by hand) from publishing a path that is not a site route or a referrer that is not a hostname.
+// The fetch cleans both lists already; cleaned again here, a stats.json written by hand or by an older script cannot
+// publish a path that is no page of the site or a referrer that is no hostname.
 const pages = usable ? cleanPages(usable.pages, allRoutes()) : [];
 const referrers = usable ? cleanReferrers(usable.referrers) : [];
-// shared page: NeutralLayout (P1-10)
+const dated = usable && { fetchedAt: usable.fetchedAt, maxAgeDays: usable.maxAgeDays };
 ---
 <NeutralLayout lang={lang} title={meta.title} description={meta.description} page="stats">
-  <PageHeader lang={lang} variant="neutral" label={NEUTRAL_IDENTITY.siteTitle[lang]} title={t(lang, 'stats.title')} />
-  <StatsSummary lang={lang} variant="neutral" stats={stats} code={GOATCOUNTER.code} />
-  {usable && (
-    <Fragment>
-      <DailyChart lang={lang} variant="neutral" daily={usable.daily} fetchedAt={usable.fetchedAt} maxAgeDays={usable.maxAgeDays} />
-      <RankTable
-        lang={lang}
-        variant="neutral"
-        id="top-pages"
-        title={t(lang, 'stats.topPages')}
-        rows={pages.map((p) => ({ label: p.path, count: p.count }))}
-        fetchedAt={usable.fetchedAt}
-        maxAgeDays={usable.maxAgeDays}
-      />
-      <RankTable
-        lang={lang}
-        variant="neutral"
-        id="referrers"
-        title={t(lang, 'stats.referrers')}
-        rows={referrers.map((r) => ({ label: r.name ?? t(lang, 'stats.direct'), count: r.count }))}
-        fetchedAt={usable.fetchedAt}
-        maxAgeDays={usable.maxAgeDays}
-      />
-    </Fragment>
-  )}
+  <SharedHead title={t(lang, 'stats.title')}>
+    {usable && <p slot="when" data-fetched-at={usable.fetchedAt} data-max-age-days={usable.maxAgeDays}>{t(lang, 'stats.fetchedAt')}<br /><time datetime={usable.fetchedAt}>{formatAsOfKst(usable.fetchedAt, lang)}</time></p>}
+    {GOATCOUNTER.code !== null && (
+      <Fragment>
+        <p>{statsCopy[lang].lead}</p>
+        <p><a class="go" href={goatcounterDashboardUrl(GOATCOUNTER.code)}>{t(lang, 'stats.dashboard')}&nbsp;<span aria-hidden="true">↗</span></a></p>
+      </Fragment>
+    )}
+  </SharedHead>
+  <div class="wrap sects stats">
+    <StatsSummary lang={lang} stats={stats} code={GOATCOUNTER.code} />
+    {usable && dated && (
+      <Fragment>
+        <DailyChart lang={lang} daily={usable.daily} {...dated} />
+        <div class="ranks">
+          <RankTable lang={lang} id="top-pages" title={t(lang, 'stats.topPages')} rows={pages.map((p) => ({ label: p.path, count: p.count }))} {...dated} />
+          <RankTable lang={lang} id="referrers" title={t(lang, 'stats.referrers')} rows={referrers.map((r) => ({ label: r.name ?? t(lang, 'stats.direct'), count: r.count }))} {...dated} />
+        </div>
+      </Fragment>
+    )}
+  </div>
 </NeutralLayout>
+
+<style>
+  /* a component's script stands between two sections, so the sheet's "next to" rule does not meet them */
+  .stats :global(.sect ~ .sect) { border-top: 1px solid var(--page-rule); }
+  .ranks { display: grid; align-items: start; gap: 3rem clamp(2rem, 4vw, 4rem); padding-block: 2.5rem; border-top: 1px solid var(--page-rule); }
+  /* stale data takes both tables off the wall (stale-guard.ts): the row goes with them */
+  .ranks:not(:has(> :global(section:not([hidden])))) { display: none; }
+  @media (min-width: 60rem) { .ranks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

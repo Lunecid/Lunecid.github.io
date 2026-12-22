@@ -1,9 +1,7 @@
 ---
-// Footer of the neutral pages (spec §7, R-2): the shared pages in CA-21 order (stats → privacy → credits) and the chooser
-// link (?choose). No motion toggle: it stays on version pages (contract A-29); the head-init still applies a stored
-// preference everywhere. .nt-footer__nav, data-nt-footer-link and data-year are the CA-24 hooks EN_404_SCRIPT rewrites.
-// P-04 (Task 1, kept here): the contact row (mailto + GitHub) on every neutral page except the 404 (contact false; R-1,
-// owner decision 19) and aria-current on the current footer link (after data-nt-footer-link).
+// The foot of the pages outside both versions, one quiet line: contact (not on the 404), the shared pages and the way
+// back to the opening (?choose), the year. No motion switch: these pages have no motion of their own.
+// The English 404 (src/lib/en-404.ts) rewrites .nt-footer__nav's name, data-nt-footer-link and data-year.
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import { SITE } from '../../config';
@@ -14,12 +12,11 @@ import { SHARED_NAV } from '../../variants/neutral';
 
 interface Props {
   lang: Lang;
-  /** P-04: the contact row; NeutralLayout passes false on the 404. */
+  /** false on the 404. */
   contact?: boolean;
 }
 const { lang, contact = true } = Astro.props;
-// P-04: getPerson() reads the resume collection, which the vitest container does not load; its email and github
-// are SITE.email and SITE.githubUrl, read here directly (as HomeView and RecordsView do; P2-1 ruling).
+// getPerson() reads the resume collection, which the vitest container does not load; its email and github are these two.
 const person = { email: SITE.email, github: SITE.githubUrl };
 const pathname = Astro.url.pathname;
 const year = todayIso(new Date()).slice(0, 4);
@@ -30,10 +27,9 @@ const links = [
 ---
 <footer class="nt-footer">
   <div class="container nt-footer__inner">
-    <p class="nt-footer__copy" data-year={year}>{t(lang, 'footer.copyright', { year })}</p>
     {contact && (
       <ul class="nt-footer__contact" role="list">
-        <li><a href={`mailto:${person.email}`}>{person.email}</a></li>
+        <li><a class="nt-footer__mail" href={`mailto:${person.email}`}>{person.email}</a></li>
         <li><a href={person.github} lang="en">{t(lang, 'action.github')} <span aria-hidden="true">↗</span></a></li>
       </ul>
     )}
@@ -42,25 +38,25 @@ const links = [
         {links.map((link) => <li><a href={link.href} data-nt-footer-link={link.key} aria-current={isCurrentPath(link.href, pathname) ? 'page' : undefined}>{link.label}</a></li>)}
       </ul>
     </nav>
+    <p class="nt-footer__copy" data-year={year}>{t(lang, 'footer.copyright', { year })}</p>
   </div>
 </footer>
 
 <style>
-  .nt-footer { margin-top: var(--section-pad-y); padding-block: 20px 28px; border-top: var(--ed-rule-w-strong) solid var(--nt-ink); background: var(--nt-bg); font-size: var(--fs-caption); line-height: 1.6; color: var(--nt-muted); }
-  .nt-footer__inner { display: grid; gap: 8px; }
-  .nt-footer__contact { display: flex; flex-wrap: wrap; gap: 0 16px; }
-  .nt-footer__contact a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--nt-ink); text-decoration: underline; text-underline-offset: .18em; }
-  .nt-footer__links { display: flex; flex-wrap: wrap; gap: 0 16px; }
-  .nt-footer__links a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--nt-accent); }
-  .nt-footer__links a[aria-current] { color: var(--nt-ink); text-decoration-thickness: 2px; }
-  @media (hover: hover) {
-    .nt-footer__links a:hover { text-decoration-thickness: 2px; }
+  .nt-footer { margin-top: var(--section-pad-y); color: var(--page-muted); font-size: var(--fs-meta); line-height: 1.6; }
+  .nt-footer__inner { display: grid; gap: .25rem 2.5rem; padding-bottom: 1.75rem; }
+  .nt-footer__inner::before { content: ""; height: 1px; margin-bottom: .75rem; background: var(--page-rule); }
+  .nt-footer__contact, .nt-footer__links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+  .nt-footer a { display: inline-flex; align-items: center; gap: .3em; min-height: var(--tap); color: var(--page-ink); font-weight: 600; text-decoration: none; }
+  .nt-footer__mail { font-size: var(--fs-body); overflow-wrap: anywhere; }
+  .nt-footer a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
+  @media (hover: hover) { .nt-footer a:hover { text-decoration: underline; text-underline-offset: .3em; } }
+  .nt-footer a:active { text-decoration: underline; text-underline-offset: .3em; }
+  /* one line where it fits; what stands first keeps the left end */
+  @media (min-width: 60rem) {
+    .nt-footer__inner { display: flex; flex-wrap: wrap; align-items: center; }
+    .nt-footer__inner::before { flex: 1 0 100%; }
+    .nt-footer__inner > :first-child { margin-right: auto; }
   }
-  .nt-footer__links a:active { text-decoration-thickness: 2px; }
-  @media (min-width: 1068px) {
-    .nt-footer__inner { grid-template-columns: auto 1fr; align-items: center; column-gap: 24px; }
-    /* copyright | contact on the first row, the site links across the whole second row (the auto column would
-       otherwise take the nav's width and push the contact row to the right) */
-    .nt-footer__nav { grid-column: 1 / -1; }
-  }
+  @media print { .nt-footer { margin-top: 1.5rem; } .nt-footer__inner { padding-bottom: 0; } .nt-footer__nav { display: none; } }
 </style>

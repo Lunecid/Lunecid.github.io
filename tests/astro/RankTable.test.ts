@@ -3,31 +3,22 @@ import RankTable from '../../src/components/stats/RankTable.astro';
 import { t } from '../../src/i18n/utils';
 import { renderAstro } from './helpers';
 
-describe('RankTable', () => {
-  it('column headers and rows; direct referrer label; data-fetched-at present', async () => {
-    const html = await renderAstro(RankTable, {
-      props: {
-        variant: 'neutral',
-        lang: 'ko', id: 'referrers', title: t('ko', 'stats.referrers'),
-        rows: [{ label: t('ko', 'stats.direct'), count: 1500 }, { label: 'github.com', count: 20 }],
-        fetchedAt: '2026-09-30T18:00:00.000Z', maxAgeDays: 7,
-      },
-    });
-    expect(html).toMatch(/<section[^>]*id="referrers"[^>]*data-fetched-at="2026-09-30T18:00:00.000Z"[^>]*data-max-age-days="7"/);
-    const scroll = html.match(/<div class="stats__table-scroll"[^>]*>/)?.[0] ?? '';
-    expect(scroll).toContain('tabindex="0"'); // keyboard-reachable scroll region (axe scrollable-region-focusable)
-    expect(scroll).toContain('role="region"');
-    expect(scroll).toContain('aria-labelledby="referrers-title"');
-    expect(html).toMatch(/<h2 id="referrers-title"[^>]*>유입 경로<\/h2>/);
-    expect(html.match(/<th scope="col"/g)).toHaveLength(2);
-    expect(html).toMatch(/<th scope="col"[^>]*>유입 경로<\/th>/);
-    expect(html).toMatch(/<th scope="col"[^>]*>방문 수<\/th>/);
-    expect(html).toContain('직접 방문');
-    expect(html).toContain('1,500');
-    expect(html.match(/<tr[\s>]/g)).toHaveLength(3);
-    expect(html).toMatch(/<script[^>]*type="module"/);
+const dated = { fetchedAt: '2026-09-30T18:00:00.000Z', maxAgeDays: 7 };
 
-    const empty = await renderAstro(RankTable, { props: { variant: 'neutral', lang: 'en', id: 'top-pages', title: 'Top pages', rows: [], fetchedAt: '2026-09-30T18:00:00.000Z', maxAgeDays: 7 } });
-    expect(empty).not.toContain('id="top-pages"');
+describe('RankTable', () => {
+  it('names its rows and columns, draws each share of the first row, and leaves once the data is stale', async () => {
+    const html = await renderAstro(RankTable, {
+      props: { lang: 'ko', id: 'referrers', title: t('ko', 'stats.referrers'), rows: [{ label: t('ko', 'stats.direct'), count: 1500 }, { label: 'github.com', count: 20 }], ...dated },
+    });
+    expect(html).toMatch(/<section id="referrers" aria-labelledby="referrers-title" data-fetched-at="2026-09-30T18:00:00.000Z" data-max-age-days="7"/);
+    expect(html).toMatch(/<h2 id="referrers-title"[^>]*>유입 경로<\/h2>/);
+    expect([...html.matchAll(/<th scope="col"[^>]*>(.*?)<\/th>/g)].map((m) => (m[1] ?? '').replace(/<[^>]*>/g, ''))).toEqual(['유입 경로', '방문 수']);
+    const rows = [...html.matchAll(/<th scope="row" style="--p: ([\d.]+)%;?"[^>]*>([^<]+)<\/th><td[^>]*>([^<]+)<\/td>/g)].map((m) => m.slice(1));
+    expect(rows).toEqual([['100', '직접 방문', '1,500'], ['1.33', 'github.com', '20']]);
+    expect(html).toMatch(/<script[^>]*type="module"/); // stale-guard
+  });
+
+  it('no table without a row', async () => {
+    expect(await renderAstro(RankTable, { props: { lang: 'en', id: 'top-pages', title: 'Top pages', rows: [], ...dated } })).not.toContain('id="top-pages"');
   });
 });

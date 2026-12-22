@@ -1,0 +1,31 @@
+---
+// The top of a page outside both versions: its title on the wall, under it one text and, at the text's left, a small label
+// that says when (slot "when"). The sections of the page (museum.css .sect) stand in the same two columns.
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+<header class="wrap nt-head">
+  <h1>{title}</h1>
+  <div class="nt-head__when"><slot name="when" /></div>
+  <div class="nt-head__say"><slot /></div>
+</header>
+
+<style>
+  .nt-head { display: grid; gap: 1.25rem clamp(2rem, 4vw, 4rem); padding-top: clamp(2.5rem, 5vw, 5.5rem); }
+  h1 { font-size: var(--fs-h1); line-height: 1.2; }
+  .nt-head__when { font-size: var(--fs-meta); line-height: 1.6; color: var(--page-muted); }
+  .nt-head__when:empty { display: none; }
+  .nt-head__say { max-width: 42rem; font-size: var(--fs-lead); line-height: 1.7; }
+  .nt-head__say :global(.go) { margin-top: .5rem; font-size: var(--fs-small); }
+  @media (max-width: 59.99rem) { .nt-head__when { order: 1; } }
+  @media (min-width: 60rem) {
+    .nt-head, :global([data-variant="neutral"] .sect) { grid-template-columns: 16rem minmax(0, 1fr); }
+    .nt-head { row-gap: clamp(1.75rem, 2.5vw, 2.75rem); }
+    h1 { grid-column: 1 / -1; }
+    .nt-head__say { grid-column: 2; }
+    .nt-head__when { padding-top: .35rem; }
+  }
+  @media print { .nt-head { padding-top: 0; } }
+</style>

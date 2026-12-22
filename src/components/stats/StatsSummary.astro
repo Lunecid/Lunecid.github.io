@@ -1,68 +1,52 @@
 ---
-import SectionHead from '../hud/SectionHead.astro';
+// The visits as numbers: the last days' total of the build's data (hidden once it is stale) and the running total the
+// page fetches itself (StatsLiveTotal). Whichever is there first stands large: without build data that is the running
+// total, and without either one sentence says so. While no GoatCounter code is set nothing is counted, and the page says that.
 import StatsLiveTotal from './StatsLiveTotal.astro';
 import type { Lang } from '../../i18n/ui';
 import { formatNumber, t } from '../../i18n/utils';
-import { formatAsOfKst } from '../../lib/kst';
 import { pageHref } from '../../lib/links';
 import { BASE_PATH } from '../../variants/ids';
-import { goatcounterDashboardUrl } from '../../lib/analytics';
 import { usableStats, type StatsData } from '../../lib/generated';
-import type { PageVariant } from '../../variants';
 
 interface Props {
   lang: Lang;
-  variant: PageVariant;
   stats: StatsData | undefined;
   code: string | null;
 }
-const { lang, variant, stats, code } = Astro.props;
+const { lang, stats, code } = Astro.props;
 const usable = code === null ? undefined : usableStats(stats);
-// P1-11 built the privacy link without a path literal; P2-11 shares it between the two offline panels.
-const privacyHref = pageHref(BASE_PATH.privacy, { lang, variant: null });
+const total = usable?.total ?? 0;
 const days = usable?.range ? Math.round((Date.parse(usable.range.end) - Date.parse(usable.range.start)) / 86_400_000) : null;
 ---
-<section id="summary" class:list={['stats', variant === 'neutral' ? 'nt-sec' : 'read']} aria-labelledby="stats-summary-title">
-  <div class="container">
-    <SectionHead variant={variant} id="stats-summary-title" caption={variant === 'neutral' ? t(lang, 'nav.stats') : t(lang, 'section.visits')} title={t(lang, 'stats.visits')} />
+<section id="summary" class="sect" aria-labelledby="stats-summary-title">
+  <h2 id="stats-summary-title">{t(lang, 'stats.visits')}</h2>
+  <div class="sect__in">
     {code === null ? (
-      /* P2-33: while GOATCOUNTER.code is null the page says plainly that nothing is collected yet.
-         P2-11: on neutral pages a plain panel under a heavy rule (no bracket, no [ OFFLINE ] tag). */
-      variant === 'neutral' ? (
-        <div class="stats__offline nt-panel" data-stats-offline>
-          <p class="stats__note">{t(lang, 'stats.offline')} {t(lang, 'stats.notCollecting')}</p>
-          <p class="stats__links"><a href={privacyHref}>{t(lang, 'stats.privacyLink')}</a></p>
-        </div>
-      ) : (
-        <div class="stats__offline bracket bracket--sm" data-stats-offline>
-          <p class="stats__offline-tag" lang="en">[ OFFLINE ]</p>
-          <p class="stats__note">{t(lang, 'stats.offline')} {t(lang, 'stats.notCollecting')}</p>
-          <p class="stats__links"><a href={privacyHref}>{t(lang, 'stats.privacyLink')}</a></p>
-        </div>
-      )
+      <div data-stats-offline>
+        <p>{t(lang, 'stats.offline')} {t(lang, 'stats.notCollecting')}</p>
+        <p><a class="go" href={pageHref(BASE_PATH.privacy, { lang, variant: null })}>{t(lang, 'stats.privacyLink')}</a></p>
+      </div>
     ) : (
-      <Fragment>
-        {usable ? (
-          <div class="stats__numbers" data-fetched-at={usable.fetchedAt} data-max-age-days={usable.maxAgeDays}>
-            <p class="stats__total">
-              <span class="stats__total-label">{days !== null ? t(lang, 'stats.range', { n: days }) : t(lang, 'stats.visits')}</span>
-              <strong class="stats__total-num tnum">{formatNumber(usable.total ?? 0, lang)}</strong>
-            </p>
-            <p class="stats__asof">{t(lang, 'stats.fetchedAt')} <time datetime={usable.fetchedAt}>{formatAsOfKst(usable.fetchedAt, lang)}</time></p>
-          </div>
-        ) : null}
-        {/* F-014: one reserved live slot; unavailable/starting live only inside it (no paired contradiction). */}
+      <div class="stats__totals">
+        {usable && total > 0 && (
+          <p class="stats__numbers" data-fetched-at={usable.fetchedAt} data-max-age-days={usable.maxAgeDays}>
+            <span class="stats__total-label">{days === null ? t(lang, 'stats.visits') : t(lang, 'stats.range', { n: days })}</span>
+            <strong class="stats__total-num tnum" data-serif>{formatNumber(total, lang)}</strong>
+          </p>
+        )}
+        {!usable && <noscript><p>{t(lang, 'stats.unavailable')}</p></noscript>}
+        {/* The build's total counts the last days only, so it never stands in for the running total: the slot waits for
+            the counter. A total of 0 is known without it: counting has just begun. */}
         <StatsLiveTotal
           code={code}
-          initialTotal={usable?.total ?? null}
+          initialTotal={usable && total === 0 ? 0 : null}
           lang={lang}
           label={t(lang, 'stats.liveTotal')}
           startingLabel={t(lang, 'stats.starting')}
           unavailableLabel={t(lang, 'stats.unavailable')}
         />
-        <p class="stats__links"><a href={goatcounterDashboardUrl(code)}>{t(lang, 'stats.dashboard')}</a></p>
-        <p class="stats__source">{t(lang, 'stats.source')}</p>
-      </Fragment>
+      </div>
     )}
   </div>
 </section>
@@ -72,29 +56,17 @@ const days = usable?.range ? Math.round((Date.parse(usable.range.end) - Date.par
 </script>
 
 <style>
-  .stats { padding-block: var(--section-pad-y); }
-  .stats__note { margin-top: 12px; font-size: var(--fs-body); color: var(--read-text); }
-  .stats__offline { margin-top: 16px; max-width: var(--measure); padding: 16px 18px; background: var(--read-card); }
-  .stats__offline .stats__note { margin-top: 6px; }
-  .stats__offline-tag { font: 700 var(--fs-label)/1.4 var(--font-mono); letter-spacing: .08em; color: var(--read-muted); }
-  .stats__numbers { margin-top: 16px; display: grid; gap: 6px; }
-  .stats__total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-  .stats__total-label { font: 600 var(--fs-meta)/1.4 var(--font-mono); color: var(--read-muted); }
-  .stats__total-label:lang(ko) { font-family: var(--font-sans); letter-spacing: 0; }
-  .stats__total-num { font: 800 var(--fs-display)/1.1 var(--font-mono); color: var(--read-text); }
-  .stats__asof { font-size: var(--fs-meta); color: var(--read-muted); }
-  .stats :global(.stats__live-slot) { margin-top: 14px; min-height: 44px; }
-  .stats :global(.stats__live) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 44px; }
-  .stats :global(.stats__live--pending) { margin: 0; }
-  .stats :global(.stats__live-note) { margin-top: 0; min-height: 44px; display: flex; align-items: center; }
-  .stats :global(.stats__live-label) { font: 600 var(--fs-meta)/1.4 var(--font-mono); color: var(--read-muted); }
-  .stats :global(.stats__live-label:lang(ko)) { font-family: var(--font-sans); letter-spacing: 0; }
-  .stats :global(.stats__live-num) { font: 800 var(--fs-sub)/1.2 var(--font-mono); color: var(--read-text); }
-  .stats__links { margin-top: 14px; }
-  .stats__links a { display: inline-flex; align-items: center; min-height: var(--tap); }
-  .stats__source { margin-top: 4px; font-size: var(--fs-caption); color: var(--read-muted); }
-  /* P2-11: neutral pages (section.stats.nt-sec): the offline panel is a plain block under the panel's heavy rule, and
-     the numbers are set in ink (the live branch's markup is unchanged). */
-  .stats.nt-sec .stats__offline { background: transparent; padding-inline: 0; }
-  .stats.nt-sec :global(.stats__live-num), .stats.nt-sec .stats__total-num { color: var(--nt-ink); }
+  .stats__totals { --large: clamp(4.5rem, 2.6rem + 7vw, 9rem); display: flex; flex-wrap: wrap; align-items: flex-end; align-items: last baseline; gap: 1.5rem clamp(2.5rem, 7vw, 7rem); }
+  .stats__numbers[hidden] { display: none; }
+  .stats__total-label, .stats__totals :global(.stats__live-label) { display: block; font-size: var(--fs-small); font-weight: 600; line-height: 1.5; color: var(--page-muted); }
+  /* the serif's figures float .078em over their line: set down on it, two sizes stand on the same ground */
+  .stats__total-num, .stats__totals :global(.stats__live-num) { position: relative; top: .078em; display: block; font-family: var(--font-serif); font-size: var(--large); font-weight: 700; line-height: 1.1; letter-spacing: var(--ls-serif); }
+  /* the slot keeps the height of a number while it waits, so nothing moves when the number comes */
+  .stats__totals :global(.stats__live-slot) { min-height: calc(var(--fs-small) * 1.5 + var(--large) * 1.1); }
+  .stats__totals :global(.stats__live-note) { font-size: var(--fs-lead); }
+  /* without scripts the sentence stands where the script would have put it */
+  .stats__totals :global(noscript) { align-self: flex-start; font-size: var(--fs-lead); }
+  /* beside the last days' total the running one is the second number; a count that did not come is not worth a word there */
+  .stats__numbers:not([hidden]) + :global(.stats__live-slot) { --large: var(--fs-num); }
+  .stats__numbers:not([hidden]) + :global(.stats__live-slot .stats__live-note) { display: none; }
 </style>

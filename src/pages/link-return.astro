@@ -6,7 +6,19 @@
 // window.opener (the popup is opened with opener = null). The two sentences are always shown: window.close() can be
 // ignored (a changed browsing context), and without JavaScript they are all the page is.
 // A utility page (data-utility-page): no layout, not in the route table, not in the sitemap, noindex, no canonical,
-// no analytics, no island, no module script. Astro + csp-finalize give it the site's hash-based CSP meta.
+// no analytics, no island, no module script. Astro + csp-finalize give it the site's hash-based CSP meta, which also
+// allows its one <style>. The page makes no request of its own, so it can load neither the site's sheet nor its fonts:
+// it takes the wall and the ink from tokens.css at build time and the system's face.
+import tokens from '../styles/tokens.css?raw';
+
+const token = (name: string): string => new RegExp(`${name}:\\s*([^;]+);`).exec(tokens)?.[1] ?? '';
+const css = [
+  `:root { color-scheme: light; background: ${token('--ed-bg')}; color: ${token('--ed-ink')}; font: 1rem/1.6 system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }`,
+  'body { margin: 0; }',
+  'main { max-width: 30rem; margin: 0 auto; padding: 24vh 1.5rem 3rem; }',
+  'h1 { margin: 0; font-size: 1.625rem; font-weight: 700; line-height: 1.4; }',
+  `p { margin: .75rem 0 0; color: ${token('--ed-ink-2')}; font-size: 1.0625rem; }`,
+].join('\n');
 ---
 <html lang="ko" data-utility-page>
   <head>
@@ -17,10 +29,11 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <style is:inline set:html={css} />
   </head>
   <body>
     <main>
-      <p>이 창을 닫아 주세요.</p>
+      <h1>이 창을 닫아 주세요.</h1>
       <p lang="en">You can close this window.</p>
     </main>
     <script is:inline>
