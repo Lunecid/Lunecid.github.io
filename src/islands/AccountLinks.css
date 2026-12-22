@@ -9,7 +9,7 @@
    128:140 inset 6px, then the text band (name, teaser) — in the same grid tracks; each game's skin (plate, window
    edge, band, one motif, one hover effect) lives inside that box only. The card under the pointer or on screen has the
    site's yellow frame. */
-.acct-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: 1.25rem 1rem; }
+.acct-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 1.25rem 1rem; }
 /* one row from here on, however many accounts there are: a card alone in a second row would stretch the board beside it */
 @media (min-width: 48rem) {
   .acct-row { --n: 3; grid-template-columns: repeat(var(--n), minmax(0, 9.5rem)); column-gap: clamp(.75rem, 1.1vw, 1rem); }

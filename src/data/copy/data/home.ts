@@ -140,7 +140,7 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
     },
     research: {
       title: 'Research',
-      more: 'See all %n papers',
+      more: 'See all %n studies',
       talk: '{pub.cog-2026-engagement.venueShort}, {pub.cog-2026-engagement.format}',
       text: 'I predicted which team gains from a fight using only the {pub.cog-2026-engagement.fact.window} of public match records before it. LightGBM on engineered tabular input reached a higher AUC than all seven neural networks.',
       data: '{pub.cog-2026-engagement.fact.matches} Korean Master+ ranked solo/duo matches · test AUC, mean of three seeds',

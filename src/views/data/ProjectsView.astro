@@ -51,7 +51,7 @@ const works = items.map(({ slug, entry: { data } }) => {
       ...(label ? [label.about, `${t(lang, 'project.role')}: ${inItems(label.role)}`] : []),
       ...(data.award ? [] : [middotLine([whole(data.org.split(' · ')[0]!), glue(results[slug] ?? '')])]),
     ],
-    award: data.award && (data.award.name.includes('(') ? data.award.name : `${data.award.name} · ${data.award.org}`),
+    award: data.award && (data.award.name.includes('(') ? data.award.name : middotLine([glue(data.award.name), data.award.org])),
   };
 });
 /** The pictures below the first share one height (.hang), so each one's width follows from its own proportion. */

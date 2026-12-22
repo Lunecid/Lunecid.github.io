@@ -97,7 +97,7 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
 .facts dd { margin-top: .15rem; font-weight: 600; line-height: 1.5; }
 
 /* ── one work's page: the framed work on the wall (WallWork) and its label beside it ── */
-.wall { display: grid; gap: 2rem clamp(2.5rem, 5vw, 5.5rem); padding-top: 1.5rem; }
+.wall { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem clamp(2.5rem, 5vw, 5.5rem); padding-top: 1.5rem; } /* a wide table scrolls in its own box, not the page */
 .plate h1 { font-size: var(--fs-h1); line-height: 1.22; }
 .plate__what { margin-top: 1rem; font-size: var(--fs-lead); line-height: 1.65; }
 .plate dl { margin-top: 1.5rem; border-top: 1px solid var(--ed-rule); font-size: var(--fs-small); line-height: 1.6; }

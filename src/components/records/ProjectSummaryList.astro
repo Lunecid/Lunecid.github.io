@@ -23,7 +23,8 @@ const { items } = Astro.props;
 <style>
   span { white-space: nowrap; }
   /* the name is what you press; its area is taller than its letters and lies over the line below */
-  h3 a:not([class]) { position: relative; display: inline-block; margin-block: -.65rem; padding-block: .65rem; color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  h3 a:not([class]) { position: relative; display: inline-block; margin: -.65rem; padding: .65rem; color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  h3 a:not([class]):focus-visible { outline-offset: calc(1px - .65rem); } /* the ring keeps to the letters, off the lines above and below */
   @media (hover: hover) { h3 a:not([class]):hover { color: var(--accent-deep); } }
   h3 a:not([class]):active { color: var(--accent-deep); }
 </style>

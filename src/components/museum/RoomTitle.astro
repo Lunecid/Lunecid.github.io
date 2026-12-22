@@ -31,4 +31,5 @@ const { room, as: Tag, id } = Astro.props;
   @media print { .rt__t { color: var(--ed-ink); background: none; } }
   @media (forced-colors: active) { .rt__t { color: CanvasText; background: none; } }
   @media (prefers-reduced-motion: reduce) { .rt::after { transition: none; } }
+  :global(:root[data-motion="reduce"]) .rt::after { transition: none; }
 </style>

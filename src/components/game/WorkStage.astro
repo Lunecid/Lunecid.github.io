@@ -53,7 +53,7 @@ const size = picture ? sourceSize(picture.src) : null;
   .stage__cap p { max-width: 46rem; padding-block: .75rem; }
   .stage__cap b { color: var(--hud-text); }
   .stage__cap :global(.go) { flex: none; font-size: var(--fs-small); }
-  .stage__cap :global(.chart__table) { flex: 1; margin-top: 0; }
+  .stage__cap :global(.chart__table) { flex: 1; min-width: 0; margin-top: 0; } /* a wide table scrolls in its own box, not the page */
   @media (max-width: 69.99rem) { .stage { --h: clamp(17rem, 70vw, 34rem); } }
   @media (max-width: 47.99rem) { .stage { --h: 66vw; } }
   /* on a phone the caption makes room for the link on its first lines only and runs on at full width under them */

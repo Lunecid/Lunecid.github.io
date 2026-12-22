@@ -109,7 +109,7 @@ const page = await getRecordsPage(lang, variant);
     .side { display: contents; }
     .jump { position: sticky; top: var(--nav-h); z-index: 3; margin: 1.5rem calc(-1 * var(--edge)) 2.5rem; background: var(--gp-k0); border-block: 1px solid var(--hud-divider); }
     .jump ol { display: flex; gap: 1.5rem; padding-inline: var(--edge); overflow-x: auto; scrollbar-width: none; }
-    .jump a { outline-offset: -3px; }
+    .jump a { margin-inline: -.4rem; padding-inline: .4rem; outline-offset: -3px; } /* room for the ring beside the words */
     .main :global(*) { scroll-margin-top: calc(var(--nav-h) + var(--tap) + 1.25rem); }
   }
   @media (forced-colors: active) { .jump [aria-current] { text-decoration: underline; } }

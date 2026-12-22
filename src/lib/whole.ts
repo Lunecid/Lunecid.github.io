@@ -13,6 +13,7 @@ const JOINTS = [
   `© ${CHAR}`, // the sign and its owner: "© OpenStreetMap"
   '(?<=\\d)–\\d', // a range: "30–35m"
   `${CHAR}${SIGN}(?:${CHAR}${SIGN})*${CHAR}`, // a formula: "t = −4.8485", "1 < p < 2"
+  `${CHAR}=${CHAR}`, // a key and what it stands for: "0=일반 주거지역"
   '(?:그림|표|Figures?|Figs?\\.|Table) \\d', // a figure's number: "그림 1"
   '\\d (?:m|km|cm|s|ms|px|KB|MB|GB)\\b', // a value and its unit: "300 m"
   '(?<![\\p{L}\\p{N}-])[\\p{L}\\p{N}]{1,4}(?:-[\\p{L}\\p{N}]{1,4})*-[\\p{L}\\p{N}]', // a short first half: "t-검정", "out-of-fold"

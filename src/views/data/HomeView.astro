@@ -65,7 +65,7 @@ const featured = (await resolveOrder(v.orders.homeFeatured ?? [], lang)).flatMap
       ...(label ? [label.about, unbrokenDots(`${t(lang, 'project.role')}: ${label.role}`)] : []),
       ...(data.award || !data.org ? [] : [data.org.split(' · ')[0]!]),
     ],
-    award: data.award ? (data.award.name.includes('(') ? data.award.name : `${data.award.name} · ${data.award.org}`) : undefined,
+    award: data.award ? (data.award.name.includes('(') ? data.award.name : middotLine([glue(data.award.name), data.award.org])) : undefined,
   }];
 });
 const publications = await getPublications();
@@ -171,7 +171,8 @@ const schools = educationSteps(resume, lang);
 
 <style>
   /* ── the first room: the wall with the frame (FirstRoom) and, left of it, who this is ── */
-  .room { --h: clamp(42rem, min(100svh, 62.5vw), 100rem); position: relative; height: var(--h); overflow: hidden; }
+  /* as tall as the window, and never lower than the picture under the bar needs (its size follows the window's width) */
+  .room { --h: clamp(42rem, max(min(100svh, 62.5vw), 47.9vw + 5.75rem), 110rem); position: relative; height: var(--h); overflow: hidden; }
   .room__words { position: absolute; left: var(--edge); top: 47%; width: min(44rem, 46vw); transform: translateY(-50%); }
   .room__words :global(.room__oil) { display: block; width: clamp(15rem, 27vw, 33rem); height: auto; margin: 0 0 clamp(1.25rem, 2.4vw, 2.75rem) -.3rem; }
   .room h1 { font-size: clamp(2.75rem, 4.7vw, 5.75rem); line-height: 1.12; }

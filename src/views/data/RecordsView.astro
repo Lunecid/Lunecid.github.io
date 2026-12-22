@@ -129,7 +129,7 @@ const { person } = page;
   @media (max-width: 59.99rem) {
     .index { position: sticky; top: var(--nav-h); z-index: 3; padding-inline: 0; border-block: 1px solid var(--ed-rule); background: var(--ed-bg); }
     .index ol { display: flex; gap: 1.5rem; padding-inline: var(--edge); overflow-x: auto; scrollbar-width: none; }
-    .index a { align-items: center; outline-offset: -3px; }
+    .index a { align-items: center; margin-inline: -.4rem; padding-inline: .4rem; outline-offset: -3px; } /* room for the ring beside the words */
     .index a span { color: var(--ed-ink-2); }
     .index [aria-current] { box-shadow: inset 0 -.3rem var(--ed-yellow); }
     .archive :global(*) { scroll-margin-top: calc(var(--nav-h) + var(--tap) + 1.25rem); }
