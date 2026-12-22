@@ -135,7 +135,7 @@ const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '
   .line { display: block; }
   .line + .line { margin-top: .35rem; }
   /* the pages of a logbook: slabs on the board, the one that is read on top */
-  .pages { --turn-ground: var(--gp-k2); --turn-edge: 0 0 0 1px var(--hud-line); --turn-shade: var(--gp-veil-2); --turn-pad: clamp(1.1rem, 2.4vw, 2rem); }
+  .pages { max-width: 46rem; --turn-ground: var(--gp-k2); --turn-edge: 0 0 0 1px var(--hud-line); --turn-shade: var(--gp-veil-2); --turn-pad: clamp(1.1rem, 2.4vw, 2rem); }
   .page { padding: clamp(1.25rem, 2.4vw, 2rem) var(--turn-pad) calc(var(--foot, 0rem) + 1.5rem); background: var(--gp-k2); box-shadow: var(--turn-edge); }
   .page section + section { margin-top: 1.5rem; }
   .page h3 { margin-bottom: .5rem; font-size: var(--fs-small); font-weight: 700; color: var(--hud-muted); }

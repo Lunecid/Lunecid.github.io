@@ -9,6 +9,9 @@
 .fg__tab { display: grid; flex: 0 0 auto; min-width: 5rem; align-content: start; gap: .6rem; padding: 0; border: 0; background: none; font: 600 var(--fs-label)/1.35 var(--font-sans); text-align: left; color: var(--hud-text); cursor: pointer; }
 .fg__icon { width: 4rem; height: 4rem; object-fit: cover; background: var(--gp-k2); outline: 1px solid var(--hud-divider); }
 .fg__tab[aria-selected="true"] { font-weight: 700; color: var(--hud-strong); }
+/* as wide as its bold form from the start: picking a game moves none of the names beside it */
+.fg__label { display: grid; }
+.fg__label::after { content: attr(data-name); height: 0; overflow: hidden; font-weight: 700; visibility: hidden; }
 .fg__tab[aria-selected="true"] .fg__icon { outline: 3px solid var(--accent); }
 
 /* ── the picked game's words ── */

@@ -69,8 +69,8 @@ const meta = PAGE_META[doc][lang];
   .legal :global(tr:last-child > td) { border-bottom: 0; } /* the section ends on a line of its own */
 
   /* a link that stands alone gets a full touch target without moving any text; links in a sentence stay text */
-  .legal :global(:is(td > a:only-child, p > a[href^="mailto:"]:only-child)) { position: relative; }
-  .legal :global(:is(td > a:only-child, p > a[href^="mailto:"]:only-child)::after) {
+  .legal :global(:is(td:first-child > a:only-child, p > a[href^="mailto:"]:only-child)) { position: relative; }
+  .legal :global(:is(td:first-child > a:only-child, p > a[href^="mailto:"]:only-child)::after) {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--tap)); height: max(100%, var(--tap)); transform: translate(-50%, -50%);
   }
 

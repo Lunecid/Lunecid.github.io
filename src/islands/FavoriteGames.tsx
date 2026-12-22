@@ -108,7 +108,7 @@ export default function FavoriteGames({ games, labels, credit }: FavoriteGamesPr
             }}
           >
             <img className="fg__icon" src={game.icon.src} srcSet={game.icon.srcSet} width={64} height={64} alt="" loading="lazy" decoding="async" />
-            <span>{game.name}</span>
+            <span className="fg__label" data-name={game.name}>{game.name}</span>
           </button>
         ))}
       </div>

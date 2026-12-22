@@ -235,7 +235,8 @@ describe('FavoriteGames: the credit and the styles', () => {
 
   it('the panels share one cell only with JavaScript and on a screen, so no-JS and paper show every game', () => {
     expect(css).toMatch(/@media screen \{\s*html\.js \.fg__game \{ grid-area: [^}]*\}\s*html\.js \.fg__game\[data-on="false"\] \{ visibility: hidden; \}\s*\}/);
-    expect(css.match(/visibility: hidden/g)).toHaveLength(1);
+    // beside the panels only the bold copy of a tab's name, which keeps its width, is hidden this way
+    expect(css.replace(/\.fg__label::after \{[^}]*\}/, '').match(/visibility: hidden/g)).toHaveLength(1);
     expect(css).toMatch(/html:not\(\.js\) \.fg__arts \{ display: none; \}/);
   });
 
