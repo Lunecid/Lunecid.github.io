@@ -9,7 +9,8 @@ const SIGN = ' (?:[=<>≥≤×÷±]|&lt;|&gt;) ';
 const JOINTS = [
   '[)\\]%”’][가-힣]', // a closing mark and the particle after it: "(Riot API)만으로", "20%에서"
   '[^\\s·]·(?=\\S)', // a middot between two words stays with the first: "신호등·횡단보도"
-  `${CHAR} ·(?= )`, // and between two phrases: "LG Aimers 7기 · DACON"
+  `${CHAR} [·→](?= )`, // and between two phrases: "LG Aimers 7기 · DACON"; an arrow the same: "SK → SSG"
+  `© ${CHAR}`, // the sign and its owner: "© OpenStreetMap"
   '(?<=\\d)–\\d', // a range: "30–35m"
   `${CHAR}${SIGN}(?:${CHAR}${SIGN})*${CHAR}`, // a formula: "t = −4.8485", "1 < p < 2"
   '(?:그림|표|Figures?|Figs?\\.|Table) \\d', // a figure's number: "그림 1"

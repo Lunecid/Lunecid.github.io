@@ -10,10 +10,11 @@
   --page-rule: var(--hud-divider); --page-rule-strong: var(--hud-line);
   --side: clamp(1.5rem, 3.6vw, 4.5rem);
 }
-/* the bar is the language link alone, over the sky of the right road */
+/* the bar is the language link alone, over the sky of the right road. Its colour names the link's own box: the header's
+   component colours the link with as much weight as `.nt-header a` has here, and then the order of the sheets would decide */
 :root[data-page="chooser"] .nt-header { position: absolute; z-index: 3; inset: 0 0 auto; background: none; border: 0; }
 :root[data-page="chooser"] .nt-header > * { max-width: none; padding-inline: var(--side); }
-:root[data-page="chooser"] .nt-header a { padding-inline: 0; color: var(--ed-ink); font-weight: 600; text-decoration: none; }
+:root[data-page="chooser"] .nt-header .nt-header__lang a { padding-inline: 0; color: var(--ed-ink); font-weight: 600; text-decoration: none; }
 :root[data-page="chooser"] .nt-header :focus-visible { outline-color: var(--ed-ink); }
 
 .fork {
@@ -96,7 +97,7 @@
 /* ── an upright window (a phone, a tablet held upright): one road above the other, as a game splits its screen for two
       players. Each half draws its picture in its upper part, and the road runs on under the words. ── */
 @media (max-width: 39.99rem), (max-aspect-ratio: 1/1) {
-  :root[data-page="chooser"] .nt-header a { color: var(--hud-strong); }
+  :root[data-page="chooser"] .nt-header .nt-header__lang a { color: var(--hud-strong); }
   :root[data-page="chooser"] .nt-header :focus-visible { outline-color: var(--hud-strong); }
   :root[data-page="chooser"] { --side: 1rem; }
   .fork { --h: max(100svh, 34rem); --role: clamp(1.375rem, 6.4vw, 2.5rem); grid-template: minmax(0, 1fr) minmax(0, 1fr) / 100%; }

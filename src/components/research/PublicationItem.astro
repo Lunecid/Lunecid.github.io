@@ -24,14 +24,17 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
 const gloss = lang === 'ko' ? paper.titleGloss : null;
 // owner 2026-12-20: a paper written in Korean shows its Korean title, names and venue on ko pages (the English title is
 // the gloss, 영문 제목) and its English record on en pages, marked "(in Korean)" (publications.ts koreanView). The mark
-// hangs on the title's last word by a no-break space, so it never stands alone on a line.
+// hangs on the title's last word by a no-break space, so it never stands alone on a line; it is part of the link, because
+// the link is a box of its own (.hit) and a word after a box moves to the next line.
 const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lang, 'research.gloss');
 ---
 <article class:list={['pub', { 'pub--compact': compact }]} data-paper={paper.id} data-thesis={paper.thesis ? '' : undefined}>
   {/* decorative: the figure's own alt text is on the paper's page */}
   {!compact && <div class="pub__media"><Image src={paper.thumb} alt="" widths={[240, 480, 720]} sizes="(min-width: 60rem) 15rem, (min-width: 48rem) 12rem, 90vw" /></div>}
   <div class="pub__body">
-    <Heading class="pub__title" lang={paper.titleLang ?? 'en'}>{paper.href ? <a class="hit" href={paper.href} data-case={paper.caseId ?? undefined}>{paper.title}</a> : paper.title}{paper.inKorean && <span class="pub__lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</Heading>
+    <Heading class="pub__title" lang={paper.titleLang ?? 'en'}>{paper.href
+      ? <a class="hit" href={paper.href} data-case={paper.caseId ?? undefined}>{paper.title}{paper.inKorean && <span class="pub__lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</a>
+      : <Fragment>{paper.title}{paper.inKorean && <span class="pub__lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</Fragment>}</Heading>
     {gloss && <p class="pub__gloss">{paper.glossLang === 'en' ? <span lang="en">{gloss}</span> : gloss} <span class="pub__gloss-mark">({glossMark})</span></p>}
     <p class="pub__authors" lang={paper.authorsLang ?? 'en'}>
       {paper.authors.map((author, i) => (

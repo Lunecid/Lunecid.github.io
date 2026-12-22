@@ -252,9 +252,9 @@ describe('PublicationItem: a paper written in Korean', () => {
     expect(html).not.toContain('국문 제목');
   });
 
-  it('en: the English title marked (in Korean), bound to its last word, with or without a link', async () => {
+  it('en: the English title marked (in Korean) in the same box, bound to its last word, with or without a link', async () => {
     const html = await render({ lang: 'en', paper: enPaper });
-    expect(html).toMatch(new RegExp(`<h3(?=[^>]*lang="en")[^>]*><a[^>]*>${TITLE_EN}</a><span class="pub__lang"[^>]*>(?:\u00A0|&nbsp;)\\(in Korean\\)</span></h3>`));
+    expect(html).toMatch(new RegExp(`<h3(?=[^>]*lang="en")[^>]*><a[^>]*>${TITLE_EN}<span class="pub__lang"[^>]*>(?:\u00A0|&nbsp;)\\(in Korean\\)</span></a></h3>`));
     expect(html).not.toContain('pub__gloss');
     const unlinked = await render({ lang: 'en', paper: { ...enPaper, href: null } });
     expect(unlinked).toMatch(/Utterances<span class="pub__lang"[^>]*>(?:\u00A0|&nbsp;)\(in Korean\)<\/span>/);

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, box, openAt } from './helpers';
+import { paintSamples } from '../helpers/paint-contrast';
 
 // The opening ('/' and '/en/'): a fork of two roads, a neon street to the game version and a painted walk to the general one.
 
@@ -57,6 +58,22 @@ test.describe('two roads of equal weight', () => {
           return found;
         });
         expect(covered, route).toEqual([]);
+      }
+    });
+  }
+
+  // measured on what the browser paints: the ground under a word is a picture, and the link to the other language stands
+  // over the day in a wide window, over the night in an upright one
+  for (const [width, height] of [[1440, 900], [844, 390], [768, 1024], [390, 844]] as const) {
+    test(`${width}×${height}: every word reads on the picture under it (contrast of at least 4.5)`, async ({ page }) => {
+      for (const route of ['/', '/en/']) {
+        await openAt(page, route, width, height, { reducedMotion: 'reduce' });
+        await page.evaluate(() => {
+          for (const el of document.querySelectorAll<HTMLElement>('.nt-header, .fork__name, .road__txt')) el.dataset.paintText = '';
+        });
+        const words = (await paintSamples(page)).filter((word) => word.pixels > 0);
+        expect(words.length, `${route}: the name, the language, and a role, a line, two links on each road`).toBeGreaterThanOrEqual(10);
+        for (const word of words) expect(Math.min(word.atLightest, word.atDarkest), `${route} ${word.label}`).toBeGreaterThanOrEqual(4.5);
       }
     });
   }

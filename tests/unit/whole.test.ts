@@ -10,6 +10,8 @@ describe('atJoints: where a line must not turn', () => {
     ['a closing mark and the particle after it', '교전 뒤 기록(Riot API)만으로 3% 미만이고, 1%도 “예측과 실제의 차이”를', [')만', '%도', '”를']],
     ['a middot between two words stays with the first', '신호등·횡단보도·교차로 같은', ['등·', '도·']],
     ['a middot between two phrases stays with the first', 'LG Aimers 7기 · DACON', ['기 ·']],
+    ['an arrow stays with the word before it', '(Nexen → Kiwoom, SK → SSG), low → red', ['n →', 'K →', 'w →']],
+    ['the copyright sign and its owner', 'base map © OpenStreetMap contributors', ['© O']],
     ['a range', '(95% CI 0.004–0.012; 2018–2019), 30–35m', ['–0', '–2', '–3']],
     ['a formula', 't = −4.8485, p < 0.0001, (0.05 ÷ 10 = 0.005), 1 < p < 2이면', ['t = −', 'p < 0', '5 ÷ 1', '0 = 0', '1 < p < 2']],
     ['the number of a figure', '(그림 1, 2) and Figure 2, Fig. 3, Table 1', ['그림 1', 'Figure 2', 'Fig. 3', 'Table 1']],
