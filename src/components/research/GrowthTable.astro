@@ -1,0 +1,75 @@
+---
+// Every fact of the growth picture as one table, folded, and under it how the levels were read. One markup for both
+// versions: the colours are the names each version points at its own ground.
+import { GROWTH_LEVELS } from '../../data/growth';
+import type { GrowthModel } from '../../lib/growth';
+import { factLine, othersPart } from '../../lib/growth-view';
+import { glue, middotLine, unbrokenDots } from '../../lib/projects';
+import Unbroken from './Unbroken.astro';
+
+interface Props {
+  model: GrowthModel;
+}
+const { copy, steps, future } = Astro.props.model;
+const { table } = copy;
+const heads = [table.period, table.project, table.org, table.team, table.role, table.mine, table.others, table.method, table.data, table.result];
+const NONE = '—';
+const levels = (names: Record<(typeof GROWTH_LEVELS)[number], string>): string => middotLine(GROWTH_LEVELS.map((level) => glue(unbrokenDots(`${level} ${names[level]}`))));
+---
+<div class="grow-more">
+  <details data-screen-only>
+    <summary>{table.toggle}</summary>
+    <div class="grow-more__scroll" tabindex="0" role="region" aria-label={table.region}>
+      <table>
+        <caption><span>{table.caption}</span></caption>
+        <thead><tr>{heads.map((head) => <th scope="col">{head}</th>)}</tr></thead>
+        <tbody>
+          {steps.map((step) => {
+            const others = othersPart(step);
+            const size = step.scale.map((point) => glue(`${point.label} ${point.unit}`)).join(' → ');
+            return (
+              <tr>
+                <td>{step.period}</td>
+                <th scope="row">{step.title}{step.sub && <Fragment><br />{step.sub}</Fragment>}</th>
+                <td>{factLine(step.org, step.type)}</td>
+                <td>{factLine(step.team?.label ?? copy.teamUnknown)}</td>
+                <td>{step.role.level} · {step.role.name}</td>
+                <td><Unbroken text={unbrokenDots(step.role.text)} /></td>
+                <td>{others ? (others.label === table.others ? '' : `${others.label}: `) + others.text : NONE}</td>
+                <td>{step.method ? factLine(`${step.method.level}`, step.method.text) : NONE}</td>
+                <td>{factLine(size, step.data) || NONE}</td>
+                <td>{factLine(step.award?.name, step.award?.sub) || NONE}</td>
+              </tr>
+            );
+          })}
+          {future.map((slot) => (
+            <tr><td>{slot.status}</td><th scope="row">{slot.title}{slot.sub && <Fragment><br />{slot.sub}</Fragment>}</th><td colspan={heads.length - 2}>{NONE}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  <p>{copy.foot.role}: {levels(copy.role)}. {copy.foot.method}: {levels(copy.method)}. {copy.legend.levels}.{steps.some((step) => step.team === null) && ` ${copy.foot.blank}`}</p>
+</div>
+
+<style>
+  .grow-more { margin-top: 2.5rem; }
+  summary {
+    display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 1rem; border: 1px solid var(--read-line-strong);
+    font: 600 var(--fs-small)/1.2 var(--font-sans); color: var(--hud-strong); list-style: none; cursor: pointer;
+  }
+  summary::-webkit-details-marker { display: none; }
+  .grow-more__scroll { margin-top: 1rem; overflow-x: auto; container-type: inline-size; }
+  table { width: 100%; min-width: 80rem; border-collapse: collapse; font-size: var(--fs-meta); line-height: 1.55; font-variant-numeric: tabular-nums; }
+  caption { padding-bottom: .75rem; text-align: left; color: var(--hud-muted); }
+  /* the sentence over the table stays readable where only a part of the table fits */
+  caption span { display: block; position: sticky; left: 0; max-width: 100cqi; }
+  :is(th, td) { padding: .7rem 1.1rem .7rem 0; border-top: 1px solid var(--hud-divider); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  thead th { border-top: 0; font-weight: 600; color: var(--hud-muted); white-space: nowrap; }
+  tbody th { min-width: 9rem; font-weight: 700; color: var(--hud-strong); }
+  td:first-child { white-space: nowrap; }
+  /* a project's name stays beside its facts while the table is pulled sideways; under this width it would cover them */
+  @media (min-width: 22.5rem) { th:nth-child(2) { position: sticky; left: 0; background: var(--page-bg) padding-box; } }
+  p { max-width: 60rem; margin-top: 1.25rem; font-size: var(--fs-meta); line-height: 1.7; color: var(--hud-muted); }
+  @media print { [data-screen-only] { display: none; } }
+</style>

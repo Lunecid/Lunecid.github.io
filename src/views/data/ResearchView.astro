@@ -1,0 +1,62 @@
+---
+// The research room of the general version: its painted name with what is studied here, the growth chart, three prints
+// with their labels, then the papers a row a year and, as the last row, what is still being written.
+import DataLayout from '../../layouts/DataLayout.astro';
+import ViewerMount from '../../components/common/ViewerMount.astro';
+import AucCells from '../../components/museum/AucCells.astro';
+import Growth from '../../components/museum/Growth.astro';
+import RoomHead from '../../components/museum/RoomHead.astro';
+import InProgressList from '../../components/research/InProgressList.astro';
+import InterestCards from '../../components/research/InterestCards.astro';
+import PapersByYear from '../../components/research/PapersByYear.astro';
+import { DOCUMENTS } from '../../config';
+import { researchCopy } from '../../data/copy/research';
+import { researchPage } from '../../data/research-page';
+import { overallAuc } from '../../data/research/cog-2026';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { resolveFacts, resolveLocalizedDeep } from '../../lib/facts';
+import { pageHref } from '../../lib/links';
+import { getFactSource, getPublications } from '../../lib/portfolio';
+import { toPaperCard } from '../../lib/publications';
+import { getVariant, pageMetaFor } from '../../variants';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const variant = 'data';
+const facts = await getFactSource();
+const meta = pageMetaFor('research', lang, variant, facts);
+/** What is studied here; no line ends between a bracket and the particle that belongs to it. */
+const lead = resolveFacts(researchPage.intro[lang], lang, facts).replace(/\)(?=[가-힣])/g, ')\u2060');
+const papers = (await getPublications()).map((entry) => toPaperCard(entry, { lang, variant }));
+const copy = researchCopy[lang];
+const count = copy.count.replace('%n', String(papers.filter((paper) => !paper.thesis).length));
+const ongoing = resolveLocalizedDeep(researchPage.ongoing, facts).map((item) => ({ ...item, href: item.href && pageHref(item.href, { lang, variant }) }));
+---
+<DataLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="research" section="research" sectionIndex>
+  <RoomHead room="research" title={t(lang, 'research.title')} lead={lead}>
+    <p class="actions research-cv"><a class="go" href={DOCUMENTS[getVariant(variant).documents.academic]} download>{t(lang, 'nav.cvAcademic')}&nbsp;<span aria-hidden="true">↓</span></a></p>
+  </RoomHead>
+  <Growth lang={lang} />
+  <InterestCards lang={lang} interests={resolveLocalizedDeep(researchPage.interests, facts)}><div class="chart"><AucCells rows={overallAuc} /><p>{copy.colours}</p></div></InterestCards>
+  <div class="wrap sec">
+    <section id="publications" aria-labelledby="publications-title">
+      <header class="sec__hd">
+        <h2 id="publications-title" class="sec__t">{t(lang, 'research.publications')}</h2>
+        <p class="soft">{count}</p>
+      </header>
+      <PapersByYear lang={lang} papers={papers} />
+    </section>
+    <InProgressList lang={lang} items={ongoing} />
+  </div>
+  <ViewerMount lang={lang} />
+</DataLayout>
+
+<style>
+  .research-cv { margin-top: .5rem; }
+  /* what the colours group stands on top of the figure's own caption, as one text */
+  .chart p { max-width: 44rem; margin-top: 1.1rem; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--ed-ink-2); }
+  .chart + :global(figcaption) { margin-top: .25rem; text-wrap: pretty; }
+</style>

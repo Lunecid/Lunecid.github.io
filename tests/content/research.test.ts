@@ -279,8 +279,9 @@ describe('research page copy', () => {
     expect(researchPage).not.toHaveProperty('forLabs');
     // owner 2026-12-11 (named change, "블록 없애"): the #for-labs block and its e-mail chip left the research page; both
     // versions' footers carry the e-mail on every page
-    const view = readFileSync('src/views/ResearchView.astro', 'utf8');
-    expect(view).not.toMatch(/id="for-labs"|labNote/);
+    for (const view of ['src/views/game/ResearchView.astro', 'src/views/data/ResearchView.astro']) {
+      expect(readFileSync(view, 'utf8'), view).not.toMatch(/id="for-labs"|labNote/);
+    }
     for (const footer of ['src/components/hud/SiteFooter.astro', 'src/components/data/DataFooter.astro']) {
       expect(readFileSync(footer, 'utf8'), footer).toMatch(/href=\{`mailto:\$\{person\.email\}`\}/);
     }

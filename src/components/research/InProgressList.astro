@@ -1,71 +1,42 @@
 ---
-// Ongoing research (content-research §3 `researchPage.ongoing`) as indexed light-HUD rows (P1-9): a mono index, a
-// square status tag, the title and one line. Items with href null stay unlinked (the PUBG study left the list as the
-// accepted ACM SAC 2027 paper, whose code, PUBG_Lab, the site links since 2026-12-11). DS-8: the general version draws
-// each item as the home page's 진행 중 band — the status on a yellow painted cell (text on paint: ink,
-// data-paint-text), title and line in the neutral cell beside it.
-import SectionHead from '../hud/SectionHead.astro';
-import { WORKING_TITLE, type researchPage } from '../../data/research-page';
+// What is still being written, a row an item under the years of the papers: its state stands where they have their year,
+// so the section's name is read out only. An item without a page of its own is plain text; a tentative title says so.
+import { WORKING_TITLE, type OngoingItem } from '../../data/research-page';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
-import { pageHref } from '../../lib/links';
-import type { VariantId } from '../../variants/ids';
-import { captionFor, getVariant } from '../../variants';
 
 interface Props {
   lang: Lang;
-  variant: VariantId;
-  items: typeof researchPage.ongoing;
+  /** Each href already in the page's version and language. */
+  items: readonly OngoingItem[];
 }
-
-const { lang, variant, items } = Astro.props;
-const rows = items.map((item) => ({
-  id: item.id,
-  status: item.status[lang],
-  title: item.title[lang],
-  body: item.body[lang],
-  href: item.href === null ? null : pageHref(item.href, { lang, variant }),
-  // a tentative title shows under the item's name, labelled (owner, 2026-10-06); a settled one is part of the name
-  work: item.workTitle?.tentative ? `${WORKING_TITLE[lang]}: ${item.workTitle.text[lang]}` : null,
-}));
+const { lang, items } = Astro.props;
 ---
-<section id="in-progress" class:list={['progress-list', variant === 'data' ? 'ed-sec' : ['read', 'read-sec']]} aria-labelledby="in-progress-title">
-  <div class="container">
-    <SectionHead variant={variant} id="in-progress-title" caption={captionFor(getVariant(variant), 'inProgress', lang)} title={t(lang, 'research.inProgress')} />
-    {variant === 'data' ? (
-      <ol class="ed-nows" role="list">
-        {rows.map((row) => (
-          <li class="ed-now ed-now--row" data-item={row.id}>
-            <p class="ed-now__label" data-paint-text>{row.status}</p>
-            <div class="ed-now__text"><h3 class="ed-item__title">{row.href ? <a class="hit" href={row.href}>{row.title}</a> : row.title}</h3>{row.work && <p class="ed-body progress-list__work">{row.work}</p>}<p class="ed-body">{row.body}</p></div>
-          </li>
-        ))}
-      </ol>
-    ) : (
-    <ol class="progress-list__items lh-rows" role="list">
-      {rows.map((row, i) => (
-        <li class="progress-list__item lh-row" data-item={row.id}>
-          <span class="lh-idx" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-          <div class="progress-list__text">
-            <p class="progress-list__status lh-tag">{row.status}</p>
-            <h3 class="progress-list__name">{row.href ? <a class="hit" href={row.href}>{row.title}</a> : row.title}</h3>
-            {row.work && <p class="progress-list__work">{row.work}</p>}
-            <p class="progress-list__body">{row.body}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
-    )}
-  </div>
+<section id="in-progress" aria-labelledby="in-progress-title">
+  <h2 id="in-progress-title" class="sr-only">{t(lang, 'research.inProgress')}</h2>
+  <ul class="progress-list" role="list">
+    {items.map((item) => (
+      <li class="sect board__row" data-item={item.id}>
+        <p class="progress-list__state" data-serif>{item.status[lang]}</p>
+        <div>
+          <h3 class="progress-list__name">{item.href ? <a class="hit" href={item.href}>{item.title[lang]}</a> : item.title[lang]}</h3>
+          {item.workTitle?.tentative && <p class="soft">{WORKING_TITLE[lang]}: {item.workTitle.text[lang]}</p>}
+          <p>{item.body[lang]}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
 </section>
 
 <style>
-  .progress-list__items { margin-top: 24px; }
-  .progress-list__text { min-width: 0; }
-  .progress-list__status { white-space: normal; } /* "In preparation · expected Feb 2027" wraps on a 320px phone */
-  .progress-list__name { margin-top: 8px; font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; color: var(--read-text); }
-  .progress-list__name a { text-underline-offset: 3px; }
-  .progress-list__work { margin-top: 4px; font-size: var(--fs-meta); line-height: 1.5; color: var(--read-muted); overflow-wrap: anywhere; }
-  .progress-list__body { margin-top: 6px; font-size: 16px; line-height: 1.7; max-width: var(--measure); }
-  .progress-list__body:lang(en) { line-height: 1.5; }
+  .progress-list > li { --arm: calc(2.5rem + var(--fs-h3) * .65 - .075rem); row-gap: 0; padding-block: 2.5rem; border-top: 1px solid var(--hud-divider); }
+  .progress-list > li:last-child { padding-bottom: 0; }
+  .progress-list__state { font-size: var(--fs-h3); font-weight: 700; line-height: 1.3; color: var(--num-ink); }
+  .progress-list__name { font-size: var(--fs-sub); font-weight: 700; line-height: 1.5; color: var(--hud-strong); }
+  .progress-list__name a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent-deep); text-decoration-thickness: 1px; text-underline-offset: .3em; }
+  @media (hover: hover) { .progress-list__name a:hover { text-decoration-thickness: 2px; } }
+  .progress-list__name a:active { text-decoration-thickness: 2px; }
+  div > p { max-width: var(--measure); margin-top: .35rem; }
+  @media (max-width: 59.99rem) { .progress-list__state { margin-bottom: .75rem; } }
+  @media print { .progress-list > li { break-inside: avoid; } }
 </style>

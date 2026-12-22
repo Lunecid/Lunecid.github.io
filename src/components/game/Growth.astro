@@ -1,0 +1,30 @@
+---
+// The way from one stage of a team's work to first author, drawn from src/lib/growth.ts: a neon tube that climbs with the
+// role, then the quests it runs through as one list. The sheet is linked here, so only the game's research pages load it.
+import type { Lang } from '../../i18n/ui';
+import { getGrowth } from '../../lib/portfolio';
+import growthGameCss from '../../styles/growth-game.css?url';
+import GrowthTable from '../research/GrowthTable.astro';
+import GrowthLog from './GrowthLog.astro';
+import GrowthTube from './GrowthTube.astro';
+
+interface Props {
+  lang: Lang;
+}
+const model = await getGrowth(Astro.props.lang);
+---
+<link rel="stylesheet" href={growthGameCss} />
+<section id="growth" class="wrap sec" aria-labelledby="growth-title">
+  <header class="grow-hd">
+    <h2 id="growth-title" class="sec__t">{model.copy.title}</h2>
+    <p>{model.copy.lede}</p>
+  </header>
+  <GrowthTube model={model} />
+  <GrowthLog model={model} />
+  <GrowthTable model={model} />
+</section>
+
+<script>
+  import { initGrowthReveal } from '../../scripts/growth-reveal';
+  initGrowthReveal();
+</script>

@@ -1,251 +1,133 @@
-/* src/styles/growth-data.css — the growth infographic, general version (GrowthReport.astro; owner-approved prototype
-   2026-10-06, Mondrian v5.1). Part of the data-site sheet (data-site.css imports it), so only data pages load it. Every
-   selector starts with :root[data-variant="data"]; colours are editorial and paint tokens only (paint.css: --ed-paint-*,
-   --ed-rag*); text on paint carries data-paint-text (forced colours, tests/e2e/data-paint.spec.ts).
-   From 1180 px: the lanes grid (label column, one column per project, the open slots last); below: the vertical role
-   chart and one card per project. Chart lines are SVG (preserveAspectRatio none, non-scaling strokes); marks are HTML
-   placed by --x (% of the plot) and --y (px).
-   Motion (src/scripts/growth-reveal.ts): the lanes charts are banded (see "Lanes timing" below); elsewhere .gr-wait is the
-   hidden state below the first screen; removing it draws the part with a transform/opacity transition; both reduce
-   paths and print show the final state. */
+/* src/styles/growth-data.css — the growth picture of the general version (src/components/museum/Growth*.astro), part of
+   the data-site sheet. Flat planes on the wall: red is an award, blue a conference talk, yellow a competition rank, grey
+   every other project; the pale steps behind them are the widest role so far. Words are ink on the wall or on the pale
+   steps, never on a colour; no line goes round a plane. */
+.grow-hd { max-width: 50rem; }
+.grow-hd p { margin-top: 1rem; font-size: var(--fs-lead); line-height: 1.7; }
+.grow-is-award { background: var(--ed-red); }
+.grow-is-talk { background: var(--ed-blue); }
+.grow-is-rank { background: var(--ed-yellow); }
+.grow-is-other { background: var(--ed-slate); }
+.grow-is-step { background: var(--ed-mist); }
 
-:root[data-variant="data"] .gd-key { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: var(--fs-caption); color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-key li { display: flex; align-items: center; gap: 8px; }
-:root[data-variant="data"] .gd-sw { display: inline-block; width: 22px; height: 14px; -webkit-mask-box-image: var(--ed-rag-s); }
-:root[data-variant="data"] .gd-sw--r { background: var(--ed-paint-rh); }
-:root[data-variant="data"] .gd-sw--b { background: var(--ed-paint-bh); }
-:root[data-variant="data"] .gd-sw--y { background: var(--ed-paint-yh); }
-:root[data-variant="data"] .gd-sq { display: inline-block; width: 10px; height: 10px; box-shadow: inset 0 0 0 1.5px var(--ed-ink); }
-:root[data-variant="data"] .gd-sq--me { background: var(--ed-ink); }
-:root[data-variant="data"] .gd-wide { margin-top: 28px; }
-:root[data-variant="data"] .gd-na { color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-tm { color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-tm b { font-weight: 700; color: var(--ed-ink); }
-:root[data-variant="data"] .gd-tm--block { display: block; margin-top: 4px; }
-:root[data-variant="data"] .gd-strong { margin-top: 6px; font-weight: 800; }
-:root[data-variant="data"] .gd-note { margin-top: 12px; max-width: 64em; font-size: var(--fs-min); line-height: 1.6; color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-sub-h { font-size: var(--fs-sub); font-weight: 800; line-height: 1.3; }
+/* ── the years ── */
+.grow-years { margin-top: 3rem; }
+.grow-work { color: inherit; text-decoration: none; }
+.grow-work__name { font-size: var(--fs-meta); line-height: 1.4; color: var(--ed-ink); }
+.grow-work__name > * { display: block; }
+.grow-work__name b { font-size: var(--fs-small); font-weight: 700; }
+.grow-work__name strong { font-weight: 600; }
+.grow-work:active b { text-decoration: underline; text-underline-offset: .22em; }
+@media (hover: hover) { .grow-work:hover b { text-decoration: underline; text-underline-offset: .22em; } }
+/* the ring goes round the name: the link's own box is the whole row */
+.grow-years .grow-work:focus-visible { outline-color: transparent; }
+.grow-work:focus-visible .grow-work__name { outline: 3px solid var(--ed-focus); outline-offset: .3rem; }
 
-/* painted fields: awards red, the talk blue, rank and statuses yellow */
-:root[data-variant="data"] .gd-paint { display: inline-block; padding: 8px 12px 9px; font-size: var(--fs-caption); font-weight: 800; line-height: 1.35; text-wrap: pretty; -webkit-mask-box-image: var(--ed-rag); }
-:root[data-variant="data"] .gd-paint small { display: block; font-size: var(--fs-min); font-weight: 600; }
-:root[data-variant="data"] .gd-paint--r { color: var(--ed-on-color); background: var(--ed-paint-rh); }
-:root[data-variant="data"] .gd-paint--b { color: var(--ed-on-color); background: var(--ed-paint-bh); }
-:root[data-variant="data"] .gd-paint--y { color: var(--ed-ink); background: var(--ed-paint-yh); }
-/* the narrow lane cells: a slimmer side padding so a long word ("presentation") is not split; 8 px keeps the text clear
-   of the 6 px ragged edge (paint.css --ed-rag) */
-:root[data-variant="data"] .gd-c > .gd-paint { padding-inline: 8px; }
-:root[data-variant="data"] .gd-paint--s { flex: none; padding: 6px 10px 7px; font-size: var(--fs-min); white-space: nowrap; }
-
-/* level pips and team squares */
-:root[data-variant="data"] .gd-pips { display: inline-flex; gap: 2px; margin-right: 6px; vertical-align: middle; }
-:root[data-variant="data"] .gd-pips i { width: 9px; height: 9px; box-shadow: inset 0 0 0 1px var(--ed-ink); }
-:root[data-variant="data"] .gd-pips i.on { background: var(--ed-ink); }
-:root[data-variant="data"] .gd-team { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; vertical-align: middle; }
-:root[data-variant="data"] .gd-team__n { margin-left: 4px; font-weight: 800; }
-:root[data-variant="data"] .gd-team__l { margin-top: 4px; font-weight: 800; }
-
-/* ── lanes (from 1180 px) ──
-   The lanes need the container at its full width (1180 px with its 56 px gutters: 1068 px of figure). Owner 2026-12-11
-   (named change, was 1000 px): with the ACM SAC 2027 paper there are eight projects, so a column is
-   (1068 - 104) / (8 + 1.05) = 106.5 px; a result cell (4 px side padding) leaves its paint 82.5 px of text, room for the
-   widest Korean line; English sets its type a step smaller up to 1600 px (below). At 1000 px a column was 90 px and
-   the paints split their dates and names mid-word. The result cells write the short form (growth.ts GrowthAward.lane). */
-:root[data-variant="data"] .gd-lanes { display: none; }
-:root[data-variant="data"] .gd-chart { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
-:root[data-variant="data"] .gd-chart line, :root[data-variant="data"] .gd-chart path { vector-effect: non-scaling-stroke; }
-:root[data-variant="data"] .gd-grid { stroke: var(--ed-line); stroke-width: 1; }
-:root[data-variant="data"] .gd-line { fill: none; stroke: var(--ed-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-:root[data-variant="data"] .gd-arrow { stroke: var(--ed-ink); stroke-width: 1.5; }
-@media (min-width: 1180px) {
-  :root[data-variant="data"] .gd-lanes {
-    display: grid; grid-template-columns: 104px repeat(var(--gd-n), minmax(0, 1fr)) minmax(0, 1.05fr);
-    border-top: 2px solid var(--ed-ink);
-  }
-  :root[data-variant="data"] .gd-l { position: relative; padding: 12px 10px 12px 0; border-bottom: 1px solid var(--ed-line); grid-column: 1; }
-  :root[data-variant="data"] .gd-l b { display: block; font-size: var(--fs-small); font-weight: 800; }
-  :root[data-variant="data"] .gd-l__sub { display: block; font-family: var(--font-ed-display); font-size: var(--fs-min); font-weight: 700; color: var(--ed-ink-2); }
-  :root[data-variant="data"] .gd-axis { position: absolute; right: 10px; transform: translateY(-50%); font-size: var(--fs-min); line-height: 1.2; text-align: right; color: var(--ed-ink-2); }
-  :root[data-variant="data"] .gd-c { min-width: 0; padding: 12px 8px; border-bottom: 1px solid var(--ed-line); border-left: 1px solid var(--ed-line); font-size: var(--fs-caption); line-height: 1.5; }
-  :root[data-variant="data"] .gd-c > p + p { margin-top: 6px; }
-  :root[data-variant="data"] .gd-c--head { padding-top: 14px; }
-  :root[data-variant="data"] .gd-c--res { padding-inline: 4px; }
-  /* 14 px titles: a column holds the longest title word */
-  :root[data-variant="data"] .gd-c--head .gd-hd__t { font-size: var(--fs-meta); }
-  :root[data-variant="data"] .gd-span { position: relative; grid-column: 2 / -2; min-width: 0; border-bottom: 1px solid var(--ed-line); border-left: 1px solid var(--ed-line); }
-  /* English up to 1600 px: where glyph widths are rounded to whole pixels (Linux with full font hinting, the CI
-     browser), "Performance" needs 94 px at 14 px / 800 and "presentation" 88 px at 13, more than a column gives. A step
-     smaller and 2 px less side padding leave at least 3 px beside every word */
-  @media (max-width: 1599.98px) {
-    :root[data-variant="data"] .gd-c:not(.gd-c--res):lang(en) { padding-inline: 6px; }
-    :root[data-variant="data"] .gd-c--head .gd-hd__t:lang(en) { font-size: var(--fs-caption); }
-    :root[data-variant="data"] .gd-c > .gd-paint:lang(en) { padding-inline: 6px; font-size: var(--fs-min); font-weight: 700; }
-    :root[data-variant="data"] .gd-c > .gd-paint small:lang(en) { font-weight: 500; }
-  }
-  :root[data-variant="data"] .gd-fut { grid-column: -2; grid-row: 1 / span 7; padding: 14px 10px; border-left: 1px solid var(--ed-line); border-bottom: 1px solid var(--ed-line); background: var(--ed-n-50); }
-}
-:root[data-variant="data"] .gd-hd__p { font-family: var(--font-ed-display); font-size: var(--fs-min); font-weight: 700; color: var(--ed-ink-2); font-variant-numeric: tabular-nums; }
-:root[data-variant="data"] .gd-hd__t { margin-top: 6px; font-size: var(--fs-small); font-weight: 800; line-height: 1.3; }
-:root[data-variant="data"] .gd-hd__sub { margin-top: 4px; font-size: var(--fs-min); font-weight: 600; line-height: 1.45; }
-:root[data-variant="data"] .gd-hd__o { margin-top: 4px; font-size: var(--fs-min); line-height: 1.45; color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-fut__h { font-family: var(--font-ed-display); font-size: var(--fs-min); font-weight: 800; letter-spacing: .1em; }
-:root[data-variant="data"] .gd-fut ol { margin-top: 12px; display: grid; gap: 14px; }
-:root[data-variant="data"] .gd-fut__sub { display: block; margin-top: 4px; font-size: var(--fs-min); font-weight: 600; line-height: 1.45; color: var(--ed-ink-2); overflow-wrap: anywhere; }
-:root[data-variant="data"] .gd-fut li { display: grid; justify-items: start; gap: 6px; font-size: var(--fs-caption); font-weight: 700; line-height: 1.4; }
-
-/* role marks: links to their project's column, a tooltip on hover and on keyboard focus */
-:root[data-variant="data"] .gd-mk {
-  position: absolute; z-index: 2; left: calc(var(--x) * 1% - 22px); top: calc(var(--y) * 1px - 22px);
-  display: grid; place-items: center; width: 44px; height: 44px; color: var(--ed-ink);
-}
-:root[data-variant="data"] .gd-mk i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--ed-ink); box-shadow: 0 0 0 2px var(--ed-bg); transition: transform var(--dur-hover) var(--ease-out); }
-:root[data-variant="data"] .gd-mk--key i { width: 14px; height: 14px; }
-:root[data-variant="data"] .gd-mk:last-of-type i, :root[data-variant="data"] .gd-vdot--key:last-of-type { background: var(--ed-blue); }
-:root[data-variant="data"] .gd-mk:focus-visible { outline: 2px solid var(--ed-focus); outline-offset: -6px; }
-:root[data-variant="data"] .gd-mk:active i { transform: scale(1.3); }
-:root[data-variant="data"] .gd-tip {
-  position: absolute; z-index: 3; bottom: calc(100% - 4px); left: 0; display: block; width: max-content; max-width: 260px;
-  padding: 7px 10px; font-size: var(--fs-min); line-height: 1.45; text-align: left;
-  color: var(--ed-on-color); background: var(--ed-ink); visibility: hidden; opacity: 0; pointer-events: none;
-  transition: opacity var(--dur-fade) var(--ease-out);
-}
-:root[data-variant="data"] .gd-tip b { display: block; font-weight: 800; }
-:root[data-variant="data"] .gd-mk--end .gd-tip { left: auto; right: 0; }
-:root[data-variant="data"] .gd-mk:focus-visible .gd-tip { visibility: visible; opacity: 1; }
-@media (hover: hover) {
-  :root[data-variant="data"] .gd-mk:hover .gd-tip { visibility: visible; opacity: 1; }
-  :root[data-variant="data"] .gd-mk:hover i { transform: scale(1.3); }
-}
-:root[data-variant="data"] .gd-keylbl {
-  position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1px - 32px); transform: translateX(-50%);
-  font-size: var(--fs-min); font-weight: 700; white-space: nowrap;
-}
-/* scale dots: the value and unit to the left of the dot; an approximate value is a hollow dot */
-:root[data-variant="data"] .gd-dot { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1px); width: 0; height: 0; }
-:root[data-variant="data"] .gd-dot i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--ed-ink); box-shadow: 0 0 0 2px var(--ed-bg); }
-:root[data-variant="data"] .gd-dot--approx i { background: var(--ed-bg); box-shadow: inset 0 0 0 2px var(--ed-ink); }
-:root[data-variant="data"] .gd-dot span { position: absolute; right: 14px; top: 0; transform: translateY(-50%); white-space: nowrap; font-size: var(--fs-min); color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-dot b { font-size: var(--fs-caption); font-weight: 800; color: var(--ed-ink); font-variant-numeric: tabular-nums; }
-/* a label that would sit beside the previous column's dot: centred above its own dot, or below (GrowthReport labelSide) */
-:root[data-variant="data"] .gd-dot--t span { right: auto; left: 0; top: -12px; transform: translate(-50%, -100%); }
-:root[data-variant="data"] .gd-dot--b span { right: auto; left: 0; top: 12px; transform: translateX(-50%); }
-
-/* ── phones and tablets: the vertical role chart and the small multiples ── */
-:root[data-variant="data"] .gd-vrole { margin-top: 8px; border-top: 2px solid var(--ed-ink); padding-top: 12px; }
-:root[data-variant="data"] .gd-vrole .gd-note { margin-top: 2px; }
-:root[data-variant="data"] .gd-vrole__fig { margin-top: 10px; }
-:root[data-variant="data"] .gd-vrole__ticks { position: relative; height: 38px; margin: 0 16px 0 calc(40% + 16px); font-size: var(--fs-min); color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-vrole__ticks span { position: absolute; left: calc(var(--x) * 1%); top: 0; transform: translateX(-50%); white-space: nowrap; }
-:root[data-variant="data"] .gd-vrole__ticks span:first-child { transform: none; }
-/* alternate rows so neighbouring names never collide on a phone */
-:root[data-variant="data"] .gd-vrole__ticks span:nth-child(even) { top: 17px; }
-:root[data-variant="data"] .gd-vrole__ticks span:last-child { transform: translateX(-100%); }
-:root[data-variant="data"] .gd-vrole__rows { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); grid-template-rows: repeat(var(--gd-rows), 44px); }
-:root[data-variant="data"] .gd-vrole__lbl { grid-column: 1; align-self: center; overflow: hidden; font-size: var(--fs-min); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-:root[data-variant="data"] .gd-vrole__plot { position: relative; grid-column: 2; grid-row: 1 / -1; margin: 0 16px; }
-:root[data-variant="data"] .gd-vdot { position: absolute; left: calc(var(--x) * 1% - 6px); top: calc(var(--y) * 1px - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--ed-ink); box-shadow: 0 0 0 2px var(--ed-bg); }
-:root[data-variant="data"] .gd-sm { display: grid; gap: 14px; margin-top: 24px; }
-:root[data-variant="data"] .gd-smc { border-top: 2px solid var(--ed-ink); padding-top: 10px; }
-:root[data-variant="data"] .gd-smc__h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-:root[data-variant="data"] .gd-smc__h .gd-hd__t { margin: 0; }
-:root[data-variant="data"] .gd-smc__h .gd-hd__p { white-space: nowrap; }
-:root[data-variant="data"] .gd-smc > .gd-paint { margin-top: 8px; }
-:root[data-variant="data"] .gd-smc dl { margin-top: 10px; display: grid; grid-template-columns: 56px minmax(0, 1fr); font-size: var(--fs-caption); line-height: 1.5; }
-:root[data-variant="data"] .gd-smc dt { padding: 7px 0; font-weight: 800; border-top: 1px solid var(--ed-line); }
-:root[data-variant="data"] .gd-smc dd { min-width: 0; padding: 7px 0; border-top: 1px solid var(--ed-line); }
-:root[data-variant="data"] .gd-smc--fut { border-top-style: dashed; }
-:root[data-variant="data"] .gd-smc--fut ol { margin-top: 8px; display: grid; gap: 8px; }
-:root[data-variant="data"] .gd-smc--fut li { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-small); font-weight: 700; }
-:root[data-variant="data"] .gd-smc--fut li > span:last-child { min-width: 0; }
-@media (min-width: 734px) {
-  :root[data-variant="data"] .gd-sm { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
-}
-@media (min-width: 1180px) {
-  :root[data-variant="data"] .gd-vrole, :root[data-variant="data"] .gd-sm { display: none; }
+@media (min-width: 68rem) {
+  .grow-years__plot { --lane: 3.5rem; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); }
+  .grow-years__levels, .grow-years__time { grid-row: 1; }
+  .grow-years__levels { grid-column: 1 / -1; }
+  .grow-years__levels li { display: flex; align-items: center; height: calc(var(--lanes) * var(--lane)); border-bottom: 1px solid var(--ed-rule); font-weight: 600; }
+  .grow-years__time { grid-column: 2; position: relative; }
+  .grow-years__steps { position: absolute; inset: 0 0 auto; height: calc(4 * var(--lanes) * var(--lane)); clip-path: var(--outline); }
+  /* a field a year, told apart by its tone alone */
+  .grow-years__steps i { position: absolute; inset: 0 auto 0 var(--at); width: calc(var(--long) + 1px); background: var(--ed-mist); }
+  .grow-years__steps i:nth-child(even) { background: color-mix(in srgb, var(--ed-stone) 60%, var(--ed-mist)); }
+  .grow-years__works { position: relative; display: grid; grid-template-rows: repeat(calc(4 * var(--lanes)), var(--lane)); }
+  .grow-years__works li { grid-area: var(--row) / 1; }
+  .grow-work { position: relative; display: flex; align-items: center; height: 100%; pointer-events: none; }
+  .grow-work > * { pointer-events: auto; }
+  .grow-work__plane { position: absolute; inset: .25rem auto .25rem var(--from); width: var(--long); transform-origin: 0 50%; }
+  .grow-work--after { padding-left: calc(var(--name) + .85rem); }
+  .grow-work--before { justify-content: flex-end; padding-right: calc(100% - var(--name) + .85rem); text-align: right; }
+  .grow-years__axis { position: relative; height: 2.75rem; }
+  .grow-years__axis li { position: absolute; bottom: 0; left: var(--at); font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; }
+  .grow-years__turned { display: none; }
+  .grow-work__role { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-/* ── collaboration figure ── */
-:root[data-variant="data"] .gd-collab { margin-top: 48px; border-top: 2px solid var(--ed-ink); padding-top: 14px; }
-:root[data-variant="data"] .gd-collab__lede { margin-top: 6px; max-width: var(--measure); font-size: var(--fs-small); line-height: 1.7; }
-:root[data-variant="data"] .gd-cstep { margin-top: 18px; display: grid; }
-:root[data-variant="data"] .gd-cs { display: grid; align-content: start; gap: 8px; padding: 14px 0; border-top: 1px solid var(--ed-line); }
-:root[data-variant="data"] .gd-cs__h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
-:root[data-variant="data"] .gd-cs__n { font-family: var(--font-ed-display); font-size: var(--fs-ed-num); font-weight: 800; line-height: 1; }
-:root[data-variant="data"] .gd-cs__yr { font-family: var(--font-ed-display); font-size: var(--fs-min); font-weight: 700; color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-cs h4 { width: 100%; font-size: var(--fs-body); font-weight: 800; line-height: 1.35; }
-:root[data-variant="data"] .gd-cs ul { display: grid; gap: 10px; }
-:root[data-variant="data"] .gd-cs li { font-size: var(--fs-caption); line-height: 1.55; }
-:root[data-variant="data"] .gd-cs__p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-:root[data-variant="data"] .gd-cs__l b { font-weight: 800; }
-@media (min-width: 1000px) {
-  :root[data-variant="data"] .gd-cstep { grid-template-columns: 1.4fr 1fr 1fr; }
-  :root[data-variant="data"] .gd-cs { padding: 4px 18px 6px; border-top: 0; border-left: 1px solid var(--ed-line); }
-  :root[data-variant="data"] .gd-cs:first-child { padding-left: 0; border-left: 0; }
+/* the key: only what the words beside the planes do not say */
+.grow-key { display: flex; flex-wrap: wrap; gap: .4rem 1.75rem; margin-top: 1.75rem; font-size: var(--fs-meta); color: var(--ed-ink-2); }
+.grow-key li { display: flex; align-items: center; gap: .55rem; }
+.grow-key i { width: 1rem; height: 1rem; }
+.grow-key .grow-is-step { width: 1.75rem; }
+
+/* turned: a row a project, the level is the column, a plane as long as the project lasted */
+@media (max-width: 67.99rem) {
+  .grow-years { --col: clamp(1.75rem, 7vw, 4rem); margin-top: 2rem; }
+  .grow-years :is(.grow-years__levels, .grow-years__steps, .grow-years__axis) { display: none; }
+  .grow-work { display: grid; grid-template-columns: repeat(4, var(--col)) minmax(0, 1fr); align-items: center; }
+  .grow-work::before { content: ""; grid-area: 1 / 1 / 2 / calc(var(--top) + 1); align-self: stretch; background: var(--ed-mist); }
+  .grow-work__plane { grid-area: 1 / var(--level); height: calc(var(--len) * .65rem); margin-inline: .2rem; transform-origin: 50% 0; }
+  .grow-work__name { grid-area: 1 / 5; padding: .9rem 0 .9rem 1.1rem; }
+  .grow-years__turned { margin-bottom: 1.25rem; font-size: var(--fs-meta); line-height: 1.6; color: var(--ed-ink-2); }
 }
 
-/* ── table view ── */
-:root[data-variant="data"] .gd-tv { margin-top: 28px; }
-:root[data-variant="data"] .gd-tv summary {
-  display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none;
-  font-size: var(--fs-small); font-weight: 700; color: var(--ed-link); text-decoration: underline; text-decoration-thickness: var(--ed-ul); text-underline-offset: var(--ed-ul-off);
-}
-:root[data-variant="data"] .gd-tv summary::-webkit-details-marker { display: none; }
-:root[data-variant="data"] .gd-tv summary::before { content: "[ "; }
-:root[data-variant="data"] .gd-tv summary::after { content: " ]"; }
-@media (hover: hover) {
-  :root[data-variant="data"] .gd-tv summary:hover { text-decoration-thickness: var(--ed-ul-on); }
-}
-:root[data-variant="data"] .gd-tv summary:active { text-decoration-thickness: var(--ed-ul-on); }
-:root[data-variant="data"] .gd-tv__scroll { margin-top: 10px; overflow-x: auto; }
-:root[data-variant="data"] .gd-tv table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: var(--fs-caption); line-height: 1.5; overflow-wrap: break-word; }
-:root[data-variant="data"] .gd-tv caption { padding: 0 0 8px; text-align: left; color: var(--ed-ink-2); }
-:root[data-variant="data"] .gd-tv th, :root[data-variant="data"] .gd-tv td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ed-line); }
-:root[data-variant="data"] .gd-tv thead th { font-weight: 800; background: var(--ed-n-100); border-bottom: 2px solid var(--ed-ink); }
-:root[data-variant="data"] .gd-tv tbody tr:nth-child(even) > * { background: var(--ed-n-50); }
-:root[data-variant="data"] .gd-tv td:first-child { white-space: nowrap; }
-
-/* ── motion: the draw-on (classes from growth-reveal.ts; transform and opacity only) ── */
-/* Lanes timing (owner 2026-10-07: "too fast", like the constellation): when a chart band is on screen the role line
-   grows piece by piece, one --dur-gd-step per project (the level run into project s, then its rise), and project s's
-   mark pops as the line reaches it (s steps in); the scale dots and arrows of project s pop at the same beat. Before the
-   band lights them (.gr-lit, growth-reveal.ts) CSS holds them from the first paint, so a chart already on screen at load
-   is still seen drawing. */
-:root[data-variant="data"] .gd-lanes { --dur-gd-run: 340ms; --dur-gd-rise: 200ms; --dur-gd-step: 540ms; }
-:root[data-variant="data"] .gd-lanes[data-gr-anim] .gd-line--h { transition: transform var(--dur-gd-run) linear; transition-delay: calc((var(--s, 1) - 1) * var(--dur-gd-step)); }
-:root[data-variant="data"] .gd-lanes[data-gr-anim] .gd-line--v { transition: transform var(--dur-gd-rise) linear; transition-delay: calc((var(--s, 1) - 1) * var(--dur-gd-step) + var(--dur-gd-run)); }
-:root[data-variant="data"] .gd-lanes[data-gr-anim] :is(.gd-mk i, .gd-dot) { transition: opacity var(--dur-fade) linear, transform var(--dur-rise) var(--ease-out); transition-delay: calc(var(--s, 0) * var(--dur-gd-step)); }
-:root[data-variant="data"] .gd-lanes[data-gr-anim] :is(.gd-arrow, .gd-keylbl) { transition: opacity var(--dur-rise) var(--ease-out); transition-delay: calc(var(--s, 0) * var(--dur-gd-step)); }
-:root[data-variant="data"].js[data-motion="full"] .gd-lanes .gd-line[data-gr-path]:not(.gr-lit) { transform: scale(0); }
-:root[data-variant="data"].js[data-motion="full"] .gd-lanes .gd-mk[data-gr-path]:not(.gr-lit) i,
-:root[data-variant="data"].js[data-motion="full"] .gd-lanes .gd-dot[data-gr-path]:not(.gr-lit) { opacity: 0; transform: scale(.4); }
-:root[data-variant="data"].js[data-motion="full"] .gd-lanes :is(.gd-arrow, .gd-keylbl)[data-gr-path]:not(.gr-lit) { opacity: 0; }
-:root[data-variant="data"] .gd-sm[data-gr-anim] .gd-smc { transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out); transition-delay: calc(var(--gr-k, 0) * 60ms); }
-:root[data-variant="data"] .gd-line.gr-wait { transform: scale(0); }
-/* a mark's box keeps its 44 px target while it waits: only the dot inside scales */
-:root[data-variant="data"] .gd-mk.gr-wait i, :root[data-variant="data"] .gd-dot.gr-wait { opacity: 0; transform: scale(.4); }
-:root[data-variant="data"] .gd-smc.gr-wait { opacity: 0; transform: translateY(12px); }
-:root[data-variant="data"][data-motion="reduce"] .gd-line.gr-wait,
-:root[data-variant="data"][data-motion="reduce"] .gd-mk.gr-wait i,
-:root[data-variant="data"][data-motion="reduce"] .gd-dot.gr-wait,
-:root[data-variant="data"][data-motion="reduce"] .gd-smc.gr-wait { opacity: 1; transform: none; transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  :root[data-variant="data"] .gd-line.gr-wait,
-  :root[data-variant="data"] .gd-mk.gr-wait i,
-  :root[data-variant="data"] .gd-dot.gr-wait,
-  :root[data-variant="data"] .gd-smc.gr-wait { opacity: 1; transform: none; transition: none; }
+/* ── the size of the data: a dot a quantity on a log axis, a field a power of ten, parted by strips of the wall ── */
+.grow-sizes, .grow-parts { margin-top: clamp(3.5rem, 6vw, 5.5rem); }
+.grow-sizes header p { margin-top: .6rem; font-size: var(--fs-small); line-height: 1.65; }
+.grow-sizes__chart { position: relative; margin-top: 1.75rem; padding-bottom: 2rem; }
+.grow-sizes__rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .15rem 1rem; }
+.grow-sizes__rows li + li { margin-top: .5rem; }
+.grow-sizes__rows .grow-sizes__first:not(:first-child) { margin-top: 1.5rem; }
+.grow-sizes__rows li > :not(.grow-sizes__field) { position: relative; z-index: 2; }
+.grow-sizes__work { grid-column: 1 / -1; font-weight: 600; line-height: 1.4; }
+.grow-sizes__unit { font-size: var(--fs-meta); color: var(--ed-ink-2); }
+.grow-sizes__field { grid-area: auto / 1 / auto / -1; height: 1.75rem; background: var(--ed-mist); }
+.grow-sizes__field i { position: relative; z-index: 2; display: block; top: 50%; left: var(--at); width: 1rem; height: 1rem; margin: -.5rem; border-radius: 50%; }
+.grow-sizes__value { font-size: var(--fs-sub); font-weight: 700; line-height: 1.3; text-align: right; }
+.grow-sizes__ticks { position: absolute; inset: 0; z-index: 1; font-size: var(--fs-meta); line-height: 1.4; color: var(--ed-ink-2); }
+.grow-sizes__ticks li { position: absolute; inset-block: 0; left: var(--at); display: flex; align-items: flex-end; justify-content: center; width: 0; white-space: nowrap; }
+.grow-sizes__ticks li:not(:first-child)::before { content: ""; position: absolute; inset: 0 auto 1.9rem -.125rem; width: .25rem; background: var(--ed-bg); }
+@media (min-width: 60rem) {
+  .grow-sizes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 0 clamp(2.5rem, 5vw, 5.5rem); }
+  .grow-sizes__chart { --unit: 3.25rem; --value: 6.5rem; margin-top: .4rem; }
+  .grow-sizes__chart:lang(en) { --unit: 6.75rem; }
+  .grow-sizes__rows li { grid: auto-flow dense / var(--unit) minmax(0, 1fr) var(--value); gap: .4rem 0; }
+  .grow-sizes__rows li + li { margin-top: .3rem; }
+  .grow-sizes__field { grid-area: auto / 2; }
+  .grow-sizes__value { grid-column: 3; }
+  .grow-sizes__ticks { inset-inline: var(--unit) var(--value); }
 }
 
-/* ── forced colours and print ── */
+/* ── who did what ── */
+.grow-parts header { max-width: 50rem; }
+.grow-parts header p { margin-top: .6rem; }
+.grow-parts__stages { display: grid; gap: 3rem; margin-top: 2rem; }
+.grow-stage { padding-top: 1.25rem; border-top: 1px solid var(--ed-rule); }
+.grow-stage h4 { font-size: var(--fs-sub); line-height: 1.45; }
+.grow-stage h4 span { display: block; }
+.grow-stage > ol { display: grid; align-content: start; gap: 2rem; margin-top: 1.5rem; }
+.grow-part { font-size: var(--fs-small); line-height: 1.6; }
+.grow-part h5 { margin: 0; font-size: var(--fs-body); font-weight: 700; line-height: 1.45; }
+.grow-part h5 a:not([class]) { display: inline-block; margin-block: -.65rem; padding-block: .65rem; text-decoration-color: var(--ed-rule-strong); }
+/* the one a plane has led to: yellow is where you are */
+.grow-part:target :is(h5, h5 a:not([class])) { text-decoration: underline .3rem var(--ed-yellow); text-underline-offset: .25em; }
+.grow-part dl { margin-top: .6rem; }
+.grow-part dt { font-size: var(--fs-meta); color: var(--ed-ink-2); }
+.grow-part dd { color: var(--ed-ink-2); }
+.grow-part__mine dd { font-weight: 600; color: var(--ed-ink); }
+.grow-part dl > div + div { margin-top: .6rem; }
+@media (min-width: 60rem) {
+  .grow-parts__stages { grid-template: auto 1fr / 2fr 1fr 1fr; gap: 0 2.5rem; }
+  .grow-stage { grid-row: span 2; display: grid; grid-template-rows: subgrid; }
+  .grow-stage--wide > ol { grid-template-columns: 1fr 1fr; gap: 2rem 2.5rem; }
+}
+
+/* ── the planes are hung one after another in the order of time, once; the pale steps and all words are there from the start ── */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root.js[data-motion="full"] .grow-work__plane { transition: transform var(--dur-enter) var(--ease-out) calc(var(--i) * var(--dur-rise)); }
+  :root.js[data-motion="full"] .grow-years:not([data-lit]) .grow-work__plane { transform: scaleX(0); }
+  @media (max-width: 67.99rem) { :root.js[data-motion="full"] .grow-years:not([data-lit]) .grow-work__plane { transform: scaleY(0); } }
+}
+
+/* ── forced colours: a plane keeps its colour and takes an edge, the pale fields go ── */
 @media (forced-colors: active) {
-  :root[data-variant="data"] :is(.gd-sw, .gd-sq--me, .gd-pips i.on, .gd-mk i, .gd-dot i, .gd-vdot) { forced-color-adjust: none; background: CanvasText; }
+  :is(.grow-is-award, .grow-is-talk, .grow-is-rank, .grow-is-other) { forced-color-adjust: none; border: 1px solid CanvasText; }
+  .grow-years__steps, .grow-key li:has(.grow-is-step) { display: none; }
 }
+
 @media print {
-  :root[data-variant="data"] .gd-line.gr-wait,
-  :root[data-variant="data"] .gd-mk.gr-wait i,
-  :root[data-variant="data"] .gd-dot.gr-wait,
-  :root[data-variant="data"] .gd-smc.gr-wait { opacity: 1; transform: none; transition: none; }
-  :root[data-variant="data"] .gd-lanes :is(.gd-line, .gd-mk i, .gd-dot, .gd-arrow) { opacity: 1; transform: none; transition: none; }
-  :root[data-variant="data"] .gd-lanes .gd-keylbl { opacity: 1; transition: none; }
-  :root[data-variant="data"] :is(.gd-smc, .gd-cs, .gd-cs li) { break-inside: avoid; }
-  :root[data-variant="data"] .gd-tv:not([open]) { display: none; }
+  .grow-years, .grow-sizes { break-inside: avoid; }
+  :is(.grow-years, .grow-sizes) * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

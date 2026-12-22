@@ -1,0 +1,31 @@
+---
+// How much data the work was done on, one dot a quantity on a log axis (a bar would lie there: its length has no zero).
+import type { GrowthModel } from '../../lib/growth';
+import { logPlace } from '../../lib/growth-view';
+
+interface Props {
+  model: GrowthModel;
+}
+const { copy, steps, scaleTicks, scaleDomain } = Astro.props.model;
+const at = (value: number): string => `--at: ${Math.round(logPlace(value, scaleDomain) * 1e4) / 100}%`;
+const sized = steps.filter((step) => step.scale.length > 0);
+---
+<section class="grow-sizes" aria-labelledby="growth-size-title">
+  <header>
+    <h3 id="growth-size-title" class="t3">{copy.size.title}</h3>
+    <p class="soft">{copy.size.note}</p>
+  </header>
+  <div class="grow-sizes__chart">
+    <ul class="grow-sizes__rows" role="list">
+      {sized.map((step) => step.scale.map((point, i) => (
+        <li class:list={{ 'grow-sizes__first': i === 0 }}>
+          <span class:list={['grow-sizes__work', { 'sr-only': i > 0 }]}>{step.title}</span>
+          <span class="grow-sizes__unit">{point.unit}</span>
+          <span class="grow-sizes__value" data-serif>{point.label}</span>
+          <span class="grow-sizes__field" aria-hidden="true"><i class={`grow-is-${step.award?.kind ?? 'other'}`} style={at(point.value)}></i></span>
+        </li>
+      )))}
+    </ul>
+    <ol class="grow-sizes__ticks" role="list" aria-hidden="true">{scaleTicks.map((tick) => <li style={at(tick.value)}>{tick.label}</li>)}</ol>
+  </div>
+</section>

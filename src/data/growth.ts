@@ -1,6 +1,6 @@
 // The growth infographic "성장하는 데이터 분석가" on the research pages (owner-approved prototype, 2026-10-06): a
-// quest log on the game version, research-report lanes on the general version. This file holds only what the sources
-// do not: which source each step reads, the ordinal levels, and the copy. Every fact (period, team, role sentence,
+// quest log lit in neon on the game version, the years in flat planes on the general one. This file holds only what the
+// sources do not: which source each step reads, the ordinal levels, and the copy. Every fact (period, team, role sentence,
 // teammates' tools, award, rank, numbers, titles, statuses' items) is derived by src/lib/growth.ts from the project
 // frontmatter, awards.yaml, resume.yaml, the publications (a paper's period and team: its `work` block), research-page.ts
 // and research/cog-2026.ts.
@@ -34,7 +34,7 @@ export type GrowthSource =
   /** publications/<id>.md; its `work` block gives the period and the team line (owner 2026-12-11) */
   | { kind: 'paper'; id: string };
 
-/** A quantity on the log-scale lane: a fact token (braces included) whose value is a number on the site ("240,064", "약 100만"). */
+/** A quantity on the log axis: a fact token (braces included) whose value is a number on the site ("240,064", "약 100만"). */
 export interface GrowthScaleDef {
   token: string;
   unit: Localized;
@@ -47,7 +47,7 @@ export interface GrowthStepDef {
   method: GrowthLevel | null;
   /** The role sentence where the site has none. */
   roleText?: Localized;
-  /** Method lane text where method is not null. */
+  /** The method in words where it is not null. */
   methodText?: Localized;
   /** A paper step whose results table is research/cog-2026.ts: its pairing count goes in front of methodText and its
    *  best model after it. */
@@ -55,7 +55,7 @@ export interface GrowthStepDef {
   /** The modelling or analysis that was not the owner's (from the summary / role sentence), and whose it was. */
   teamNote?: Localized;
   teamNoteBy?: 'teamPart' | 'teamWork';
-  /** The data lane's qualitative source line. */
+  /** What the data is, in words. */
   data?: Localized;
   scale?: readonly GrowthScaleDef[];
   /** Organisation and kind of a step that is not a project (projects carry org and type). */
@@ -189,12 +189,12 @@ export const growthCopy = {
   lede: {
     // owner ruling 2026-10-06: the first role is the chart's level 2 ("모델링을 제외한 전 과정"), never "one part"
     // owner 2026-12-11: the SAC study was done alone (the advisor co-authored it)
-    ko: `처음에는 팀 파이프라인에서 모델링을 뺀 단계들을 맡았고, 공모전에서는 팀의 문제 정의와 분석 방향을 이끌었으며, 지금은 지도교수와 함께 쓴 {pub.${COG}.venueShort} 논문과 혼자 수행한 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
-    en: `At first I took every stage of a team pipeline except the modeling; in a competition I led the team’s problem framing and analysis direction; and now I am the first author of an {pub.${COG}.venueShort} paper written with my advisor and of an {pub.${SAC}.venueShort} paper whose study I carried out alone.`,
+    ko: `팀 파이프라인에서 모델링을 뺀 단계들을 맡는 일로 시작했습니다. 공모전에서는 팀의 문제 정의와 분석 방향을 이끌었고, 지금은 {pub.${COG}.venueShort}과 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
+    en: `I started with every stage of a team pipeline except the modeling. In a competition I led the team’s problem framing and analysis direction, and now I am the first author of an {pub.${COG}.venueShort} paper and of an {pub.${SAC}.venueShort} paper.`,
   },
   ledeData: {
-    ko: '프로젝트와 연구를 역할·방법·데이터·협업 네 갈래로 나란히 놓았습니다. 역할은 팀 파이프라인의 여러 단계를 맡는 데서 팀의 문제 정의 주도로, 다시 지도교수와의 공동 연구 제1저자로 옮겨 갔고, 가장 최근 연구는 혼자 수행했습니다.',
-    en: 'Projects and research side by side in four lanes: role, method, data and collaboration. The role moved from several stages of a team pipeline to leading a team’s problem framing, and then to first author of joint research with my advisor; the latest study I carried out alone.',
+    ko: `팀 파이프라인의 여러 단계를 맡는 데서 시작해 공모전에서 팀의 문제 정의와 분석 방향을 이끌었고, 지금은 {pub.${COG}.venueShort}과 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
+    en: `From several stages of a team pipeline I went on to lead a team’s problem framing and analysis direction in a competition. Now I am the first author of an {pub.${COG}.venueShort} paper and of an {pub.${SAC}.venueShort} paper.`,
   },
   role: {
     1: { ko: '한 단계 담당', en: 'One stage' },
@@ -225,6 +225,9 @@ export const growthCopy = {
     rank: { ko: '순위 · 진행 중', en: 'Rank · in progress' },
     me: { ko: '나', en: 'Me' },
     others: { ko: '팀원·공저자', en: 'Teammates, co-author' },
+    ranked: { ko: '대회 순위', en: 'Competition rank' },
+    other: { ko: '그 밖의 프로젝트', en: 'Other projects' },
+    widest: { ko: '그때까지 맡은 가장 큰 역할', en: 'Widest role so far' },
   },
   mine: { ko: '내 담당', en: 'My part' },
   teamPart: { ko: '팀원 담당', en: 'Team’s part' },
@@ -254,6 +257,10 @@ export const growthCopy = {
     title: { ko: '역할 단계', en: 'Role level' },
     note: { ko: '위에서 아래로 시간 순입니다. 오른쪽일수록 맡은 범위가 큽니다.', en: 'Time runs top to bottom; further right means a wider role.' },
   },
+  size: {
+    title: { ko: '데이터 규모', en: 'Size of the data' },
+    note: { ko: '칸이 바뀔 때마다 열 배입니다. 규모가 사이트에 있는 작업만 실었습니다.', en: 'Each field is ten times the one before. Only work whose size is on the site is shown.' },
+  },
   party: {
     kicker: { ko: 'PARTY LOG', en: 'PARTY LOG' },
     // owner 2026-10-08: stage 1 now also holds LG Aimers, where the owner built the whole pipeline, so no "some"
@@ -269,8 +276,8 @@ export const growthCopy = {
     title: { ko: '협업 속에서 맡은 일', en: 'My part within the team' },
     // owner 2026-12-11: the SAC study was solo, so "every project" no longer holds
     lede: {
-      ko: `혼자 수행한 {pub.${SAC}.venueShort} 논문을 빼면 모든 프로젝트는 팀 작업이었습니다. 내가 맡은 부분과 팀원이 맡은 부분을 나눠 적었고, 팀원의 작업은 ‘팀원 담당’으로 표시합니다.`,
-      en: `Every project but the {pub.${SAC}.venueShort} paper, which I carried out alone, was team work. My part and the team’s part are listed separately; teammates’ work is marked “Team’s part”.`,
+      ko: `혼자 수행한 {pub.${SAC}.venueShort} 논문을 빼면 모두 팀 작업이었습니다. 내가 맡은 부분과 팀원이 맡은 부분을 나눠 적었습니다.`,
+      en: `Every project but the {pub.${SAC}.venueShort} paper, which I carried out alone, was team work. My part and the team’s part are listed separately.`,
     },
   },
   stages: {

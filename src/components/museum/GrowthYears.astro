@@ -1,0 +1,48 @@
+---
+// The years as a picture of flat planes: real months run from left to right, a row is a role level, and every project is
+// one plane as wide as it lasted. The pale steps behind them are the widest role so far. Narrow screens turn it: a row a
+// project, the level as a column, the time running down. A plane's name leads to its part in the list below.
+import { GROWTH_LEVELS } from '../../data/growth';
+import type { GrowthModel } from '../../lib/growth';
+import { shortPeriod, wonLine, yearsPicture } from '../../lib/growth-view';
+
+interface Props {
+  model: GrowthModel;
+}
+const { lang, copy, steps } = Astro.props.model;
+const { months, lanes, works, stair, years } = yearsPicture(steps);
+const share = (n: number): string => `${Math.round((n / months) * 1e4) / 100}%`;
+// the outline of the pale steps: up at every widening of the role, then down the right edge
+const heights = stair.map(({ from, level }) => ({ x: share(from), y: `${((GROWTH_LEVELS.length - level) / GROWTH_LEVELS.length) * 100}%` }));
+const outline = [...heights.flatMap(({ x, y }, i) => [`${x} ${heights[i - 1]?.y ?? '100%'}`, `${x} ${y}`]), '100% 0', '100% 100%'].join(', ');
+const rowOf = (level: number, lane: number): number => (GROWTH_LEVELS.length - level) * lanes + lanes - lane;
+const kinds = ['award', 'talk', 'rank'] as const;
+const names = { award: copy.legend.award, talk: copy.legend.talk, rank: copy.legend.ranked };
+---
+<figure class="grow-years" aria-label={copy.laneAlt.role} data-grow>
+  <p class="grow-years__turned">{copy.vrole.note}</p>
+  <div class="grow-years__plot" style={`--lanes: ${lanes}`}>
+    <ul class="grow-years__levels" aria-hidden="true">{[...GROWTH_LEVELS].reverse().map((level) => <li>{copy.role[level]}</li>)}</ul>
+    <div class="grow-years__time">
+      <div class="grow-years__steps" style={`--outline: polygon(${outline})`} aria-hidden="true">{years.map(({ from, len }) => <i style={`--at: ${share(from)}; --long: ${share(len)}`}></i>)}</div>
+      <ol class="grow-years__works" role="list">
+        {works.map(({ step, from, len, lane, top, name }, i) => (
+          <li style={`--i: ${i}; --from: ${share(from)}; --long: ${share(len)}; --name: ${share(name.at)}; --len: ${len}; --row: ${rowOf(step.role.level, lane)}; --level: ${step.role.level}; --top: ${top}`}>
+            <a class:list={['grow-work', `grow-work--${name.side}`]} href={`#gr-c-${step.id}`}>
+              <i class:list={['grow-work__plane', `grow-is-${step.award?.kind ?? 'other'}`]}></i>
+              <span class="grow-work__name"><b>{step.title}</b> <span class="grow-work__role">{step.role.name}</span> <span>{shortPeriod(step, lang)}{step.award && <Fragment>&nbsp;· <strong>{wonLine(step)}</strong></Fragment>}</span></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <ol class="grow-years__axis" role="list" aria-hidden="true">{years.map(({ year, from }) => <li data-serif style={`--at: ${share(from)}`}>{year}</li>)}</ol>
+    </div>
+  </div>
+  <figcaption>
+    <ul class="grow-key" role="list">
+      {kinds.map((kind) => <li><i class={`grow-is-${kind}`}></i>{names[kind]}</li>)}
+      <li><i class="grow-is-other"></i>{copy.legend.other}</li>
+      <li><i class="grow-is-step"></i>{copy.legend.widest}</li>
+    </ul>
+  </figcaption>
+</figure>

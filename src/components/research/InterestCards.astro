@@ -1,180 +1,69 @@
 ---
-// Research interests as indexed light-HUD rows (P1-9): a mono index, the title and text, and one real figure per
-// interest in a bracketed frame with a "FIG · …" strip — the kill-gap KDE (follow-up work), the CoG paper's Fig. 1
-// and the paper's AUC chart. The raw telemetry JSON is not used here (it would need the Riot notice on this page).
-import { Picture, getImage } from 'astro:assets';
-import SectionHead from '../hud/SectionHead.astro';
-import AucOverallChart from './AucOverallChart.astro';
+// What the research is about, a row a question: one real figure of the work, large, and beside it the question in a few
+// sentences. The figures are the follow-up study's kill-gap curve, the paper's Fig. 1 and the paper's AUC by model, whose
+// bars are the version's own and come through the slot. The words stand first in the source, as a phone shows them. The
+// light around a picture is the version's too (--shine).
+import AucFigure from '../common/AucFigure.astro';
+import Figure from '../common/Figure.astro';
 import killGap from '../../assets/research/cog-2026/kill-gap-kde.webp';
 import labelHorizon from '../../assets/research/cog-2026/label-horizon.webp';
 import type { researchPage } from '../../data/research-page';
-import { figureCopy, overallAuc } from '../../data/research/cog-2026';
+import { figureCopy } from '../../data/research/cog-2026';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
-import { editorialFigureLabel } from '../../lib/figures';
-import { INTEREST_FIGURE_SIZES, fitWidths, sourceSize } from '../../lib/images';
-import { captionFor, getVariant, type VariantId } from '../../variants';
 
 interface Props {
   lang: Lang;
-  variant: VariantId;
   interests: typeof researchPage.interests;
 }
-
-const { lang, variant, interests } = Astro.props;
-const IMAGES = {
-  'kill-gap': { src: killGap, copy: figureCopy.killGap, label: 'KILL-GAP KDE' },
-  'label-horizon': { src: labelHorizon, copy: figureCopy.labelHorizon, label: 'ENGAGEMENT WINDOWS' },
+const { lang, interests } = Astro.props;
+const PICTURES = {
+  'kill-gap': { src: killGap, ...figureCopy.killGap },
+  'label-horizon': { src: labelHorizon, ...figureCopy.labelHorizon },
 } as const;
-const fullImages = Object.fromEntries(
-  await Promise.all(
-    Object.entries(IMAGES).map(async ([key, image]) => {
-      const full = await getImage({ src: image.src, width: Math.min(1600, sourceSize(image.src).width), format: 'webp' });
-      return [key, full] as const;
-    }),
-  ),
-) as Record<keyof typeof IMAGES, Awaited<ReturnType<typeof getImage>>>;
-const fullLabel = t(lang, 'action.fullSize');
-// Final fix 2 item 13: the first image figure is the largest thing in the first desktop screen of /research/ (its LCP at
-// 1440x900 and 2560x1440), so it loads eagerly; the rest stay lazy. No fetchpriority: on phones it is below the fold,
-// and the browser raises an in-view image's priority itself.
-const firstImageFigure = interests.find((item) => item.figure !== 'auc')?.figure;
-// P2-8: the general version shows the same figures numbered 그림 1–3 in page order (spec §8); DS-8: as plain cards
-// (editorial.css .ed-icard) with an aria-hidden card number.
-const editorial = variant === 'data';
+/** A caption whose formulas, ranges and figure numbers never break across lines: "n = 10,417,458", "10–18 s", "Fig. 1". */
+const whole = (caption: string): string =>
+  caption.replace(/ ([=≥]) /g, '\u00a0$1\u00a0').replace(/(?<=\d)–(?=\d)/g, '\u2060–\u2060').replace(/(?<=\d) (?=s\b)|(?<=Fig\.) /g, '\u00a0');
 ---
-<section id="interests" class:list={['interests', editorial ? 'ed-sec' : ['read', 'read-sec']]} aria-labelledby="interests-title">
-  <div class="container">
-    <SectionHead variant={variant} id="interests-title" caption={captionFor(getVariant(variant), 'interests', lang)} title={t(lang, 'research.interests')} />
-    {editorial ? (
-      <ol class="ed-icards" role="list">
-        {interests.map((item, i) => (
-          <li class="ed-icard" data-interest={item.id}>
-            <div class="ed-icard__text">
-              <span class="ed-icard__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-              <h3 class="ed-item__title">{item.title[lang]}</h3>
-              <p class="ed-body">{item.body[lang]}</p>
-            </div>
-            {item.figure === 'auc' ? (
-              <AucOverallChart lang={lang} rows={overallAuc} caption={figureCopy.aucOverall.caption[lang]} alt={figureCopy.aucOverall.alt[lang]} idPrefix="interests-auc" tone="editorial" figureNumber={i + 1} />
-            ) : (
-              <figure class="ed-figure">
-                <Picture
-                  class="interests__img"
-                  src={IMAGES[item.figure].src}
-                  alt={IMAGES[item.figure].copy.alt[lang]}
-                  formats={['avif', 'webp']}
-                  fallbackFormat="webp"
-                  widths={fitWidths([360, 400, 540, 720], sourceSize(IMAGES[item.figure].src).width)}
-                  sizes={INTEREST_FIGURE_SIZES}
-                  loading={item.figure === firstImageFigure ? 'eager' : 'lazy'}
-                />
-                <figcaption class="ed-figcap">
-                  <span class="ed-figcap__num">{editorialFigureLabel(lang, i + 1)}</span> {IMAGES[item.figure].copy.caption[lang]}
-                  <a
-                    class="interests__full hit"
-                    href={fullImages[item.figure].src}
-                    aria-label={`${fullLabel} · ${t(lang, 'project.figure', { n: i + 1 })}`}
-                    aria-haspopup="dialog"
-                    data-viewer="figures"
-                    data-viewer-w={fullImages[item.figure].attributes.width}
-                    data-viewer-h={fullImages[item.figure].attributes.height}
-                    data-viewer-label={t(lang, 'project.figure', { n: i + 1 })}
-                    data-viewer-caption={IMAGES[item.figure].copy.caption[lang]}
-                    data-viewer-alt={IMAGES[item.figure].copy.alt[lang]}
-                  >{fullLabel}</a>
-                </figcaption>
-              </figure>
-            )}
-          </li>
-        ))}
-      </ol>
-    ) : (
-    <ol class="interests__rows lh-rows" role="list">
-      {interests.map((item, i) => (
-        <li class="interests__row lh-row" data-interest={item.id}>
-          <span class="lh-idx" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-          <div class="interests__text">
-            <h3 class="interests__title">{item.title[lang]}</h3>
-            <p class="interests__body">{item.body[lang]}</p>
-          </div>
-          {item.figure === 'auc' ? (
-            <div class="interests__fig interests__fig--chart bracket bracket--sm">
-              <p class="interests__strip" lang="en"><span class="interests__strip-tag">FIG</span> · AUC BY MODEL</p>
-              <AucOverallChart lang={lang} rows={overallAuc} caption={figureCopy.aucOverall.caption[lang]} alt={figureCopy.aucOverall.alt[lang]} idPrefix="interests-auc" />
-            </div>
-          ) : (
-            <figure class="interests__fig bracket bracket--sm">
-              <Picture
-                class="interests__img"
-                src={IMAGES[item.figure].src}
-                alt={IMAGES[item.figure].copy.alt[lang]}
-                formats={['avif', 'webp']}
-                fallbackFormat="webp"
-                widths={fitWidths([360, 400, 540, 720], sourceSize(IMAGES[item.figure].src).width)}
-                sizes={INTEREST_FIGURE_SIZES}
-                loading={item.figure === firstImageFigure ? 'eager' : 'lazy'}
-              />
-              <figcaption class="interests__cap">
-                <span class="interests__strip" lang="en"><span class="interests__strip-tag">FIG</span> · {IMAGES[item.figure].label}</span>
-                <span class="interests__cap-text">{IMAGES[item.figure].copy.caption[lang]}</span>
-                <a
-                  class="interests__full"
-                  href={fullImages[item.figure].src}
-                  aria-label={`${fullLabel} · ${IMAGES[item.figure].label}`}
-                  aria-haspopup="dialog"
-                  data-viewer="figures"
-                  data-viewer-w={fullImages[item.figure].attributes.width}
-                  data-viewer-h={fullImages[item.figure].attributes.height}
-                  data-viewer-label={`FIG · ${IMAGES[item.figure].label}`}
-                  data-viewer-caption={IMAGES[item.figure].copy.caption[lang]}
-                  data-viewer-alt={IMAGES[item.figure].copy.alt[lang]}
-                >{fullLabel}</a>
-              </figcaption>
-            </figure>
+<section id="interests" class="wrap sec" aria-labelledby="interests-title">
+  <header class="sec__hd"><h2 id="interests-title" class="sec__t">{t(lang, 'research.interests')}</h2></header>
+  <ul class="interests" role="list">
+    {interests.map((item, i) => (
+      <li data-interest={item.id}>
+        <div class="interests__say">
+          <h3>{item.title[lang]}</h3>
+          <p>{item.body[lang]}</p>
+        </div>
+        {item.figure === 'auc'
+          ? <AucFigure lang={lang} id="interests-auc" number={i + 1}><slot /></AucFigure>
+          : (
+            <Figure
+              class="interests__fig"
+              lang={lang}
+              src={PICTURES[item.figure].src}
+              alt={PICTURES[item.figure].alt[lang]}
+              caption={whole(PICTURES[item.figure].caption[lang])}
+              number={i + 1}
+              widths={[400, 720, 800, 960, 1280, 1600]}
+              sizes="(min-width: 96rem) 53rem, (min-width: 60rem) 55vw, 91vw"
+            />
           )}
-        </li>
-      ))}
-    </ol>
-    )}
-  </div>
+      </li>
+    ))}
+  </ul>
 </section>
 
 <style>
-  .interests__rows { margin-top: 24px; }
-  .interests__row { row-gap: 16px; }
-  .interests__text { min-width: 0; }
-  .interests__title { font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); color: var(--read-text); }
-  .interests__body { margin-top: 8px; max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--read-text); }
-  /* The figure: a white frame with accent-deep corner marks, under the text: the full row on phones (the dot plot needs
-     a 280px box to keep its text at 12px or more), the text column from 734px, its own column from 1068px. */
-  .interests__fig { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 12px; background: var(--read-card); }
-  .interests__fig--chart { padding-inline: 0; }
-  /* F-066: below 734, inset caption / table / strip; SVG scroll boxes stay edge-to-edge. */
-  @media (max-width: 733.98px) {
-    .interests__fig--chart .interests__strip,
-    .interests__fig--chart :global(.chart__caption),
-    .interests__fig--chart :global(.chart__table) {
-      padding-inline: 12px;
-    }
+  .interests { display: grid; gap: clamp(3.5rem, 8.5vw, 8.5rem); }
+  .interests > li { display: grid; gap: 1.25rem; }
+  h3 { font-size: clamp(var(--fs-h3), 1.05rem + 1.2vw, 2.125rem); font-weight: 800; line-height: 1.3; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  .interests__say p { margin-top: .75rem; font-size: var(--fs-lead); line-height: 1.75; text-wrap: pretty; }
+  .interests :global(.fig__pic img) { box-shadow: var(--shine, var(--paper-shadow)); }
+  /* the words stand at the middle of the picture, whatever its caption takes: the figure lends its rows to the grid */
+  @media (min-width: 60rem) {
+    .interests > li { grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr); gap: 0 clamp(2.5rem, 5vw, 5.5rem); }
+    .interests > li > :global(figure) { grid-area: 1 / 1 / span 3; display: grid; grid-template-rows: subgrid; }
+    .interests__say { grid-area: 1 / 2; align-self: center; }
   }
-  .interests__fig :global(img) { display: block; width: 100%; height: auto; }
-  .interests__fig--chart :global(.chart__scroll) { border: 0; }
-  /* the compact dot plot drawn at most ~1.15× (labels ~15px) so this row matches the two image rows */
-  .interests__fig--chart :global(.chart__svg--compact) { max-width: 320px; }
-  .interests__strip { display: block; font: 600 var(--fs-label)/1.5 var(--font-mono); letter-spacing: .14em; color: var(--read-muted); }
-  .interests__fig--chart .interests__strip { margin-bottom: 8px; }
-  .interests__strip-tag { color: var(--read-text); }
-  .interests__cap { display: grid; gap: 4px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--read-line); }
-  .interests__cap-text { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--read-muted); }
-  /* padding + negative margin: a 44px-tall tap target without a taller caption line (same technique as Figure.astro) */
-  .interests__full { justify-self: start; padding-block: 12px; margin-block: -12px; font-size: var(--fs-caption); font-weight: 600; }
-  @media (min-width: 734px) {
-    .interests__fig { grid-column: 2; max-width: 560px; }
-    .interests__fig--chart { padding-inline: 12px; }
-  }
-  @media (min-width: 1068px) {
-    .interests__row { grid-template-columns: 4.5em minmax(0, 1fr) minmax(0, 400px); column-gap: 32px; align-items: start; }
-    .interests__fig { grid-column: 3; grid-row: 1; }
-  }
+  @media print { .interests { gap: 2.5rem; } .interests > li { break-inside: avoid; } .interests :global(.fig__pic img) { box-shadow: none; } }
 </style>

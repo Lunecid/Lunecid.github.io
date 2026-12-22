@@ -1,307 +1,186 @@
-/* src/styles/growth-game.css — the growth infographic, game version (GrowthQuestLog.astro; owner-approved prototype
-   2026-10-06). Linked by GrowthQuestLog.astro (?url), so only the game research pages load it. Every selector starts
-   with :root[data-variant="game"]; colours are role tokens (they re-point on game pages and in print) and the --gp-* white-panel values; no literal.
-   Phones and tablets: a vertical rail, node beside card. From 1000 px: an 8-column grid, cards in two rows around a
-   168 px band where the path (SVG, preserveAspectRatio none, non-scaling strokes) and the absolutely placed nodes
-   share percentage x positions (--x) and px y positions (--y) set by the component; the role-level lines behind them
-   take the same --y.
-   Motion (src/scripts/growth-reveal.ts): .gr-wait is the hidden state of a part below the first screen; removing it
-   draws the part with a transform/opacity transition; both reduce paths and print show the final state. */
+/* src/styles/growth-game.css — the growth picture of the game version (src/components/game/Growth*.astro): one neon tube
+   that climbs with the role, and the list of the quests it runs through. Growth.astro links this sheet, so only the
+   game's research pages load it. Magenta is the light, cyan is what was earned and how far a level reaches, yellow is a
+   quest under the pointer or just jumped to. */
+/* the light reaches past the page's edge without making it wider */
+#growth {
+  overflow-x: clip;
+  --glass: color-mix(in srgb, var(--gp-mg) 26%, var(--gp-k3)); --core: color-mix(in srgb, var(--gp-mg) 26%, white);
+  --lamp: 0 0 .4rem var(--gp-t0), 0 0 1rem var(--gp-mg), 0 0 2rem var(--gp-mg); --lamp-won: 0 0 .4rem var(--gp-t0), 0 0 1rem var(--gp-cy), 0 0 2rem var(--gp-cy);
+}
+.grow-hd { max-width: 53rem; }
+.grow-hd p { margin-top: 1rem; font-size: var(--fs-lead); line-height: 1.65; }
 
-:root[data-variant="game"] .gq { position: relative; }
-:root[data-variant="game"] .gq-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-:root[data-variant="game"] .gq__lede { max-width: var(--measure); }
+/* ── the tube (wide screens). The first author's level is far to the right, so the head of the section stands in the sky
+   over the low quests ── */
+.grow-tube { display: none; }
+@media (min-width: 80rem) {
+  .grow-tube { --step: 7.25rem; --names: 7.75rem; display: grid; grid-template-columns: var(--names) minmax(0, 1fr); margin-top: 4.25rem; padding-bottom: 7.5rem; }
+  .grow-tube:lang(en) { --step: 8.75rem; padding-bottom: 9.5rem; }
+  .grow-tube__levels, .grow-tube__plot { grid-row: 1; position: relative; height: calc(3 * var(--step)); }
+  .grow-tube__levels { grid-column: 1 / -1; }
+  .grow-tube__plot { grid-column: 2; }
+  .grow-tube__levels li { position: absolute; top: calc(var(--y) * 100%); right: 0; left: 0; display: flex; align-items: center; transform: translateY(-50%); font-size: var(--fs-meta); font-weight: 600; line-height: 1.35; color: var(--hud-text); }
+  .grow-tube__levels span { flex: none; width: var(--names); padding-right: .75rem; }
+  .grow-tube__levels li::after { content: ""; flex: 1; border-top: 1px solid var(--hud-divider); }
 
-/* legend */
-:root[data-variant="game"] .gq-legend { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: var(--fs-caption); line-height: 1.5; color: var(--read-muted); }
-:root[data-variant="game"] .gq-legend li { display: flex; align-items: center; gap: 8px; }
-:root[data-variant="game"] .gq-lg { display: block; width: 12px; height: 12px; transform: rotate(45deg); background: var(--read-text); }
-:root[data-variant="game"] .gq-lg--ach { background: var(--hud-bg); box-shadow: 0 0 0 2px var(--hl2); }
-:root[data-variant="game"] .gq-lg--lock { background: transparent; outline: 1.5px dashed var(--hud-line); }
+  .grow-tube__plot svg:is(.grow-tube__glass, .grow-tube__lit) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; fill: none; stroke-width: .3rem; stroke-linecap: round; }
+  .grow-tube__glass { stroke: var(--glass); }
+  /* the light sits in a box that reaches past the glow, so the box can cut it while it comes on */
+  .grow-tube__wipe { --glow: 5rem; position: absolute; inset: calc(-1 * var(--glow)); overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(270deg, transparent, black 2.5rem); mask-image: linear-gradient(270deg, transparent, black 2.5rem); }
+  .grow-tube__plot svg.grow-tube__lit { inset: var(--glow); width: calc(100% - 2 * var(--glow)); height: calc(100% - 2 * var(--glow)); stroke: var(--core); filter: drop-shadow(0 0 .3rem var(--gp-mg)) drop-shadow(0 0 1rem var(--gp-mg)) drop-shadow(0 0 2.6rem color-mix(in srgb, var(--gp-mg) 55%, transparent)); }
 
-/* level pips: ordinal steps, never a percentage */
-:root[data-variant="game"] .gq-pips { display: inline-flex; gap: 3px; flex: none; }
-:root[data-variant="game"] .gq-pips i { width: 12px; height: 7px; box-shadow: inset 0 0 0 1px var(--hud-line); }
-:root[data-variant="game"] .gq-pips i.on { background: var(--hl2); box-shadow: none; }
-
-/* ── the map: phone and tablet rail ── */
-:root[data-variant="game"] .gq-map { position: relative; margin-top: 32px; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; row-gap: 18px; }
-:root[data-variant="game"] .gq-path, :root[data-variant="game"] .gq-mark, :root[data-variant="game"] .gq-sky, :root[data-variant="game"] .gq-axis { display: none; }
-:root[data-variant="game"] .gq-node {
-  position: relative; z-index: 2; grid-column: 1; align-self: start; display: grid; place-items: center;
-  width: 44px; height: 44px; color: inherit; text-decoration: none;
-}
-:root[data-variant="game"] .gq-node__pop { display: grid; place-items: center; width: 100%; height: 100%; }
-:root[data-variant="game"] .gq-node i { display: block; width: 16px; height: 16px; transform: rotate(45deg); background: var(--read-text); transition: background-color var(--dur-hover) var(--ease-out); }
-:root[data-variant="game"] .gq-node--ach i { background: var(--hud-bg); box-shadow: 0 0 0 2.5px var(--hl2); }
-:root[data-variant="game"] .gq-node--ach i::after { content: ""; display: block; width: 6px; height: 6px; margin: 5px; background: var(--hl2); pointer-events: none; }
-:root[data-variant="game"] .gq-node--lock i { background: var(--hud-bg); outline: 1.5px dashed var(--hud-line); }
-/* the node is a link to its card: yellow on focus, on hover and while its card is the target */
-:root[data-variant="game"] .gq-node:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-:root[data-variant="game"] .gq-node:focus-visible i { background: var(--accent); }
-:root[data-variant="game"] .gq-node--ach:focus-visible i, :root[data-variant="game"] .gq-node--lock:focus-visible i { background: var(--hud-bg); outline-color: var(--accent); box-shadow: 0 0 0 2.5px var(--accent); }
-:root[data-variant="game"] .gq-node:active i { background: var(--accent); }
-@media (hover: hover) {
-  :root[data-variant="game"] .gq-node:hover i { background: var(--accent); }
-  :root[data-variant="game"] .gq-node--ach:hover i, :root[data-variant="game"] .gq-node--lock:hover i { background: var(--hud-bg); box-shadow: 0 0 0 2.5px var(--accent); }
-}
-/* constellation (owner request 2026-10-07): each lit node is a star — a soft cyan glow behind the diamond (and a
-   four-point glint on achievement nodes) that flares when the path reaches it, then twinkles twice (no endless motion, AGENTS.md) while the map is on
-   screen (data-gr-in from growth-reveal.ts). Locked slots stay unlit. Opacity and transform only; still under reduce. */
-:root[data-variant="game"] .gq-node__pop { position: relative; }
-:root[data-variant="game"] .gq-node__pop > i { position: relative; z-index: 1; }
-:root[data-variant="game"] .gq-glow {
-  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none;
-  background: radial-gradient(circle, color-mix(in srgb, var(--hl2) 75%, transparent) 0, color-mix(in srgb, var(--hl2) 28%, transparent) 40%, transparent 70%);
-  opacity: .85;
-}
-:root[data-variant="game"] .gq-glint { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; opacity: .75; }
-:root[data-variant="game"] .gq-glint::before, :root[data-variant="game"] .gq-glint::after {
-  content: ""; position: absolute; left: 50%; top: 0; width: 1.5px; height: 100%; margin-left: -.75px;
-  background: linear-gradient(to bottom, transparent, var(--hl2) 50%, transparent);
-}
-:root[data-variant="game"] .gq-glint::after { transform: rotate(90deg); }
-
-/* the tooltip (desktop): the step's number, title, period and role, on hover and on keyboard focus */
-:root[data-variant="game"] .gq-tip { display: none; }
-
-/* ── quest cards ── */
-:root[data-variant="game"] .gq-q {
-  position: relative; grid-column: 2; min-width: 0; padding: 14px 16px 16px;
-  background: var(--read-card); border: 1px solid var(--read-line); color: var(--read-text);
-}
-/* the rail from this card's node to the next (phones and tablets): cyan, dashed towards the locked slots */
-:root[data-variant="game"] .gq-q::before {
-  content: ""; position: absolute; left: -31px; top: 34px; bottom: -29px; width: 2px; background: var(--hl2); pointer-events: none;
-}
-:root[data-variant="game"] .gq-q:last-child::before { display: none; }
-:root[data-variant="game"] .gq-q--lock::before, :root[data-variant="game"] .gq-q--pre::before {
-  background: repeating-linear-gradient(to bottom, var(--hud-line) 0 6px, transparent 6px 11px);
-}
-:root[data-variant="game"] .gq-q:target { border-color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
-/* the number and the period are atoms: on a narrow card the period takes its own line rather than either being split
-   (body's overflow-wrap: anywhere lets a flex item shrink to one character, which split "Q0" / "2" and "Lv." / "3") */
-:root[data-variant="game"] .gq-q__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; line-height: 1.4; color: var(--read-muted); }
-:root[data-variant="game"] .gq-q__meta > span { white-space: nowrap; }
-:root[data-variant="game"] .gq-q__no { color: var(--hl2); letter-spacing: .08em; }
-:root[data-variant="game"] .gq-q__t { margin-top: 6px; font-size: var(--fs-body); font-weight: 800; line-height: 1.35; color: var(--hud-strong); }
-:root[data-variant="game"] .gq-q__sub { margin-top: 2px; font-size: var(--fs-caption); font-weight: 600; line-height: 1.5; }
-:root[data-variant="game"] .gq-q__org { margin-top: 4px; font-size: var(--fs-min); line-height: 1.5; color: var(--read-muted); }
-:root[data-variant="game"] .gq-q__row { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-:root[data-variant="game"] .gq-badge { display: inline-flex; align-items: stretch; font-size: var(--fs-min); line-height: 1; border: 1px solid var(--hud-line); }
-:root[data-variant="game"] .gq-badge b { padding: 5px 6px; font-family: var(--font-mono); font-weight: 700; white-space: nowrap; color: var(--hud-bg); background: var(--read-text); }
-:root[data-variant="game"] .gq-badge span { padding: 5px 7px; font-weight: 700; color: var(--hud-strong); }
-:root[data-variant="game"] .gq-party { display: inline-flex; align-items: center; gap: 3px; }
-:root[data-variant="game"] .gq-party svg { display: block; width: 15px; height: 17px; }
-:root[data-variant="game"] .gq-party .me { color: var(--hud-strong); }
-:root[data-variant="game"] .gq-party .tm { color: var(--read-muted); }
-:root[data-variant="game"] .gq-party__n { margin-left: 6px; font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; }
-:root[data-variant="game"] .gq-split { margin-top: 12px; display: grid; gap: 8px; }
-:root[data-variant="game"] .gq-split > div { padding: 2px 0 2px 10px; }
-:root[data-variant="game"] .gq-split .me { border-left: 2px solid var(--read-text); }
-:root[data-variant="game"] .gq-split .tm { border-left: 2px dashed var(--hud-line); }
-:root[data-variant="game"] .gq-split dt { font-size: var(--fs-min); font-weight: 700; line-height: 1.4; color: var(--read-muted); }
-:root[data-variant="game"] .gq-split dd { font-size: var(--fs-caption); line-height: 1.6; }
-:root[data-variant="game"] .gq-split .tm dd { color: var(--read-muted); }
-:root[data-variant="game"] .gq-stats { margin-top: 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; font-size: var(--fs-min); line-height: 1.5; }
-:root[data-variant="game"] .gq-stats dt { font-weight: 700; color: var(--read-muted); align-self: start; }
-:root[data-variant="game"] .gq-stats dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
-:root[data-variant="game"] .gq-lv { font-family: var(--font-mono); font-weight: 700; color: var(--hl2); }
-:root[data-variant="game"] .gq-txt { flex-basis: 100%; min-width: 0; }
-:root[data-variant="game"] .gq-na { color: var(--read-muted); }
-:root[data-variant="game"] .gq-na b { font-weight: 700; color: var(--read-text); }
-:root[data-variant="game"] .gq-ach {
-  margin-top: 12px; display: inline-flex; align-items: flex-start; gap: 7px; padding: 6px 9px;
-  font-size: var(--fs-caption); font-weight: 800; line-height: 1.35; color: var(--gold-ink); background: var(--hl2);
-}
-:root[data-variant="game"] .gq-ach::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 5px; transform: rotate(45deg); background: var(--gold-ink); pointer-events: none; }
-:root[data-variant="game"] .gq-ach small { display: block; font-size: var(--fs-min); font-weight: 600; }
-/* no lone last word in a badge ("ACM SAC 2027 구두 발표" / "예정"): CSS Text 4 text-wrap: pretty, where supported */
-:root[data-variant="game"] .gq-ach span { text-wrap: pretty; }
-:root[data-variant="game"] .gq-ach--rank { color: var(--hl2); background: transparent; box-shadow: inset 0 0 0 1.5px var(--hl2); }
-:root[data-variant="game"] .gq-ach--rank::before { background: var(--hl2); }
-:root[data-variant="game"] .gq-q--lock { padding: 10px 12px; background: transparent; border: 1.5px dashed var(--hud-line); }
-:root[data-variant="game"] .gq-q--lock .gq-q__t { margin-top: 4px; font-size: var(--fs-small); color: var(--read-text); }
-:root[data-variant="game"] .gq-q--lock .gq-q__sub { color: var(--read-muted); font-weight: 500; font-size: var(--fs-min); overflow-wrap: anywhere; }
-:root[data-variant="game"] .gq-lockchip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-min); font-weight: 700; line-height: 1; color: var(--read-muted); }
-:root[data-variant="game"] .gq-lockchip svg { width: 11px; height: 13px; }
-
-/* ── desktop: the path over the role levels ── */
-@media (min-width: 1000px) {
-  :root[data-variant="game"] .gq-map {
-    /* --gq-cols: one column per step plus one (GrowthQuestLog.astro; 9 since the eighth step, owner 2026-12-11) */
-    grid-template-columns: repeat(var(--gq-cols, 8), minmax(0, 1fr)); grid-template-rows: auto var(--gq-band) auto auto auto 1fr;
-    column-gap: 0; row-gap: 0;
-  }
-  /* The band hangs under the tallest card of the top row, so a map painted while its cards still arrive (a slow line or
-     device) jumped down with each taller one: it shows once the section after it is there. */
-  :root[data-variant="game"] .gq-map:not(:has(~ .gq-plog)) { visibility: hidden; }
-  :root[data-variant="game"] .gq-q { margin-right: 16px; }
-  :root[data-variant="game"] .gq-q::before { display: none; }
-  :root[data-variant="game"] .gq-q--top { grid-row: 1; grid-column: var(--c) / span 2; align-self: end; }
-  :root[data-variant="game"] .gq-q--bot { grid-row: 3 / 7; grid-column: var(--c) / span 2; align-self: start; }
-  :root[data-variant="game"] .gq-q--lock { grid-row: var(--r); grid-column: var(--gq-cols, 8); align-self: start; margin: 0 0 10px; }
-  :root[data-variant="game"] .gq-path { display: block; grid-row: 2; grid-column: 1 / -1; width: 100%; height: var(--gq-band); overflow: visible; }
-  :root[data-variant="game"] .gq-path line { vector-effect: non-scaling-stroke; }
-  /* the star field behind the path: tiny fixed dots (--x %, --y px), a few of them twinkling */
-  :root[data-variant="game"] .gq-sky { display: block; position: relative; grid-row: 2; grid-column: 1 / -1; height: var(--gq-band); pointer-events: none; }
-  :root[data-variant="game"] .gq-sky i {
-    position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1px); width: var(--s); height: var(--s);
-    background: var(--read-text); opacity: .4;
-  }
-  :root[data-variant="game"] .gq-sky i.tw { background: var(--hl2); opacity: .7; }
-  /* the role levels: a label at the left edge and a dotted line the stars stand on (dashes belong to the open slots), up
-     to the open slots' column: they have no level. A border, so forced colours repaint it */
-  :root[data-variant="game"] .gq-axis {
-    display: grid; grid-row: 2; grid-column: 1 / -2; height: var(--gq-band);
-    font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; line-height: 1.2; color: var(--read-muted);
-  }
-  :root[data-variant="game"] .gq-axis > span { grid-area: 1 / 1; align-self: start; margin-top: calc(var(--y) * 1px - .6em); display: flex; align-items: center; gap: 8px; }
-  :root[data-variant="game"] .gq-lvl::after { content: ""; flex: 1; border-top: 1px dotted var(--hud-line-dash); pointer-events: none; }
-  :root[data-variant="game"] .gq-seg { stroke: var(--hl2); stroke-width: 2.5; stroke-linecap: square; }
-  :root[data-variant="game"] .gq-seg--lock { stroke: var(--hud-line); stroke-width: 2; stroke-dasharray: 6 5; }
-  :root[data-variant="game"] .gq-stem { stroke: var(--hud-line); stroke-width: 1; }
-  :root[data-variant="game"] .gq-node, :root[data-variant="game"] .gq-mark {
-    position: absolute; grid-row: 2; grid-column: 1 / -1; left: calc(var(--x) * 1% - 22px); top: calc(var(--y) * 1px - 22px);
-  }
-  :root[data-variant="game"] .gq-mark {
-    display: block; width: max-content; margin: 34px 0 0 22px; transform: translateX(-50%);
-    font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; letter-spacing: .12em; color: var(--read-muted);
-  }
-  /* START begins 12 px right of the first stem and is centred on its --y */
-  :root[data-variant="game"] .gq-mark--start { margin: 22px 0 0 34px; transform: translateY(-50%); }
-  :root[data-variant="game"] .gq-tip {
-    position: absolute; z-index: 3; bottom: calc(100% + 4px); left: 0; display: block; width: max-content; max-width: 236px;
-    padding: 7px 10px; font-size: var(--fs-min); line-height: 1.45; text-align: left; white-space: normal;
-    color: var(--gp-w-ink); background: var(--gp-w-card); box-shadow: inset 0 3px 0 var(--accent);
-    visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--dur-fade) var(--ease-out);
-  }
-  :root[data-variant="game"] .gq-tip b { display: block; font-weight: 800; }
-  :root[data-variant="game"] .gq-node--down .gq-tip { top: calc(100% + 4px); bottom: auto; }
-  :root[data-variant="game"] .gq-node:nth-of-type(n + 7) .gq-tip { left: auto; right: 0; }
-  /* the next star but one stands about 250px away from 1180 px, closer on narrower maps */
-  @media (max-width: 1179.98px) {
-    :root[data-variant="game"] .gq-tip { max-width: 210px; }
-  }
-  /* the active star rises over the later ones: its tooltip can reach into a neighbour's glow */
-  :root[data-variant="game"] .gq-node:focus-visible { z-index: 3; }
-  :root[data-variant="game"] .gq-node:focus-visible .gq-tip { visibility: visible; opacity: 1; }
+  /* a quest: the link's box holds what it earned and the point, so the point sits on the tube whatever stands over it */
+  .grow-tube__quests li { position: absolute; top: calc(var(--y) * 100%); left: calc(var(--x) * 100%); width: calc(var(--w) * 100%); height: 0; transform: translateX(-50%); }
+  .grow-tube__quest, .grow-tube__open > .grow-tube__point { position: absolute; bottom: calc(var(--tap) / -2); left: 50%; transform: translateX(-50%); }
+  .grow-tube__quest { display: grid; justify-items: center; width: 100%; color: var(--hud-strong); text-align: center; text-decoration: none; }
+  /* the name of a venue is never cut: a long one reaches into the room beside it, to both sides alike */
+  .grow-tube__won { display: grid; justify-content: center; justify-items: center; gap: .35rem; overflow-wrap: normal; text-wrap: balance; font-size: var(--fs-label); font-weight: 700; line-height: 1.35; color: var(--hl2); }
+  .grow-tube__won svg { width: 1.9rem; height: 1.9rem; filter: drop-shadow(0 0 .35rem var(--gp-cy)) drop-shadow(0 0 .9rem var(--gp-cy)); }
+  .grow-tube__point { position: relative; width: var(--tap); height: var(--tap); background: radial-gradient(circle, var(--glass) .45rem, transparent .5rem); }
+  .grow-tube__point::before { content: ""; position: absolute; inset: 0; width: 1rem; height: 1rem; margin: auto; border-radius: 50%; background: var(--gp-t0); box-shadow: var(--lamp); }
+  .grow-tube__point--won::before { box-shadow: var(--lamp-won); }
+  .grow-tube__open .grow-tube__point::before { border: .15rem solid color-mix(in srgb, var(--gp-mg) 40%, var(--gp-ln)); background: var(--gp-k0); box-shadow: none; }
+  .grow-tube__name { position: absolute; z-index: 1; top: calc(100% - .4rem); left: 0; width: 100%; font-size: var(--fs-label); line-height: 1.4; color: var(--hud-muted); }
+  .grow-tube__open .grow-tube__name { top: calc(var(--tap) / 2 - .4rem); text-align: center; }
+  .grow-tube__name > b { display: block; margin-bottom: .2rem; text-wrap: balance; font-size: var(--fs-meta); font-weight: 700; color: var(--hud-strong); }
+  .grow-tube__open b { color: var(--hud-muted); }
+  /* words keep off the tube and the next name beside them */
+  .grow-tube__near-under .grow-tube__name > b { padding-inline: .5rem; }
+  .grow-tube__near-over .grow-tube__won { padding-inline: .5rem; }
+  .grow-tube__name:lang(en) > b { font-size: var(--fs-label); }
+  @media (max-width: 83.99rem) { .grow-tube__name > b { font-size: var(--fs-label); } }
+  .grow-tube__tip { position: absolute; bottom: calc(100% + .4rem); left: 50%; z-index: 1; display: grid; gap: .1rem; width: max-content; padding: .65rem .7rem; border: 1px solid var(--hud-line); background: var(--gp-k2); font-size: var(--fs-meta); line-height: 1.45; color: var(--hud-text); opacity: 0; visibility: hidden; transform: translateX(-50%); transition: opacity var(--dur-fade) linear; }
+  .grow-tube__name .grow-tube__tip { top: calc(100% + .6rem); bottom: auto; }
+  .grow-tube__tip b { color: var(--hud-strong); }
+  /* the ring goes round the point: round the whole link it would cross the tube and the name */
+  .grow-tube__plot .grow-tube__quest:focus-visible { outline-color: transparent; }
+  .grow-tube__quest:focus-visible .grow-tube__point { border-radius: 50%; outline: 3px solid var(--gp-t0); outline-offset: -.45rem; }
+  .grow-tube__quest:focus-visible .grow-tube__tip { opacity: 1; visibility: visible; }
+  .grow-tube__quest:is(:focus-visible, :active) .grow-tube__name > b { color: var(--accent-deep); }
   @media (hover: hover) {
-    :root[data-variant="game"] .gq-node:hover { z-index: 3; }
-    :root[data-variant="game"] .gq-node:hover .gq-tip { visibility: visible; opacity: 1; }
+    .grow-tube__quest:hover .grow-tube__tip { opacity: 1; visibility: visible; }
+    .grow-tube__quest:hover .grow-tube__name > b { color: var(--accent-deep); }
   }
 }
 
-/* ── party log: a white reading panel ── */
-:root[data-variant="game"] .gq-plog {
-  position: relative; margin-top: 48px; padding: 24px 18px 26px;
-  color: var(--gp-w-ink); background: var(--gp-w-panel); box-shadow: inset 0 3px 0 var(--accent);
+/* ── how far a level reaches: four steps up ── */
+.grow-steps { display: flex; flex: none; align-items: flex-end; gap: .2rem; height: 1.2rem; margin: .1rem .75rem 0 0; }
+.grow-steps i { width: .55rem; height: 25%; background: var(--gp-k3); }
+.grow-steps i:nth-child(2) { height: 50%; }
+.grow-steps i:nth-child(3) { height: 75%; }
+.grow-steps i:nth-child(4) { height: 100%; }
+.grow-steps .on { background: var(--hl2); }
+
+/* ── the quests ── */
+.grow-stage__hd span { display: block; }
+.grow-stage__hd .num { font-weight: 600; letter-spacing: 0; color: var(--hl2); }
+.grow-quest { display: grid; grid-template: "what" "won" "who" "how" / minmax(0, 1fr); gap: 0 3rem; padding-block: 1.6rem; font-size: var(--fs-small); line-height: 1.6; color: var(--hud-muted); }
+.grow-quest__what { grid-area: what; }
+.grow-quest__who { grid-area: who; margin-top: 1rem; }
+.grow-quest__how { grid-area: how; display: flex; flex-wrap: wrap; gap: .4rem 2rem; margin-top: 1rem; }
+.grow-quest h4 { font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); color: var(--hud-strong); }
+/* the name is what you press (its area is taller than its letters); one without a page is only a name */
+.grow-quest h4 a:not([class]) { display: inline-block; margin-block: -.6rem; padding-block: .6rem; color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.grow-quest:target h4, .grow-quest h4 a:active { color: var(--accent-deep); }
+@media (hover: hover) { .grow-quest h4 a:hover { color: var(--accent-deep); } }
+.grow-quest__when { margin-top: .3rem; color: var(--hud-text); }
+.grow-quest__when .num { margin-right: .5rem; font-size: var(--fs-meta); color: var(--hl2); }
+.grow-quest .grow-quest__won { grid-area: won; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 0 .6rem; margin-top: .8rem; line-height: 1.45; }
+.grow-quest__won svg { grid-row: span 2; width: 1.5rem; height: 1.5rem; margin: 0; }
+.grow-quest__won span { grid-column: 2; font-size: var(--fs-meta); color: var(--hud-muted); }
+/* mine is what you read, theirs stays quiet under its own name */
+.grow-quest__who dd { font-size: var(--fs-body); font-weight: 600; line-height: 1.65; color: var(--hud-strong); }
+.grow-quest__who .grow-quest__them { display: flex; gap: 0 1rem; margin-top: .5rem; }
+.grow-quest__them dt { flex: none; }
+.grow-quest__who .grow-quest__them dd { font-size: var(--fs-small); font-weight: 400; color: var(--hud-muted); }
+.grow-quest__how > div { display: flex; gap: .75rem; }
+.grow-quest__how dt { flex: none; }
+.grow-quest__how dd { display: flex; color: var(--hud-text); }
+
+@media (min-width: 48rem) and (max-width: 79.99rem) {
+  .grow-quest { grid-template: "what won" auto "who how" auto / minmax(0, 1fr) 16rem; }
+  .grow-quest .grow-quest__won { margin-top: .2rem; }
+  .grow-quest__how { display: grid; align-content: start; margin-top: 1.1rem; }
 }
-:root[data-variant="game"] .gq-kick { font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; letter-spacing: .28em; color: var(--gp-w-ink-2); }
-:root[data-variant="game"] .gq-plog__h { margin-top: 8px; font-size: var(--fs-sub); font-weight: 800; line-height: 1.3; }
-:root[data-variant="game"] .gq-plog__lede { margin-top: 8px; max-width: var(--measure); font-size: var(--fs-small); line-height: 1.7; color: var(--gp-w-ink-2); }
-:root[data-variant="game"] .gq-stages { margin-top: 20px; display: grid; gap: 14px; }
-:root[data-variant="game"] .gq-stage { position: relative; padding: 14px 14px 16px; background: var(--gp-w-card); border: 1px solid var(--gp-w-rule); }
-:root[data-variant="game"] .gq-stage--3 { border: 2px solid var(--gp-w-ink); }
-:root[data-variant="game"] .gq-stage__h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
-:root[data-variant="game"] .gq-stage__lv { padding: 5px 7px; font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 800; line-height: 1; letter-spacing: .06em; color: var(--gp-w-card); background: var(--gp-w-ink); }
-:root[data-variant="game"] .gq-stage__yr { font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; color: var(--gp-w-ink-2); }
-:root[data-variant="game"] .gq-stage h4 { width: 100%; margin-top: 6px; font-size: var(--fs-body); font-weight: 800; line-height: 1.35; }
-:root[data-variant="game"] .gq-hand { margin-top: 10px; display: grid; gap: 8px; }
-:root[data-variant="game"] .gq-hand > li { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--gp-w-line); font-size: var(--fs-caption); line-height: 1.55; }
-:root[data-variant="game"] .gq-hand__p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 800; }
-:root[data-variant="game"] .gq-hand .gq-party .me { color: var(--gp-w-ink); }
-:root[data-variant="game"] .gq-hand .gq-party .tm { color: var(--gp-w-ink-2); }
-:root[data-variant="game"] .gq-hand__flow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; }
-:root[data-variant="game"] .gq-hand__flow dt { font-size: var(--fs-min); font-weight: 700; line-height: 1.6; white-space: nowrap; color: var(--gp-w-ink-2); }
-:root[data-variant="game"] .gq-hand__flow dd.tm { color: var(--gp-w-ink-2); }
-@media (min-width: 900px) {
-  :root[data-variant="game"] .gq-plog { padding: 30px 32px 32px; }
-  :root[data-variant="game"] .gq-stages { grid-template-columns: 1.35fr 1fr 1fr; align-items: start; }
+/* the wide list: what, who did what, how far, on one line */
+@media (min-width: 80rem) {
+  .grow-stage__hd { padding-bottom: 1.25rem; }
+  .grow-stage + .grow-stage { margin-top: 3.5rem; }
+  .grow-stage__hd h3 { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: 0 3rem; }
+  .grow-quest { grid-template: "what who how" auto "what who won" 1fr / 20rem minmax(0, 1fr) 16rem; border-top: 1px solid var(--hud-divider); }
+  .grow-quest--open { display: none; }
+  .grow-quest__who, .grow-quest__how { margin-top: 0; }
+  .grow-quest__how { display: grid; align-content: start; }
+  .grow-quest__who > div, .grow-quest__who .grow-quest__them { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); gap: 0 1rem; }
 }
 
-/* ── table view and footnote ── */
-:root[data-variant="game"] .gq-tv { margin-top: 28px; }
-:root[data-variant="game"] .gq-tv summary {
-  display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none;
-  font-family: var(--font-mono); font-size: var(--fs-caption); font-weight: 700; letter-spacing: .04em; color: var(--accent-deep);
-}
-:root[data-variant="game"] .gq-tv summary::-webkit-details-marker { display: none; }
-@media (hover: hover) {
-  :root[data-variant="game"] .gq-tv summary:hover { text-decoration: underline; text-underline-offset: .22em; }
-}
-:root[data-variant="game"] .gq-tv summary:active { text-decoration: underline; text-underline-offset: .22em; }
-:root[data-variant="game"] .gq-tv__scroll { margin-top: 10px; overflow-x: auto; padding: 12px; color: var(--gp-w-ink); background: var(--gp-w-panel); box-shadow: inset 0 3px 0 var(--accent); }
-:root[data-variant="game"] .gq-tv table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: var(--fs-caption); line-height: 1.5; overflow-wrap: break-word; }
-:root[data-variant="game"] .gq-tv caption { padding: 0 0 8px; text-align: left; color: var(--gp-w-ink-2); }
-:root[data-variant="game"] .gq-tv th, :root[data-variant="game"] .gq-tv td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--gp-w-code-line); }
-:root[data-variant="game"] .gq-tv thead th { font-weight: 800; background: var(--gp-w-code); }
-:root[data-variant="game"] .gq-tv td:first-child { white-space: nowrap; }
-:root[data-variant="game"] .gq-foot { margin-top: 18px; max-width: var(--measure); font-size: var(--fs-min); line-height: 1.6; color: var(--read-muted); }
-
-/* ── motion: the draw-on (classes from growth-reveal.ts; transform and opacity only) ──
-   Constellation timing: parts sharing a reveal index k draw one step (--dur-gq-step) after the previous index, so the
-   path grows segment by segment and each star lights (pop + flare) as its segment arrives; then it twinkles. */
-:root[data-variant="game"] .gq-map { --dur-gq-step: 300ms; --dur-gq-seg: 280ms; --dur-gq-rail: 420ms; --dur-gq-flare: 900ms; --dur-gq-twinkle: 3.6s; --dur-gq-glint: 4.8s; --dur-gq-sky: 4.2s; }
-:root[data-variant="game"] .gq-map[data-gr-anim] .gq-q { transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out); transition-delay: calc(var(--gr-k, 0) * var(--dur-gq-step)); }
-:root[data-variant="game"] .gq-map[data-gr-anim] .gq-node__pop { transition: opacity var(--dur-fade) linear, transform var(--dur-rise) var(--ease-out); transition-delay: calc(var(--gr-k, 0) * var(--dur-gq-step) + var(--dur-gq-seg)); }
-:root[data-variant="game"] .gq-map[data-gr-anim] .gq-path line { transition: transform var(--dur-gq-seg) linear; transition-delay: calc(var(--gr-k, 0) * var(--dur-gq-step)); }
-:root[data-variant="game"] .gq-map .gq-q.gr-wait { opacity: 0; transform: translateY(14px); }
-:root[data-variant="game"] .gq-map .gq-node.gr-wait .gq-node__pop { opacity: 0; transform: scale(.2); }
-:root[data-variant="game"] .gq-map .gq-path line.gr-wait { transform: scale(0); }
-/* phones and tablets: the rail below a card grows down to the next star once the card is in */
-:root[data-variant="game"] .gq-map[data-gr-anim] .gq-q::before { transform-origin: 50% 0; transition: transform var(--dur-gq-rail) linear; transition-delay: calc(var(--gr-k, 0) * var(--dur-gq-step) + 200ms); }
-:root[data-variant="game"] .gq-map .gq-q.gr-wait::before { transform: scaleY(0); }
-/* desktop: the path (lines and stars) is unlit from the first paint while motion is on and the script runs (html.js,
-   set before paint); growth-reveal.ts lights it in order whenever the band comes on screen, at load or by scrolling */
-@media (min-width: 1000px) {
-  :root[data-variant="game"].js[data-motion="full"] .gq-map[data-gr-live] .gq-path line:not(.gr-lit) { transform: scale(0); }
-  :root[data-variant="game"].js[data-motion="full"] .gq-map[data-gr-live] .gq-node:not(.gr-lit) .gq-node__pop { opacity: 0; transform: scale(.2); }
-}
-/* the star lights: a flare as the path arrives, then a slow twinkle (offset per node) while the map is on screen */
-@keyframes gq-flare { 0% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1.7); } 100% { opacity: .85; transform: scale(1); } }
-@keyframes gq-twinkle { 0%, 100% { opacity: .85; transform: scale(1); } 50% { opacity: .45; transform: scale(.82); } }
-@keyframes gq-glint { 0%, 70%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); } 82% { opacity: .9; transform: scale(1) rotate(45deg); } }
-@keyframes gq-sky { 0%, 100% { opacity: .75; } 50% { opacity: .15; } }
-:root[data-variant="game"] .gq-map[data-gr-anim] .gq-node.gr-lit .gq-glow {
-  animation: gq-flare var(--dur-gq-flare) var(--ease-out) calc(var(--gr-k, 0) * var(--dur-gq-step) + var(--dur-gq-seg)) both,
-    gq-twinkle var(--dur-gq-twinkle) ease-in-out calc(var(--gr-k, 0) * var(--dur-gq-step) + var(--dur-gq-seg) + var(--dur-gq-flare) + var(--tw, 0s)) 2 forwards;
-}
-:root[data-variant="game"] .gq-map[data-gr-anim] .gq-node.gr-lit .gq-glint { animation: gq-glint var(--dur-gq-glint) ease-in-out calc(var(--gr-k, 0) * var(--dur-gq-step) + var(--dur-gq-seg) + var(--tw, 0s)) 2 both; }
-:root[data-variant="game"] .gq-map[data-gr-anim] .gq-sky i.tw { animation: gq-sky var(--dur-gq-sky) ease-in-out var(--d, 0s) 2; }
-:root[data-variant="game"] .gq-map:not([data-gr-in]) :is(.gq-glow, .gq-glint, .gq-sky i) { animation-play-state: paused; }
-:root[data-variant="game"][data-motion="reduce"] .gq-map .gq-q.gr-wait,
-:root[data-variant="game"][data-motion="reduce"] .gq-map .gq-node.gr-wait .gq-node__pop,
-:root[data-variant="game"][data-motion="reduce"] .gq-map .gq-path line.gr-wait,
-:root[data-variant="game"][data-motion="reduce"] .gq-map .gq-q.gr-wait::before { opacity: 1; transform: none; transition: none; }
-:root[data-variant="game"][data-motion="reduce"] .gq-map :is(.gq-glow, .gq-glint, .gq-sky i) { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  :root[data-variant="game"] .gq-map .gq-q.gr-wait,
-  :root[data-variant="game"] .gq-map .gq-node.gr-wait .gq-node__pop,
-  :root[data-variant="game"] .gq-map .gq-path line.gr-wait,
-  :root[data-variant="game"] .gq-map .gq-q.gr-wait::before { opacity: 1; transform: none; transition: none; }
-  :root[data-variant="game"] .gq-map :is(.gq-glow, .gq-glint, .gq-sky i) { animation: none; }
+/* below the chart's width the tube runs down the left edge of the list, a point a quest. Every row lights its own piece;
+   its glow is a gradient across the tube, so the pieces join without a seam */
+@media (max-width: 79.99rem) {
+  .grow-log { --rail: 2.5rem; --point: 2.45rem; margin-top: 2.5rem; }
+  :is(.grow-stage__hd, .grow-quest) { position: relative; padding-left: var(--rail); background: linear-gradient(var(--glass), var(--glass)) .35rem 0 / .3rem 100% no-repeat; }
+  :is(.grow-stage__hd, .grow-quest)::before {
+    --a: color-mix(in srgb, var(--gp-mg) 85%, transparent); --b: color-mix(in srgb, var(--gp-mg) 42%, transparent); --c: color-mix(in srgb, var(--gp-mg) 15%, transparent); --d: color-mix(in srgb, var(--gp-mg) 4%, transparent);
+    content: ""; position: absolute; inset: 0 auto 0 -2.5rem; width: 6rem; transform-origin: 50% 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--d) 1rem, var(--c) 1.9rem, var(--b) 2.45rem, var(--a) 2.8rem, var(--core) 2.88rem 3.12rem, var(--a) 3.2rem, var(--b) 3.55rem, var(--c) 4.1rem, var(--d) 5rem, transparent);
+  }
+  .grow-quest::after { content: ""; position: absolute; top: var(--point); left: .5rem; width: 1rem; height: 1rem; margin: -.5rem; border-radius: 50%; background: var(--gp-t0); box-shadow: var(--lamp); }
+  .grow-quest--won::after { box-shadow: var(--lamp-won); }
+  .grow-stage__hd { padding-block: 1.75rem 1rem; }
+  /* it comes out of the dark, and the light ends at the last quest: the glass goes on to the open slot */
+  .grow-stage:first-child .grow-stage__hd { padding-top: 0; }
+  .grow-stage:first-child .grow-stage__hd::before { -webkit-mask-image: linear-gradient(transparent, black 2.5rem); mask-image: linear-gradient(transparent, black 2.5rem); }
+  .grow-quest--last::before { bottom: auto; height: var(--point); -webkit-mask-image: linear-gradient(black 60%, transparent); mask-image: linear-gradient(black 60%, transparent); }
+  .grow-quest--open { padding-bottom: 0; background-size: .3rem var(--point); }
+  .grow-quest--open::before { content: none; }
+  .grow-quest--open::after { border: .15rem solid color-mix(in srgb, var(--gp-mg) 40%, var(--gp-ln)); background: var(--gp-k0); box-shadow: none; }
+  .grow-quest--open h4 { color: var(--hud-muted); }
 }
 
-/* ── forced colours and print ── */
+/* ── it comes on once: the light runs along the tube and every point flares as it is reached. A part that waits keeps its
+   unlit glass and all its words, and it waits only where the script can light it and motion is full ── */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root.js[data-motion="full"] .grow-tube__plot { --run: calc(var(--dur-walk) * 4); }
+  :root.js[data-motion="full"] :is(.grow-tube__wipe, .grow-tube__lit) { transition: transform var(--run) linear; }
+  :root.js[data-motion="full"] .grow-tube__plot:not([data-lit]) .grow-tube__wipe { transform: translateX(-100%); }
+  :root.js[data-motion="full"] .grow-tube__plot:not([data-lit]) .grow-tube__lit { transform: translateX(calc(100% + 2 * var(--glow))); }
+  /* when the light, which runs from one side of its box to the other, passes this quest */
+  :root.js[data-motion="full"] .grow-tube__quests li { --when: calc((var(--x) * .88 + .06) * var(--run)); }
+  :root.js[data-motion="full"] .grow-tube__quest .grow-tube__point::before,
+  :root.js[data-motion="full"] .grow-tube__won svg { transition: opacity var(--dur-hover) linear var(--when); }
+  :root.js[data-motion="full"] .grow-tube__plot:not([data-lit]) .grow-tube__quest .grow-tube__point::before { opacity: 0; }
+  :root.js[data-motion="full"] .grow-tube__plot:not([data-lit]) .grow-tube__won svg { opacity: .3; }
+  :root.js[data-motion="full"] .grow-tube__quest .grow-tube__point::after { content: ""; position: absolute; inset: -.75rem; border-radius: 50%; background: radial-gradient(circle, var(--gp-t0), var(--gp-mg) 28%, transparent 68%); opacity: 0; }
+  :root.js[data-motion="full"] .grow-tube__quest .grow-tube__point--won::after { background: radial-gradient(circle, var(--gp-t0), var(--gp-cy) 28%, transparent 68%); }
+  :root.js[data-motion="full"] .grow-tube__plot[data-lit] .grow-tube__quest .grow-tube__point::after { animation: grow-flare var(--dur-streak) var(--ease-out) var(--when); }
+  :root.js[data-motion="full"] :is(.grow-stage__hd, .grow-quest)::before { transition: transform var(--dur-enter) linear; }
+  :root.js[data-motion="full"] [data-grow]:is(.grow-stage__hd, .grow-quest):not([data-lit])::before { transform: scaleY(0); }
+  /* the last lit piece ends softly while the next one waits */
+  :root.js[data-motion="full"] :is(.grow-stage__hd:has(+ ol > .grow-quest:first-child:not([data-lit])), .grow-quest:has(+ [data-grow]:not([data-lit])), .grow-stage:has(+ .grow-stage > .grow-stage__hd:not([data-lit])) .grow-quest:last-child)::before { -webkit-mask-image: linear-gradient(black 60%, transparent); mask-image: linear-gradient(black 60%, transparent); }
+  :root.js[data-motion="full"] .grow-quest[data-grow]:not([data-lit])::after { opacity: 0; }
+  :root.js[data-motion="full"] .grow-quest[data-lit]::after { animation: grow-pop var(--dur-enter) var(--ease-out); }
+}
+@keyframes grow-flare { from { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.9); } }
+@keyframes grow-pop { from { opacity: 0; transform: scale(.4); } 30% { opacity: 1; transform: scale(1.8); } to { opacity: 1; transform: none; } }
+
+/* ── forced colours: the tube, the points and the lit steps are drawn in the text's colour and lose their glow ── */
 @media (forced-colors: active) {
-  :root[data-variant="game"] .gq-node i, :root[data-variant="game"] .gq-pips i.on, :root[data-variant="game"] .gq-lg { forced-color-adjust: none; background: CanvasText; }
-  :root[data-variant="game"] .gq-ach { border: 1px solid CanvasText; }
-  :root[data-variant="game"] .gq-glow, :root[data-variant="game"] .gq-glint, :root[data-variant="game"] .gq-sky { display: none; }
+  .grow-tube__plot svg.grow-tube__lit { stroke: CanvasText; filter: none; }
+  .grow-tube__glass { stroke: GrayText; }
+  .grow-tube__won svg { filter: none; }
+  :is(.grow-tube__quest .grow-tube__point, .grow-stage__hd, .grow-quest)::before, .grow-quest:not(.grow-quest--open)::after, .grow-steps .on { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
+  :is(.grow-stage__hd, .grow-quest)::before { left: .35rem; width: .3rem; }
+  .grow-steps i { border: 1px solid CanvasText; }
 }
+
+/* ── print: the list alone, black on white ── */
 @media print {
-  :root[data-variant="game"] .gq-map .gq-q.gr-wait,
-  :root[data-variant="game"] .gq-map .gq-node.gr-wait .gq-node__pop,
-  :root[data-variant="game"] .gq-map .gq-path line.gr-wait,
-  :root[data-variant="game"] .gq-map .gq-q.gr-wait::before { opacity: 1; transform: none; transition: none; }
-  :root[data-variant="game"] .gq-glow, :root[data-variant="game"] .gq-glint, :root[data-variant="game"] .gq-sky { display: none; }
-  :root[data-variant="game"] .gq-map .gq-path line, :root[data-variant="game"] .gq-map .gq-node .gq-node__pop { opacity: 1; transform: none; transition: none; }
-  :root[data-variant="game"] .gq-q, :root[data-variant="game"] .gq-stage, :root[data-variant="game"] .gq-hand > li { break-inside: avoid; }
-  :root[data-variant="game"] .gq-plog, :root[data-variant="game"] .gq-tv__scroll, :root[data-variant="game"] .gq-stage { color: var(--gp-print-ink); background: var(--gp-print-paper); box-shadow: none; }
-  :root[data-variant="game"] .gq-plog__lede, :root[data-variant="game"] .gq-kick, :root[data-variant="game"] .gq-stage__yr, :root[data-variant="game"] .gq-hand__flow dt, :root[data-variant="game"] .gq-hand__flow dd.tm { color: var(--gp-print-muted); }
-  :root[data-variant="game"] .gq-ach { color: var(--read-text); background: transparent; box-shadow: inset 0 0 0 1.5px var(--read-text); }
-  :root[data-variant="game"] .gq-tv:not([open]) { display: none; }
-  /* inverted plates print as ink on paper with a rule */
-  :root[data-variant="game"] .gq-badge b { color: var(--read-text); background: transparent; border-right: 1px solid var(--read-text); }
-  :root[data-variant="game"] .gq-stage__lv { color: var(--gp-print-ink); background: transparent; box-shadow: inset 0 0 0 1px var(--gp-print-ink); }
+  .grow-tube { display: none; }
+  .grow-quest, .grow-quest.grow-quest--open { display: grid; }
+  :is(.grow-stage__hd, .grow-quest) { padding-left: 0; background: none; break-inside: avoid; }
+  :is(.grow-stage__hd, .grow-quest)::before, .grow-quest::after { content: none; }
+  .grow-quest { border-top: 1px solid var(--hud-divider); }
+  .grow-steps i { background: var(--hud-divider); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .grow-steps .on { background: var(--hl2); }
 }

@@ -1,0 +1,79 @@
+---
+// The research page of the game version: the sign over the street, the growth chart, the three questions as lit figures,
+// then one board whose tube runs along the years of the papers and ends at what is still being written.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ViewerMount from '../../components/common/ViewerMount.astro';
+import AucBars from '../../components/game/AucBars.astro';
+import Growth from '../../components/game/Growth.astro';
+import PageHead from '../../components/game/PageHead.astro';
+import InProgressList from '../../components/research/InProgressList.astro';
+import InterestCards from '../../components/research/InterestCards.astro';
+import PapersByYear from '../../components/research/PapersByYear.astro';
+import { DOCUMENTS } from '../../config';
+import { researchCopy } from '../../data/copy/research';
+import { researchPage } from '../../data/research-page';
+import { overallAuc } from '../../data/research/cog-2026';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { resolveFacts, resolveLocalizedDeep } from '../../lib/facts';
+import { pageHref } from '../../lib/links';
+import { getFactSource, getPublications } from '../../lib/portfolio';
+import { toPaperCard } from '../../lib/publications';
+import { getVariant, pageMetaFor } from '../../variants';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const variant = 'game';
+const facts = await getFactSource();
+const meta = pageMetaFor('research', lang, variant, facts);
+/** What is studied here; no line ends between a bracket and the particle that belongs to it. */
+const lead = resolveFacts(researchPage.intro[lang], lang, facts).replace(/\)(?=[가-힣])/g, ')\u2060');
+const papers = (await getPublications()).map((entry) => toPaperCard(entry, { lang, variant }));
+const count = researchCopy[lang].count.replace('%n', String(papers.filter((paper) => !paper.thesis).length));
+const ongoing = resolveLocalizedDeep(researchPage.ongoing, facts).map((item) => ({ ...item, href: item.href && pageHref(item.href, { lang, variant }) }));
+---
+<BaseLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="research" section="research" sectionIndex>
+  <PageHead title={t(lang, 'research.title')} lead={lead} tube="cyan">
+    <p class="actions research-cv"><a class="btn btn--line" href={DOCUMENTS[getVariant(variant).documents.academic]} download>{t(lang, 'nav.cvAcademic')} <span aria-hidden="true">↓</span></a></p>
+  </PageHead>
+  <Growth lang={lang} />
+  <div class="lights">
+    <InterestCards lang={lang} interests={resolveLocalizedDeep(researchPage.interests, facts)}><div class="screen"><AucBars rows={overallAuc} /></div></InterestCards>
+  </div>
+  <div class="wrap sec">
+    <div class="board">
+      <section id="publications" aria-labelledby="publications-title">
+        <header>
+          <h2 id="publications-title" class="sec__t">{t(lang, 'research.publications')}</h2>
+          <p>{count}</p>
+        </header>
+        <PapersByYear lang={lang} papers={papers} />
+      </section>
+      <InProgressList lang={lang} items={ongoing} />
+    </div>
+  </div>
+  <ViewerMount lang={lang} />
+</BaseLayout>
+
+<style>
+  .research-cv { margin-top: 1.5rem; }
+  /* a figure lights the street around it, as the library's screen does */
+  .lights { --shine: 0 0 6rem var(--gp-w-glow); }
+  /* the chart is a screen among the lit plates: as large as they are, in the light of its data */
+  .screen { padding: clamp(1.25rem, 2.6vw, 2.5rem); border: 1px solid var(--hud-divider); background: var(--gp-k1); box-shadow: 0 0 6rem var(--gp-cy-wash); }
+  .board header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 2rem; margin-bottom: 1.5rem; }
+  .board header p { font-weight: 600; color: var(--hl2); }
+  @media (min-width: 60rem) {
+    .screen :global(.auc li) { min-height: 2.6rem; }
+    .screen :global(.auc li i) { height: 1.25rem; }
+  }
+  /* on a phone a bar takes the whole line under its name */
+  @media (max-width: 47.99rem) {
+    .screen :global(.auc) { gap: .8rem; }
+    .screen :global(.auc li) { grid-template-columns: minmax(0, 1fr) auto; }
+    .screen :global(.auc li > i) { grid-area: 2 / 1 / auto / -1; }
+  }
+  @media print { .screen { padding: 0; border: 0; background: none; box-shadow: none; } }
+</style>

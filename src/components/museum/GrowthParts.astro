@@ -1,0 +1,42 @@
+---
+// Who did what, a column a stage: my part is what you read, the teammates' part stays quiet under its own name.
+import type { GrowthModel } from '../../lib/growth';
+import { factLine, othersPart, workHref } from '../../lib/growth-view';
+import { unbrokenDots } from '../../lib/projects';
+import Unbroken from '../research/Unbroken.astro';
+
+interface Props {
+  model: GrowthModel;
+}
+const { lang, copy, stages } = Astro.props.model;
+---
+<section class="grow-parts" aria-labelledby="growth-parts-title">
+  <header>
+    <h3 id="growth-parts-title" class="t3">{copy.collab.title}</h3>
+    <p class="soft">{copy.collab.lede}</p>
+  </header>
+  <ol class="grow-parts__stages" role="list">
+    {stages.map((stage) => (
+      <li class:list={['grow-stage', { 'grow-stage--wide': stage.items.length > 3 }]}>
+        <h4><span class="num">{stage.years}</span> <span>{stage.head}</span></h4>
+        <ol role="list">
+          {stage.items.map((step) => {
+            const others = othersPart(step);
+            const href = workHref(step.id, { lang, variant: 'data' });
+            return (
+              <li class="grow-part" id={`gr-c-${step.id}`}>
+                <h5>{href ? <a href={href}>{step.title}</a> : step.title}</h5>
+                {step.sub && <p class="soft">{step.sub}</p>}
+                {step.team && <p class="soft">{factLine(step.team.label)}</p>}
+                <dl>
+                  <div class="grow-part__mine"><dt>{copy.mine}</dt><dd><Unbroken text={unbrokenDots(step.role.text)} /></dd></div>
+                  {others && <div><dt>{others.label}</dt><dd>{others.text}</dd></div>}
+                </dl>
+              </li>
+            );
+          })}
+        </ol>
+      </li>
+    ))}
+  </ol>
+</section>

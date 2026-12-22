@@ -1,87 +1,111 @@
-// The growth infographic's sheets: scoped to their version, tokens only, hover in @media (hover: hover), the draw-on's
-// hidden state undone by both reduce paths and print, imported by their version's external sheet only.
+// The two sheets of the growth picture (src/components/{game,museum}/Growth*.astro): each belongs to one version, stays
+// inside its section, paints with tokens, and waits for its light only where the light can come on.
 import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { walk } from '../helpers/fs';
 
 const read = (rel: string) => readFileSync(rel, 'utf8').replace(/\r\n/g, '\n');
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+type Rule = { selector: string; body: string; at: string[] };
 
-/** Every selector of every rule (at-rule preludes excluded; commas inside :is() stay). */
-function selectors(css: string): string[] {
-  const out: string[] = [];
-  const re = /([^{};]+)\{/g;
-  for (const m of strip(css).matchAll(re)) {
-    const prelude = (m[1] ?? '').trim();
-    if (prelude.startsWith('@')) continue;
-    let depth = 0;
-    let cur = '';
-    for (const ch of prelude) {
-      if (ch === '(') depth++;
-      if (ch === ')') depth--;
-      if (ch === ',' && depth === 0) {
-        out.push(cur.trim());
-        cur = '';
-      } else cur += ch;
-    }
-    if (cur.trim()) out.push(cur.trim());
+/** Every style rule with the at-rules around it; the frames of a @keyframes are no rules. */
+function rules(css: string, at: string[] = []): Rule[] {
+  const out: Rule[] = [];
+  for (let i = 0; ;) {
+    const open = css.indexOf('{', i);
+    if (open < 0) return out;
+    const prelude = css.slice(i, open).trim().replace(/\s+/g, ' ');
+    let depth = 1;
+    let end = open + 1;
+    for (; depth > 0; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
+    const body = css.slice(open + 1, end - 1);
+    if (!prelude.startsWith('@')) out.push({ selector: prelude, body, at });
+    else if (!prelude.startsWith('@keyframes')) out.push(...rules(body, [...at, prelude]));
+    i = end;
   }
-  return out;
 }
 
-const SHEETS = [
-  { file: 'src/styles/growth-game.css', scope: ':root[data-variant="game"]', host: 'src/components/research/GrowthQuestLog.astro', wait: [/\.gq-q\.gr-wait/, /\.gq-node\.gr-wait \.gq-node__pop/, /line\.gr-wait/] },
-  { file: 'src/styles/growth-data.css', scope: ':root[data-variant="data"]', host: 'src/styles/data-site.css', wait: [/\.gd-line\.gr-wait/, /\.gd-mk\.gr-wait/, /\.gd-dot\.gr-wait/, /\.gd-smc\.gr-wait/] },
-] as const;
+const GAME = 'src/styles/growth-game.css';
+const DATA = 'src/styles/growth-data.css';
+const TABLE = 'src/components/research/GrowthTable.astro';
+const FULL = '@media screen and (prefers-reduced-motion: no-preference)';
 
-describe('growth infographic sheets (GR-2, GR-3)', () => {
-  for (const sheet of SHEETS) {
-    const css = read(sheet.file);
-    const body = strip(css);
+describe('the sheets of the growth picture', () => {
+  it('each is loaded by its own version alone: the game’s by its section, the general one with the data-site sheet', () => {
+    expect(read('src/components/game/Growth.astro')).toContain("from '../../styles/growth-game.css?url'");
+    expect(read('src/styles/data-site.css')).toContain("@import './growth-data.css';");
+    const users = (name: string) => walk('src').filter((f) => /\.(css|astro|ts|tsx)$/.test(f)).filter((f) => new RegExp(`(?:@import|from) ['"][^'"]*${name}`).test(read(f))).map((f) => relative('.', f).replaceAll('\\', '/'));
+    // the old drawings of src/components/research/ may name them until they are deleted
+    expect(users('growth-game.css').filter((f) => !f.startsWith('src/components/research/'))).toEqual(['src/components/game/Growth.astro']);
+    expect(users('growth-data.css')).toEqual(['src/styles/data-site.css']);
+  });
 
-    it(`${sheet.file}: every selector starts with ${sheet.scope}; no colour literal; imported by ${sheet.host} only`, () => {
-      const bad = selectors(css).filter((s) => !s.startsWith(sheet.scope) && !/^(from|to|\d+%)$/.test(s));
-      expect(bad).toEqual([]);
-      expect(body.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) ?? []).toEqual([]);
-      const name = sheet.file.split('/').pop()!;
-      expect(read(sheet.host)).toMatch(sheet.host.endsWith('.css') ? `@import './${name}';` : `/styles/${name}?url'`);
-      for (const other of ['src/styles/tokens.css', 'src/styles/base.css', 'src/styles/hud.css', 'src/styles/read.css', 'src/styles/game.css']) expect(read(other)).not.toContain(name);
-    });
+  for (const file of [GAME, DATA]) {
+    const css = strip(read(file));
+    const all = rules(css);
 
-    it(`${sheet.file}: a table column is never narrower than its longest word (the body's overflow-wrap: anywhere squeezed it to syllables)`, () => {
-      expect(body).toMatch(/-tv table \{[^}]*overflow-wrap: break-word/);
-    });
-
-    it(`${sheet.file}: :hover only inside @media (hover: hover), each with an :active twin`, () => {
-      const outside = body.replace(/@media \(hover: hover\) \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
-      expect(outside).not.toMatch(/:hover/);
-      expect(body).toMatch(/:active/);
-    });
-
-    it(`${sheet.file}: the hidden draw-on state is undone under data-motion="reduce", prefers-reduced-motion and print`, () => {
-      const reduceAttr = /\[data-motion="reduce"\][^{]*\{[^}]*opacity: 1; transform: none; transition: none;/;
-      expect(body).toMatch(reduceAttr);
-      for (const media of ['@media (prefers-reduced-motion: reduce)', '@media print']) {
-        const at = body.indexOf(media);
-        expect(at, media).toBeGreaterThan(-1);
-        const block = body.slice(at, body.indexOf('}\n}', at) + 3);
-        for (const w of sheet.wait) expect(block, `${media} ${w}`).toMatch(w);
-        expect(block).toMatch(/opacity: 1; transform: none; transition: none;/);
+    it(`${file}: every rule stays inside the picture; colours come from tokens`, () => {
+      for (const { selector } of all) {
+        let depth = 0;
+        const parts = [...selector].reduce<string[]>((list, ch) => {
+          depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+          if (ch === ',' && depth === 0) list.push('');
+          else list[list.length - 1] += ch;
+          return list;
+        }, ['']);
+        for (const part of parts) expect(part, selector).toMatch(/\.grow-|#growth/);
       }
-      // the hidden state animates transform and opacity only, with --dur-* tokens
-      for (const m of body.matchAll(/transition: ([^;]+);/g)) {
-        for (const part of (m[1] ?? '').split(',')) expect(part.trim(), part).toMatch(/^none$|^(opacity|transform|background-color) var\(--dur-[a-z-]+\)/);
+      expect(css.match(/#[0-9a-f]{3,8}\b(?=[^{]*[;}])|\brgba?\(|\bhsla?\(/gi) ?? []).toEqual([]);
+    });
+
+    it(`${file}: whatever hides or moves a part waits for a script, full motion and a screen, so without any of them all is there`, () => {
+      const moving = all.filter(({ selector, body }) => !selector.includes('__tip') && /(?:^|[\s;])(?:transition|animation)\s*:|opacity: 0|scale[XY]?\(0\)|translateX\(-?100%|translateX\(calc\(100%/.test(body));
+      expect(moving.length).toBeGreaterThan(2);
+      for (const { selector, at } of moving) {
+        expect(at, selector).toContain(FULL);
+        expect(selector).toMatch(/^:root\.js\[data-motion="full"\] /);
       }
+      // the tip under the pointer fades, which is all it does: it needs no script and stays with reduced motion
+      for (const { selector, body } of all.filter((rule) => rule.selector.includes('__tip'))) expect(/transition: ([^;]+);/.exec(body)?.[1] ?? 'opacity var(--dur-fade) linear', selector).toBe('opacity var(--dur-fade) linear');
+    });
+
+    it(`${file}: hover only for a pointer that can hover, each with its twin for a press`, () => {
+      const hovers = all.filter((rule) => rule.selector.includes(':hover'));
+      expect(hovers.length).toBeGreaterThan(0);
+      for (const { selector, at } of hovers) expect(at, selector).toContain('@media (hover: hover)');
+      expect(all.some((rule) => rule.selector.includes(':active'))).toBe(true);
     });
   }
 
-  // The role levels of the desktop band: a border draws each line, so forced colours repaint it instead of dropping it
-  it('src/styles/growth-game.css: the level lines show from 1000px only, are borders that never take the pointer, and stay in forced colours', () => {
-    const body = strip(read('src/styles/growth-game.css'));
-    expect(body).toMatch(/\.gq-path, [^{]*\.gq-axis \{ display: none; \}/);
-    const desktop = body.slice(body.indexOf('@media (min-width: 1000px)'));
-    expect(desktop).toMatch(/\.gq-axis \{\s*display: grid; grid-row: 2; grid-column: 1 \/ -2;/); // not under the open slot: it has no level
-    expect(desktop).toMatch(/\.gq-lvl::after \{ content: ""; [^}]*border-top: 1px dotted var\(--hud-line-dash\);[^}]*pointer-events: none;/);
-    const forced = body.slice(body.indexOf('@media (forced-colors: active)'), body.indexOf('@media print'));
-    expect(forced).not.toMatch(/gq-axis|gq-lvl/);
+  it('in forced colours a plane keeps the colour the key explains, and the lines of the levels are borders the system repaints', () => {
+    const forced = (file: string) => rules(strip(read(file))).filter((rule) => rule.at.includes('@media (forced-colors: active)'));
+    const planes = forced(DATA).find((rule) => rule.selector.includes('.grow-is-award'))!;
+    for (const kind of ['award', 'talk', 'rank', 'other']) expect(planes.selector).toContain(`.grow-is-${kind}`);
+    expect(planes.body).toMatch(/forced-color-adjust: none; border: 1px solid CanvasText;/);
+    const line = (file: string, selector: string) => rules(strip(read(file))).find((rule) => rule.selector === selector && rule.at.every((media) => media.includes('min-width')))!.body;
+    expect(line(GAME, '.grow-tube__levels li::after')).toContain('border-top: 1px solid');
+    expect(line(DATA, '.grow-years__levels li')).toContain('border-bottom: 1px solid');
+  });
+
+  it('on paper the game’s chart of light stays out and its list says everything', () => {
+    const print = rules(strip(read(GAME))).filter((rule) => rule.at.includes('@media print'));
+    expect(print.find((rule) => rule.selector === '.grow-tube')?.body).toContain('display: none');
+    expect(print.find((rule) => rule.selector.includes('.grow-quest--open'))?.body).toContain('display: grid');
+  });
+
+  it('over a point the name of a venue stays whole where its column is narrow (the body would break a word anywhere)', () => {
+    const won = rules(strip(read(GAME))).find((rule) => rule.selector === '.grow-tube__won')!.body;
+    // it reaches past its box to both sides alike, so it stays over its point
+    for (const declaration of ['overflow-wrap: normal;', 'justify-content: center;', 'justify-items: center;']) expect(won).toContain(declaration);
+  });
+
+  it('the table: a column is as wide as its longest word, and what names a row stays while the rest is pulled past it', () => {
+    const css = read(TABLE);
+    // the body breaks a word anywhere, which would squeeze a column to syllables
+    expect(css).toMatch(/:is\(th, td\) \{[^}]*overflow-wrap: break-word;/);
+    // the head of that column goes with the names, or a name would stand under the head of another column
+    expect(css).toMatch(/ th:nth-child\(2\) \{ position: sticky; left: 0; background: var\(--page-bg\) padding-box; \}/);
+    expect(css).toMatch(/@media print \{ \[data-screen-only\] \{ display: none; \} \}/);
   });
 });

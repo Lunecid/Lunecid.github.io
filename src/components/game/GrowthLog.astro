@@ -1,0 +1,60 @@
+---
+// The quests of the growth picture, one row each, in three stages: what I did (strong), what the teammates did (quiet,
+// labelled as theirs), how wide the role and the method were, and what it earned. Below the wide chart's width the neon
+// tube runs down its left edge.
+import { GROWTH_LEVELS, type GrowthLevel } from '../../data/growth';
+import type { GrowthAwardKind, GrowthModel } from '../../lib/growth';
+import { factLine, othersPart, workHref } from '../../lib/growth-view';
+import { unbrokenDots } from '../../lib/projects';
+import Unbroken from '../research/Unbroken.astro';
+import Icon, { type IconName } from './Icon.astro';
+
+interface Props {
+  model: GrowthModel;
+}
+const { lang, copy, stages, steps, future } = Astro.props.model;
+const SIGN: Record<GrowthAwardKind, IconName> = { award: 'cup', talk: 'mic', rank: 'medal' };
+const meters = (role: { level: GrowthLevel; name: string }, method: { level: GrowthLevel; name: string } | null) =>
+  [{ label: copy.roleLabel, ...role }, ...(method ? [{ label: copy.methodLabel, ...method }] : [])];
+---
+<ol class="grow-log" role="list" data-grow-run>
+  {stages.map((stage) => (
+    <li class="grow-stage">
+      <header class="grow-stage__hd" data-grow>
+        <h3 class="t3"><span class="num">{stage.years}</span> <span>{stage.head}</span></h3>
+      </header>
+      <ol role="list">
+        {stage.items.map((step) => {
+          const others = othersPart(step);
+          const href = workHref(step.id, { lang, variant: 'game' });
+          return (
+            <li class:list={['grow-quest', { 'grow-quest--won': step.award, 'grow-quest--last': step === steps.at(-1) }]} id={`gr-q-${step.id}`} data-grow>
+              <div class="grow-quest__what">
+                <h4>{href ? <a href={href}>{step.title}</a> : step.title}</h4>
+                {step.sub && <p>{step.sub}</p>}
+                <p class="grow-quest__when"><span class="num">{step.period}</span> {factLine(step.team?.label)}</p>
+                <p>{factLine(step.org, step.type)}</p>
+              </div>
+              {step.award && <p class="grow-quest__won ach"><Icon name={SIGN[step.award.kind]} /><b>{step.award.name}</b>{step.award.sub && <span>{step.award.sub}</span>}</p>}
+              <dl class="grow-quest__who">
+                <div><dt>{copy.mine}</dt><dd><Unbroken text={unbrokenDots(step.role.text)} /></dd></div>
+                {others && <div class="grow-quest__them"><dt>{others.label}</dt><dd>{others.text}</dd></div>}
+              </dl>
+              <dl class="grow-quest__how">
+                {meters(step.role, step.method).map((meter) => (
+                  <div>
+                    <dt>{meter.label}</dt>
+                    <dd><span class="grow-steps" aria-hidden="true">{GROWTH_LEVELS.map((level) => <i class:list={[{ on: level <= meter.level }]}></i>)}</span> {meter.name}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          );
+        })}
+        {stage === stages.at(-1) && future.map((slot) => (
+          <li class="grow-quest grow-quest--open"><h4>{slot.title}</h4><p>{slot.status}</p></li>
+        ))}
+      </ol>
+    </li>
+  ))}
+</ol>

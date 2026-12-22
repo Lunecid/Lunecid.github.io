@@ -1,0 +1,30 @@
+---
+// The way from one stage of a team's work to first author, drawn from src/lib/growth.ts: the years as a picture of flat
+// planes, the size of the data, then who did what in three stages. Styles: styles/growth-data.css (in data-site.css).
+import type { Lang } from '../../i18n/ui';
+import { getGrowth } from '../../lib/portfolio';
+import GrowthTable from '../research/GrowthTable.astro';
+import GrowthParts from './GrowthParts.astro';
+import GrowthSizes from './GrowthSizes.astro';
+import GrowthYears from './GrowthYears.astro';
+
+interface Props {
+  lang: Lang;
+}
+const model = await getGrowth(Astro.props.lang);
+---
+<section id="growth" class="wrap sec" aria-labelledby="growth-title">
+  <header class="grow-hd">
+    <h2 id="growth-title" class="sec__t">{model.copy.title}</h2>
+    <p>{model.copy.ledeData}</p>
+  </header>
+  <GrowthYears model={model} />
+  <GrowthSizes model={model} />
+  <GrowthParts model={model} />
+  <GrowthTable model={model} />
+</section>
+
+<script>
+  import { initGrowthReveal } from '../../scripts/growth-reveal';
+  initGrowthReveal();
+</script>

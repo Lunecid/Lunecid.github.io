@@ -1,53 +1,54 @@
 import { describe, expect, it } from 'vitest';
 import InProgressList from '../../src/components/research/InProgressList.astro';
-import { researchPage } from '../../src/data/research-page';
+import { RESEARCH_STATUS, researchPage, type OngoingItem } from '../../src/data/research-page';
 import { resolveLocalizedDeep } from '../../src/lib/facts';
 import { loadFactSource } from '../helpers/fact-source';
 import { renderAstro } from './helpers';
 
-/** P1-8: the list as ResearchView passes it, each { ko, en } leaf resolved in its own language. */
-const ongoing = resolveLocalizedDeep(researchPage.ongoing, loadFactSource());
+const ongoing: readonly OngoingItem[] = resolveLocalizedDeep(researchPage.ongoing, loadFactSource());
+const render = (lang: 'ko' | 'en', items: readonly OngoingItem[] = ongoing) => renderAstro(InProgressList, { props: { lang, items } });
+const rowsOf = (html: string) => html.split(/<li(?=[^>]*data-item=)/).slice(1);
+const planned: OngoingItem = {
+  id: 'next-paper', state: 'planned', status: RESEARCH_STATUS.planned, href: null,
+  title: { ko: '다음 논문', en: 'The next paper' }, body: { ko: '한 줄 설명입니다.', en: 'One line about it.' },
+};
 
-const itemChunks = (html: string): string[] => html.split(/<li\b/).slice(1);
-
-describe('InProgressList.astro', () => {
-  it('section#in-progress; unlinked items render without anchors', async () => {
-    const ko = await renderAstro(InProgressList, { props: { lang: 'ko', variant: 'game', items: ongoing } });
-    expect(ko).toMatch(/<section(?=[^>]*\bid="in-progress")[^>]*>/);
-    expect(ko).toMatch(/<h2[^>]*>진행 중인 연구<\/h2>/);
-    const chunks = itemChunks(ko);
-    expect(chunks).toHaveLength(ongoing.length);
-    for (const item of ongoing) {
-      const chunk = chunks.find((c) => c.includes(`data-item="${item.id}"`));
-      expect(chunk, item.id).toBeDefined();
-      if (item.href === null) expect(chunk, item.id).not.toMatch(/<a\b/);
-      else expect(chunk, item.id).toMatch(new RegExp(`<a[^>]*href="/game${item.href}"`));
+describe('InProgressList.astro: what is still being written', () => {
+  it('names the section and shows each item with its state in the page language only', async () => {
+    for (const [lang, other, title] of [['ko', 'en', '진행 중인 연구'], ['en', 'ko', 'Work in progress']] as const) {
+      const html = await render(lang, [...ongoing, planned]);
+      expect(html).toMatch(/<section id="in-progress" aria-labelledby="in-progress-title"/);
+      expect(html).toMatch(new RegExp(`<h2 id="in-progress-title"[^>]*>${title}</h2>`));
+      const rows = rowsOf(html);
+      expect(rows).toHaveLength(ongoing.length + 1);
+      [...ongoing, planned].forEach((item, i) => {
+        expect(rows[i]).toContain(`data-item="${item.id}"`);
+        for (const words of [item.status, item.title, item.body]) {
+          expect(rows[i]).toContain(`>${words[lang]}<`);
+          expect(rows[i]).not.toContain(`>${words[other]}<`);
+        }
+      });
     }
-    // owner 2026-12-10 (named change): the PUBG study left this list; it is the ACM SAC 2027 paper (publications)
-    expect(chunks.some((c) => c.includes('data-item="pubg-survival"'))).toBe(false);
-    expect(ko).not.toContain('PUBG');
-
-    const en = await renderAstro(InProgressList, { props: { lang: 'en', variant: 'game', items: ongoing } });
-    expect(en).toMatch(/<a[^>]*href="\/en\/game\/research\/cog-2026-engagement\/"/);
-    expect(en).not.toMatch(/href="\/(game\/)?(research|projects)\//);
   });
 
-  it('shows each status label in the page language', async () => {
-    const en = await renderAstro(InProgressList, { props: { lang: 'en', variant: 'game', items: ongoing } });
-    const statuses = [...en.matchAll(/<p(?=[^>]*class="progress-list__status lh-tag")[^>]*>([^<]*)<\/p>/g)].map((m) => m[1]);
-    expect(statuses).toEqual(ongoing.map((i) => i.status.en));
+  it('links an item where the view says, and leaves one without a page as text', async () => {
+    const [linked, plain] = rowsOf(await render('en', [{ ...planned, href: '/en/game/research/x/' }, planned]));
+    expect(linked).toMatch(/<h3[^>]*><a\b[^>]*href="\/en\/game\/research\/x\/"[^>]*>The next paper<\/a><\/h3>/);
+    expect(plain).toMatch(/<h3[^>]*>The next paper<\/h3>/);
+    expect(plain).not.toMatch(/<a\b/);
   });
 
-  // owner 2026-12-10 (named change): the PUBG row and its working title left with the ACM SAC 2027 paper
-  // owner 2026-12-20 (named change): the thesis row left with the approved thesis (listed with the publications)
-  it('owner 2026-10-06: no thesis row and no working title is left', async () => {
-    for (const variant of ['game', 'data'] as const) {
-      const ko = await renderAstro(InProgressList, { props: { lang: 'ko', variant, items: ongoing } });
-      const en = await renderAstro(InProgressList, { props: { lang: 'en', variant, items: ongoing } });
-      expect(ko).not.toContain('석사 학위논문');
-      expect(en).not.toContain('M.S. thesis');
-      expect(ko).not.toMatch(/progress-list__work|가제:|Surviving a Shrinking Habitat/);
-      expect(en).not.toMatch(/progress-list__work|Working title:|Surviving a Shrinking Habitat/);
-    }
+  // owner 2026-10-06: a title that may still change says so
+  it('marks a tentative title as one, and only that', async () => {
+    const titled = (tentative: boolean): OngoingItem => ({ ...planned, workTitle: { tentative, text: { ko: '가칭', en: 'A Tentative Name' } } });
+    expect(await render('ko', [titled(true)])).toContain('가제: 가칭');
+    expect(await render('en', [titled(true)])).toContain('Working title: A Tentative Name');
+    expect(await render('en', [titled(false)])).not.toMatch(/Working title|A Tentative Name/);
+  });
+
+  // owner 2026-12-10 and 2026-12-20: the accepted PUBG paper and the approved thesis are listed with the papers
+  it('holds no accepted paper and no thesis', async () => {
+    expect(await render('ko')).not.toMatch(/PUBG|석사 학위논문|가제/);
+    expect(await render('en')).not.toMatch(/PUBG|M\.S\. thesis|Working title/);
   });
 });

@@ -4,51 +4,74 @@ import { researchPage } from '../../src/data/research-page';
 import { figureCopy } from '../../src/data/research/cog-2026';
 import { resolveLocalizedDeep } from '../../src/lib/facts';
 import { loadFactSource } from '../helpers/fact-source';
-import { readSource, renderAstro } from './helpers';
+import { renderAstro } from './helpers';
 
-describe('InterestCards.astro (P1-9: indexed light-HUD rows, one real figure each)', () => {
-  it('section#interests: the section head and three indexed rows, no rounded cards', async () => {
-    const ko = await renderAstro(InterestCards, { props: { variant: 'game', lang: 'ko', interests: resolveLocalizedDeep(researchPage.interests, loadFactSource()) } });
-    expect(ko).toMatch(/<section(?=[^>]*\bid="interests")[^>]*>/);
-    expect(ko).toMatch(/<h2[^>]*>연구 관심사<\/h2>/);
-    expect(ko).toContain('INTERESTS');
-    expect(ko.match(/class="interests__row lh-row"/g)).toHaveLength(3);
-    for (const item of researchPage.interests) {
-      expect(ko).toContain(item.title.ko);
-      expect(ko).toContain(item.body.ko);
+const interests = resolveLocalizedDeep(researchPage.interests, loadFactSource());
+const render = (lang: 'ko' | 'en') => renderAstro(InterestCards, { props: { lang, interests }, slots: { default: '<p data-bars>bars</p>' } });
+/** Each row's markup, in page order. */
+const rowsOf = (html: string) => html.split(/<li(?=[^>]*data-interest=)/).slice(1);
+
+describe('InterestCards.astro: what the research is about, a row a question', () => {
+  it('names the section and says every question in the page language only', async () => {
+    for (const [lang, other, title] of [['ko', 'en', '연구 관심사'], ['en', 'ko', 'Research interests']] as const) {
+      const html = await render(lang);
+      expect(html).toMatch(/<section id="interests"[^>]*aria-labelledby="interests-title"/);
+      expect(html).toMatch(new RegExp(`<h2 id="interests-title"[^>]*>${title}</h2>`));
+      const rows = rowsOf(html);
+      expect(rows.map((row) => /data-interest="([^"]+)"/.exec(row)![1])).toEqual(interests.map((item) => item.id));
+      interests.forEach((item, i) => {
+        expect(rows[i]).toMatch(new RegExp(`<h3[^>]*>${item.title[lang]}</h3>`));
+        expect(rows[i]).toContain(item.body[lang]);
+        expect(html).not.toContain(item.title[other]);
+      });
     }
-    const idx = [...ko.matchAll(/<span class="lh-idx" aria-hidden="true"[^>]*>(\d{2})<\/span>/g)].map((m) => m[1]);
-    expect(idx).toEqual(['01', '02', '03']);
-
-    const en = await renderAstro(InterestCards, { props: { variant: 'game', lang: 'en', interests: resolveLocalizedDeep(researchPage.interests, loadFactSource()) } });
-    expect(en).toMatch(/<h2[^>]*>Research interests<\/h2>/);
-    for (const item of researchPage.interests) expect(en).toContain(item.title.en);
-    expect(en).not.toContain(researchPage.interests[0].title.ko);
-    expect(readSource('src/components/research/InterestCards.astro')).not.toMatch(/border-radius/);
   });
 
-  it('each row carries one real figure: the kill-gap KDE, the paper Fig. 1 and the AUC chart; never the telemetry JSON', async () => {
-    const html = await renderAstro(InterestCards, { props: { variant: 'game', lang: 'ko', interests: resolveLocalizedDeep(researchPage.interests, loadFactSource()) } });
-    const rows = html.split(/<li\b/).slice(1);
-    const row = (id: string) => rows.find((chunk) => chunk.includes(`data-interest="${id}"`)) ?? '';
-    expect(row('logs')).toMatch(/<img[^>]*kill-gap-kde[^>]*>/);
-    expect(row('logs')).toContain(figureCopy.killGap.alt.ko);
-    expect(row('logs')).toContain('FIG</span> · KILL-GAP KDE');
-    expect(row('graphs')).toMatch(/<img[^>]*label-horizon[^>]*>/);
-    expect(row('graphs')).toContain(figureCopy.labelHorizon.alt.ko);
-    expect(row('readable')).toMatch(/class="chart chart--overall"/);
-    expect(row('readable')).toContain('id="interests-auc-title-wide"');
-    expect(row('readable')).toContain(figureCopy.aucOverall.alt.ko);
-    for (const id of ['logs', 'graphs', 'readable']) expect(row(id), id).toMatch(/class="interests__fig[^"]*bracket bracket--sm"/);
+  it('a row holds one real figure of the work, numbered in page order, after its words', async () => {
+    const html = await render('ko');
+    const [logs, graphs, readable] = rowsOf(html);
+    expect(logs).toMatch(/<img[^>]*kill-gap-kde/);
+    expect(logs).toContain(`alt="${figureCopy.killGap.alt.ko}"`);
+    expect(graphs).toMatch(/<img[^>]*label-horizon/);
+    expect(graphs).toContain(`alt="${figureCopy.labelHorizon.alt.ko}"`);
+    // the bars are the version's own: they come through the slot into the AUC figure
+    expect(readable).toMatch(/<figure id="interests-auc"[^>]*>\s*<p data-bars>bars<\/p>\s*<figcaption/);
+    [logs, graphs, readable].forEach((row, i) => {
+      expect(row!.match(/<figure\b/g)).toHaveLength(1);
+      expect(row).toMatch(new RegExp(`<figcaption[^>]*><b[^>]*>그림 ${i + 1}</b>`));
+      expect(row!.indexOf('<h3')).toBeLessThan(row!.indexOf('<figure'));
+    });
+    expect(readable).toContain(figureCopy.aucOverall.caption.ko);
     expect(html).not.toMatch(/telemetry|participantFrames/);
-    // "크게 보기" links go to the full-size WebP of the two image figures and act as ImageViewer triggers
-    expect(html.match(/class="interests__full"/g)).toHaveLength(2);
-    expect(html.match(/data-viewer="figures"/g)).toHaveLength(2);
   });
 
-  it('F-066/F-081: phone chart caption inset and a 400-wide ladder step', () => {
-    const src = readSource('src/components/research/InterestCards.astro');
-    expect(src).toMatch(/@media \(max-width: 733\.98px\) \{[\s\S]*?\.chart__caption[\s\S]*?padding-inline:\s*12px/);
-    expect(src).toMatch(/fitWidths\(\[360,\s*400,\s*540,\s*720\]/);
+  // the growth chart stands before them, so none is in the page's first screen
+  it('the pictures load when they come near, and a phone is offered a small one', async () => {
+    const pictures = [...(await render('ko')).matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+    expect(pictures).toHaveLength(2);
+    for (const picture of pictures) {
+      expect(picture).toContain('loading="lazy"');
+      expect(picture).toMatch(/srcset="[^"]* 400w,/);
+      expect(picture).toMatch(/sizes="[^"]*, 91vw"/);
+    }
+  });
+
+  it('a caption is the figure\'s own, with its formulas, ranges and figure numbers kept on one line', async () => {
+    for (const lang of ['ko', 'en'] as const) {
+      const captions = rowsOf(await render(lang)).slice(0, 2).map((row) => /<\/b>([\s\S]*?)<\/figcaption>/.exec(row)![1]!.trim());
+      expect(captions.map((text) => text.replace(/\u2060/g, '').replace(/\u00a0/g, ' '))).toEqual([figureCopy.killGap.caption[lang], figureCopy.labelHorizon.caption[lang]]);
+      expect(captions.join(' ')).not.toMatch(/ [=≥]|[=≥] |\d–\d|\d s\b|Fig\. /);
+    }
+  });
+
+  it('the two pictures open large in the viewer, and the bars can be read as a table', async () => {
+    const html = await render('en');
+    const viewers = [...html.matchAll(/<a\b[^>]*data-viewer="figures"[^>]*>/g)].map((m) => m[0]);
+    expect(viewers).toHaveLength(2);
+    for (const link of viewers) {
+      expect(link).toContain('aria-haspopup="dialog"');
+      expect(link).toMatch(/href="[^"]*\.webp/);
+    }
+    expect(rowsOf(html)[2]).toMatch(/<details\b[\s\S]*<table\b/);
   });
 });
