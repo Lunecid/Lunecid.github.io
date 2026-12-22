@@ -1,0 +1,17 @@
+---
+// The ways to get in touch: the address, then the accounts. A box too narrow for the address breaks it after its @ only.
+interface Props {
+  contacts: { label: string; href: string }[];
+}
+const { contacts } = Astro.props;
+---
+<ul class="actions ways" role="list">
+  {contacts.map(({ label, href }) => (
+    <li><a class="go" href={href}><span>{label.split(/(?<=@)/).map((part, i) => <Fragment>{i > 0 && <wbr />}{part}</Fragment>)}{href.startsWith('http') && <Fragment>&nbsp;<span aria-hidden="true">↗</span></Fragment>}</span></a></li>
+  ))}
+</ul>
+
+<style>
+  .ways { gap: 0 1.5rem; }
+  @media print { .go { display: inline; } }
+</style>

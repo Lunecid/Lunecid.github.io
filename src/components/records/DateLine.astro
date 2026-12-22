@@ -1,0 +1,8 @@
+---
+// A date as it is printed: digits in the number face, Korean words in the text face, whose spaces are not a digit wide.
+interface Props {
+  text: string;
+}
+const parts = Astro.props.text.split(/(\(?[가-힣]+(?: [가-힣]+)*\)?)/);
+---
+{parts.map((part, i) => (i % 2 === 1 ? <span class="word">{part}</span> : part))}<style>.word { font-family: var(--font-sans); white-space: nowrap; }</style>

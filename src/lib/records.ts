@@ -8,16 +8,14 @@ import type { CertificateId, EmblemId } from '../types';
 import { kstIsoDate } from './kst';
 import { pageHref, paperBase, projectBase, type HrefContext } from './links';
 
-/**
- * The in-page jumps of /records/ (P2-19, F-098 (b): one Publications jump for PhD readers, the recruiter links; owner
- * 2026-11-28: four of them, the job-fit table is gone): the game's bar under the head and, DS-7, the general version's
- * sidebar contents.
- */
+/** The in-page jumps of /records/, one a section and in their order. Short names: the headings say the whole. */
 export function recordJumps(lang: Lang): { href: string; label: string }[] {
   return [
     { href: '#education', label: t(lang, 'records.education') },
     { href: '#publications', label: lang === 'ko' ? '논문' : 'Publications' },
+    { href: '#projects', label: t(lang, 'records.projects') },
     { href: '#awards', label: t(lang, 'records.awards') },
+    { href: '#inventory', label: lang === 'ko' ? '활동·자격·어학' : 'Credentials' },
     { href: '#skills', label: t(lang, 'records.skills') },
     { href: '#documents', label: 'PDF' },
   ];
@@ -154,6 +152,11 @@ export interface CredentialItem {
  */
 export function metaSegments(item: Pick<CredentialItem, 'meta'>): string[] {
   return item.meta ? item.meta.split(' · ').filter((part) => part.trim() !== '') : [];
+}
+
+/** The text with its marks held: no line begins with a middot, and '분석&엔지니어' stays one word. */
+export function keepMarks(text: string): string {
+  return text.replaceAll(' · ', '\u00a0· ').replaceAll(/(?<=\S)·(?=\S)/g, '\u2060·').replaceAll(/(?<=\S)&(?=\S)/g, '\u2060&\u2060');
 }
 
 /** Items for the four CredentialList sections. Languages with `records: false` are PDF-only and skipped. */

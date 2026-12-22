@@ -1,0 +1,55 @@
+---
+// The status window of the records page: who this is, what is ahead, the résumé PDFs (the one in the page's language is the
+// page's one filled button) and the ways to get in touch.
+import { Image } from 'astro:assets';
+import photo from '../../assets/photo/photo-id.webp';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { keepMarks } from '../../lib/records';
+import type { RecordsPerson } from '../../lib/records-page';
+import ContactLinks from '../records/ContactLinks.astro';
+import DocButtons from '../records/DocButtons.astro';
+
+interface Props {
+  lang: Lang;
+  person: RecordsPerson;
+}
+const { lang, person } = Astro.props;
+---
+<section id="profile" class="board me" aria-labelledby="profile-title">
+  <div>
+    <div class="me__who">
+      <Image src={photo} alt={t(lang, 'card.photoAlt')} widths={[208, 312]} sizes="6.5rem" format="webp" quality={82} loading="eager" />
+      <div>
+        <h2 id="profile-title">{person.name}</h2>
+        <p>{keepMarks(person.headline)}</p>
+      </div>
+    </div>
+    <p class="me__now">{person.status.map((line) => <><span>{line}</span> </>)}</p>
+    <p class="me__tag">{person.tagline}</p>
+  </div>
+  <div>
+    <DocButtons documents={person.documents} lead />
+    <ContactLinks contacts={person.contacts} />
+  </div>
+</section>
+
+<style>
+  .me { --pad: 1.5rem; display: grid; gap: 1.25rem; font-size: var(--fs-small); line-height: 1.6; }
+  .me__who { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1.15rem; align-items: center; }
+  .me__who :global(img) { width: 6.5rem; aspect-ratio: 3 / 4; object-fit: cover; }
+  h2 { font-size: var(--fs-h3); font-weight: 800; line-height: 1.3; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  h2 + p { margin-top: .25rem; font-weight: 700; line-height: 1.5; color: var(--hud-strong); }
+  .me__now { margin-top: 1.25rem; }
+  .me__now span { display: block; text-wrap: balance; }
+  .me__tag { margin-top: .75rem; text-wrap: balance; color: var(--hud-muted); }
+  .me :global(.docs) { display: grid; }
+  .me :global(.docs .btn) { display: flex; justify-content: space-between; padding-inline: 1rem; }
+  .me :global(.ways) { margin-top: .5rem; }
+  .me :global(.ways > :first-child) { flex-basis: 100%; }
+  /* the smallest phones: the name keeps its line whole beside the photo */
+  @media (max-width: 22rem) { .me__who { grid-template-columns: 5rem minmax(0, 1fr); gap: 1rem; } .me__who :global(img) { width: 5rem; } }
+  @media (min-width: 44rem) and (max-width: 69.99rem) { .me { --pad: 2rem; grid-template-columns: 1.2fr 1fr; gap: 2.5rem; } }
+  /* on paper the PDFs stand at the end of the page, with their addresses */
+  @media print { .me { display: block; } .me :global(.docs) { display: none; } }
+</style>

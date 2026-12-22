@@ -1,47 +1,23 @@
 ---
-// The résumé PDFs (P2-19, D-7 labels: each names its document; the title repeats it with the file type; ↓ = download;
-// never language-prefixed). Game version: cut-corner buttons. General version (P2-4, spec §8): the primary PDF is the
-// view's one filled button, the others underlined links.
-import type { VariantId } from '../../variants';
-
+// The résumé PDFs: files, so their addresses never carry a language. With `lead` the first one is the page's filled button;
+// the others are outlined, or underlined words where `quiet`.
 interface Props {
-  variant: VariantId;
   documents: { id: string; label: string; href: string }[];
-  /** id of the filled (primary) button, e.g. the page-language résumé in the /records/ head; none: no filled button. */
-  primary?: string;
+  lead?: boolean;
+  quiet?: boolean;
 }
-
-const { variant, documents, primary } = Astro.props;
+const { documents, lead = false, quiet = false } = Astro.props;
 ---
-{variant === 'game' ? (
-  <ul class="doc-btns" role="list">
-    {documents.map((doc) => (
-      <li data-document={doc.id}>
-        <a
-          class:list={['btn', 'cut', doc.id === primary ? 'btn--fill' : ['btn--line', 'cut--line'], 'doc-btns__btn']}
-          href={doc.href}
-          type="application/pdf"
-          title={`${doc.label} · PDF`}
-          download
-        ><span class="doc-btns__label">{doc.label}</span> <span class="doc-btns__kind" lang="en">PDF</span> <span aria-hidden="true">↓</span></a>
-      </li>
-    ))}
-  </ul>
-) : (
-  <ul class="ed-docs" role="list">
-    {documents.map((doc) => (
-      <li data-document={doc.id}>
-        <a class:list={[doc.id === primary ? ['ed-btn', 'ed-btn--fill'] : 'ed-link', 'ed-docs__link']} href={doc.href} type="application/pdf" title={`${doc.label} · PDF`} download><span>{doc.label}</span> <span class="ed-docs__kind" lang="en">PDF</span> <span aria-hidden="true">↓</span></a>
-      </li>
-    ))}
-  </ul>
-)}
+<ul class:list={['actions', 'docs', !quiet && 'docs--buttons']} role="list">
+  {documents.map((doc, i) => (
+    <li data-document={doc.id}>
+      <a class={lead && i === 0 ? 'btn btn--fill' : quiet ? 'go' : 'btn btn--line'} href={doc.href} type="application/pdf" title={`${doc.label} · PDF`} download>{doc.label}&nbsp;<span aria-hidden="true">↓</span></a>
+    </li>
+  ))}
+</ul>
 
 <style>
-  .doc-btns { display: flex; flex-wrap: wrap; gap: 10px; }
-  .doc-btns__btn { gap: 6px; }
-  /* the button's own colour at full strength (accent-deep 6.1:1 on white, white 6.1:1 on accent-deep): no opacity */
-  .doc-btns__kind { font: 700 var(--fs-label)/1 var(--font-mono); letter-spacing: .08em; }
-  .ed-docs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-  .ed-docs__kind { flex: none; font-size: var(--fs-caption); letter-spacing: .04em; }
+  /* on a phone the buttons are a column of one width */
+  @media screen and (max-width: 29.99rem) { .docs--buttons { display: grid; } .docs--buttons .btn { display: flex; justify-content: space-between; text-align: start; text-wrap: balance; } }
+  @media print { .docs { display: block; } .docs a { display: inline; } }
 </style>

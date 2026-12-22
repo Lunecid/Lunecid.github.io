@@ -1,110 +1,53 @@
 ---
-// ACHIEVEMENTS: the awards (namecard-awards `.aw`, mockup-port §7) as light-HUD rows (P1-9): a square medal tag,
-// name, contest, organiser · date, the redaction note when something is hidden (none for an award shown as issued,
-// P2-19), and square link chips: "상장 보기" (a plain link to the 1280w WebP without JS; ImageViewer intercepts
-// plain clicks) and the related project when awards.yaml names one.
-import SectionHead from '../hud/SectionHead.astro';
+// The prizes. The sign beside each is the version's own mark of an award (.ach): a cup or a medal in the game, a red square
+// in the museum. "상장 보기" opens the redacted certificate in the image viewer; what was hidden on it is said.
+import type { Certificate } from '../../lib/certificates';
 import type { AwardItem } from '../../lib/records';
+import { keepMarks } from '../../lib/records';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
-import { captionFor, getVariant, type VariantId } from '../../variants';
+import type { CertificateId } from '../../types';
+import CertificateLink from '../common/CertificateLink.astro';
+import Icon from '../game/Icon.astro';
+import RecordRow from './RecordRow.astro';
 
 interface Props {
   lang: Lang;
-  variant: VariantId;
   awards: AwardItem[];
+  certificates: Partial<Record<CertificateId, Certificate>>;
 }
-
-const { lang, variant, awards } = Astro.props;
+const { lang, awards, certificates } = Astro.props;
 ---
-<section id="awards" class:list={['rec', variant === 'data' ? 'ed-sec' : 'read-sec']} aria-labelledby="awards-title">
-  <div class="container">
-    <SectionHead variant={variant} id="awards-title" caption={captionFor(getVariant(variant), 'achievements', lang)} title={t(lang, 'records.awards')} />
-    {variant === 'data' ? (
-      <ul class="ed-certs" role="list">
-        {awards.map((award) => (
-          <li class="ed-cert award-ed" data-award={award.id}>
-            <p class="ed-cert__top"><span class="ed-tbox">{award.medal.label}</span><span>{award.org} · <time datetime={award.dateIso}>{award.date}</time></span></p>
-            <h3 class="ed-cert__name">{award.title}</h3>
-            <p class="ed-cert__body">{award.contest}</p>
-            {award.redactionNote && <p class="ed-cert__note">{award.redactionNote}</p>}
-            {(award.certHref || award.projectHref) && (
-              <ul class="ed-links ed-cert__links" role="list">
-                {award.certHref && <li><a class="ed-link award__cert" href={award.certHref} data-cert-id={award.id} data-viewer="certificates" data-viewer-w={award.certWidth ?? undefined} data-viewer-h={award.certHeight ?? undefined} data-viewer-srcset={award.certSrcSet ?? undefined} data-viewer-sizes={award.certSizes ?? undefined} data-viewer-label={t(lang, 'modal.certificate')} data-viewer-caption={award.certCaption ?? undefined} data-viewer-alt={award.certAlt ?? undefined} aria-haspopup="dialog">{t(lang, 'action.viewCertificate')}<span class="sr-only"> · {award.contest}</span></a></li>}
-                {award.projectHref && <li><a class="ed-link award__project" href={award.projectHref}>{t(lang, 'action.viewProject')}<span class="sr-only"> · {award.contest}</span> <span aria-hidden="true">→</span></a></li>}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
-    ) : (
-    <ul class="award__list lh-rows" role="list">
-      {awards.map((award) => (
-        <li class="award" data-award={award.id}>
-          <span class={`award__medal award__medal--${award.medal.tier}`}>{award.medal.label}</span>
-          <div class="award__body">
-            <h3 class="award__title">{award.title}</h3>
-            <p class="award__contest">{award.contest}</p>
-            <p class="award__org">{award.org} · <time datetime={award.dateIso}>{award.date}</time></p>
-            {award.redactionNote && <p class="award__note">{award.redactionNote}</p>}
+<ul class="rows" role="list">
+  {awards.map((award) => {
+    const certificate = certificates[award.id];
+    return (
+      <RecordRow when={award.date} iso={award.dateIso} data-award={award.id}>
+        <div class="won">
+          <span class="ach won__mark" aria-hidden="true"><Icon name={award.medal.tier === 'gold' ? 'cup' : 'medal'} /></span>
+          <div class="won__body">
+            <div class="won__what">
+              <h3>{award.title}</h3>
+              <p>{keepMarks(award.contest)}</p>
+              <p class="soft">{keepMarks(award.org)}</p>
+            </div>
+            <div class="won__more">
+              {certificate && <CertificateLink class="go" lang={lang} certificate={certificate} award={award.contest} />}
+              {award.projectHref && <a class="go" href={award.projectHref}>{t(lang, 'action.viewProject')}<span class="sr-only"> · {award.contest}</span></a>}
+              {award.redactionNote && <p>{award.redactionNote}</p>}
+            </div>
           </div>
-          {(award.certHref || award.projectHref) && (
-            <ul class="award__links lh-chips" role="list">
-              {/* P2-14/D-7: ↗ means "leaves the site"; a certificate button opens an in-page modal, so it gets no symbol. */}
-              {award.certHref && (
-                <li>
-                  <a
-                    class="award__cert lh-chip"
-                    href={award.certHref}
-                    data-cert-id={award.id}
-                    data-viewer="certificates"
-                    data-viewer-w={award.certWidth ?? undefined}
-                    data-viewer-h={award.certHeight ?? undefined}
-                    data-viewer-srcset={award.certSrcSet ?? undefined}
-                    data-viewer-sizes={award.certSizes ?? undefined}
-                    data-viewer-label={t(lang, 'modal.certificate')}
-                    data-viewer-caption={award.certCaption ?? undefined}
-                    data-viewer-alt={award.certAlt ?? undefined}
-                    aria-haspopup="dialog"
-                  >{t(lang, 'action.viewCertificate')}<span class="sr-only"> · {award.contest}</span></a>
-                </li>
-              )}
-              {award.projectHref && <li><a class="award__project lh-chip" href={award.projectHref}>{t(lang, 'action.viewProject')}<span class="sr-only"> · {award.contest}</span></a></li>}
-            </ul>
-          )}
-        </li>
-      ))}
-    </ul>
-    )}
-  </div>
-</section>
+        </div>
+      </RecordRow>
+    );
+  })}
+</ul>
 
 <style>
-  .award__list { margin-top: 24px; }
-  .award {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    gap: 10px 16px;
-    align-items: start;
-    padding-block: 16px;
-    border-bottom: 1px solid var(--read-line);
-  }
-  /* "Honorable" stays whole where glyph widths are rounded to whole pixels */
-  @media (max-width: 733.98px) {
-    .award:lang(en) { grid-template-columns: 90px minmax(0, 1fr); }
-  }
-  /* A square tier tag: gold for the top awards (gold = achievements and tier badges, spec §4), grey otherwise. */
-  .award__medal { padding: 5px 6px; text-align: center; font-size: var(--fs-label); font-weight: 800; line-height: 1.3; }
-  .award__medal--gold { background: var(--gold); color: var(--gold-ink); }
-  .award__medal--silver { background: var(--read-card); color: var(--read-muted); border: 1px solid var(--read-line-strong); }
-  .award__body { min-width: 0; }
-  .award__title { font-size: var(--fs-sub); font-weight: 700; line-height: 1.45; color: var(--read-text); }
-  .award__contest { margin-top: 2px; font-size: var(--fs-small); line-height: 1.5; }
-  .award__org,
-  .award__note { margin-top: 2px; font-size: var(--fs-meta); line-height: 1.5; color: var(--read-muted); }
-  .award__links { grid-column: 2; }
-  @media (min-width: 734px) {
-    .award { grid-template-columns: 100px minmax(0, 1fr) auto; align-items: center; column-gap: 24px; padding-block: 20px; }
-    .award__links { grid-column: 3; justify-content: flex-end; }
-  }
+  /* the links stand beside the prize where the row is long enough, else under it */
+  .won { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1.25rem; }
+  .won__body { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+  .won__what { flex: 100 1 17rem; }
+  .won__more { flex: 1 1 12.5rem; display: flex; flex-wrap: wrap; align-content: start; gap: 0 1.25rem; margin-top: -.55rem; }
+  .won__more p { flex-basis: 100%; font-size: var(--fs-meta); color: var(--hud-muted); }
 </style>

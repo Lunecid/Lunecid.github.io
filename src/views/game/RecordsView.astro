@@ -1,0 +1,117 @@
+---
+// The records page of the game version: the whole résumé on one page. The status window with the jump links stays in sight at
+// the left; at the right the record, its dates in one column from the schools to the tools.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ViewerMount from '../../components/common/ViewerMount.astro';
+import PageHead from '../../components/game/PageHead.astro';
+import StatusBoard from '../../components/game/StatusBoard.astro';
+import AwardList from '../../components/records/AwardList.astro';
+import CredentialList from '../../components/records/CredentialList.astro';
+import DocButtons from '../../components/records/DocButtons.astro';
+import EducationTimeline from '../../components/records/EducationTimeline.astro';
+import ProjectSummaryList from '../../components/records/ProjectSummaryList.astro';
+import RecordRow from '../../components/records/RecordRow.astro';
+import SkillList from '../../components/records/SkillList.astro';
+import PublicationItem from '../../components/research/PublicationItem.astro';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { keepMarks } from '../../lib/records';
+import { getRecordsPage } from '../../lib/records-page';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const variant = 'game';
+const page = await getRecordsPage(lang, variant);
+---
+<BaseLayout lang={lang} variant={variant} title={page.meta.title} description={page.meta.description} page="records" section="records" sectionIndex>
+  <PageHead title={t(lang, 'records.title')} tube="pink" />
+  <div class="wrap record">
+    <div class="side">
+      <StatusBoard lang={lang} person={page.person} />
+      <nav class="jump" aria-label={t(lang, 'records.jump')} data-section-jump data-screen-only>
+        <ol role="list">{page.jumps.map((jump) => <li><a href={jump.href}>{jump.label} <span class="num">{jump.count}</span></a></li>)}</ol>
+      </nav>
+    </div>
+    <div class="main">
+      <section id="education" aria-labelledby="education-title">
+        <h2 id="education-title" class="sec__t">{t(lang, 'records.education')}</h2>
+        <EducationTimeline lang={lang} steps={page.steps} thesisHref={page.thesisHref} />
+      </section>
+      <section id="publications" aria-labelledby="publications-title">
+        <h2 id="publications-title" class="sec__t">{t(lang, 'records.publications')}</h2>
+        <ol class="rows" role="list">
+          {page.papers.map((paper) => <RecordRow when={String(paper.year)}><PublicationItem lang={lang} paper={paper} compact /></RecordRow>)}
+        </ol>
+      </section>
+      <section id="projects" aria-labelledby="projects-title">
+        <h2 id="projects-title" class="sec__t">{t(lang, 'records.projects')}</h2>
+        <ProjectSummaryList items={page.projects} />
+      </section>
+      <section id="awards" aria-labelledby="awards-title">
+        <h2 id="awards-title" class="sec__t">{t(lang, 'records.awards')}</h2>
+        <AwardList lang={lang} awards={page.awards} certificates={page.certificates} />
+      </section>
+      <section id="inventory" aria-labelledby="inventory-title">
+        <h2 id="inventory-title" class="sec__t">{keepMarks(t(lang, 'records.inventory'))}</h2>
+        <CredentialList lang={lang} groups={page.credentials} />
+      </section>
+      <section id="skills" aria-labelledby="skills-title">
+        <h2 id="skills-title" class="sec__t">{t(lang, 'records.skills')}</h2>
+        <p class="soft">{page.copy.evidence}</p>
+        <SkillList lang={lang} primary={page.skills.primary} familiar={page.skills.familiar} />
+      </section>
+      <section id="documents" aria-labelledby="documents-title">
+        <h2 id="documents-title" class="sec__t">{t(lang, 'records.resumes')}</h2>
+        <DocButtons documents={page.person.documents} />
+      </section>
+    </div>
+  </div>
+  <ViewerMount lang={lang} />
+</BaseLayout>
+
+<script>
+  import { initSectionJump } from '../../scripts/section-jump';
+  document.querySelectorAll<HTMLElement>('[data-section-jump]').forEach(initSectionJump);
+</script>
+
+<style>
+  .record { padding-top: 1.5rem; }
+  .main > section + section { margin-top: clamp(3.5rem, 5.5vw, 5.5rem); }
+  .main .sec__t { margin-bottom: 1.5rem; }
+  .main .sec__t + .soft { margin: -1rem 0 1.5rem; font-size: var(--fs-small); }
+  /* an achievement's sign stands in a slot of the same size as a school's symbol */
+  .main :global(.won__mark) { display: grid; place-items: center; align-self: start; width: 4rem; height: 4rem; background: color-mix(in srgb, var(--hl2) 11%, transparent); }
+  .main :global(.won__mark svg) { width: 2.25rem; height: 2.25rem; margin: 0; }
+  @media (max-width: 47.99rem) { .main :global(.won__mark) { width: 3.25rem; height: 3.25rem; } .main :global(.won__mark svg) { width: 1.9rem; height: 1.9rem; } }
+
+  .jump a { display: flex; align-items: center; gap: .5rem; min-height: var(--tap); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; color: var(--hud-text); text-decoration: none; }
+  .jump .num { font-size: var(--fs-meta); color: var(--hl2); }
+  .jump [aria-current] { color: var(--hud-strong); box-shadow: inset 0 -3px var(--accent); }
+  @media (hover: hover) { .jump a:hover { color: var(--hud-strong); } }
+  .jump a:active { color: var(--hud-strong); }
+
+  /* the board and the links are one column: the links stand on the board's glass, its tube runs down to their end */
+  @media (min-width: 70rem) {
+    .record { display: grid; grid-template-columns: 22rem minmax(0, 1fr); gap: 0 clamp(3rem, 4.5vw, 4.5rem); }
+    .side { position: sticky; top: calc(var(--nav-h) + 1.5rem); align-self: start; }
+    .side > :global(.board) { position: static; border-bottom: 0; }
+    .jump { padding: .75rem 1.5rem 1.25rem; border: 1px solid var(--hud-divider); border-left: 0; background: var(--gp-k1); }
+    .jump ol { display: grid; grid: repeat(4, auto) / auto-flow 1fr; gap: 0 1.5rem; }
+    .jump a { justify-content: space-between; }
+  }
+  /* a window lower than the board: its foot, with the links, is what stays in sight */
+  @media (min-width: 70rem) and (max-height: 60rem) { .side { top: auto; bottom: 1.25rem; align-self: end; } }
+
+  /* below that the links are a strip that stays under the bar while the record passes */
+  @media (max-width: 69.99rem) {
+    .side { display: contents; }
+    .jump { position: sticky; top: var(--nav-h); z-index: 3; margin: 1.5rem calc(-1 * var(--edge)) 2.5rem; background: var(--gp-k0); border-block: 1px solid var(--hud-divider); }
+    .jump ol { display: flex; gap: 1.5rem; padding-inline: var(--edge); overflow-x: auto; scrollbar-width: none; }
+    .jump a { outline-offset: -3px; }
+    .main :global(*) { scroll-margin-top: calc(var(--nav-h) + var(--tap) + 1.25rem); }
+  }
+  @media (forced-colors: active) { .jump [aria-current] { text-decoration: underline; } }
+  @media print { .record { display: block; } .side { position: static; } .main { margin-top: 1.5rem; } .main > section + section { margin-top: 1.75rem; } .main .sec__t { break-inside: avoid; } .main .sec__t + .soft { break-after: avoid; } }
+</style>

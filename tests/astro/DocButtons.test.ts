@@ -3,25 +3,31 @@ import DocButtons from '../../src/components/records/DocButtons.astro';
 import { renderAstro } from './helpers';
 
 const documents = [
-  { id: 'resume-data-ko', label: '국문 이력서 (2쪽)', href: '/cv/seongeun-baek-resume-data-ko.pdf' },
-  { id: 'resume-data-en', label: '영문 이력서 (1쪽)', href: '/cv/seongeun-baek-resume-data-en.pdf' },
+  { id: 'resume-ko', label: '국문 이력서 (2쪽)', href: '/cv/seongeun-baek-resume-ko.pdf' },
+  { id: 'resume-en', label: '영문 이력서 (1쪽)', href: '/cv/seongeun-baek-resume-en.pdf' },
   { id: 'cv-academic', label: 'Academic CV', href: '/cv/seongeun-baek-cv-academic.pdf' },
 ];
+const linksOf = (html: string) => [...html.matchAll(/<a class="([^"]+)" href="([^"]+)"([^>]*)>/g)].map((m) => ({ kind: m[1], href: m[2], rest: m[3]! }));
 
-describe('DocButtons.astro (P2-4)', () => {
-  it('game version: the cut-corner buttons, unchanged', async () => {
-    const html = await renderAstro(DocButtons, { props: { variant: 'game', documents, primary: 'resume-data-ko' } });
-    expect(html).toMatch(/<ul class="doc-btns" role="list"/);
-    expect(html).toMatch(/class="btn cut btn--fill doc-btns__btn"/);
+describe('DocButtons.astro: the résumé PDFs', () => {
+  it('every PDF as a download that says what it is', async () => {
+    const html = await renderAstro(DocButtons, { props: { documents } });
+    expect(html).toMatch(/<ul class="[^"]*" role="list"/);
+    const links = linksOf(html);
+    expect(links.map((link) => link.href)).toEqual(documents.map((doc) => doc.href));
+    for (const [i, link] of links.entries()) {
+      expect(link.rest).toContain('type="application/pdf"');
+      expect(link.rest).toContain(`title="${documents[i]!.label} · PDF"`);
+      expect(link.rest).toContain(' download');
+      expect(html).toContain(`>${documents[i]!.label}&nbsp;<span aria-hidden="true"`);
+    }
+    expect([...html.matchAll(/data-document="([^"]+)"/g)].map((m) => m[1])).toEqual(documents.map((doc) => doc.id));
   });
 
-  it('general version: one filled button (the primary PDF) and underlined links for the rest, same hrefs and titles', async () => {
-    const html = await renderAstro(DocButtons, { props: { variant: 'data', documents, primary: 'resume-data-ko' } });
-    expect(html).toMatch(/<ul class="ed-docs" role="list"/);
-    expect(html.match(/ed-btn--fill/g)).toHaveLength(1);
-    expect(html.match(/class="ed-link ed-docs__link"/g)).toHaveLength(2);
-    expect([...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((m) => m[1])).toEqual(documents.map((d) => d.href));
-    expect(html).toMatch(/title="국문 이력서 \(2쪽\) · PDF" download/);
-    expect(html).not.toMatch(/(?<![\w-])(btn|cut)(?![\w-])|doc-btns/);
+  it('`lead`: the first is the one filled button; the others outlined, or underlined words where `quiet`', async () => {
+    const kinds = async (props: Record<string, unknown>) => linksOf(await renderAstro(DocButtons, { props: { documents, ...props } })).map((link) => link.kind);
+    expect(await kinds({ lead: true })).toEqual(['btn btn--fill', 'btn btn--line', 'btn btn--line']);
+    expect(await kinds({ lead: true, quiet: true })).toEqual(['btn btn--fill', 'go', 'go']);
+    expect(await kinds({})).toEqual(['btn btn--line', 'btn btn--line', 'btn btn--line']);
   });
 });

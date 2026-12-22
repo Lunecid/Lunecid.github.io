@@ -1,0 +1,25 @@
+---
+// One row of the record: when on the left, what on the right. Every list of the page is made of it, so the years stand in
+// one column (--when wide) and can be read down the page; on a phone the date is the row's first line.
+interface Props {
+  when: string;
+  /** The day itself, where the text is a single day. */
+  iso?: string;
+}
+const { when, iso, ...rest } = Astro.props;
+---
+<li class="rr" {...rest}>
+  <p class="rr__when num">{iso ? <time datetime={iso}>{when}</time> : when}</p>
+  <div class="rr__what"><slot /></div>
+</li>
+
+<style>
+  .rr { display: grid; gap: .35rem 1.5rem; }
+  .rr__when { font-size: var(--fs-meta); font-weight: 600; line-height: 1.6; color: var(--num-ink); }
+  .rr__what { min-width: 0; font-size: var(--fs-small); line-height: 1.65; }
+  .rr__what :global(p) { text-wrap: pretty; }
+  .rr__what :global(:is(h3, .t4)) { font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; color: var(--hud-strong); }
+  @media (min-width: 48rem), print { .rr { grid-template-columns: var(--when, 11rem) minmax(0, 1fr); } .rr__when { padding-top: .3rem; } }
+  /* a paper prints with its abstract and BibTeX open, nearly a page: only the short rows stay whole */
+  @media print { .rr:not(:has(:global(.pub__panel))) { break-inside: avoid; } }
+</style>

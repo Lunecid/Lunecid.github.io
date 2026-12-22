@@ -10,46 +10,34 @@ import { PROJECT_PAGE_SLUGS, PROJECT_SLUGS } from '../../src/lib/routes';
 import { readFrontmatter } from '../content/helpers';
 import { renderAstro } from './helpers';
 
-const abs = (path: string): string => resolve(process.cwd(), path);
-const resume = resumeSchema.parse(parseYamlDocument(readFileSync(abs('src/data/resume.yaml'), 'utf8'), 'resume'));
-const projectsFor = (lang: Lang) =>
-  PROJECT_SLUGS.map((slug) => ({
-    id: `${lang}/${slug}`,
-    data: readFrontmatter(abs(`src/content/projects/${lang}/${slug}.md`)) as ProjectFrontmatter,
-  }));
-const itemsFor = (lang: Lang) => projectSummaryItems(resume.projects, projectsFor(lang), { lang, variant: 'game' });
-const render = (lang: Lang) => renderAstro(ProjectSummaryList, { props: { variant: 'game', lang, items: itemsFor(lang) } });
-const hrefsOf = (html: string): string[] => [...html.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-const teamsOf = (html: string): string[] =>
-  [...html.matchAll(/<span(?=[^>]*class="psum__team")[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
+const resume = resumeSchema.parse(parseYamlDocument(readFileSync('src/data/resume.yaml', 'utf8'), 'resume'));
+const works = (lang: Lang) => PROJECT_SLUGS.map((slug) => ({ id: `${lang}/${slug}`, data: readFrontmatter(resolve(`src/content/projects/${lang}/${slug}.md`)) as ProjectFrontmatter }));
+const itemsFor = (lang: Lang) => projectSummaryItems(resume.projects, works(lang), { lang, variant: 'game' });
+const render = (lang: Lang) => renderAstro(ProjectSummaryList, { props: { items: itemsFor(lang) } });
+/** The words as they are read: no tags, and the characters that only hold a line together as plain ones. */
+const read = (html: string): string => html.replace(/<[^>]+>/g, '').replace(/\u2060/g, '').replace(/\u00a0|&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 
 describe('ProjectSummaryList.astro', () => {
-  it("6 projects in the order passed in, localized links for projects with a page, 'N인 팀' text", async () => {
-    const ko = await render('ko');
-    expect(ko).toMatch(/<section(?=[^>]*\bid="projects")[^>]*>/);
-    expect(ko).toMatch(/<h2[^>]*>프로젝트<\/h2>/);
-    // The rows follow the refs passed in (here resume.yaml's list; the page passes recordsProjectsOrder).
+  for (const lang of ['ko', 'en'] as const) {
+    it(`${lang}: every project in the order it was given: its period, its name, whose it was, the size of the team, one sentence`, async () => {
+      const rows = (await render(lang)).split('<li').slice(1).map(read);
+      const items = itemsFor(lang);
+      expect(rows).toHaveLength(items.length);
+      for (const [i, item] of items.entries()) {
+        expect(rows[i]).toContain(read(`${item.period} ${item.title} ${item.org} · ${item.team} ${item.summary}`));
+        expect(item.team).toMatch(lang === 'ko' ? /^\d+인 팀$/ : /^\d+-person team$/); // the number, never the members' names
+      }
+    });
+  }
+
+  it('a name is a link where the project has a page', async () => {
     const withPage = resume.projects.filter((p) => (PROJECT_PAGE_SLUGS as readonly string[]).includes(p.ref));
-    expect(hrefsOf(ko)).toEqual(withPage.map((p) => `/game/projects/${p.ref}/`));
-    expect(hrefsOf(ko)).toHaveLength(5); // owner 2026-10-08: kbo-attendance became a page, resort-menu-demand was added
-    // D-4: the Seoul apartment row keeps its title as plain text (no page to link to).
-    expect(ko).toMatch(/<h3 class="psum__title"[^>]*>서울 아파트 매매가 예측<\/h3>/);
-    expect(ko).not.toMatch(/seoul-apartment-automl/);
-    expect(ko.match(/class="psum__item lh-row"/g)).toHaveLength(6);
-    const teams = teamsOf(ko);
-    expect(teams).toHaveLength(6);
-    for (const team of teams) expect(team).toMatch(/^\d+인 팀$/);
-
-    const en = await render('en');
-    expect(hrefsOf(en)).toEqual(withPage.map((p) => `/en/game/projects/${p.ref}/`));
-    for (const team of teamsOf(en)) expect(team).toMatch(/^\d+-person team$/);
-  });
-
-  it('shows the period of each project', async () => {
-    const items = itemsFor('ko');
+    expect(withPage).toHaveLength(5);
+    const hrefs = (html: string) => [...html.matchAll(/<h3[^>]*><a href="([^"]+)"/g)].map((m) => m[1]);
     const ko = await render('ko');
-    expect(ko.match(/class="psum__item lh-row"/g)).toHaveLength(6);
-    const periods = [...ko.matchAll(/<span(?=[^>]*class="psum__period tnum")[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
-    expect(periods).toEqual(items.map((item) => item.period));
+    expect(hrefs(ko)).toEqual(withPage.map((p) => `/game/projects/${p.ref}/`));
+    expect(hrefs(await render('en'))).toEqual(withPage.map((p) => `/en/game/projects/${p.ref}/`));
+    expect(ko).toMatch(/<h3[^>]*>서울 아파트 매매가 예측<\/h3>/);
+    expect(ko).not.toContain('seoul-apartment-automl');
   });
 });

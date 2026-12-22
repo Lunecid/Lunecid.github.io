@@ -1,27 +1,71 @@
 ---
-// BACKGROUND (owner 2026-11-28: one label, one meaning — QUEST LOG names the growth timeline on /research/ only; the
-// caption key was questLog): education on /records/ (spec §9.1 학력). Owner 2026-12-10: the schools as a lineup, each with
-// its official mark (EducationLineup, mode 'full'); owner 2026-12-11: top to bottom at every width, newest first as the
-// former rows were, the GIST Ph.D. (from March 2027) on top; every fact of the former rows stays (period with
-// "졸업 예정"/"입학 예정", school, degree, GPA as value/scale as in the PDFs, the lab link, the thesis line).
-import SectionHead from '../hud/SectionHead.astro';
-import EducationLineup from './EducationLineup.astro';
+// The schools from the newest down (owner: "학력은 이전버전처럼 위에서 아래로 내려가는 방식이 나은데?"), one line from symbol
+// to symbol; the way to a school still ahead is dashed. Each school has its own official mark, unaltered and on white, as both
+// schools ask (src/data/emblems.ts); it is decorative, the name is printed beside it.
+import gist from '../../assets/emblems/gist.svg?url';
+import pnu from '../../assets/emblems/pnu.svg?url';
+import { EMBLEMS } from '../../data/emblems';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import type { EducationStep } from '../../lib/records';
-import { captionFor, getVariant, type VariantId } from '../../variants';
+import type { EmblemId } from '../../types';
+import DateLine from './DateLine.astro';
 
 interface Props {
   lang: Lang;
-  variant: VariantId;
   steps: EducationStep[];
+  /** The thesis's own page. */
+  thesisHref: string | null;
 }
-
-const { lang, variant, steps } = Astro.props;
+const { lang, steps, thesisHref } = Astro.props;
+const SRC: Record<EmblemId, string> = { pnu, gist };
+const MARK_H = 44;
 ---
-<section id="education" class:list={['rec', variant === 'data' ? 'ed-sec' : 'read-sec']} aria-labelledby="education-title">
-  <div class="container">
-    <SectionHead variant={variant} id="education-title" caption={captionFor(getVariant(variant), 'background', lang)} title={t(lang, 'records.education')} />
-    <EducationLineup lang={lang} variant={variant} steps={steps} mode="full" />
-  </div>
-</section>
+<ol class="edu" role="list">
+  {steps.map((step) => (
+    <li data-education={step.id} data-state={step.state}>
+      <p class="edu__when num"><DateLine text={step.period} /></p>
+      <span class="edu__mark"><img src={SRC[step.emblem]} alt="" width={Math.round(MARK_H * EMBLEMS[step.emblem].aspect)} height={MARK_H} loading="lazy" decoding="async" /></span>
+      <div class="edu__what">
+        <h3>{step.school}</h3>
+        <p>{step.degree}</p>
+        <dl>
+          {step.gpa && <div><dt>{t(lang, 'records.gpa')}</dt><dd class="num">{step.gpa}</dd></div>}
+          {step.lab && <div><dt>{t(lang, 'records.lab')}</dt><dd><a href={step.lab.href}>{step.lab.text.split(' · ').map((part, i, all) => <Fragment><span>{part}{i < all.length - 1 && <Fragment>&nbsp;·</Fragment>}</span> </Fragment>)}</a></dd></div>}
+          {step.thesis && <div><dt>{t(lang, 'records.thesis')}</dt><dd>{thesisHref ? <a href={thesisHref}>{step.thesis}</a> : step.thesis}</dd></div>}
+        </dl>
+      </div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .edu li { --plate: 4rem; --gap: 1.25rem; position: relative; display: grid; grid-template: auto 1fr / var(--plate) minmax(0, 1fr); gap: 0 var(--gap); }
+  .edu li + li { padding-top: 2.5rem; }
+  .edu__mark { z-index: 1; display: grid; place-items: center; grid-area: 1 / 1 / 3; width: var(--plate); height: var(--plate); background: var(--paper-bg); }
+  .edu__when { grid-column: 2; font-size: var(--fs-meta); font-weight: 600; line-height: 1.6; color: var(--num-ink); }
+  .edu__what { grid-column: 2; font-size: var(--fs-small); line-height: 1.65; }
+  /* from this plate to the next, behind both */
+  .edu li:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--at, 0rem) + var(--plate) / 2); top: 2.5rem; bottom: -2.5rem; width: 1px; background: var(--hud-line-strong); }
+  .edu li[data-state='incoming']::after { background: repeating-linear-gradient(var(--hud-line-strong) 0 .3rem, transparent .3rem .65rem); }
+  .edu h3 { font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; color: var(--hud-strong); }
+  .edu dl { margin-top: .3rem; }
+  .edu dl > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0 .5rem; }
+  /* a linked fact is as tall as a button */
+  .edu { --air: .6rem; }
+  .edu :is(dt, dd) { padding-block: var(--air); text-wrap: pretty; }
+  .edu dt { color: var(--hud-muted); }
+  .edu dd a:not([class]) { display: inline-block; margin-block: calc(-1 * var(--air)); padding-block: var(--air); color: inherit; text-decoration-color: var(--accent); }
+  /* the professor's name moves to the next line as a whole */
+  .edu dd a span { display: inline-block; text-decoration: inherit; }
+  @media (max-width: 47.99rem) { .edu li { --plate: 3.25rem; --gap: 1rem; } .edu__mark img { width: auto; height: 2.25rem; } .edu dl > div { grid-template-columns: 3.75rem minmax(0, 1fr); } }
+  /* the smallest phones: a fact stands under its label, so that the names of the school and the lab stay whole */
+  @media (max-width: 22rem) { .edu li { --gap: .5rem; } .edu dl > div { display: block; } .edu dt { padding-bottom: 0; } .edu dd { padding-top: 0; } }
+  @media (min-width: 48rem) {
+    .edu li { --gap: 1.5rem; --at: calc(var(--when, 11rem) + var(--gap)); grid-template: auto / var(--when, 11rem) var(--plate) minmax(0, 1fr); }
+    .edu__when { grid-area: 1 / 1; padding-top: .3rem; }
+    .edu__mark { grid-area: 1 / 2; }
+    .edu__what { grid-area: 1 / 3; }
+  }
+  @media print { .edu { --air: .2rem; } .edu li { break-inside: avoid; } }
+</style>

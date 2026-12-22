@@ -1,0 +1,142 @@
+---
+// The records room of the general version: the person first, as a framed portrait with its label, then the archive, a row a
+// section. The room's lead, the label and everything in the archive share one left edge, and so do the dates.
+import { Picture } from 'astro:assets';
+import DataLayout from '../../layouts/DataLayout.astro';
+import ViewerMount from '../../components/common/ViewerMount.astro';
+import RoomHead from '../../components/museum/RoomHead.astro';
+import AwardList from '../../components/records/AwardList.astro';
+import ContactLinks from '../../components/records/ContactLinks.astro';
+import CredentialList from '../../components/records/CredentialList.astro';
+import DocButtons from '../../components/records/DocButtons.astro';
+import EducationTimeline from '../../components/records/EducationTimeline.astro';
+import ProjectSummaryList from '../../components/records/ProjectSummaryList.astro';
+import RecordRow from '../../components/records/RecordRow.astro';
+import SkillList from '../../components/records/SkillList.astro';
+import PublicationItem from '../../components/research/PublicationItem.astro';
+import photo from '../../assets/photo/photo-id.webp';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { keepMarks } from '../../lib/records';
+import { getRecordsPage } from '../../lib/records-page';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const variant = 'data';
+const page = await getRecordsPage(lang, variant);
+const { person } = page;
+---
+<DataLayout lang={lang} variant={variant} title={page.meta.title} description={page.meta.description} page="records" section="records" sectionIndex>
+  <RoomHead room="records" title={t(lang, 'records.title')} lead={page.copy.lead} />
+  <section id="profile" class="wrap sitter" aria-labelledby="profile-title">
+    <div class="frame"><Picture src={photo} alt={t(lang, 'card.photoAlt')} formats={['avif', 'webp']} fallbackFormat="webp" widths={[240, 354]} sizes="(min-width: 48rem) 16rem, 12rem" loading="eager" fetchpriority="high" /></div>
+    <div class="label">
+      <h2 id="profile-title">{person.name}</h2>
+      <p class="sitter__role" data-serif>{person.headline}</p>
+      <p class="sitter__now">{person.status.join(' · ')}</p>
+      <p>{person.tagline}</p>
+      <DocButtons documents={person.documents} lead quiet />
+      <ContactLinks contacts={person.contacts} />
+    </div>
+  </section>
+  <nav class="wrap index" aria-label={t(lang, 'records.jump')} data-section-jump data-screen-only>
+    <ol role="list">{page.jumps.map((jump) => <li><a href={jump.href}>{jump.label} <span data-serif>{jump.count}</span></a></li>)}</ol>
+  </nav>
+  <div class="wrap archive">
+    <section id="education" class="sect" aria-labelledby="education-title">
+      <h2 id="education-title">{t(lang, 'records.education')}</h2>
+      <div class="sect__in"><EducationTimeline lang={lang} steps={page.steps} thesisHref={page.thesisHref} /></div>
+    </section>
+    <section id="publications" class="sect" aria-labelledby="publications-title">
+      <h2 id="publications-title">{t(lang, 'records.publications')}</h2>
+      <ol class="rows sect__in" role="list">
+        {page.papers.map((paper) => <RecordRow when={String(paper.year)}><PublicationItem lang={lang} paper={paper} compact /></RecordRow>)}
+      </ol>
+    </section>
+    <section id="projects" class="sect" aria-labelledby="projects-title">
+      <h2 id="projects-title">{t(lang, 'records.projects')}</h2>
+      <div class="sect__in"><ProjectSummaryList items={page.projects} /></div>
+    </section>
+    <section id="awards" class="sect" aria-labelledby="awards-title">
+      <h2 id="awards-title">{t(lang, 'records.awards')}</h2>
+      <div class="sect__in"><AwardList lang={lang} awards={page.awards} certificates={page.certificates} /></div>
+    </section>
+    <section id="inventory" class="sect" aria-labelledby="inventory-title">
+      <h2 id="inventory-title">{keepMarks(t(lang, 'records.inventory'))}</h2>
+      <div class="sect__in"><CredentialList lang={lang} groups={page.credentials} /></div>
+    </section>
+    <section id="skills" class="sect" aria-labelledby="skills-title">
+      <h2 id="skills-title">{t(lang, 'records.skills')}</h2>
+      <div class="sect__in"><p class="soft">{page.copy.evidence}</p><SkillList lang={lang} primary={page.skills.primary} familiar={page.skills.familiar} /></div>
+    </section>
+    <section id="documents" class="sect" aria-labelledby="documents-title">
+      <h2 id="documents-title">{t(lang, 'records.resumes')}</h2>
+      <div class="sect__in"><DocButtons documents={person.documents} /></div>
+    </section>
+  </div>
+  <ViewerMount lang={lang} />
+</DataLayout>
+
+<script>
+  import { initSectionJump } from '../../scripts/section-jump';
+  document.querySelectorAll<HTMLElement>('[data-section-jump]').forEach(initSectionJump);
+</script>
+
+<style>
+  .sitter { display: grid; align-items: end; gap: 2rem clamp(2.5rem, 6vw, 6.5rem); padding-top: clamp(2.5rem, 4.5vw, 4.5rem); }
+  .sitter .frame { width: min(100%, 15rem); }
+  .sitter h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+  .sitter__role { font-size: var(--fs-lead); line-height: 1.5; color: var(--ed-ink); }
+  .sitter__now { margin-top: 1rem; font-weight: 600; color: var(--ed-ink); }
+  .sitter :global(.actions) { gap: 0 1.75rem; margin-top: .25rem; }
+  .sitter :global(.docs) { margin-top: 1.5rem; }
+  /* where a row is too short for all of its links the first stands alone, so that none is left over */
+  @media (max-width: 59.99rem) { .sitter :global(.actions > :first-child) { flex-basis: 100%; } }
+  @media (max-width: 79.99rem) { .sitter:lang(en) :global(.actions > :first-child) { flex-basis: 100%; } }
+  @media (min-width: 40rem) { .sitter { grid-template-columns: 15rem minmax(0, 1fr); } }
+
+  /* the archive's index: how much there is of what, each number a way to it */
+  .index { margin-top: clamp(2.5rem, 5vw, 5rem); }
+  .index a { display: flex; align-items: baseline; gap: .4rem; min-height: var(--tap); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
+  @media (hover: hover) { .index a:hover { text-decoration: underline; } }
+  .index a:active { text-decoration: underline; }
+
+  .archive { --when: 10rem; }
+  .sect { padding-block: clamp(2.75rem, 4.5vw, 4.25rem); }
+  .sect > h2 { font-size: min(var(--fs-h2), 2.5rem); line-height: 1.3; }
+  .sect .sect__in { max-width: none; }
+  /* the line between two sections is the only one round a list */
+  .sect__in > :global(.rows > :first-child), ol.sect__in > :global(:first-child) { border-top: 0; padding-top: 0; }
+  .sect :global(.rows > :last-child) { border-bottom: 0; padding-bottom: 0; }
+  .sect :global(.tools dl) { border-bottom: 0; }
+  .sect__in > .soft { font-size: var(--fs-small); }
+
+  @media (min-width: 60rem) {
+    .sitter { grid-template-columns: var(--axis); }
+    .sitter .frame { width: 20rem; }
+    .sect { grid-template-columns: 14rem minmax(0, 1fr); }
+    .sect > h2 { position: sticky; top: calc(var(--nav-h) + 2rem); align-self: start; margin-top: -.25rem; }
+    .index ol { display: grid; grid-template-columns: repeat(7, auto); justify-content: space-between; border-block: 1px solid var(--ed-rule); }
+    .index a { flex-direction: column-reverse; gap: 0; padding-block: 1rem; }
+    .index a span { font-size: var(--fs-h2); line-height: 1.2; }
+  }
+  /* one axis for the whole page, the one of the room's head */
+  .sitter, .archive { --axis: minmax(20rem, 1fr) minmax(0, 1.75fr); }
+  @media (min-width: 72rem) { .sect { grid-template-columns: var(--axis); column-gap: clamp(2.5rem, 6vw, 6.5rem); } }
+
+  @media (max-width: 59.99rem) {
+    .index { position: sticky; top: var(--nav-h); z-index: 3; padding-inline: 0; border-block: 1px solid var(--ed-rule); background: var(--ed-bg); }
+    .index ol { display: flex; gap: 1.5rem; padding-inline: var(--edge); overflow-x: auto; scrollbar-width: none; }
+    .index a { align-items: center; outline-offset: -3px; }
+    .index a span { color: var(--ed-ink-2); }
+    .index [aria-current] { box-shadow: inset 0 -.3rem var(--ed-yellow); }
+    .archive :global(*) { scroll-margin-top: calc(var(--nav-h) + var(--tap) + 1.25rem); }
+  }
+  /* the red square of an award hangs in the gutter, so its name stands under the others */
+  @media (min-width: 48rem) { .archive :global(.won) { display: block; position: relative; } .archive :global(.won__mark) { position: absolute; left: -1.3rem; top: .1rem; } }
+  @media (max-width: 47.99rem) { .archive :global(.won) { column-gap: .25rem; } }
+  @media (forced-colors: active) { .index [aria-current] { text-decoration: underline; } }
+  @media print { .index, .sitter :global(.docs), .archive :global(.won__mark) { display: none; } .archive :global(.won) { display: block; } .sect { padding-block: 1.25rem; } .sect > h2 { position: static; break-inside: avoid; } .sect__in > .soft { break-after: avoid; } }
+</style>
