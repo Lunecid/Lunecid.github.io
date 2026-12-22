@@ -84,6 +84,7 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 .facts dt { font-size: var(--fs-meta); color: var(--hud-muted); }
 .facts dd { margin-top: .15rem; font-weight: 700; line-height: 1.45; }
 @media (max-width: 29.99rem) { .facts { grid-template-columns: 1fr 1fr; } .facts > div { padding-block: .75rem .85rem; } }
+@media (max-width: 23.99rem) { .facts { grid-template-columns: minmax(0, 1fr); } } /* half of it is too narrow for a long word */
 
 /* ── a work's page beside the library's list (LibraryFrame sets --main-edge) ── */
 .work { padding-inline: var(--main-edge); }

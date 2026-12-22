@@ -5,7 +5,7 @@
 
 /** One character of the text, never half of an entity Markdown writes ("&lt;"). */
 const CHAR = '[^\\s&;<>]';
-const SIGN = ' (?:[=<>≥≤×÷±+−]|&lt;|&gt;) ';
+const SIGN = ' (?:[=<>≥≤×÷±]|[+−](?! \\()|&lt;|&gt;) ';
 const JOINTS = [
   '[)\\]%”’][가-힣]', // a closing mark and the particle after it: "(Riot API)만으로", "20%에서"
   '[^\\s·]·(?=\\S)', // a middot between two words stays with the first: "신호등·횡단보도"
@@ -13,6 +13,7 @@ const JOINTS = [
   `© ${CHAR}`, // the sign and its owner: "© OpenStreetMap"
   '(?<=\\d)–\\d', // a range: "30–35m"
   `${CHAR}${SIGN}(?:${CHAR}${SIGN})*${CHAR}`, // a formula: "t = −4.8485", "1 < p < 2"
+  `${CHAR} [+−](?= \\()`, // a sum turns after its sign when a bracket follows: "α·BiGRU +" / "(1 − α)·LightGBM"
   `${CHAR}=${CHAR}`, // a key and what it stands for: "0=일반 주거지역"
   '(?:그림|표|Figures?|Figs?\\.|Table) \\d', // a figure's number: "그림 1"
   '\\d (?:m|km|cm|s|ms|px|KB|MB|GB)\\b', // a value and its unit: "300 m"

@@ -25,6 +25,8 @@ const next = open[(open.findIndex((work) => work.id === current) + 1) % open.len
   .next__t span { display: block; font-size: var(--fs-small); color: var(--hud-muted); }
   .next__t b { font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); color: var(--hud-strong); }
   .next__go { padding-right: .75rem; font-size: var(--fs-h3); color: var(--accent-deep); }
+  /* a small picture, so that a long word of the title fits beside it */
+  @media (max-width: 29.99rem) { .next { gap: 0 .75rem; } .next__pic { width: 4.5rem; } .next__go { padding-right: 0; } }
   @media (hover: hover) { .next:hover { background: var(--gp-k3); } }
   .next:active { background: var(--gp-k3); }
   @media print { .next { display: none; } }

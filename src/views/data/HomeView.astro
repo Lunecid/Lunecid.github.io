@@ -11,6 +11,7 @@ import AucCells from '../../components/museum/AucCells.astro';
 import FirstRoom from '../../components/museum/FirstRoom.astro';
 import RoomTitle from '../../components/museum/RoomTitle.astro';
 import Work from '../../components/museum/Work.astro';
+import Unbroken from '../../components/research/Unbroken.astro';
 import oil from '../../assets/scene/oil-data.webp';
 import photo from '../../assets/photo/photo-id.webp';
 import type { Lang } from '../../i18n/ui';
@@ -120,7 +121,7 @@ const schools = educationSteps(resume, lang);
         <h3 class="t3">{paper.data.shortTitle?.[lang] ?? paper.data.title}</h3>
         <p class="study__talk">{copy.research.talk}</p>
         <p>{copy.research.text}</p>
-        <p class="study__note">{copy.research.data}</p>
+        <p class="study__note"><Unbroken text={copy.research.data} /></p>
         <p class="study__note">{counted(copy.research.cells.replace('%q', String(CHANCE_AUC)), AUC_CELL)}</p>
         <a class="go" href={pageHref(paper.data.caseStudy ?? BASE_PATH.research, ctx)}>{copy.research.read}&nbsp;<span aria-hidden="true">→</span></a>
       </div>

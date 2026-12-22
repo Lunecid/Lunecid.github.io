@@ -54,5 +54,7 @@ const TILES: Partial<Record<GameId, ImageMetadata | string>> = {
   .favs__tile :is(img, :global(img)) { width: 100%; height: 100%; object-fit: cover; }
   @media (max-width: 69.99rem) { .favs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
   @media (max-width: 47.99rem) { .favs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* a name may use the gap beside its tile: "Hearthstone" is wider than a third of a small phone */
+  @media (max-width: 23.99rem) { .favs li { margin-inline: -.4rem; } .favs__tile { margin-inline: .4rem; } }
   @media print { .favs > * { break-inside: avoid; } .favs__tile { outline: 0; print-color-adjust: exact; } } /* a white drawing needs its dark ground */
 </style>

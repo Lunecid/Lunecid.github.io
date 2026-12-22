@@ -14,7 +14,7 @@ describe('atJoints: where a line must not turn', () => {
     ['the copyright sign and its owner', 'base map © OpenStreetMap contributors', ['© O']],
     ['a range', '(95% CI 0.004–0.012; 2018–2019), 30–35m', ['–0', '–2', '–3']],
     ['a formula', 't = −4.8485, p < 0.0001, (0.05 ÷ 10 = 0.005), 1 < p < 2이면', ['t = −', 'p < 0', '5 ÷ 1', '0 = 0', '1 < p < 2']],
-    ['a sum', 'g·(7-day mean) + (1 − g)·(previous day)', ['g·', '7-d', ') + (', '1 − g', ')·']],
+    ['a sum, which turns after its sign when a bracket follows', 'g·(7-day mean) + (1 − g)·(previous day)', ['g·', '7-d', ') +', '1 − g', ')·']],
     ['a key and what it stands for', '군집 0=일반 주거지역, 3=주거·교통 허브', ['0=일', '3=주', '거·']],
     ['the number of a figure', '(그림 1, 2) and Figure 2, Fig. 3, Table 1', ['그림 1', 'Figure 2', 'Fig. 3', 'Table 1']],
     ['a value and its unit', 'within 300 m of 24 schools, 10 s', ['0 m', '0 s']],

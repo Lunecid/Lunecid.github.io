@@ -76,7 +76,7 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
       <p class="title__role">{copy.role}</p>
       <h1 id="home-name">{person.name[lang]}</h1>
       <p class="title__tag">{identity.tagline.split(/(?<=[,;:]) /).map((clause) => <><span>{clause}</span> </>)}</p>
-      <p class="title__now">{middotLine(identity.status.split(' · ').map(glue))}</p>
+      <p class="title__now">{identity.status.split(' · ').map((part, i, all) => <><span>{part}{i < all.length - 1 && '\u00a0·'}</span> </>)}</p>
       <div class="title__menu"><TitleMenu label={copy.menu.label} items={menu} /></div>
     </div>
     {credit && <p class="title__credit">{creditParts(credit).map((part) => <><span>{part}</span> </>)}</p>}
@@ -127,8 +127,8 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
   .title h1 { margin: .35rem 0 1rem -.04em; font-size: var(--fs-hero); font-weight: 900; line-height: 1; letter-spacing: var(--ls-title); color: var(--hud-strong); }
   .title h1:lang(en) { font-size: clamp(3rem, 1.2rem + 5.4vw, 6.25rem); }
   .title__tag { font-size: var(--fs-lead); line-height: 1.65; }
-  /* the line breaks after its comma, never inside a clause that fits */
-  .title__tag span { display: inline-block; }
+  /* a line breaks after the clause, never inside one that fits */
+  :is(.title__tag, .title__now) span { display: inline-block; }
   .title__now { margin-top: .75rem; font-size: var(--fs-small); color: var(--hud-muted); }
   .title__menu { margin-top: 2rem; }
   .title__credit { position: absolute; right: var(--edge); bottom: 1rem; max-width: 26rem; padding: .35rem .6rem; background: var(--gp-veil-1); font-size: var(--fs-min); line-height: 1.5; text-align: right; color: var(--hud-muted); }

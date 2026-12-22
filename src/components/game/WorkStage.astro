@@ -48,7 +48,7 @@ const size = picture ? sourceSize(picture.src) : null;
   .stage__over .screen__face { overflow: visible; background: none; }
   .stage__over :global(:is(video, button)) { pointer-events: auto; }
   .stage__over :global(.figvid) { position: static; }
-  .stage__over :global(.figvid__play) { left: 50%; top: calc(100% + .6rem); transform: translateX(-50%); }
+  .stage__over :global(.figvid__play) { left: 50%; top: calc(100% + .6rem); width: max-content; transform: translateX(-50%); }
   .stage__cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 0 2rem; padding-inline: var(--main-edge); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--hud-muted); }
   .stage__cap p { max-width: 46rem; padding-block: .75rem; }
   .stage__cap b { color: var(--hud-text); }

@@ -20,11 +20,11 @@ const { width, height } = sourceSize(src);
 const wide = fit === 'cover' ? Math.max(1, width / height / 1.6) : 1;
 const drawn = sizes.replace(/([\d.]+)vw/g, (_, slot: string) => `${(Number(slot) * wide).toFixed(1)}vw`);
 // the quiet line leaves out what the line of the feat says anyway (a venue, the place that gave the prize); a short part
-// of it (a date) never breaks
+// of it (a date) never breaks; a Korean letter is as wide as two Latin ones
 const plain = (text: string): string => text.replaceAll('\u00a0', ' ');
 const feat = ` ${plain(work.feat?.text ?? '')} `;
 const parts = work.from.split(/\s· /).filter((part) => !feat.includes(` ${plain(part)} `));
-const from = middotLine(parts.map((part) => (part.length > 30 ? part : glue(part)))).replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
+const from = middotLine(parts.map((part) => (part.replace(/[가-힣]/g, '가가').length > 30 ? part : glue(part)))).replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
 ---
 <article class="cover">
   <span class:list={['cover__pic', { 'cover__pic--fill': fit === 'cover' }]}>

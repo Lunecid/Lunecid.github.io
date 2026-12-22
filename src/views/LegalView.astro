@@ -62,7 +62,7 @@ const meta = PAGE_META[doc][lang];
   /* The notices never scroll sideways: a scroller would need a tab stop, a role and a name. */
   .legal :global(table) { table-layout: fixed; }
   .legal :global(:is(th, td)) { padding-block: .7rem; overflow-wrap: anywhere; } /* a row is a touch target high */
-  .legal :global(th:nth-child(1)) { width: 22%; }
+  .legal :global(th:nth-child(1)) { width: 25%; }
   .legal :global(th:nth-child(2)) { width: 50%; }
   .legal :global(:is(th, td):not(:last-child)) { padding-right: 1.75rem; }
   .legal :global(td:first-child) { font-weight: 700; }
