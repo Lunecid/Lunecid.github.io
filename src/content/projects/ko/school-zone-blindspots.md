@@ -21,7 +21,7 @@ cover:
   label: 'RISK HEATMAP'
   # P-07 F-042: the alt's first sentence and the legend of the marks this picture shows (no new fact).
   caption:
-    ko: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점.'
+    ko: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점 · 배경 지도 © OpenStreetMap 기여자.'
     en: 'Heatmap of predicted child-pedestrian accident probability across Busan road points. Colour: predicted accident probability (teal low → red/black high) · red dots: recorded accidents.'
 figures:
   - src: '../../../assets/projects/school-zone-blindspots/spatial-cv-blocks.webp'
@@ -30,15 +30,15 @@ figures:
     inlineAfter: '그림 1'
   - src: '../../../assets/projects/school-zone-blindspots/false-positive-areas.webp'
     alt: '부산 전역 위양성 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 빨간 점: 실제 사고 지점. 사고 기록은 없지만 고위험으로 예측된 지역이 붉게 보입니다.'
-    caption: '사고 기록은 없지만 모델이 고위험으로 본 지역. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점.'
+    caption: '사고 기록은 없지만 모델이 고위험으로 본 지역. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점 · 배경 지도 © OpenStreetMap 기여자.'
     inlineAfter: '그림 2'
   - src: '../../../assets/projects/school-zone-blindspots/gupo-existing-zone.webp'
     alt: '구포동 일대 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 분홍 선: 기존 어린이 보호구역이 고위험 지역과 겹칩니다.'
-    caption: '구포동: 이미 보호구역인 곳을 모델도 고위험으로 평가했습니다. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 분홍 선: 기존 어린이 보호구역.'
+    caption: '구포동: 이미 보호구역인 곳을 모델도 고위험으로 평가했습니다. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 분홍 선: 기존 어린이 보호구역 · 배경 지도 © OpenStreetMap 기여자.'
     inlineAfter: '그림 3'
   - src: '../../../assets/projects/school-zone-blindspots/yeonsan-unprotected.webp'
     alt: '연산동 일대 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음). 분홍 선 보호구역은 거의 없습니다.'
-    caption: '연산동: 위험도는 높지만 보호구역이 거의 없는 곳. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 분홍 선: 기존 어린이 보호구역.'
+    caption: '연산동: 위험도는 높지만 보호구역이 거의 없는 곳. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 분홍 선: 기존 어린이 보호구역 · 배경 지도 © OpenStreetMap 기여자.'
     inlineAfter: '그림 4'
 links:
   github: 'https://github.com/Lunecid/busan-school-zone-blindspots'
