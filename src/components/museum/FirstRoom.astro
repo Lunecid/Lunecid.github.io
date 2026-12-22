@@ -27,12 +27,13 @@ interface Props {
 }
 const { works, copy } = Astro.props;
 // The page's largest picture on a phone, in two sizes. WebP: AVIF turns the wall two steps yellower than the page beside it.
-const tall = await getImage({ src: roomTall, widths: [760, roomTall.width], format: 'webp', quality: 82 });
+// The numbers are written out: reading roomTall.width would publish the unused original too.
+const tall = await getImage({ src: roomTall, widths: [760, 1170], format: 'webp', quality: 82 });
 ---
 <div class="set" data-hung>
   <div class="hang">
     <picture class="hang__pic">
-      <source media="(max-width: 59.99rem)" type="image/webp" srcset={tall.srcSet.attribute} sizes="(min-width: 48rem) 52vw, 100vw" width={roomTall.width} height={roomTall.height} />
+      <source media="(max-width: 59.99rem)" type="image/webp" srcset={tall.srcSet.attribute} sizes="(min-width: 48rem) 52vw, 100vw" width={tall.attributes.width} height={tall.attributes.height} />
       <Image src={room} alt={works[0]!.alt} width={2400} format="webp" quality={88} loading="eager" fetchpriority="high" data-hung-room />
     </picture>
     <div class="opening">
