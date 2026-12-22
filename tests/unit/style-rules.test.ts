@@ -1,13 +1,15 @@
-// Style guards of contract §5.16. Scans every src/**/*.css file whole and the <style> blocks and style="…"
-// attributes of every src/**/*.astro file present when the test runs. .ts/.tsx files are not scanned for
-// transitions, keyframes or font sizes (Motion transition objects are JS; island CSS lives in sibling .css files).
+// Rules every stylesheet keeps: what may move and for how long, the smallest text, tracking, hover, layers. Scans every
+// src/**/*.css file whole and the <style> blocks and style="…" attributes of every src/**/*.astro file present when the
+// test runs. .ts/.tsx files are not scanned (Motion transition objects are JS; island CSS lives in sibling .css files).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const GLOBAL_STYLES = ['src/styles/tokens.css', 'src/styles/base.css', 'src/styles/hud.css', 'src/styles/read.css'];
+const GLOBAL_STYLES = ['src/styles/tokens.css', 'src/styles/base.css', 'src/styles/game.css', 'src/styles/museum.css'];
+/** The two places that set large headings a little tighter than their faces' own spacing (values: tests/unit/tokens.test.ts). */
+const TIGHT_HEADINGS = new Set(['var(--ls-title)', 'var(--ls-serif)']);
 const ALLOWED_TRANSITIONS = new Set(['transform', 'opacity', 'color', 'background-color', 'border-color', 'outline-color', 'text-decoration-color']);
 const KEYFRAME_PROPS = new Set(['transform', 'opacity']);
 const TIMING = /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end|allow-discrete|normal)$/;
@@ -206,7 +208,7 @@ function scanSource(file: string, text: string): Violation[] {
     }
     if (prop === 'letter-spacing') {
       const px = value.startsWith('var(') ? minPx(value) : null;
-      if (value.startsWith('-') || /^calc\(\s*-/.test(value) || (px !== null && px < 0)) add('letter-spacing', `${prop}: ${value}`);
+      if (!TIGHT_HEADINGS.has(value) && (value.startsWith('-') || /^calc\(\s*-/.test(value) || (px !== null && px < 0))) add('letter-spacing', `${prop}: ${value}`);
     }
     if (prop === 'font-weight' || prop === 'font') {
       const w = prop === 'font' ? shorthandWeight(value) : /^\d+$/.test(value) ? Number(value) : value === 'lighter' ? 100 : null;
@@ -236,12 +238,9 @@ function violationsOf(rule: string): Violation[] {
 }
 
 
-// F-030 (P-11): px font-size literals. Type sizes come from the rem tokens of tokens.css (--fs-*); a px literal in a
-// font-size or font declaration is allowed only where PX_FONT_BASELINE lists it. The baseline is the count P2 left
-// (P-11 applied): it only shrinks, never grows. Exempt: tokens.css (it defines the scale) and the membership card's
-// Anton title (a printed-card lettering sized to its card box, not body type).
+// Type sizes come from the rem tokens of tokens.css (--fs-*) or are rem themselves, so the reader's own text size scales
+// them; a px literal in a font-size or font declaration never does. tokens.css itself is not read here.
 const PX_FONT_EXEMPT_FILES = new Set(['src/styles/tokens.css']);
-const PX_FONT_EXEMPT_RULES: { file: string; selector: string }[] = [{ file: 'src/components/player-log/MembershipCard.astro', selector: '.mcard__title' }];
 /** "<selector> | <size>" for every font-size / font declaration of a file whose size carries a px literal. */
 function pxFontSizes(file: string, text: string): string[] {
   if (PX_FONT_EXEMPT_FILES.has(file)) return [];
@@ -249,7 +248,6 @@ function pxFontSizes(file: string, text: string): string[] {
   const out: string[] = [];
   for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
     const selector = m[1].trim().replace(/\s+/g, ' ');
-    if (PX_FONT_EXEMPT_RULES.some((x) => x.file === file && x.selector === selector)) continue;
     for (const { prop, value } of declarations(`{${m[2]}}`)) {
       if (prop !== 'font-size' && prop !== 'font') continue;
       const size = prop === 'font' ? shorthandSize(value) : value;
@@ -258,33 +256,6 @@ function pxFontSizes(file: string, text: string): string[] {
   }
   return out.sort();
 }
-
-const PX_FONT_BASELINE_MAX = 66; // 70 -> 66: the game cards' titles share one rem size (1.25rem); owner 2026-11-28: 74 -> 71, the hero job-fit link and the job-fit table are gone; owner 2026-12-10: 71 -> 70, the education rows' 16px degree became the lineup's --fs-small
-const PX_FONT_BASELINE: Record<string, string[]> = {
-  'src/components/data/DataNav.astro': ['.data-nav__name | 20px'],
-  'src/components/home/HelloProfile.astro': ['.hello__title | 32px', '.hello__title | 40px'],
-  'src/components/hud/AchievementHost.css': ['.ach-toast__close | 18px'],
-  'src/components/hud/CrtIntro.astro': ['.crt__caption | clamp(28px, 5.2vw, 56px)', '.crt__start | clamp(14px, 2.3vw, 22px)'],
-  'src/components/hud/Hero.astro': ['.hero__chip-face | 13px'],
-  'src/components/hud/HudNav.astro': ['.hud-nav__bar | 13px', '.hud-nav__list a | 16px', '.hud-nav__toggle | 13px'],
-  'src/components/hud/MainMenu.astro': ['.mm__cap | 14px', '.mm__link | 18px', '.mm__link | 20px'],
-  'src/components/player-log/AchievementMeter.astro': ['.ach-meter__count | clamp(28px, 3vw, 40px)', '.ach-meter__note | 14px'],
-  'src/components/player-log/FavoriteTiles.astro': ['.fav-tile__cap strong | 16px', '.fav-tile__cap strong | 20px', '.fav-tile__kicker | 12px'],
-  'src/components/player-log/MembershipCard.astro': ['.mcard__band | 12px', '.mcard__field dd | 15px', '.mcard__field dt | 13px', '.mcard__sticker | 12px', '.mcard__sticker | 13px', '.mcard__title small | 13px'],
-  'src/components/player-log/SiteAchievementList.astro': ['.site-ach__desc | 15px', '.site-ach__hint | 14px', '.site-ach__note, .site-ach__nojs | 14px', '.site-ach__progress | 15px'],
-  'src/components/projects/ProjectAudience.astro': ['.audience__text | 16px'],
-  'src/components/projects/ProjectCartridge.astro': ['.cart__plate-id | 13px', '.cart__plate-id | 16px', '.cart__plate-period | 13px', '.cart__plate-tag | 13px', '.cart__sticker | 12px', '.cart__summary | 13px'],
-  'src/components/records/CredentialList.astro': ['.creds__primary | 16px'],
-  'src/components/records/ProjectSummaryList.astro': ['.psum__summary | 16px'],
-  'src/components/records/RecordsHead.astro': ['.rhead__hello | 28px', '.rhead__hello | 34px', '.rhead__hello | 40px', '.rhead__hello | min(34px, 9svh)', '.rhead__hello | min(40px, 9svh)'],
-  'src/components/research/InProgressList.astro': ['.progress-list__body | 16px'],
-  'src/components/research/PaperSheet.astro': ['.paper__title | 24px'],
-  'src/components/research/PublicationItem.astro': ['.pub__tldr | 16px'],
-  'src/islands/CharacterStage.css': ['.char-stage__btn | 13px'],
-  'src/islands/FavoriteGames.css': ['.fg-acct__badges li | 12px', '.fg-acct__hd | 12px', '.fg-acct__nm | 22px', '.fg-acct__row dd | 18px', '.fg-acct__row | 14px', '.fg-acct__src | 12px', '.fg-acct__sub | 12px', '.fg__tab b | 15px', '.fg__tab small | 12px', '.fg__title | 34px', '.fg__title | 40px', '.fg__title | 46px', '.fg__why | 16px'],
-  'src/islands/ImageViewer.css': ['.image-viewer__cap | 14px', '.image-viewer__close | var(--fs-label, 12px)', '.image-viewer__close-x | 18px', '.image-viewer__counter | 13px', '.image-viewer__nav | 18px', '.image-viewer__strip | var(--fs-label, 12px)'],
-  'src/views/LegalView.astro': ['.legal :global(td:first-child) | 16px'],
-};
 
 type NestedRule = { selector: string; body: string; at: string[] };
 /** Every style rule with the preludes of the at-rules around it (@media, @supports, …); @keyframes bodies are skipped. */
@@ -315,7 +286,7 @@ function nestedRules(css: string): NestedRule[] {
 }
 
 // Hover styles belong to hover-capable pointers: on a touch screen a :hover rule outside @media (hover: hover) sticks
-// after a tap. HOVER_OUTSIDE_BASELINE lists the rules that still sit outside; it only shrinks.
+// after a tap.
 const HOVER_PROPS = new Set(['color', 'background', 'background-color', 'border', 'border-color', 'outline-color', 'text-decoration', 'text-decoration-color', 'transform']);
 const HOVER_MEDIA = /\(\s*hover\s*:\s*hover\s*\)/;
 /** Selectors of the :hover rules of a file that change colour, border, transform or a custom property outside (hover: hover). */
@@ -328,8 +299,6 @@ function hoverOutsideMedia(file: string, text: string): string[] {
   }
   return out.sort();
 }
-const HOVER_OUTSIDE_BASELINE_MAX = 0;
-const HOVER_OUTSIDE_BASELINE: Record<string, string[]> = {};
 
 // Durations come from the --dur-* tokens. DURATION_LITERAL_BASELINE lists the literal durations that remain; it only
 // shrinks. Delays are not checked (staggers are local choreography); 0s/0ms is not a duration to tokenise.
@@ -349,10 +318,9 @@ function literalDurations(file: string, text: string): string[] {
   }
   return out.sort();
 }
-// What remains is owned elsewhere: the CRT intro's timeline (frozen), the account dialog and the achievement meter's pop.
-const DURATION_LITERAL_BASELINE_MAX = 15;
+// What remains is the account dialog's own timeline.
+const DURATION_LITERAL_BASELINE_MAX = 8;
 const DURATION_LITERAL_BASELINE: Record<string, string[]> = {
-  'src/components/hud/CrtIntro.astro': ['.crt__bar i | .2s', '.crt__bar | .12s', '.crt__caption | .12s', '.crt__flash | .18s', '.crt__screen | .18s', '.crt__start | .12s'],
   'src/islands/AccountLinks.css': [
     '.acct-dlg | 150ms',
     '.acct-dlg::backdrop, .acct-dlg[data-state="closing"]::backdrop | 150ms',
@@ -365,7 +333,7 @@ const DURATION_LITERAL_BASELINE: Record<string, string[]> = {
   ],
 };
 
-/** The PX_FONT_BASELINE check for another per-file baseline: no new entry, no entry gone without being deleted. */
+/** A per-file list that only shrinks: no new entry, no entry gone without being deleted. */
 function expectShrinkingBaseline(name: string, actual: Record<string, string[]>, baseline: Record<string, string[]>, max: number, hint: string) {
   for (const file of new Set([...Object.keys(actual), ...Object.keys(baseline)])) {
     const got = actual[file] ?? [];
@@ -395,13 +363,9 @@ describe('style rules over src/**', () => {
     expect(violationsOf('transition-property')).toEqual([]);
   });
 
-  it('the chooser sheets name will-change only on its two file layers (a scoped exception: the opening re-rasters the printout otherwise)', () => {
-    const found = ['src/styles/chooser.css', 'src/styles/chooser-exit.css'].flatMap((file) =>
-      nestedRules(stripComments(read(file)))
-        .filter((r) => /(^|[;\s])will-change\s*:/.test(r.body))
-        .map((r) => `${file} | ${[...r.at, r.selector].join(' ')} | ${/will-change\s*:\s*([^;]+)/.exec(r.body)![1]!.trim()}`),
-    );
-    expect(found).toEqual(['src/styles/chooser.css | .file--game | transform', 'src/styles/chooser.css | .file--data | transform']);
+  it('no will-change: a layer kept in memory for a movement that lasts a moment', () => {
+    const found = repo().files.filter((f) => nestedRules(scannedCss(f, read(f))).some((r) => /(^|[;\s])will-change\s*:\s*(?!auto)/.test(r.body)));
+    expect(found).toEqual([]);
   });
 
   it('keyframes use only transform and opacity', () => {
@@ -416,72 +380,21 @@ describe('style rules over src/**', () => {
     expect(violationsOf('font-size')).toEqual([]);
   });
 
-  it('F-030: px font-size literals only where the shrinking baseline lists them (tokens.css and the Anton card title exempt)', () => {
-    const files = walk(join(ROOT, 'src')).filter((f) => /\.(css|astro)$/.test(f));
-    expect(files).toEqual(expect.arrayContaining(GLOBAL_STYLES));
-    const actual = Object.fromEntries(files.map((f) => [f, pxFontSizes(f, read(f))] as const).filter(([, list]) => list.length > 0));
-    if (process.env.PRINT_PX_FONT_BASELINE) console.log(JSON.stringify(actual, null, 2));
-    for (const file of new Set([...Object.keys(actual), ...Object.keys(PX_FONT_BASELINE)])) {
-      const got = actual[file] ?? [];
-      const allowed = [...(PX_FONT_BASELINE[file] ?? [])].sort();
-      const extra = got.filter((x, i) => got.indexOf(x) === i && got.filter((y) => y === x).length > allowed.filter((y) => y === x).length);
-      const gone = allowed.filter((x, i) => allowed.indexOf(x) === i && allowed.filter((y) => y === x).length > got.filter((y) => y === x).length);
-      expect(extra, `${file}: new px font sizes; use a --fs-* token`).toEqual([]);
-      expect(gone, `${file}: literals gone; delete them from PX_FONT_BASELINE (it only shrinks)`).toEqual([]);
-    }
-    const total = Object.values(PX_FONT_BASELINE).reduce((n, list) => n + list.length, 0);
-    expect(total, 'PX_FONT_BASELINE_MAX only goes down').toBeLessThanOrEqual(PX_FONT_BASELINE_MAX);
-    // DataNav's name keeps its px size (no type token is 20px); the editorial <pre> takes --fs-meta, the 14px token.
-    expect(stripComments(read('src/styles/editorial.css'))).toMatch(/article\.ed-prose pre \{[^}]*font-size: var\(--fs-meta\)/);
-    expect(PX_FONT_BASELINE['src/components/data/DataNav.astro']).toContain('.data-nav__name | 20px');
-    // Exemptions: tokens.css is never listed; the Anton card title keeps its px sizes without an entry.
-    expect(Object.keys(PX_FONT_BASELINE)).not.toContain('src/styles/tokens.css');
-    expect(stripComments(read('src/components/player-log/MembershipCard.astro'))).toMatch(/\.mcard__title\s*\{[^}]*font-size:\s*\d+px/);
-    expect((PX_FONT_BASELINE['src/components/player-log/MembershipCard.astro'] ?? []).some((x) => x.startsWith('.mcard__title |'))).toBe(false);
+  it('no px font size: every text follows the reader\'s own text size', () => {
+    expect(scanAll(pxFontSizes)).toEqual({});
   });
 
-  it('Z1: hover colour, border and transform rules sit inside @media (hover: hover) (shrinking baseline)', () => {
-    const actual = scanAll(hoverOutsideMedia);
-    if (process.env.PRINT_HOVER_BASELINE) console.log(JSON.stringify(actual, null, 2));
-    expectShrinkingBaseline('HOVER_OUTSIDE_BASELINE', actual, HOVER_OUTSIDE_BASELINE, HOVER_OUTSIDE_BASELINE_MAX, 'new :hover rules outside @media (hover: hover); move them inside and add an :active press state');
+  it('hover colour, border and transform rules sit inside @media (hover: hover)', () => {
+    expect(scanAll(hoverOutsideMedia)).toEqual({});
   });
 
-  it('Z1: transition and animation durations are var(--dur-*) or 0 (shrinking baseline)', () => {
+  it('transition and animation durations are var(--dur-*) or 0 (shrinking baseline)', () => {
     const actual = scanAll(literalDurations);
     if (process.env.PRINT_DURATION_BASELINE) console.log(JSON.stringify(actual, null, 2));
     expectShrinkingBaseline('DURATION_LITERAL_BASELINE', actual, DURATION_LITERAL_BASELINE, DURATION_LITERAL_BASELINE_MAX, 'new literal durations; use a --dur-* token');
   });
 
-  it('F-030: item titles are set in --fs-sub', () => {
-    const TITLES: [string, string][] = [
-      ['src/components/records/EducationLineup.astro', '.lineup__school'],
-      ['src/components/records/ProjectSummaryList.astro', '.psum__title'],
-      ['src/components/records/AwardList.astro', '.award__title'],
-      ['src/components/research/InProgressList.astro', '.progress-list__name'],
-      ['src/components/research/PublicationItem.astro', '.pub__title'],
-      ['src/components/research/InterestCards.astro', '.interests__title'],
-      ['src/components/home/ResearchHighlight.astro', '.paper__title'],
-      ['src/components/home/ResearchHighlight.astro', '.rh-ed__title'],
-      ['src/components/player-log/SiteAchievementList.astro', '.site-ach__title'],
-      ['src/styles/editorial.css', ':root[data-variant="data"] .ed-item__title'],
-    ];
-    for (const [file, selector] of TITLES) {
-      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const body = new RegExp(`(?:^|[}\\s])${escaped}\\s*\\{([^}]*)\\}`).exec(stripComments(read(file)))?.[1];
-      expect(body, `${selector} in ${file}`).toMatch(/font-size:\s*var\(--fs-sub\)/);
-    }
-  });
-
-  it('F-067: the cartridge has no colour literal; the membership card keeps its scoped --mc-* palette with an exemption note', () => {
-    const cart = scannedCss('src/components/projects/ProjectCartridge.astro', read('src/components/projects/ProjectCartridge.astro'));
-    expect(cart.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) ?? []).toEqual([]);
-    const card = read('src/components/player-log/MembershipCard.astro');
-    expect(card).toMatch(/--mc-\* is a scoped palette, exempt from the tokens-only colour rule/);
-    const literals = scannedCss('src/components/player-log/MembershipCard.astro', card).split(';').filter((d) => /#[0-9a-fA-F]{3,8}\b|\brgba?\(/.test(d));
-    for (const d of literals) expect(d.trim(), 'colour literals only in --mc-* declarations').toMatch(/^(?:[^{]*\{\s*)?--mc-[\w-]+:/);
-  });
-
-  it('no negative letter-spacing', () => {
+  it('no letter-spacing below zero except the two heading values', () => {
     expect(violationsOf('letter-spacing')).toEqual([]);
   });
 
@@ -489,64 +402,12 @@ describe('style rules over src/**', () => {
     expect(violationsOf('font-weight')).toEqual([]);
   });
 
-  it('--font-card only in MembershipCard.astro, --font-anton only in tokens.css and PlayerLogView.astro; --font-cover only in the chooser sheet (MO-23) and the game home hero, whose pages declare the face', () => {
-    const files = walk(join(ROOT, 'src')).filter((f) => /\.(css|astro|ts|tsx|mjs|js|md|mdx)$/.test(f));
-    expect(files).toEqual(expect.arrayContaining(GLOBAL_STYLES));
-    const cardUsers = files.filter((f) => read(f).includes('var(--font-card'));
-    const antonUsers = files.filter((f) => read(f).includes('--font-anton'));
-    expect(cardUsers.filter((f) => f !== 'src/components/player-log/MembershipCard.astro')).toEqual([]);
-    expect(antonUsers.filter((f) => f !== 'src/styles/tokens.css' && f !== 'src/views/PlayerLogView.astro')).toEqual([]);
-    expect(read('src/styles/tokens.css')).toMatch(/--font-card:\s*var\(--font-anton,/);
-    expect(read('src/styles/tokens.css')).toMatch(/--font-cover:\s*"SB Cover Display",/);
-    const coverUsers = files.filter((f) => read(f).includes('var(--font-cover'));
-    expect(coverUsers.sort()).toEqual(['src/components/hud/Hero.astro', 'src/styles/chooser.css']);
-  });
-
-  it('.prose max-width is the reading measure: 38em (ko) / 36em, about 66 characters (en) (P2-37)', () => {
-    const css = stripComments(read('src/styles/read.css'));
+  it('running text keeps the reading measure (38em, in English 36em), in one place for both versions', () => {
+    const css = stripComments(read('src/styles/prose.css'));
     expect(css).toMatch(/(^|\n)\.prose\s*\{[^}]*max-width:\s*var\(--measure\)/);
-    // The centred band and the reading column centre the same measure.
-    expect(css).toMatch(/\.prose\.read, \.read-column\s*\{[^}]*calc\(50% - var\(--measure\) \/ 2\)/);
-    const tokens = stripComments(read('src/styles/tokens.css'));
-    expect(tokens).toMatch(/--measure:\s*38em/);
-    expect(tokens).toMatch(/:lang\(en\)\s*\{[^}]*--measure:\s*36em/);
-    // No component keeps the old 66ch English measure.
-    const stale = walk(join(ROOT, 'src')).filter((f) => /\.(css|astro)$/.test(f) && /max-width:\s*66ch/.test(read(f)));
+    for (const sheet of ['src/styles/game.css', 'src/styles/museum.css']) expect(read(sheet), sheet).toMatch(/^@import '\.\/prose\.css';/m);
+    const stale = repo().files.filter((f) => /max-width:\s*\d+ch/.test(read(f)));
     expect(stale).toEqual([]);
-  });
-
-  // P1-10: Hangul set directly in a mono HUD element (no .hud-label__ko-style wrapper) must switch to the
-  // sans font for :lang(ko) — JetBrains Mono's own space glyph widens multi-word Korean labels even though
-  // Hangul letterforms already fall back to Pretendard. Where the mono rule also tracked the text out with a
-  // positive letter-spacing, the :lang(ko) override must zero it too (spec §4 "Hangul letter-spacing 0").
-  const KO_MONO_TO_SANS: { file: string; selector: string; alsoZeroesTracking: boolean }[] = [
-    { file: 'src/styles/hud.css', selector: '.hud-label:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/styles/hud.css', selector: '.badge--tier:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/hud/MainMenu.astro', selector: '.mm__title:lang(ko)', alsoZeroesTracking: false },
-    { file: 'src/components/hud/MainMenu.astro', selector: '.mm__cap:lang(ko)', alsoZeroesTracking: false },
-    { file: 'src/components/hud/MainMenu.astro', selector: '.mm__hint:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/projects/ProjectCartridge.astro', selector: '.cart__tags li:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/hud/SiteFooter.astro', selector: '.site-footer__motion:lang(ko)', alsoZeroesTracking: false },
-    { file: 'src/components/hud/SiteFooter.astro', selector: '.site-footer__copy:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/hud/SiteFooter.astro', selector: '.site-footer__updated:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/hud/SiteFooter.astro', selector: '.site-footer a:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/hud/Hero.astro', selector: '.hero__credit-part:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/stats/StatsSummary.astro', selector: ':global(.stats__live-label:lang(ko))', alsoZeroesTracking: true },
-    { file: 'src/islands/FavoriteGames.css', selector: '.fg__tab small:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/islands/FavoriteGames.css', selector: '.fg__meta li:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/islands/FavoriteGames.css', selector: '.fg__credit:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/islands/CharacterStage.css', selector: '.char-stage__btn:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/research/AucOverallChart.astro', selector: '.chart__summary:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/components/hud/PlayerCard.astro', selector: '.player-card__class:lang(ko)', alsoZeroesTracking: true },
-    { file: 'src/styles/chooser.css', selector: '.file--game .toc:lang(ko)', alsoZeroesTracking: false },
-  ];
-  it.each(KO_MONO_TO_SANS)('$file $selector switches to the sans font for Korean', ({ file, selector, alsoZeroesTracking }) => {
-    const css = stripComments(read(file));
-    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const body = new RegExp(`${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1];
-    expect(body, `${selector} not found in ${file}`).toBeTruthy();
-    expect(body).toMatch(/font-family:\s*var\(--font-sans\)/);
-    if (alsoZeroesTracking) expect(body).toMatch(/letter-spacing:\s*0\b/);
   });
 });
 
@@ -557,7 +418,7 @@ describe('style scanner fixtures', () => {
     expect(scanSource('src/lib/fixture.ts', "export const css = 'transition: all 1s; font-size: 8px';")).toEqual([]);
   });
 
-  it('F-030 px font-size scan: px literals in font-size and the font shorthand; tokens, rem and the exemptions pass', () => {
+  it('px font-size scan: px literals in font-size and the font shorthand; tokens and rem pass', () => {
     const css = [
       '.a { font-size: 14px; }',
       '.b { font: 700 15px/1.3 var(--font-mono); }',
@@ -570,11 +431,10 @@ describe('style scanner fixtures', () => {
     ].join('\n');
     expect(pxFontSizes('fixture.css', css)).toEqual(['.a | 14px', '.a | 16px', '.b | 15px', '.c | clamp(28px, 5vw, 56px)', '.d | var(--fs-label, 12px)']);
     expect(pxFontSizes('src/styles/tokens.css', ':root { --x: 1px; } .a { font-size: 14px; }')).toEqual([]);
-    const card = '<style>.mcard__title { font-size: 31px; } .mcard__title small { font-size: 13px; }</style>';
-    expect(pxFontSizes('src/components/player-log/MembershipCard.astro', card)).toEqual(['.mcard__title small | 13px']);
+    expect(pxFontSizes('src/components/Fixture.astro', '<style>.t { font-size: 31px; }</style>')).toEqual(['.t | 31px']);
   });
 
-  it('Z1 scanner fixtures: hover outside/inside the media, :focus-within beside :hover, 150ms vs var(--dur-menu) vs 0s, delays ignored', () => {
+  it('hover and duration scan: hover outside/inside the media, :focus-within beside :hover, 150ms vs var(--dur-menu) vs 0s, delays ignored', () => {
     expect(hoverOutsideMedia('fixture.css', '.a:hover{color:red}')).toEqual(['.a:hover']);
     expect(hoverOutsideMedia('fixture.css', '@media (hover: hover){.a:hover{color:red}}')).toEqual([]);
     expect(hoverOutsideMedia('fixture.css', '@media (hover:hover) and (prefers-reduced-motion: reduce){.a:hover{transform:none}}')).toEqual([]);
@@ -625,6 +485,8 @@ describe('style scanner fixtures', () => {
       ['font: 600 var(--fs-label)/1.5 var(--font-mono)', '', null],
       ['letter-spacing: -.02em', 'letter-spacing', null],
       ['letter-spacing: var(--ls-label)', '', null],
+      ['letter-spacing: var(--ls-title)', '', null],
+      ['letter-spacing: calc(-1 * var(--ls-label))', 'letter-spacing', null],
       ['font-weight: 300', 'font-weight', null],
       ['font: 300 14px/1.5 var(--font-sans)', 'font-weight', null],
       ['font-weight: 400', '', null],

@@ -110,6 +110,9 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 @media (max-width: 59.99rem) { .sect { grid-template-columns: minmax(0, 1fr); gap: .6rem; } .sect h2 { font-size: var(--fs-h3); } }
 @media (max-width: 47.99rem) { .work__more > div { grid-template-columns: minmax(0, 1fr); padding-block: .5rem; } }
 
+/* the figure a "그림 N" link of the text leads to: its number is marked as picked */
+.fig:target figcaption b { box-shadow: 0 .2em var(--accent); }
+
 /* ── lists of rows with a line between them ── */
 .rows > * { padding-block: 1.1rem; border-top: 1px solid var(--hud-divider); }
 .rows > :last-child { border-bottom: 1px solid var(--hud-divider); }

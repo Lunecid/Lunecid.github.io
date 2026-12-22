@@ -42,8 +42,8 @@
 .soft { color: var(--ed-ink-2); }
 .num { font-variant-numeric: tabular-nums; }
 /* an award: a red square before the words, as the red squares of the years picture are awards */
-.ach { font-weight: 700; color: var(--ed-ink); }
-.ach::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .5em; background: var(--ed-red); }
+.ach { padding-left: 1.2em; font-weight: 700; text-indent: -1.2em; color: var(--ed-ink); }
+.ach::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .5em; background: var(--ed-red); print-color-adjust: exact; }
 .ach svg { display: none; }
 
 /* ── what you can press ── */
@@ -123,6 +123,9 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
   .sect { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 clamp(2rem, 4vw, 4rem); }
   .sect__in { max-width: 60rem; }
 }
+
+/* the figure a "그림 N" link of the text leads to: its number stands on the yellow line of "you are here" */
+.fig:target figcaption b { box-shadow: 0 .2em var(--ed-yellow); }
 
 /* ── lists of rows with a line between them ── */
 .rows > * { padding-block: 1.1rem; border-top: 1px solid var(--ed-rule); }

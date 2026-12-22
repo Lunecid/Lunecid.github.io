@@ -35,5 +35,5 @@ const { title, lead, tube = 'pink' } = Astro.props;
   /* on a phone the words cross the whole picture: the dark goes all the way */
   @media (max-width: 47.99rem) { .phead::before { background: linear-gradient(transparent 45%, var(--gp-k0)), linear-gradient(90deg, var(--gp-veil-2), var(--gp-veil-1)); } }
   @media (forced-colors: active) { .phead__street, .phead::before { display: none; } .phead h1::after { background: CanvasText; } }
-  @media print { .phead { min-height: 0; } .phead__street, .phead::before { display: none; } .phead h1 span { text-shadow: none; } .phead h1::after { display: none; } .phead__in { padding-block: 0 1rem; } }
+  @media print { .phead { min-height: 0; } .phead__street, .phead::before { display: none; } .phead h1 { color: var(--hud-strong); } .phead h1 span { text-shadow: none; } .phead h1::after { display: none; } .phead__in { padding-block: 0 1rem; } }
 </style>

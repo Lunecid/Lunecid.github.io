@@ -94,7 +94,7 @@ describe('version ids (src/variants/ids.ts)', () => {
   it('ids, prefixes, modules and page sets match spec §4.2/§4.3', () => {
     expect(VARIANT_IDS).toEqual(['game', 'data']);
     expect(VARIANT_PREFIX).toEqual({ game: '/game', data: '/data' });
-    expect(MODULE_IDS).toEqual(['characterArt', 'mainMenu', 'bgm', 'sfx', 'achievements', 'crtIntro', 'playerLog', 'audienceGame']);
+    expect(MODULE_IDS).toEqual(['mainMenu', 'bgm', 'sfx', 'achievements', 'playerLog', 'audienceGame']);
     expect(VARIANT_MODULES.game).toEqual([...MODULE_IDS]);
     expect(VARIANT_MODULES.data).toEqual([]);
     expect(VARIANT_STATIC_PATHS.game).toEqual(['/', '/research/', '/projects/', '/records/', '/player-log/']);

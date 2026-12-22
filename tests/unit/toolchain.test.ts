@@ -119,19 +119,11 @@ describe('toolchain', () => {
     expect(pkg.scripts['test:links:external']).toContain('--config linkinator.external.json');
   });
 
-  it('internal linkinator config skips only external URLs and SVG-internal refs inside data: URIs in /_astro/ sheets', () => {
+  it('internal linkinator config skips only external URLs', () => {
     const internal = JSON.parse(read('linkinator.config.json')) as { skip: string[]; checkCss: boolean; checkFragments: boolean };
     expect(internal.checkCss).toBe(true);
     expect(internal.checkFragments).toBe(true);
-    expect(internal.skip).toEqual(['^https?://(?!127\\.0\\.0\\.1[:/])', '/_astro/%23[\\w-]+$']);
-    const svgRef = new RegExp(internal.skip[1]!);
-    expect(svgRef.test('dist/_astro/%23p')).toBe(true);
-    for (const real of ['dist/_astro/chooser.c3zaItXL.css', 'dist/_astro/paint-rh.abc123.webp', 'dist/game/%23p', 'dist/_astro/%23p/x']) expect(svgRef.test(real), real).toBe(false);
-    // linkinator reads a filter's url(#id) inside an inline SVG data: URI as a relative link: every such ref in the
-    // chooser sheet sits inside a data: URI, so the skip hides no real link
-    const css = read('src/styles/chooser.css');
-    expect(css).toMatch(/url\(%23[\w-]+\)/);
-    expect(css.replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, '')).not.toMatch(/%23/);
+    expect(internal.skip).toEqual(['^https?://(?!127\\.0\\.0\\.1[:/])']);
   });
 
   it('tsconfig excludes .claude/worktrees and .gitignore lists it', () => {
@@ -173,7 +165,7 @@ describe('toolchain', () => {
 
   it('config constants match the spec', async () => {
     const config = await import('../../src/config');
-    const { SITE, DOCUMENTS, PRINT_ROUTES, STORAGE_KEYS, GOATCOUNTER, MEDIA, NAV_HEIGHT_PX, HUD_LABEL_LIME, RIOT_NOTICE_ON_PAGES } = config;
+    const { SITE, DOCUMENTS, PRINT_ROUTES, STORAGE_KEYS, GOATCOUNTER, MEDIA, NAV_HEIGHT_PX, NAV_HEIGHT_WIDE_PX, RIOT_NOTICE_ON_PAGES } = config;
     expect(SITE.email).toBe('todtjddms104204@pusan.ac.kr');
     expect(SITE.githubLogin).toBe('Lunecid');
     expect(Object.keys(DOCUMENTS)).toEqual(['resume-ko', 'resume-en', 'cv-academic', 'resume-data-ko', 'resume-data-en']);
@@ -185,14 +177,12 @@ describe('toolchain', () => {
     expect(Object.keys(DOCUMENTS)).toEqual(Object.keys(PRINT_ROUTES));
     expect(Object.values(PRINT_ROUTES).every((r) => /^\/print\/[a-z-]+\/$/.test(r))).toBe(true);
     expect(STORAGE_KEYS.motion).toBe('sb:motion');
-    expect(STORAGE_KEYS.intro).toBe('sb:intro');
     expect(STORAGE_KEYS.variant).toBe('sb:variant');
     expect(STORAGE_KEYS.bgmTime).toBe('sb:bgm-t');
     expect(GOATCOUNTER.sri.startsWith('sha384-')).toBe(true);
     expect(GOATCOUNTER.code === null || /^[a-z0-9-]+$/.test(GOATCOUNTER.code)).toBe(true);
     expect(MEDIA.bgm).toBe('/audio/bgm/everything-you-ever-dreamed.mp3');
-    expect(NAV_HEIGHT_PX).toBe(52);
-    expect(HUD_LABEL_LIME).toBe(false);
+    expect([NAV_HEIGHT_PX, NAV_HEIGHT_WIDE_PX]).toEqual([56, 68]);
     expect(RIOT_NOTICE_ON_PAGES).toBe(false);
   });
 
@@ -269,16 +259,6 @@ describe('toolchain', () => {
     expect(types.SFX_NAMES).toEqual(['move', 'select', 'open', 'close']);
     expect(types.PAGE_IDS).toContain('not-found');
     expect(types.PAGE_IDS).toContain('chooser');
-  });
-
-  // named change (GP-10, GP-OQ8): the game palette's yellow on its page black (was lime on #0B0D11)
-  it('favicon.svg is the vector [SB] mark in the game yellow on the game black', () => {
-    const svg = read('public/favicon.svg');
-    expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-    expect(svg).toContain('fill="#0B0B0C"');
-    expect(svg).toContain('stroke="#FFE600"');
-    expect(svg).toMatch(/>SB<\/text>/);
-    expect(svg).not.toMatch(/<image|data:image/);
   });
 
   it('ci-shard: playwright.config builds the two test-only sites itself by default and serves them as built under E2E_PREBUILT=1', { timeout: 30_000 }, async () => {

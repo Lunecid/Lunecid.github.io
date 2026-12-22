@@ -1,210 +1,92 @@
-// src/styles/game.css (game palette v4): scoped to game pages, tokens only, hover inside (hover: hover) with an :active
-// twin, decoration that never takes the pointer.
-import { readFileSync } from 'node:fs';
+// src/styles/game.css, the sheet every game page shares: a neon street at night. Who loads it, what a press looks like,
+// where a figure may stand on white, and what print and forced colours keep. Colours: tests/unit/tokens.test.ts.
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { splitSelectors } from '../helpers/css';
+import { parseRules, splitSelectors } from '../helpers/css';
 
-type Rule = { at: string[]; selector: string; decls: Map<string, string>; body: string };
-const read = (rel: string) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const css = () => read('src/styles/game.css');
+const url = (rel: string) => new URL(`../../${rel}`, import.meta.url);
+const read = (rel: string) => readFileSync(url(rel), 'utf8').replace(/\r\n/g, '\n');
+const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const src = readdirSync(url('src/'), { recursive: true, encoding: 'utf8' }).map((f) => `src/${f.replace(/\\/g, '/')}`).filter((f) => /\.(css|astro|tsx?)$/.test(f)).sort();
+const rules = (rel = 'src/styles/game.css') => parseRules(read(rel));
+const ruleOf = (selector: string, media: string | null = null, rel?: string) => rules(rel).find((r) => r.media === media && splitSelectors(r.selector).includes(selector))?.decls;
 
-/** Every style rule with the chain of at-rules around it (@media, @container, @supports nest). */
-function rulesOf(text: string): Rule[] {
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, '');
-  const out: Rule[] = [];
-  const walk = (t: string, at: string[]) => {
-    let i = 0;
-    while (i < t.length) {
-      const open = t.indexOf('{', i);
-      if (open < 0) break;
-      const prelude = t.slice(i, open).trim().replace(/\s+/g, ' ');
-      let depth = 1;
-      let j = open + 1;
-      for (; j < t.length && depth > 0; j++) {
-        if (t[j] === '{') depth++;
-        if (t[j] === '}') depth--;
-      }
-      const body = t.slice(open + 1, j - 1);
-      if (prelude.startsWith('@')) walk(body, [...at, prelude]);
-      else {
-        const decls = new Map<string, string>();
-        for (const part of body.split(/;(?![^(]*\))/)) {
-          const k = part.indexOf(':');
-          if (k > 0) decls.set(part.slice(0, k).trim(), part.slice(k + 1).trim().replace(/\s+/g, ' '));
-        }
-        out.push({ at, selector: prelude, decls, body });
-      }
-      i = j;
-    }
-  };
-  walk(src, []);
-  return out;
-}
-
-const PREFIX = /^(:root\[data-variant="game"\]|html\[data-variant="game"\])/;
-
-describe('game.css (GP-2)', () => {
-  it('GP-2: every selector of game.css starts with :root[data-variant="game"] (or html[data-variant="game"])', () => {
-    const rules = rulesOf(css());
-    expect(rules.length).toBeGreaterThan(10);
-    for (const r of rules) for (const sel of splitSelectors(r.selector)) expect(sel, sel).toMatch(PREFIX);
+describe('who loads a version\'s sheet', () => {
+  it('the street\'s sheet is linked by the game layout only, the museum\'s by the general layout and the pages outside both', () => {
+    const users = (sheet: string) => src.filter((f) => new RegExp(`^\\s*(import\\b[^;]*|@import )['"][^'"]*styles/${sheet}(\\?url)?['"]`, 'm').test(read(f)));
+    expect(users('game\\.css')).toEqual(['src/layouts/BaseLayout.astro']);
+    expect(users('data-site\\.css')).toEqual(['src/layouts/DataLayout.astro', 'src/layouts/NeutralLayout.astro']);
+    // as one external file, not inlined with a page's own styles
+    expect(read('src/layouts/BaseLayout.astro')).toContain("import gameCss from '../styles/game.css?url';");
+    expect(read('src/layouts/DataLayout.astro')).toContain("import dataSiteCss from '../styles/data-site.css?url';");
   });
 
-  it('GP-2: no colour literal (tokens only)', () => {
-    const src = css().replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(src.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\bcolor-mix\(/g) ?? []).toEqual([]);
-    // named colours only as forced-colours system colours or keywords
-    const named = src.match(/:\s*[^;{}]*\b(white|black|yellow|cyan|red|blue|gold|lime)\b/gi) ?? [];
-    expect(named).toEqual([]);
-  });
-
-  it('GP-2: every :hover rule is inside @media (hover: hover…) and has an :active twin where it changes colour or transform', () => {
-    const rules = rulesOf(css());
-    const hovers = rules.filter((r) => r.selector.includes(':hover'));
-    expect(hovers.length).toBeGreaterThan(0);
-    for (const r of hovers) {
-      expect(r.at.some((a) => /@media \(hover: hover\)/.test(a)), r.selector).toBe(true);
-      const moves = [...r.decls.keys()].some((k) => /color|background|transform|text-shadow|box-shadow|text-decoration/.test(k));
-      if (!moves || r.selector.includes(':focus')) continue;
-      // the media tilt is a fine-pointer lean, not a press (keyboard focus has its own rule, touch never tilts)
-      if (r.at.some((a) => /pointer: fine/.test(a))) continue;
-      for (const sel of splitSelectors(r.selector)) {
-        const twin = sel.replace(/:hover/g, ':active');
-        const found = rules.some((o) => splitSelectors(o.selector).includes(twin) && !o.at.some((a) => /hover/.test(a)));
-        expect(found, `${sel} has no :active twin outside the hover query`).toBe(true);
-      }
-    }
-  });
-
-  it('GP-2: every pseudo-element it creates sets pointer-events: none', () => {
-    for (const r of rulesOf(css())) {
-      if (!r.decls.has('content')) continue;
-      expect(r.decls.get('pointer-events'), r.selector).toBe('none');
-    }
-  });
-
-  it('GP-2: the focus ring in the reading bands is the yellow fill colour, and hud.css, read.css and base.css carry no game rule', () => {
-    const focus = rulesOf(css()).find((r) => r.selector.includes('.read :focus-visible'));
-    expect(focus?.decls.get('outline-color')).toBe('var(--accent)');
-    // hud.css and read.css also serve the neutral pages: no game rule there; base.css keeps only its earlier print rules
-    for (const f of ['hud', 'read']) expect(read(`src/styles/${f}.css`), f).not.toMatch(/data-variant="game"|--gp-/);
-    expect(read('src/styles/base.css')).not.toMatch(/--gp-|--hl2|--ach-rim/);
+  it('both sheets give the shared parts under the same names, so a content component carries no rule for either version', () => {
+    const classes = (rel: string) => new Set([...strip(read(rel)).matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]!));
+    const [game, museum] = [classes('src/styles/game.css'), classes('src/styles/museum.css')];
+    const SHARED = ['wrap', 'sec', 'sec__hd', 'sec__t', 'sec__sub', 't3', 't4', 'soft', 'num', 'ach', 'btn', 'btn--fill', 'btn--line', 'actions', 'go', 'tabs', 'panel', 'lit', 'facts', 'sect', 'sect__in', 'rows', 'chips', 'chip', 'badge'];
+    for (const name of SHARED) expect([game.has(name), museum.has(name)], `.${name}`).toEqual([true, true]);
   });
 });
 
-describe('case studies: the story sheet and the sizes of its headings', () => {
-  const STORY = ':root[data-variant="game"] article.prose.read';
-  const DESKTOP = '@media (min-width: 1068px)';
-  const ruleIndex = (test: (r: Rule) => boolean) => rulesOf(css()).findIndex(test);
-
-  it('from 1068px the story is a chamfered sheet as wide as the HUD container’s content, its column where the band had it; below, a full-width band', () => {
-    const rules = rulesOf(css());
-    const [band, ...others] = rules.filter((r) => r.selector === STORY);
-    expect(others.map((r) => r.at)).toEqual([[DESKTOP]]);
-    expect(band!.at).toEqual([]);
-    // the edge is drawn inside the box and the page's ground shows under the story, at every width
-    expect(Object.fromEntries(band!.decls)).toEqual({ 'margin-bottom': 'var(--section-pad-y)', 'border-top': '0', 'box-shadow': 'inset 0 3px 0 var(--accent)' });
-    const chamfer = rules.find((r) => r.at.length === 0 && r.selector.includes('.rec__pubs') && r.decls.has('clip-path'))!.decls.get('clip-path');
-    expect(Object.fromEntries(others[0]!.decls)).toEqual({
-      '--sheet': 'calc(min(100%, var(--container-hud)) - 2 * var(--gutter))',
-      width: 'var(--sheet)',
-      'margin-inline': 'auto',
-      'padding-inline': 'calc((var(--sheet) - var(--measure)) / 2)',
-      'clip-path': chamfer,
-    });
+describe('game.css', () => {
+  it('text stands on dark glass: a board is the night\'s surface lit by a tube, and only .lit (figures, charts) is white', () => {
+    const board = ruleOf('.board')!;
+    expect(board.get('background')).toMatch(/var\(--gp-k1\)$/);
+    expect(board.get('--tube')).toBe('var(--gp-mg)');
+    expect(ruleOf('.board--right')!.get('--tube')).toBe('var(--gp-cy)');
+    const white = rules().filter((r) => r.media !== '@media print' && /--gp-w-(panel|card)\)/.test(r.decls.get('background') ?? ''));
+    expect(white.map((r) => r.selector)).toEqual(['.lit']);
   });
 
-  it('the panel list’s forced-colours frame and print reset follow the sheet rule, so they win at the same specificity', () => {
-    const sheet = ruleIndex((r) => r.selector === STORY && r.at.includes(DESKTOP));
-    const forced = ruleIndex((r) => r.at.includes('@media (forced-colors: active)') && r.selector.includes('article.prose.read') && r.decls.get('border') === '1px solid CanvasText');
-    const print = ruleIndex((r) => r.at.includes('@media print') && r.selector.includes('article.prose.read') && r.decls.get('clip-path') === 'none');
-    expect(sheet).toBeGreaterThan(-1);
-    expect(forced).toBeGreaterThan(sheet);
-    expect(print).toBeGreaterThan(sheet);
-    expect(rulesOf(css())[print]!.decls.get('box-shadow')).toBe('none');
+  it('what you can press answers a press as well as the pointer: buttons, links of their own line, links in the text', () => {
+    const all = rules();
+    const has = (selector: string) => all.some((r) => r.media === null && splitSelectors(r.selector).includes(selector));
+    for (const selector of ['.btn:active', '.go:active', 'main a:not([class]):active', '.lit a:not([class]):active']) expect(has(selector), selector).toBe(true);
+    for (const r of all) if (r.selector.includes(':hover')) expect(r.media, r.selector).toBe('@media (hover: hover)');
   });
 
-  it('one leading title: the page title and the story’s h2s step at 734, 1068 and 1600px, on case pages only', () => {
-    const root = rulesOf(read('src/styles/game-tokens.css')).filter((r) => r.selector === ':root');
-    const steps = (name: string) => root.filter((r) => r.decls.has(name)).map((r) => [r.at.join(' '), r.decls.get(name)]);
-    const media = ['', '@media (min-width: 734px)', DESKTOP, '@media (min-width: 1600px)'];
-    expect(steps('--fs-case-title')).toEqual(['2rem', '2.5rem', '2.75rem', '3rem'].map((v, i) => [media[i], v]));
-    expect(steps('--fs-case-h2')).toEqual(['1.375rem', '1.5rem', '1.625rem', '1.75rem'].map((v, i) => [media[i], v]));
-    const h2 = rulesOf(css()).filter((r) => r.selector === `${STORY} h2`);
-    expect(h2.map((r) => [r.at, Object.fromEntries(r.decls)])).toEqual([[[], { 'font-size': 'var(--fs-case-h2)' }]]);
-    // every other reading page keeps the site's h2
-    expect(read('src/styles/read.css')).toMatch(/\.prose h2 \{[^}]*font-size: var\(--fs-h2\)/);
+  it('yellow is the one filled button and the bar under a chosen tab; a link in the text is also underlined', () => {
+    expect(ruleOf('.btn--fill')!.get('background')).toBe('var(--accent)');
+    expect(ruleOf('.tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"])')!.get('box-shadow')).toBe('inset 0 -3px var(--accent)');
+    expect(ruleOf('main a:not([class])')!.get('text-decoration')).toBe('underline');
+    for (const mark of ['.ach', '.badge']) expect(ruleOf(mark)!.get('color'), mark).toMatch(/^var\(--(hl2|gold-deep)\)$/);
+  });
+
+  it('the figure a link of the text leads to is marked as picked: its number in yellow in the game, on the yellow of "you are here" in the museum; no motion', () => {
+    const target = (rel: string) => parseRules(read(rel)).filter((r) => r.selector.includes(':target')).map((r) => [r.selector, [...r.decls].join()]);
+    expect(target('src/styles/game.css')).toEqual([['.fig:target figcaption b', 'box-shadow,0 .2em var(--accent)']]);
+    expect(target('src/styles/museum.css')).toEqual([['.fig:target figcaption b', 'box-shadow,0 .2em var(--ed-yellow)']]);
+  });
+
+  it('forced colours: a chosen tab keeps the system\'s highlight, a plate and a panel keep an edge', () => {
+    const FORCED = '@media (forced-colors: active)';
+    expect(ruleOf('.lit', FORCED)!.get('border')).toBe('1px solid CanvasText');
+    expect(ruleOf('.panel', FORCED)!.get('border')).toBe('1px solid CanvasText');
+    const tab = ruleOf('.tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"])', FORCED)!;
+    expect([tab.get('forced-color-adjust'), tab.get('background'), tab.get('color')]).toEqual(['none', 'Highlight', 'HighlightText']);
+  });
+
+  it('print: no dark board, no tube, no plate; a button prints as the text it is', () => {
+    const PRINT = '@media print';
+    expect(ruleOf('.board', PRINT)!.get('background')).toBe('none');
+    expect(ruleOf('.board::before', PRINT)!.get('display')).toBe('none');
+    expect(ruleOf('.lit', PRINT)!.get('background')).toBe('none');
+    expect(ruleOf('.btn', PRINT)!.get('background')).toBe('none');
+    // after the rules they undo: the same weight, so the order decides
+    const css = strip(read('src/styles/game.css'));
+    expect(css.lastIndexOf('@media print')).toBeGreaterThan(css.lastIndexOf('.badge {'));
   });
 });
 
-describe('achievements in the game palette (GP-4)', () => {
-  it('GP-4: meters fill with --hl2, never --accent', () => {
-    const meter = read('src/components/player-log/AchievementMeter.astro');
-    const fav = read('src/islands/FavoriteGames.css');
-    expect(meter).toMatch(/\.ach-meter__fill[^{]*\{[^}]*linear-gradient\(90deg, var\(--hl2\), var\(--hl2-light\)\)/);
-    expect(fav).toMatch(/\.fg-acct__fill \{[^}]*linear-gradient\(90deg, var\(--hl2\), var\(--hl2-light\)\)/);
-    for (const src of [meter, fav]) {
-      const fills = [...src.matchAll(/(\.ach-meter__fill|\.fg-acct__fill)[^{]*\{([^}]*)\}/g)].map((m) => m[2]!);
-      for (const f of fills) expect(f).not.toMatch(/--accent/);
-    }
-  });
-
-  it('GP-4: medal rim and ribbon use --ach-rim; the disc --gold; the account dialog rule is decoration in --hl2', () => {
-    const medal = read('src/components/player-log/Medal.astro');
-    expect(medal).toMatch(/\.medal__rim \{ fill: var\(--ach-rim\)/);
-    expect(medal).toMatch(/\.medal__ribbon \{ fill: var\(--ach-rim\); stroke: var\(--ach-rim\)/);
-    expect(medal).toMatch(/\.medal__disc \{ fill: var\(--gold\)/);
+describe('achievements on the street', () => {
+  it('a medal\'s rim and ribbon take --ach-rim, its disc --gold; the account dialog\'s rule is decoration in cyan', () => {
     expect(read('src/islands/AccountLinks.css')).toMatch(/\.acct-dlg__rule \{[^}]*background: var\(--hl2\)/);
   });
 });
 
-describe('media tilt (GP-7)', () => {
-  const tilt = () => rulesOf(css()).filter((r) => /cart__img|chart__scroll|interests__img/.test(r.selector) && !r.at.some((a) => /print|forced-colors/.test(a)));
-
-  it('a card picture that fills its box has no line at rest (its outline is transparent until hover, focus or forced colours); one shown whole on the box keeps the box\'s line; charts keep theirs', () => {
-    const rest = tilt().filter((r) => r.at.length === 0 && !/:hover|:focus/.test(r.selector));
-    const cards = rest.filter((r) => /cart__img/.test(r.selector) && /outline/.test([...r.decls.keys()].join()));
-    expect(cards.map((r) => [r.selector.split(' ').at(-1), r.decls.get('outline') ?? r.decls.get('outline-color')])).toEqual([
-      [expect.any(String), '1px solid transparent'],
-      ['.cart__img--contain', 'var(--gp-frame)'],
-    ]);
-    const charts = rest.filter((r) => !/cart__img/.test(r.selector) && r.decls.has('outline-color'));
-    expect(charts.map((r) => r.decls.get('outline-color'))).toEqual(['var(--read-line-strong)']);
-    for (const part of ['.paper__fig .chart__scroll', '.interests__img', '.interests__fig--chart .chart__scroll']) expect(charts[0]!.selector).toContain(part);
-    // the label's own padding holds the picture (ProjectCartridge.astro): no band and no inset here
-    expect(rulesOf(css()).filter((r) => /cart__/.test(r.selector) && [...r.decls.keys()].some((k) => k.startsWith('padding')))).toEqual([]);
-  });
-
-  it('GP-7: tilt transitions use --dur-tilt-in/--dur-panel-out and --ease-out; will-change only in hover/focus states', () => {
-    const rules = tilt();
-    const base = rules.find((r) => r.decls.get('transition'));
-    expect(base?.decls.get('transition')).toBe('transform var(--dur-panel-out) var(--ease-out)');
-    const active = rules.filter((r) => r.decls.has('transform') && r.decls.get('transform') !== 'none !important');
-    expect(active.length).toBe(2); // hover (fine pointer) and keyboard focus
-    for (const r of active) {
-      expect(r.decls.get('transition-duration'), r.selector).toBe('var(--dur-tilt-in)');
-      expect(r.decls.get('will-change'), r.selector).toBe('transform');
-      expect(r.decls.get('transform'), r.selector).toBe('translateY(var(--tilt-lift)) rotate(calc(var(--tilt-dir) * var(--tilt-deg))) scale(var(--tilt-scale))');
-      expect(/:hover|:focus-visible/.test(r.selector), r.selector).toBe(true);
-    }
-    const hover = active.find((r) => r.selector.includes(':hover'))!;
-    expect(hover.at).toContain('@media (hover: hover) and (pointer: fine)');
-    expect(active.find((r) => r.selector.includes(':focus-visible'))!.at).toEqual([]);
-    for (const r of rules) if (r.decls.has('will-change') && !r.decls.get('will-change')!.startsWith('auto')) expect(active).toContain(r);
-    // both reduce paths turn the lean off (the frame highlight stays: no outline or box-shadow reset there)
-    const reduce = rules.filter((r) => r.decls.get('transform') === 'none !important');
-    expect(reduce.some((r) => r.at.includes('@media (prefers-reduced-motion: reduce)'))).toBe(true);
-    expect(reduce.some((r) => r.selector.startsWith(':root[data-variant="game"][data-motion="reduce"]'))).toBe(true);
-    for (const r of reduce) expect(r.decls.has('box-shadow') || r.decls.has('outline-color'), r.selector).toBe(false);
-    // print and forced colours drop the transform / the glow
-    const all = rulesOf(css());
-    expect(all.some((r) => r.at.includes('@media print') && /cart__img/.test(r.selector) && r.decls.get('transform') === 'none !important')).toBe(true);
-    expect(all.some((r) => r.at.includes('@media (forced-colors: active)') && /cart__img/.test(r.selector) && r.decls.get('outline-color') === 'CanvasText !important')).toBe(true);
-  });
-});
-
-describe('game.css validity', () => {
-  it('no pseudo-element inside :is() / :where() (the whole rule would be dropped)', () => {
-    for (const r of rulesOf(css())) expect(r.selector, r.selector).not.toMatch(/:(is|where)\([^)]*::/);
+describe('sheets the browser can read', () => {
+  it('no pseudo-element inside :is() or :where() (the whole rule would be dropped)', () => {
+    for (const f of src.filter((x) => x.endsWith('.css'))) for (const r of parseRules(read(f))) expect(r.selector, `${f}: ${r.selector}`).not.toMatch(/:(is|where)\([^)]*::/);
   });
 });

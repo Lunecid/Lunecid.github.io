@@ -66,8 +66,5 @@ export const STORAGE_KEYS = {
 export const NAV_HEIGHT_PX = 56;
 export const NAV_HEIGHT_WIDE_PX = 68;
 
-/** Preflight Q13: HUD/read section labels use muted grey (not lime accent). */
-export const HUD_LABEL_LIME = false;
-
 /** Preflight Q19: Riot notice on the CoG paper page. false = named on /credits/ only. */
 export const RIOT_NOTICE_ON_PAGES = false;

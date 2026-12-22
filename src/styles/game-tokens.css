@@ -79,7 +79,8 @@
   --read-bg: var(--gp-w-panel); --read-card: var(--gp-w-card); --read-text: var(--gp-w-ink); --read-muted: var(--gp-w-ink-2);
   --read-label: var(--gp-w-ink-2); --read-line: var(--gp-w-line); --read-line-strong: var(--gp-w-line-strong);
   --hud-bg: var(--gp-w-panel); --hud-panel: var(--gp-w-card); --hud-text: var(--gp-w-ink); --hud-strong: var(--gp-w-ink);
-  --hud-muted: var(--gp-w-ink-2); --hud-label: var(--gp-w-ink-2); --hud-line: var(--gp-w-line-strong); --hud-line-dash: var(--gp-w-line);
+  --hud-muted: var(--gp-w-ink-2); --hud-label: var(--gp-w-ink-2); --hud-line: var(--gp-w-line-strong); --hud-line-strong: var(--gp-w-line-strong);
+  --hud-line-dash: var(--gp-w-line);
   --hud-divider: var(--gp-w-line); --hud-frame: var(--gp-w-line);
   --accent-deep: var(--gp-w-ink); --accent-wash: var(--gp-w-card); --accent-wash-strong: var(--gp-w-code);
   --gold: var(--gp-w-cy); --gold-deep: var(--gp-w-cy); --gold-ink: var(--gp-w-card); --gold-line: var(--gp-w-cy); --gold-wash: var(--gp-w-cy-wash);
@@ -99,5 +100,6 @@
     --num-ink: #006F80; --bar-on: #006F80; --bar-off: #666666; --bar-ground: #E5E5E5;
     --hl2: #006F80; --hl2-deep: #006F80; --gold: #006F80; --gold-deep: #006F80; --gold-ink: #000000;
     --paper-bg: #FFFFFF; --paper-ink: #000000; --paper-muted: #000000;
+    --code-bg: #FFFFFF; --code-block-bg: #FFFFFF; --code-block-ink: #000000;
   }
 }

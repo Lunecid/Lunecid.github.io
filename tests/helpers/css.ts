@@ -2,7 +2,7 @@
 export type CssRule = { media: string | null; selector: string; decls: Map<string, string> };
 
 export function parseRules(css: string): CssRule[] {
-  const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const src = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(import|charset)\b[^;{}]*;/g, ''); // a statement has no body: it would join the next selector
   const rules: CssRule[] = [];
   const walk = (text: string, media: string | null): void => {
     let i = 0;
