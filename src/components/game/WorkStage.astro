@@ -56,11 +56,11 @@ const size = picture ? sourceSize(picture.src) : null;
   .stage__cap :global(.go) { flex: none; font-size: var(--fs-small); }
   .stage__cap :global(.chart__table) { flex: 1; min-width: 0; margin-top: 0; } /* a wide table scrolls in its own box, not the page */
   /* the column can be wider than the street: its ends go into the night */
-  @media screen and (min-width: 70rem) {
+  @media screen and (min-width: 48rem) {
     .stage__street :global(.screen) { --side: linear-gradient(90deg, transparent, black 13%, black 87%, transparent); -webkit-mask-image: var(--side); mask-image: var(--side); }
   }
   @media (max-width: 69.99rem) { .stage { --h: clamp(17rem, min(70vw, 62svh), 34rem); } }
-  @media (max-width: 47.99rem) { .stage { --h: 88.6vw; } }
+  @media (max-width: 47.99rem) { .stage { --h: clamp(15rem, 38svh, 88.6vw); } }
   /* on a phone the caption makes room for the link (its own words, unseen) on its first lines only and runs on at full
      width under them */
   @media screen and (max-width: 39.99rem) {

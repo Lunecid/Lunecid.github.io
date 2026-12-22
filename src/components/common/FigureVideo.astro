@@ -2,8 +2,9 @@
 // A figure's animation over its still (src/scripts/figure-video.ts; the content schema's figures[].video). The slot is
 // the still <picture>: it stays in the flow for the layout, the LCP image, the alt text, print and visits without
 // JavaScript. The <video> starts hidden with preload="none", so nothing downloads until it plays; it has no poster
-// (until its first frame paints, the still shows through it). Muted and inline, so a browser lets it start on its own;
-// the native controls pause and replay it (tabindex="0": the button hands focus to it). The button sits on the light
+// (until its first frame paints, the still shows through it). Only the button starts it: the film begins on an empty
+// sheet, and the finished picture is what a visitor comes for. The native controls pause it (tabindex="0": the button
+// hands focus to it). The button sits on the light
 // figure in both versions, so it is ink on paper whatever the page's theme, in the top-left corner (the resort-menu
 // infographic keeps that corner empty: its input card sits lower).
 import type { Lang } from '../../i18n/ui';
@@ -17,15 +18,13 @@ interface Props {
   number?: number;
   width: number;
   height: number;
-  /** Only the button starts it: the still is a work on a wall, and the film begins on an empty sheet. */
-  wait?: boolean;
 }
 
-const { src, lang, number, width, height, wait = false } = Astro.props;
+const { src, lang, number, width, height } = Astro.props;
 const label = number !== undefined ? t(lang, 'figure.video', { n: number }) : t(lang, 'figure.play');
 ---
 
-<div class="figvid" data-figvid={wait ? 'wait' : ''}>
+<div class="figvid" data-figvid>
   <slot />
   <video class="figvid__video" data-figvid-video width={width} height={height} muted playsinline preload="none" controls hidden tabindex="0" aria-label={label}>
     <source src={`${src}.webm`} type="video/webm" />

@@ -1,6 +1,5 @@
 // The LG Aimers figure animation (FigureVideo.astro, src/scripts/figure-video.ts) in a real browser: the still stays in
-// the flow; with motion on the video plays over it once the figure is on screen (on the museum's wall, and under reduced
-// motion everywhere, only the button starts it), at its end the still and the button come back, nothing downloads before
+// the flow; its button plays the video over it, at its end the still and the button come back, nothing downloads before
 // it plays, and print shows the still alone.
 import type { Page } from '@playwright/test';
 import { test, expect, openAt } from './helpers';
@@ -12,18 +11,16 @@ const DATA_EN = '/en/data/projects/resort-menu-demand/';
 const stillOf = (page: Page) => page.locator('.stage .screen__face img, .ww .frame img');
 
 for (const route of [GAME, DATA_EN]) {
-  test(`${route}: with motion on, the animation plays over the still ${route === GAME ? 'when the figure is on screen' : 'at a press of its button'}, and gives way to it at its end`, async ({ page }) => {
+  test(`${route}: the finished figure first; its button plays the animation over it, and at the end the figure is back`, async ({ page }) => {
     await openAt(page, route, 1280);
     const box = page.locator('[data-figvid]');
     await expect(box).toHaveCount(1);
     await expect(stillOf(page)).toHaveCount(1); // the still stays in the flow (layout, alt text, print)
     await box.scrollIntoViewIfNeeded();
     const button = box.locator('[data-figvid-play]');
-    if (route !== GAME) {
-      await page.waitForTimeout(700);
-      await expect(box, 'a work on the wall does not start by itself').toHaveAttribute('data-figvid-state', 'still');
-      await button.click();
-    }
+    await page.waitForTimeout(700);
+    await expect(box, 'it does not start by itself').toHaveAttribute('data-figvid-state', 'still');
+    await button.click();
     await expect(box).toHaveAttribute('data-figvid-state', 'playing');
     const video = box.locator('video');
     await expect(video).toBeVisible();
@@ -40,7 +37,7 @@ for (const route of [GAME, DATA_EN]) {
     await expect(box).toHaveAttribute('data-figvid-state', 'still');
     await expect(video).toBeHidden();
     await expect(button).toBeVisible();
-    if (route !== GAME) await expect(button, 'the focus the button gave the video comes back').toBeFocused();
+    await expect(button, 'the focus the button gave the video comes back').toBeFocused();
   });
 }
 

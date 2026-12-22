@@ -25,7 +25,7 @@ const image = { src: picture.src, alt: picture.alt, formats: ['avif', 'webp'] as
 <figure id={picture.number ? `figure-${picture.number}` : undefined} class="ww lamp">
   <div class="frame" style={`--r: ${(size.width / size.height).toFixed(4)}`}>
     {picture.video ? (
-      <FigureVideo src={picture.video} lang={lang} number={picture.number ?? undefined} width={size.width} height={size.height} wait><Picture {...image} /></FigureVideo>
+      <FigureVideo src={picture.video} lang={lang} number={picture.number ?? undefined} width={size.width} height={size.height}><Picture {...image} /></FigureVideo>
     ) : <Picture {...image} />}
   </div>
   <figcaption>
@@ -40,7 +40,7 @@ const image = { src: picture.src, alt: picture.alt, formats: ['avif', 'webp'] as
   .frame { --h: clamp(18rem, 62svh, 42rem); width: min(100%, calc(var(--h) * var(--r))); cursor: zoom-in; }
   figcaption { display: flex; align-items: flex-start; justify-content: space-between; gap: 0 2rem; margin-top: 1.75rem; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--ed-ink-2); }
   figcaption p { max-width: 44rem; padding-block: .7rem; text-wrap: pretty; }
-  figcaption b { color: var(--ed-ink); }
+  figcaption b { margin-right: .35em; color: var(--ed-ink); }
   figcaption :global(.go) { flex: none; }
   /* on a phone the caption makes room for the link (its own words, unseen) on its first lines only and runs on at full
      width under them */
