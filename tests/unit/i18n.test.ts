@@ -149,7 +149,9 @@ describe('ui.ts', () => {
       'Seongeun Baek\'s portfolio was created under Riot Games\' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.',
     );
     expect(ui.en['notice.riotAssets']).toBe(ui.ko['notice.riotAssets']);
-    expect(ui.ko['notice.blizzard']).toMatch(/^Hearthstone and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc\./);
+    // the line Blizzard's copyright-notices page gives for the game whose mark and art the site shows
+    expect(ui.ko['notice.blizzard']).toBe('©2014 Blizzard Entertainment, Inc. All rights reserved. Heroes of Warcraft is a trademark, and Hearthstone is a registered trademark of Blizzard Entertainment, Inc. in the U.S. and/or other countries.');
+    expect(ui.en['notice.blizzard']).toBe(ui.ko['notice.blizzard']);
     expect(Object.keys(ui.ko)).not.toContain('playerLog.gameAchievementsLocked');
   });
 

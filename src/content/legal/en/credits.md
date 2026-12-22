@@ -8,9 +8,7 @@ Sources and rights notices for the images, data, music, and fonts used on this s
 
 ## Character art
 
-The official illustrations of Remielle (Zenless Zone Zero) and Eula and Mona (Genshin Impact) are the originals published on HoYoverse's official websites. They are hosted on this site for non-commercial personal use. All rights to the images belong to their owners. The Eula and Remielle pictures on the Player Log's linked-account cards are crops of the illustrations above.
-
-This site features an adaptation of Hatsune Miku, © Crypton Future Media, Inc. 2007, licensed under a CC BY-NC: https://creativecommons.org/licenses/by-nc/3.0/
+The official illustrations of Remielle (Zenless Zone Zero) and Eula and Mona (Genshin Impact) are the originals published on HoYoverse's official websites. They are hosted on this site for non-commercial personal use. All rights to the images belong to their owners. The Eula and Remielle pictures on the Player Log's linked-account cards are crops of the illustrations above. The billboard in the street on the game version's first screen carries the same illustration of Remielle.
 
 Notice required by the Genshin Impact legal FAQ (HoYoLAB, 2021-01-20):
 
@@ -27,6 +25,8 @@ Notice required by the Zenless Zone Zero Fan Creations Guide v1.0 (HoYoLAB, 2024
 
 ## Game art and screenshots
 
+**Icons of my favourite games.** Under “Favorite games” on the game version's home page, the Zenless Zone Zero and Genshin Impact icons are the ones HoYoverse distributes with its official launcher, only made smaller, and the Hearthstone mark is the file published on Blizzard Entertainment's official Hearthstone website, unaltered. Riot Games does not allow its logos without a written licence, so League of Legends and Teamfight Tactics show Teemo and Pengu from Riot's Data Dragon instead of their icons. The neon signs for Dungeon & Fighter, Cyphers, Eternal Return and Football Manager were drawn for this site and are not the games' icons or logos.
+
 **Riot Games assets.** The Ezreal (League of Legends) and Pengu (Teamfight Tactics) pictures on the Player Log's linked-account cards are crops of Riot Games assets published through Riot's Data Dragon. They are used free of charge and without ads under Riot Games' [“Legal Jibber Jabber” policy](https://www.riotgames.com/en/legal).
 
 **Showcase art.** The Ezreal picture in the Player Log's “Games I play” showcase is his base splash art (the centred version) published through Riot's Data Dragon; the Pengu picture is from the official Teamfight Tactics website (<https://teamfighttactics.leagueoflegends.com/>). Both are used under the same policy.
@@ -37,7 +37,7 @@ Seongeun Baek's portfolio was created under Riot Games' "Legal Jibber Jabber" po
 
 **Game record screenshots.** The three screenshots in “My game achievements” are my own captures of Teamfight Tactics (Riot Games) and Hearthstone (Blizzard Entertainment), shown as evidence of the records.
 
-Hearthstone and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. in the U.S. and/or other countries.
+©2014 Blizzard Entertainment, Inc. All rights reserved. Heroes of Warcraft is a trademark, and Hearthstone is a registered trademark of Blizzard Entertainment, Inc. in the U.S. and/or other countries.
 
 ## Game data
 
@@ -69,15 +69,17 @@ CC0 works do not require attribution, but the creators are credited here.
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | The JetBrains Mono Project Authors | SIL Open Font License 1.1 |
 | [Anton](https://github.com/googlefonts/AntonFont) | The Anton Project Authors | SIL Open Font License 1.1 |
 | [Noto Serif KR](https://github.com/notofonts/noto-cjk) | Adobe, Google | SIL Open Font License 1.1 |
-| [Archivo](https://github.com/Omnibus-Type/Archivo) | The Archivo Project Authors (Omnibus-Type) | SIL Open Font License 1.1 |
+| [Gowun Batang](https://github.com/yangheeryu/Gowun-Batang) | The Gowun Batang Project Authors | SIL Open Font License 1.1 |
 
-The body font, “SB Sans”, is a subset of Pretendard (SIL Open Font License 1.1) made for this site: it keeps only the characters the site uses. “Pretendard” is a Reserved Font Name, so the subset carries a different name; the original copyright and license notices stay inside the font file. Noto Serif KR, used for the Korean text of the paper page, is subset the same way to the characters they need. “SB Display”, the face of the general version's large English titles and numbers, is a subset of Archivo (SIL Open Font License 1.1) made for this site with Latin letters and numbers only; the original copyright and license records stay inside the font file.
+The body font, “SB Sans”, is a subset of Pretendard (SIL Open Font License 1.1) made for this site: it keeps only the characters the site uses. “Pretendard” is a Reserved Font Name, so the subset carries a different name; the original copyright and license notices stay inside the font file. Noto Serif KR, used for the Korean text of the paper page, is subset the same way to the characters they need. “SB Museum”, the face of the general version's titles, is a subset of Gowun Batang (SIL Open Font License 1.1) made for this site with only the characters the titles use; the original copyright and license records stay inside the font file.
 
 ## Photos, figures, and certificates
 
 - The profile photo is my own photo. The copy used here has its metadata, including location, removed.
 - Research and project figures were made by me or by teams I was part of. Figures based on public data list their data sources in each case study.
-- The maps of the project “Predicting the Blind Spots” are drawn over [OpenStreetMap](https://www.openstreetmap.org/copyright). The map on the general version's home page is the project's risk heatmap redrawn in this site's colours: the rivers and part of the coast are traced by eye, the faintest colour is left out, and some accident points that overlapped are missing. The map data is by OpenStreetMap contributors, published under the Open Database License (ODbL).
+- The maps of the project “Predicting the Blind Spots” are drawn over [OpenStreetMap](https://www.openstreetmap.org/copyright). The painted map in the frame on the general version's home page is the project's risk heatmap redrawn in brush strokes: the rivers and part of the coast are traced by eye, the faintest colour is left out, and some accident points that overlapped are missing. The map data is by OpenStreetMap contributors, published under the Open Database License (ODbL).
+- The four other works that take turns in that frame are photos and charts of the projects, redrawn in brush strokes and planes of colour.
+- The two roads on the first screen, the street and the stage of the game version and the rooms of the general version are computer graphics made for this site. They show no real place and copy no other artist's work; only the character on the street's billboard is the official illustration named above.
 - For team projects, other members' names are left out; only the team size and my role are given.
 - The certificate images are awards I received, with the date of birth and other team members' names hidden.
 - The school marks in the education entries are the identity files Pusan National University and the Gwangju Institute of Science and Technology (GIST) publish (the PNU symbol mark, basic form; the GIST symbol mark), used unaltered and only to show my degrees. They are not used commercially and come down at once if either school asks.

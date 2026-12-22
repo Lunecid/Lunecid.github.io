@@ -30,13 +30,6 @@ const selfHosted = goatcounterSelfHosted();
 const collecting = GOATCOUNTER.code !== null;
 const art = characters.available(CHARACTER_IDS); // the same lookup the pages use (Task 15)
 const has = (id: CharacterId) => art.includes(id);
-/** Ghost watermark asset (src/assets/ghost/miku-v6.webp); credit text follows file presence. */
-const hasGhostMiku = existsSync(join(root, 'src/assets/ghost/miku-v6.webp'));
-const GHOST_CREDIT = {
-  ko: '이 사이트는 하츠네 미쿠의 변형물(흑백·투명도 처리)을 포함합니다. <span lang="en">Hatsune Miku, © Crypton Future Media, Inc. 2007, licensed under a CC BY-NC: https://creativecommons.org/licenses/by-nc/3.0/</span>',
-  en: 'This site features an adaptation of Hatsune Miku, © Crypton Future Media, Inc. 2007, licensed under a CC BY-NC: https://creativecommons.org/licenses/by-nc/3.0/',
-} as const;
-
 /** Riot row status while the notice is not on the pages: outbound links, no API, assets credited in the paragraph above. */
 const RIOT_STATUS = {
   ko: "외부 링크만 사용(API 미사용, 에셋은 위 '라이엇 게임즈 에셋')",
@@ -147,17 +140,22 @@ describe('legal content', () => {
     }
   });
 
-  it('credits name the Hatsune Miku ghost adaptation only when the asset exists', () => {
-    for (const lang of LANGS) {
-      const text = raw(lang, 'credits');
-      if (hasGhostMiku) {
-        expect(text).toContain(GHOST_CREDIT[lang]);
-      } else {
-        expect(text).not.toContain('Hatsune Miku');
-        expect(text).not.toContain('하츠네 미쿠');
-        expect(text).not.toContain('Crypton Future Media');
-      }
-    }
+  it('the favourite games\' icons are credited as what each tile is: the holder\'s own file, Riot art in place of an icon, or our own drawing', () => {
+    const tiles = JSON.parse(readFileSync(join(root, 'src/assets/favorites/sources.json'), 'utf8')) as { game: string; use: string; source: { kind: string }; terms?: string }[];
+    const kind = (start: RegExp) => tiles.filter((t) => start.test(t.use)).map((t) => t.game);
+    expect(kind(/^the game's (icon|mark)/)).toEqual(['zzz', 'genshin', 'hearthstone']);
+    expect(kind(/in place of the icon/)).toEqual(['lol', 'tft']);
+    expect(kind(/^a neon sign of our own/)).toEqual(['dnf', 'cyphers', 'eternal-return', 'football-manager']);
+    for (const t of tiles) expect(t.terms !== undefined, `${t.game}: a downloaded file names its holder's terms`).toBe(t.source.kind === 'download');
+    const ko = raw('ko', 'credits').split('\n').find((l) => l.startsWith('**좋아하는 게임 아이콘.**')) ?? '';
+    const en = raw('en', 'credits').split('\n').find((l) => l.startsWith('**Icons of my favourite games.**')) ?? '';
+    expect(ko.split('.').map((x) => x.trim()).filter((x) => /간판/.test(x)).join()).toMatch(/던전앤파이터, 사이퍼즈, 이터널 리턴, 풋볼 매니저/);
+    for (const name of ['젠레스 존 제로', '원신', '하스스톤', '리그 오브 레전드', '전략적 팀 전투']) expect(ko, name).toContain(name);
+    for (const name of ['Zenless Zone Zero', 'Genshin Impact', 'Hearthstone', 'League of Legends', 'Teamfight Tactics', 'Dungeon & Fighter, Cyphers, Eternal Return and Football Manager']) expect(en, name).toContain(name);
+  });
+
+  it('no artwork is credited that left the site', () => {
+    for (const lang of LANGS) expect(raw(lang, 'credits')).not.toMatch(/Hatsune Miku|하츠네 미쿠|Crypton|Archivo|SB Display/);
   });
 
   it('credits Riot row matches RIOT_NOTICE_ON_PAGES (preflight Q19)', () => {
@@ -179,12 +177,12 @@ describe('legal content', () => {
     expect(en).toMatch(/^\| Valve \(Steam\) \| Powered by Steam\. /);
   });
 
-  it('DS-1: credits list Archivo with its OFL licence and the SB Display subset sentence (ko, en)', () => {
-    const row = (lang: L) => raw(lang, 'credits').split('\n').find((l) => l.startsWith('| [Archivo](https://github.com/Omnibus-Type/Archivo) |')) ?? '';
-    expect(row('ko')).toBe('| [Archivo](https://github.com/Omnibus-Type/Archivo) | <span lang="en">The Archivo Project Authors (Omnibus-Type)</span> | <span lang="en">SIL Open Font License 1.1</span> |');
-    expect(row('en')).toBe('| [Archivo](https://github.com/Omnibus-Type/Archivo) | The Archivo Project Authors (Omnibus-Type) | SIL Open Font License 1.1 |');
-    expect(raw('ko', 'credits')).toContain('“SB Display”는 이 사이트를 위해 Archivo(<span lang="en">SIL Open Font License 1.1</span>)에서 라틴 문자와 숫자만 추려 만든 서브셋이며, 원본의 저작권·라이선스 기록은 글꼴 파일 안에 그대로 두었습니다.');
-    expect(raw('en', 'credits')).toContain('“SB Display”, the face of the general version\'s large English titles and numbers, is a subset of Archivo (SIL Open Font License 1.1) made for this site with Latin letters and numbers only; the original copyright and license records stay inside the font file.');
+  it('credits list Gowun Batang with its OFL licence and the SB Museum subset sentence (ko, en)', () => {
+    const row = (lang: L) => raw(lang, 'credits').split('\n').find((l) => l.startsWith('| [Gowun Batang](https://github.com/yangheeryu/Gowun-Batang) |')) ?? '';
+    expect(row('ko')).toBe('| [Gowun Batang](https://github.com/yangheeryu/Gowun-Batang) | <span lang="en">The Gowun Batang Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |');
+    expect(row('en')).toBe('| [Gowun Batang](https://github.com/yangheeryu/Gowun-Batang) | The Gowun Batang Project Authors | SIL Open Font License 1.1 |');
+    expect(raw('ko', 'credits')).toContain('“SB Museum”은 이 사이트를 위해 Gowun Batang(<span lang="en">SIL Open Font License 1.1</span>)에서 제목에 나오는 글자만 추려 만든 서브셋이며, 원본의 저작권·라이선스 기록은 글꼴 파일 안에 그대로 두었습니다.');
+    expect(raw('en', 'credits')).toContain("“SB Museum”, the face of the general version's titles, is a subset of Gowun Batang (SIL Open Font License 1.1) made for this site with only the characters the titles use; the original copyright and license records stay inside the font file.");
     // MO-29 (named): Noto Serif KR now serves the paper page only (DS-1: data pages left it; MO-23: the chooser did)
     expect(raw('ko', 'credits')).toContain('논문 페이지의 한글에 쓰는 Noto Serif KR');
     expect(raw('ko', 'credits')).not.toContain('선택 화면 제목의 한글');
@@ -267,16 +265,13 @@ describe('legal content', () => {
     }
   });
 
-  it('privacy lists every localStorage/sessionStorage use (sound, motion, achievements, visited sections, intro)', () => {
+  it('privacy lists every localStorage/sessionStorage use (sound, motion, achievements, visited sections, music position) and nothing that is no longer stored', () => {
     // sb:sound is written only by the BGM button (HudNav renders BgmToggle only when the BGM file exists).
     const ko = body('ko', 'privacy');
     for (const s of [
       sound.bgm ? '- 소리 켜기·끄기, 모션 끄기' : '- 모션 끄기',
       '- 사이트 업적 달성 기록',
       '- 업적을 위해 둘러본 메뉴(연구·프로젝트·기록·플레이 로그)와 언어',
-      'CRT 인트로',
-      '선택 화면의 문서 열람 연출', // MO-41: the chooser's opening shares sb:intro
-      '첫 화면 문구 등장',
       '- 배경음악을 이어 듣기 위한 재생 위치(sessionStorage, 창을 닫으면 사라지고 30분이 지나면 쓰지 않음)',
     ]) {
       expect(ko).toContain(s);
@@ -287,9 +282,6 @@ describe('legal content', () => {
       sound.bgm ? '- Sound on/off and reduced motion' : '- Reduced motion',
       '- Site achievements you have unlocked',
       '- Which of the four menu sections and which languages you have opened (for achievements)',
-      'CRT intro',
-      "the chooser's document-opening effect", // MO-41
-      'home text entrance',
       '- The background-music position so it continues on the next page (sessionStorage; cleared when the tab closes, ignored after 30 minutes)',
     ]) {
       expect(en).toContain(s);
@@ -298,6 +290,8 @@ describe('legal content', () => {
     // 2026-10-07: the chooser choice is no longer stored, so it is no longer listed
     expect(ko).not.toContain('마지막으로 고른 포트폴리오 버전');
     expect(en).not.toContain('The portfolio version you last chose');
+    // the start-up effects and their record (sb:intro) are gone
+    for (const text of [ko, en]) expect(text).not.toMatch(/인트로|\bintro\b|sb:intro/i);
   });
 
   it('P1-14: the closing "last updated" line of every legal file states its frontmatter date', () => {
@@ -514,8 +508,11 @@ describe('character cards, Riot assets and game screenshots in credits', () => {
     const valveEn = en.split('\n').find((l) => l.startsWith('| Valve (Steam) |')) ?? '';
     expect(valveKo).toContain('Steam 카드에는 본인의 Steam 아바타를 보여 줍니다.');
     expect(valveEn).toContain('The Steam card shows my own Steam avatar.');
-    // no logo is credited, because none is used
-    for (const t of [kob, enb]) expect(t).not.toMatch(/(라이엇|블리자드|하스스톤|Riot|Blizzard|Hearthstone)[^.\n]{0,40}(로고|logo)/i);
+    // Riot's logos are not used: the only sentence that names them says why
+    for (const [t, why] of [[kob, '라이엇 게임즈는 서면 허가 없이 로고를 쓰지 못하게 하므로'], [enb, 'Riot Games does not allow its logos without a written licence']] as const) {
+      expect(t).toContain(why);
+      expect(t.replace(why, '')).not.toMatch(/(라이엇|블리자드|하스스톤|Riot|Blizzard|Hearthstone)[^.\n]{0,40}(로고|logo)/i);
+    }
   });
 
   it('PL-7: the Riot status no longer says that no assets are used', () => {
