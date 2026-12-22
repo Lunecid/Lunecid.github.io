@@ -49,6 +49,10 @@ html:root :focus-visible { outline: 3px solid var(--page-focus); outline-offset:
 body > :not(.hud-nav, .data-nav),
 body > :not(.hud-nav, .data-nav) * { scroll-margin-top: calc(var(--nav-h) + 16px); }
 
+/* The browser's type doubled on a phone (at its normal size even a small one is 20rem wide): nothing insists on one line
+   there, so the page never scrolls sideways. */
+@media (max-width: 15rem) { main * { min-width: 0 !important; white-space: normal !important; } }
+
 /* One column for every page (tokens.css --container), its gutters inside. Full-width boxes pad with --edge instead. */
 .container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 

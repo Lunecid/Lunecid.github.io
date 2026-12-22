@@ -59,6 +59,8 @@ const CAPTION_RESERVE_FALLBACK = 90;
 const NARROW_NAV_RESERVE = 60;
 const WIDE_NAV_RESERVE = 96;
 const NARROW_MQ = '(max-width: 733.98px) and (orientation: portrait)';
+/** A window as low as a page at 400% zoom: the picture gets all of it and the caption is scrolled to. */
+const LOW_MQ = '(max-height: 20rem)';
 
 function reduced(): boolean {
   return prefersReducedNow();
@@ -68,9 +70,13 @@ function narrowViewport(): boolean {
   return typeof window !== 'undefined' && window.matchMedia(NARROW_MQ).matches;
 }
 
+function lowViewport(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia(LOW_MQ).matches;
+}
+
 /** Everything above and below the picture. */
 function reservePx(capPx: number | null | undefined, hasCaption: boolean, multi: boolean): number {
-  const caption = hasCaption ? capPx || CAPTION_RESERVE_FALLBACK : 0;
+  const caption = hasCaption && !lowViewport() ? capPx || CAPTION_RESERVE_FALLBACK : 0;
   return DIALOG_PAD + LABEL_STRIP + caption + (multi && narrowViewport() ? NARROW_NAV_RESERVE : 0);
 }
 

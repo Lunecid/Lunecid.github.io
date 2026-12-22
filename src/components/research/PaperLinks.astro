@@ -59,7 +59,7 @@ const bibtexId = `${paper.id}-bibtex`;
   .pub__btn, .pub__pending { font-size: var(--fs-small); line-height: 1.4; }
   .pub__pending { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--hud-muted); }
   /* a button that unfolds says so with a plus, a minus once it is open */
-  .pub__btn[data-disclosure] { display: none; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+  .pub__btn[data-disclosure] { display: none; min-width: var(--tap); padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
   :global(html.js) .pub__btn[data-disclosure] { display: inline-flex; }
   .pub__btn[data-disclosure]::after { content: "\a0+" / ""; white-space: pre; }
   .pub__btn[aria-expanded="true"]::after { content: "\a0−" / ""; }

@@ -31,5 +31,7 @@ const share = (auc: number): string => `${(((auc - CHANCE_AUC) / (END - CHANCE_A
   .auc [data-top] span { font-weight: 800; color: var(--hud-strong); }
   .auc [data-top] i > i { background: var(--bar-on); }
   .auc [data-top] b { color: var(--num-ink); }
+  /* the browser's type doubled on a phone: the bar under its name and number */
+  @media (max-width: 15rem) { .auc li { grid-template-columns: minmax(0, 1fr) auto; } .auc li > i { grid-area: 2 / 1 / auto / -1; } }
   @media (forced-colors: active) { .auc i { border: 1px solid CanvasText; } .auc i > i { border: 0; forced-color-adjust: none; background: CanvasText; } }
 </style>

@@ -103,6 +103,13 @@
   .image-viewer__nav svg { width: .875rem; height: 1.75rem; }
 }
 
+/* ── a very low window, as a page zoomed to 400% has (LOW_MQ): the picture fills it, its caption is scrolled to ── */
+@media (max-height: 20rem) {
+  .image-viewer { overflow: auto; align-items: safe center; }
+  .image-viewer__cap { max-height: none; }
+  .image-viewer__nav { position: fixed; background: none; }
+}
+
 /* ── less motion: pictures and room only fade ── */
 :root[data-motion="reduce"] .image-viewer[data-state="closing"] { transition-duration: var(--dur-fade-out); }
 :root[data-motion="reduce"] .image-viewer__slide[data-shift] { transform: none; }
