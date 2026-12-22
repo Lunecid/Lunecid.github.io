@@ -16,12 +16,10 @@ export type Lang = keyof typeof languages;
 export const ui = {
   ko: {
     // 사이트
-    'site.description': '게임 데이터 분석가·연구자 백성은의 포트폴리오. 연구, 프로젝트, 이력서, 플레이 로그.',
     'site.skipToContent': '본문으로 건너뛰기',
 
     // 내비게이션
     'nav.label': '주 메뉴',
-    'nav.home': '처음',
     'nav.research': '연구',
     'nav.projects': '프로젝트',
     'nav.records': '기록',
@@ -29,7 +27,6 @@ export const ui = {
     'nav.cvResume': '이력서 (PDF)',
     'nav.cvAcademic': 'Academic CV (PDF)',
     'nav.menu': '메뉴',
-    'nav.openMenu': '메뉴 열기',
     // P2-3 (controller ruling 2): the open-state button text itself, not just an aria-label — "닫기 ×" verbatim.
     'nav.closeMenu': '닫기 ×',
     'nav.privacy': '개인정보 처리방침',
@@ -43,11 +40,8 @@ export const ui = {
     'variant.switchToGame.short': '게임 버전',
 
     // 버튼·조작
-    'action.downloadCv': 'CV 다운로드',
     'action.viewCertificate': '상장 보기',
     'action.close': '닫기',
-    'action.soundOn': '소리 켜기',
-    'action.soundOff': '소리 끄기',
     // Fix round 2 item 1 (WCAG 2.5.3): this is the button's own visible text, and it never changes with state —
     // aria-pressed plus an aria-hidden ON/OFF chip carry the state instead (see SiteFooter.astro).
     'action.reduceMotion': '모션 줄이기',
@@ -56,19 +50,13 @@ export const ui = {
     // Fix round 3 minor (item 1): reworded so it never reads as contradicting the "ON" chip next to it — this
     // describes *why* motion is reduced (the OS setting), not that the control itself is "off".
     'action.motionOsOff': '기기 설정에서 모션을 줄였습니다',
-    'action.language': '언어',
-    'action.switchLanguage': 'English',
-    'action.replay': '다시 보기',
     'action.copy': '복사',
     'action.copied': '복사했습니다',
     'action.copyFailed': '복사 실패',
     'action.backToTop': '맨 위로',
-    'action.skipIntro': '아무 키나 누르면 건너뜁니다',
     'action.viewProject': '프로젝트 보기',
-    'action.viewAll': '전체 보기',
     'action.email': '이메일',
     'action.github': 'GitHub',
-    'action.opensInNewTab': '새 창에서 열림',
     'action.fullSize': '크게 보기',
     'action.viewAsTable': '표로 보기',
     'action.paperPage': '논문 페이지',
@@ -94,10 +82,8 @@ export const ui = {
     'research.pdfWhat': '(논문 저자 최종본)', // owner 2026-11-28: the paper's [PDF] button names its file (F-058: /records/ has a "PDF" jump)
     'research.doi': 'DOI',
     'research.code': 'Code',
-    'research.toAppear': 'IEEE Xplore 게재 예정',
     'research.aucSource': '논문에 보고된 값',
     'research.aucTable': '모델별 AUC',
-    'research.closeFights': '팽팽한 교전',
     'research.gloss': '국문 제목',
     // owner 2026-12-20: 한국어로 쓴 논문(데이타베이스연구 논문, 석사 학위논문)은 국문 제목을 앞세우고 영문 제목을 보조로 단다
     'research.glossEn': '영문 제목',
@@ -120,20 +106,13 @@ export const ui = {
     'projects.countOne': '{n}개', // Korean has no singular/plural distinction
     'project.period': '기간',
     'project.org': '소속',
-    'project.team': '팀',
-    'project.teamOf': '{n}인 팀',
     'project.role': '내 역할',
     'project.teamTools': '팀이 쓴 도구',
-    'project.question': '질문',
-    'project.method': '방법',
     'project.result': '결과',
-    'project.learned': '배운 점',
-    'project.pmView': '기획자·PM 관점',
     'project.forGameTeams': '게임 팀에게',
     'project.researchContribution': '연구 기여',
     'project.repo': 'GitHub 저장소',
     'project.privateRepo': '저장소 비공개',
-    'project.award': '수상',
     'project.figure': '그림 {n}',
     'figure.play': '애니메이션 재생', // a figure with an animation (FigureVideo): the button over the still
     'figure.video': '그림 {n} 애니메이션',
@@ -192,7 +171,6 @@ export const ui = {
     'gameRecords.dateSaved': '스크린샷 저장일',
     'gameRecords.evidence': '증빙 보기',
     'gameRecords.viewerLabel': '기록 증빙',
-    'favorites.locked': 'LOCKED',
     'favorites.characterCredit': '캐릭터 이미지 © COGNOSPHERE · 팬 콘텐츠, 공식 제휴 아님',
     'favorites.tablist': '좋아하는 게임 목록',
     'favorites.tiles': '최애 캐릭터',
@@ -212,7 +190,6 @@ export const ui = {
     // 이미지 뷰어 (그림 · 상장)
     'modal.certificate': '상장',
     'modal.viewer': '이미지 보기',
-    'modal.closeHint': 'Esc 키나 바깥을 눌러 닫을 수 있습니다.',
     'viewer.previous': '이전 이미지',
     'viewer.next': '다음 이미지',
     'viewer.counter': '{current} / {total}',
@@ -327,12 +304,10 @@ export const ui = {
   },
   en: {
     // Site
-    'site.description': 'Portfolio of Seongeun Baek, game data analyst and researcher. Research, projects, résumé, and player log.',
     'site.skipToContent': 'Skip to content',
 
     // Navigation
     'nav.label': 'Main navigation',
-    'nav.home': 'Home',
     'nav.research': 'Research',
     'nav.projects': 'Projects',
     'nav.records': 'Records',
@@ -340,7 +315,6 @@ export const ui = {
     'nav.cvResume': 'Résumé (PDF)',
     'nav.cvAcademic': 'Academic CV (PDF)',
     'nav.menu': 'Menu',
-    'nav.openMenu': 'Open menu',
     'nav.closeMenu': 'Close ×',
     'nav.privacy': 'Privacy',
     'nav.credits': 'Credits',
@@ -353,26 +327,17 @@ export const ui = {
     'variant.switchToGame.short': 'Game version',
 
     // Buttons and controls
-    'action.downloadCv': 'Download CV',
     'action.viewCertificate': 'View certificate',
     'action.close': 'Close',
-    'action.soundOn': 'Sound on',
-    'action.soundOff': 'Sound off',
     'action.reduceMotion': 'Reduce motion',
     'action.motionOsOff': 'Motion reduced by your device setting',
-    'action.language': 'Language',
-    'action.switchLanguage': '한국어',
-    'action.replay': 'Replay',
     'action.copy': 'Copy',
     'action.copied': 'Copied',
     'action.copyFailed': 'Copy failed',
     'action.backToTop': 'Back to top',
-    'action.skipIntro': 'Press any key to skip',
     'action.viewProject': 'View project',
-    'action.viewAll': 'View all',
     'action.email': 'Email',
     'action.github': 'GitHub',
-    'action.opensInNewTab': 'opens in a new tab',
     'action.fullSize': 'View full size',
     'action.viewAsTable': 'View as table',
     'action.paperPage': 'Paper page',
@@ -398,10 +363,8 @@ export const ui = {
     'research.pdfWhat': '(paper, accepted manuscript)',
     'research.doi': 'DOI',
     'research.code': 'Code',
-    'research.toAppear': 'To appear in IEEE Xplore',
     'research.aucSource': 'Values as reported in the paper',
     'research.aucTable': 'AUC by model',
-    'research.closeFights': 'close fights',
     'research.gloss': 'Korean title',
     // owner 2026-12-20: a paper written in Korean is marked so after its English title on English pages
     'research.glossEn': 'English title',
@@ -424,20 +387,13 @@ export const ui = {
     'projects.countOne': '{n} work', // P2-8: proper singular ("1 work", not "1 works")
     'project.period': 'Period',
     'project.org': 'Affiliation',
-    'project.team': 'Team',
-    'project.teamOf': 'Team of {n}',
     'project.role': 'My role',
     'project.teamTools': 'Team tools',
-    'project.question': 'Question',
-    'project.method': 'Method',
     'project.result': 'Results',
-    'project.learned': 'What I learned',
-    'project.pmView': 'Planner and PM perspective',
     'project.forGameTeams': 'For game teams',
     'project.researchContribution': 'Research contribution',
     'project.repo': 'GitHub repository',
     'project.privateRepo': 'Private repository',
-    'project.award': 'Award',
     'project.figure': 'Figure {n}',
     'figure.play': 'Play animation',
     'figure.video': 'Figure {n} animation',
@@ -495,7 +451,6 @@ export const ui = {
     'gameRecords.dateSaved': 'Screenshot saved',
     'gameRecords.evidence': 'View screenshot',
     'gameRecords.viewerLabel': 'Record evidence',
-    'favorites.locked': 'LOCKED',
     'favorites.characterCredit': 'Character art © COGNOSPHERE · Fan content, not officially affiliated',
     'favorites.tablist': 'Favorite games',
     'favorites.tiles': 'Favorite characters',
@@ -515,7 +470,6 @@ export const ui = {
     // Image viewer (figures · certificates)
     'modal.certificate': 'Certificate',
     'modal.viewer': 'Image viewer',
-    'modal.closeHint': 'Press Esc or click outside to close.',
     'viewer.previous': 'Previous image',
     'viewer.next': 'Next image',
     'viewer.counter': '{current} / {total}',
@@ -560,7 +514,7 @@ export const ui = {
 
     // Linked accounts (account-link AL-9). No digit literals; numbers come in through {…} (spec §9.5).
     // Game-content names (stat labels) are unconfirmed and marked for the owner (OQ-4).
-    'accounts.caption': 'LINKED ACCOUNTS',
+    'accounts.caption': 'Linked accounts',
     'accounts.game.genshin': 'Genshin Impact',
     'accounts.game.zzz': 'Zenless Zone Zero',
     'accounts.game.lol': 'League of Legends',

@@ -298,10 +298,8 @@ export function formatAsOfKst(iso: string, lang: Lang): string {
 
 /** The visitor strings the AccountLinks island needs, resolved on the server (never a management string). */
 export interface AccountLinksLabels {
-  /** The row caption in the page language ('연동 계정' / 'LINKED ACCOUNTS'). */
+  /** The name of the accounts' board in the page language ('연동 계정' / 'Linked accounts'). */
   caption: string;
-  /** The mono English caption (lang="en"), shown before the Korean one on ko pages. */
-  captionEn: string;
   fetchedAt: string;
   newTab: string;
   /** '{title} 프로필 이미지' — the island fills {title}. */
@@ -337,7 +335,6 @@ export function accountLinksLabels(lang: Lang): AccountLinksLabels {
   const keys = [...new Set(Object.values(CARD_NOTICES).flat())];
   return {
     caption: t(lang, 'accounts.caption'),
-    captionEn: t('en', 'accounts.caption'),
     fetchedAt: t(lang, 'accounts.fetchedAt'),
     newTab: t(lang, 'accounts.newTab'),
     avatarAlt: ui[lang]['accounts.avatarAlt'], // the raw template: t() rejects an unfilled {title}

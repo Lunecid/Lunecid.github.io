@@ -1,5 +1,5 @@
 // The growth infographic's model (src/data/growth.ts): a pure builder over the fact collections, so vitest checks every
-// derived value against its source and ResearchView passes the result to GrowthQuestLog / GrowthReport.
+// derived value against its source and each version draws the result in its own Growth.astro (components/game, components/museum).
 import type { AwardData, ProjectFrontmatter, PublicationFrontmatter, ResumeData } from '../content/schemas';
 import { growthCopy, growthFuture, growthPairings, growthSteps, type GrowthLevel, type GrowthStepDef } from '../data/growth';
 import { overallAuc } from '../data/research/cog-2026';

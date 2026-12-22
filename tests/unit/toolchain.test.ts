@@ -30,7 +30,7 @@ describe('toolchain', () => {
   it('final fix 2 item 12: every Fonts API family is read from installed files, so a cold-cache build needs no network', { timeout: 30_000 }, async () => {
     const { default: config } = await import('../../astro.config.mjs');
     const fonts = (config.fonts ?? []) as { name: string; provider: { name: string }; options?: { variants: { src: string[] }[] } }[];
-    expect(fonts.map((f) => f.name)).toEqual(['Pretendard Print', 'Anton']);
+    expect(fonts.map((f) => f.name)).toEqual(['Pretendard Print']);
     for (const font of fonts) {
       expect(font.provider.name, font.name).toBe('local'); // the npm provider fetched the files from cdn.jsdelivr.net
       for (const variant of font.options?.variants ?? []) {

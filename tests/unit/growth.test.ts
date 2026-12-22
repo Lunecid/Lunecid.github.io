@@ -216,9 +216,9 @@ describe('growth infographic data (GR-1)', () => {
       expect(s.title).toBe(pub?.shortTitle?.[lang]);
     }
     expect(step('ko', 'sac-2027-evaluation-units').team?.label).toBe('단독 수행 · 지도교수 공저');
-    // copy that said every quest or project was team work names the solo paper (it would be untrue otherwise)
+    // the line that says the works were team work names the solo paper (it would be untrue otherwise)
     for (const lang of LANGS) {
-      for (const text of [model[lang].copy.party.lede, model[lang].copy.collab.lede]) expect(text, lang).toMatch(lang === 'ko' ? /혼자 수행한 ACM SAC 2027 논문을 빼면/ : /but the ACM SAC 2027 paper, which I carried out alone/);
+      expect(model[lang].copy.collab.lede, lang).toMatch(lang === 'ko' ? /혼자 수행한 ACM SAC 2027 논문을 빼면/ : /but the ACM SAC 2027 paper, which I carried out alone/);
       expect(model[lang].copy.stages[3], lang).not.toMatch(/공동 연구|Joint research/);
     }
   });
@@ -277,8 +277,8 @@ describe('growth infographic data (GR-1)', () => {
     for (const lang of LANGS) {
       const first = model[lang].steps[0]!;
       expect(first.role.level).toBe(2);
-      // the intros, the party-log title and the stage-1 heading (stage 1 holds level-1 and level-2 projects)
-      for (const text of [model[lang].copy.lede, model[lang].copy.ledeData, model[lang].copy.party.title, model[lang].copy.stages[1]]) {
+      // the intros and the stage-1 heading (stage 1 holds level-1 and level-2 projects)
+      for (const text of [model[lang].copy.lede, model[lang].copy.ledeData, model[lang].copy.stages[1]]) {
         if (first.role.level >= 2) expect(text, `${lang}: ${text}`).not.toMatch(lang === 'ko' ? /한 부분|한 단계/ : /one part|one stage/i);
       }
     }
@@ -288,8 +288,7 @@ describe('growth infographic data (GR-1)', () => {
     expect(model.en.copy.lede).toMatch(/first author of an IEEE CoG 2026 paper .* of an ACM SAC 2027 paper/);
     // owner 2026-10-08: stage 1 also holds LG Aimers (the whole pipeline), so the heading no longer says "some"
     expect(model.ko.copy.stages[1]).toBe('팀 파이프라인의 단계를 맡았습니다');
-    expect(model.en.copy.party.title).toBe('From stages of a team pipeline, to its direction, to first author');
-    for (const lang of LANGS) expect(`${model[lang].copy.stages[1]} ${model[lang].copy.party.title}`).not.toMatch(/일부|\bsome\b/);
+    for (const lang of LANGS) expect(model[lang].copy.stages[1]).not.toMatch(/일부|\bsome\b/);
   });
 
   it('copy: every entry has ko and en, none empty; the model resolves every token', () => {

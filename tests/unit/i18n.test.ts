@@ -128,7 +128,7 @@ describe('ui.ts', () => {
     for (const key of ['accounts.caption', 'accounts.teaser.genshin', 'accounts.teaser.zzz', 'accounts.teaser.steam', 'accounts.teaser.lol', 'accounts.teaser.tft'] as const) {
       expect(ui.en[key], key).toMatch(/^[\x20-\x7e]+$/);
     }
-    expect(ui.en['accounts.caption']).toBe('LINKED ACCOUNTS');
+    expect(ui.en['accounts.caption']).toBe('Linked accounts');
     for (const key of (koKeys as UiKey[]).filter((k) => k.startsWith('accounts.'))) expect(ui.en[key], key).not.toMatch(/[가-힣]/);
   });
 

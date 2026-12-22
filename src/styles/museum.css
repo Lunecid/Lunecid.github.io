@@ -12,17 +12,15 @@
 :root:is([data-variant="data"], [data-variant="neutral"]) {
   color-scheme: light;
   --hud-bg: var(--ed-bg); --hud-panel: var(--ed-lit); --hud-text: var(--ed-ink); --hud-strong: var(--ed-ink);
-  --hud-muted: var(--ed-ink-2); --hud-label: var(--ed-ink-2); --hud-line: var(--ed-rule-strong); --hud-line-strong: var(--ed-rule-strong);
-  --hud-line-dash: var(--ed-rule); --hud-divider: var(--ed-rule); --hud-frame: var(--ed-rule); --hud-nav-bg: var(--ed-bg);
-  --hud-track: var(--ed-n-100);
+  --hud-muted: var(--ed-ink-2); --hud-line: var(--ed-rule-strong); --hud-line-strong: var(--ed-rule-strong);
+  --hud-divider: var(--ed-rule); --hud-frame: var(--ed-rule);
   --accent: var(--ed-blue); --accent-ink: var(--ed-fill-ink); --accent-deep: var(--ed-ink); --accent-hover: var(--ed-blue);
-  --accent-wash: var(--ed-lit); --accent-wash-strong: var(--ed-n-100);
-  --gold: var(--ed-red-deep); --gold-deep: var(--ed-red-deep); --gold-ink: var(--ed-fill-ink); --gold-line: var(--ed-rule-strong); --gold-wash: var(--ed-lit);
-  --read-bg: var(--ed-bg); --read-card: var(--ed-lit); --read-text: var(--ed-ink); --read-muted: var(--ed-ink-2);
-  --read-label: var(--ed-ink-2); --read-line: var(--ed-rule); --read-line-strong: var(--ed-rule-strong);
-  --hl2: var(--ed-red-deep); --hl2-deep: var(--ed-red-deep); --chip-bg: var(--ed-n-100);
+  --gold: var(--ed-red-deep); --gold-deep: var(--ed-red-deep); --gold-line: var(--ed-rule-strong); --gold-wash: var(--ed-lit);
+  --read-card: var(--ed-lit); --read-text: var(--ed-ink); --read-muted: var(--ed-ink-2);
+  --read-line: var(--ed-rule); --read-line-strong: var(--ed-rule-strong);
+  --hl2: var(--ed-red-deep);
   --code-bg: var(--ed-n-100); --code-block-bg: var(--ed-n-100); --code-block-ink: var(--ed-ink);
-  --paper-ink: var(--ed-ink); --paper-muted: var(--ed-ink-2); --paper-rule: var(--ed-rule); --paper-code-bg: var(--ed-n-100); --paper-code-line: var(--ed-rule);
+  --paper-ink: var(--ed-ink); --paper-muted: var(--ed-ink-2);
   --paper-shadow: var(--ed-shadow-canvas);
   --num-ink: var(--ed-ink); --num-face: var(--font-serif); --num-size: var(--fs-num); --bar-on: var(--ed-blue); --bar-off: var(--ed-rule-strong); --bar-ground: var(--ed-n-100);
 }

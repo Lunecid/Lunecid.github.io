@@ -9,54 +9,29 @@
   --hud-text: #E6E9F5;          /* 16.5:1 on --hud-bg */
   --hud-muted: #C3C8DD;         /* 12.0:1 on --hud-bg, 10.9:1 on a slab */
   --hud-strong: #FFFFFF;
-  --hud-label: var(--hud-muted);
   --hud-line: #767B93;          /* component boundaries: 4.3:1 on the lightest dark surface */
   --hud-line-strong: #A5AAC2;
-  --hud-line-dash: rgba(255, 255, 255, .22);
   --hud-divider: rgba(255, 255, 255, .14);
   --hud-frame: rgba(255, 255, 255, .14);
-  --hud-nav-bg: rgba(7, 8, 15, .95);
-  --hud-panel-92: rgba(12, 14, 27, .92);
-  --hud-panel-75: rgba(12, 14, 27, .75);
-  --hud-track: rgba(255, 255, 255, .1);
-  --hud-fade: rgba(7, 8, 15, .95);
   --accent: #FFE600;            /* yellow: what you can press, and nothing else · ink on it 15.5:1 */
   --accent-ink: #0B0B0F;
   --accent-deep: #FFE14A;       /* yellow as text */
-  --accent-wash: #0C0E1B;
-  --accent-wash-strong: #121527;
-  --accent-wash-12: rgba(255, 230, 0, .08);
-  --accent-wash-16: rgba(255, 230, 0, .12);
   --accent-hover: #FFF06B;
-  --accent-light: #FFF3A6;
-  --accent-streak: rgba(255, 230, 0, .6);
   --gold: #00E5FF;              /* achievements and data: cyan · 11.8:1 on a slab */
   --gold-line: rgba(0, 229, 255, .45);
   --gold-wash: rgba(0, 229, 255, .12);
-  --gold-ink: #0B0B0F;
   --gold-deep: #00E5FF;
-  --read-bg: #07080F;
   --read-card: #0C0E1B;
   --read-text: #E6E9F5;
   --read-muted: #C3C8DD;
-  --read-label: var(--read-muted);
   --read-line: rgba(255, 255, 255, .14);
   --read-line-strong: #767B93;
-  --chip-bg: #121527;
   --scrim: rgba(4, 5, 11, .62);
-  --grid-line: transparent;
-  --cart-shell: #121527;
-  --cart-shell-hover: #1A1E33;
-  --cart-shell-shade: #0C0E1B;
-  --cart-shell-grip: #2A2F4A;
 
   /* ── paper sheet (D-15): a paper page is a white first page on the dark ground ── */
   --paper-bg: #FFFFFF;
   --paper-ink: #141414;                       /* 18.4:1 on white */
   --paper-muted: #4A4A4A;                     /*  8.9:1 on white: running header, affiliations, notes */
-  --paper-rule: #BDBDBD;                      /* decorative rules only (footnote rule) */
-  --paper-code-bg: #F5F5F3;                   /* BibTeX box; --paper-ink on it 16.9:1 */
-  --paper-code-line: #DADAD6;
   --paper-shadow: 0 1px 2px rgba(0, 0, 0, .6), 0 16px 48px rgba(0, 0, 0, .55);
   /* Times-like system serif (IEEE papers are set in Times), Korean serif appended; never downloaded. */
   --font-paper: "Times New Roman", Times, "TeX Gyre Termes", "Nimbus Roman", "Liberation Serif",
@@ -71,12 +46,8 @@
   --ed-lit: #FBFAF8;            /* the wall where a lamp falls on it, and paper */
   --ed-ink: #1A1F3C;
   --ed-ink-2: #50556F;          /* secondary text */
-  --ed-muted: var(--ed-ink-2);
   --ed-rule: rgba(26, 31, 60, .18);
-  --ed-line: rgba(26, 31, 60, .18);
   --ed-rule-strong: #7B7F92;    /* boundaries of controls: 3.6:1 on the wall */
-  --ed-rule-w: 1px;
-  --ed-rule-w-strong: 2px;
   --ed-blue: #1F3A9A;           /* the main button; white on it 9.9:1 */
   --ed-red: #C8331F;            /* the red dot of an award */
   --ed-red-deep: #B32A18;       /* numbers */
@@ -84,21 +55,10 @@
   --ed-slate: #8B8D97;          /* the greys of the flat compositions, dark to light */
   --ed-stone: #D3CFC6;
   --ed-mist: #E6E3DC;
-  --ed-accent: var(--ed-blue);
   --ed-fill: var(--ed-blue);
   --ed-fill-ink: #FFFFFF;
-  --ed-on-color: #FFFFFF;
-  --ed-black: var(--ed-ink);
-  --ed-n-50: var(--ed-lit);
   --ed-n-100: #ECEAE5;          /* a tinted field · ink-2 on it 6.1:1 */
-  --ed-wash: #ECEAE5;
-  --ed-link: var(--ed-ink);
-  --ed-link-line: var(--ed-ink);
-  --ed-link-hover: var(--ed-ink);
   --ed-focus: var(--ed-blue);
-  --ed-ul: 1px;
-  --ed-ul-on: 2px;
-  --ed-ul-off: .3em;
   /* the frames: light oak, lit from the upper left */
   --ed-oak-1: #D9B98D;
   --ed-oak-2: #C6A172;
@@ -133,13 +93,13 @@
   --page-ink: var(--hud-text);
   --page-muted: var(--hud-muted);
   --page-focus: var(--accent);
-  --page-link: var(--accent-deep);
   --page-rule: var(--hud-divider);
   --page-rule-strong: var(--hud-line);
   --page-fill: var(--accent);
   --page-fill-ink: var(--accent-ink);
 
-  /* ── character tints: Player Log and showcase backgrounds only (spec §4) ── */
+  /* ── grounds of the linked accounts' portraits, by the favourite character of the game (account-view.ts builds the
+        name from the character's id); never a text colour ── */
   --tint-remielle: rgba(255, 79, 139, .18);
   --tint-eula: rgba(80, 160, 255, .16);
   --tint-mona: rgba(122, 108, 240, .16);
@@ -150,27 +110,19 @@
   --acct-tint-riot: rgba(232, 234, 237, .16);
 
   /* ── game skins of the "내 게임 업적" showcases (GameAchievements.astro): game-material colours read from the
-        owner's screenshots and the official sites (owner-confirmed design board), not the achievement gold — --gold
-        stays the achievements' and tier badges' colour. Text pairs (≥ 4.5:1): --gm-title, --gm-cream and --gm-amber
-        on --gm-band/--gm-stage ≥ 10.6:1, on --gm-plate ≥ 8.5:1; --gm-grey on --gm-plate 5.71:1; --gm-gold on
-        --gm-plate 7.04:1; --skin-hs-text on --skin-hs-leather 6.96:1 and on the wood ≥ 9.75:1; --skin-hs-wood on
-        --skin-hs-parch-2 10.92:1; --skin-hs-num on --skin-hs-gem-light 9.48:1 (the number sits on the light face). ── */
-  --gm-band: #01050B;           /* title band and evidence band */
+        owner's screenshots and the official sites (owner-confirmed design board), never the achievements' own colour.
+        Text pairs (≥ 4.5:1): --gm-amber on --gm-stage ≥ 10.6:1; --skin-hs-parch-2 on --skin-hs-leather 6.96:1;
+        --skin-hs-num on --skin-hs-gem-light 9.48:1 (the number sits on the light face). ── */
   --gm-stage: #040C15;          /* the smoky stage */
   --gm-smoke: rgba(30, 36, 49, .85);
   --gm-smoke-2: rgba(22, 28, 39, .8);
   --gm-rule: #775A28;           /* the 1px rules and the plate edges */
   --gm-gold: #C7A96C;           /* the emblem's edge, the main/alt label */
-  --gm-ring: #877549;           /* the plate's initial ring (decorative) */
   --gm-crimson: #902D2B;
   --gm-crimson-2: #AA322C;
   --gm-crimson-deep: #4D1518;
   --gm-ember: #F78F4E;
   --gm-amber: #FBAF51;          /* the crown and the Latin tier line */
-  --gm-cream: #D7D1BE;
-  --gm-title: #CAC4BB;
-  --gm-grey: #A09B8C;
-  --gm-plate: #1D2328;
   --gm-glint: rgba(215, 209, 190, .75);
   --skin-hs-wood: #2A1D13;
   --skin-hs-wood-2: #372515;
@@ -181,7 +133,6 @@
   --skin-hs-rim-mid: #CBAE6E;
   --skin-hs-rim-shadow: #78572E;
   --skin-hs-parch-2: #ECCEAF;   /* the ribbon */
-  --skin-hs-text: #ECCEAF;      /* text on the leather and the wood (the ribbon's parchment) */
   --skin-hs-gem-2: #CC720C;
   --skin-hs-gem-3: #914A0F;
   --skin-hs-gem-mid: #E08A2A;
@@ -196,7 +147,7 @@
         --skin-zzz-pill 16.29:1 (inverted); --skin-gi-cream on --skin-gi-slate 8.13:1; --skin-tft-white on
         --skin-tft-night 17.93:1; --skin-st-text on --skin-st-bottom 9.96:1 and on --skin-st-top 6.49:1; --hud-text
         (names and teasers elsewhere) on every plate and band ≥ 8.0:1. The hex board is an original drawing (one
-        flat-topped honeycomb cell, 1px --skin-tft-grid). ── */
+        flat-topped honeycomb cell with a 1px line). ── */
   --skin-zzz-slab: #222122;
   --skin-zzz-stripe: #0B0B0B;
   --skin-zzz-pill: #121212;
@@ -212,7 +163,6 @@
   --skin-lol-gold-hi: #D3BB8B;
   --skin-lol-gold-faint: rgba(200, 170, 110, .55);
   --skin-tft-night: #181326;
-  --skin-tft-grid: #2F2A3B;
   --skin-tft-violet: #6957FF;
   --skin-tft-orange: #FF6807;
   --skin-tft-orange-hi: #FF8638;
@@ -225,13 +175,9 @@
   --skin-st-text: #C7D5E0;
   --skin-st-btn-a: #47BFFF;
   --skin-st-btn-b: #1A44C2;
-  --skin-st-btn-hi: #66C0F4;
 
-  /* the second highlight (cyan on the night, deep cyan on white) and the medal's rim */
+  /* the second highlight: cyan on the night, deep cyan on white, the red of an award in the museum */
   --hl2: var(--gold);
-  --hl2-deep: #006F80;
-  --hl2-light: #99F5FF;
-  --ach-rim: #0097A7;
 
   /* ── type ── */
   /* "SB Sans" is the build-time subset of Pretendard Variable (renamed: "Pretendard" is an OFL Reserved Font
@@ -240,7 +186,6 @@
                "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "SB Sans", Pretendard,
                ui-monospace, SFMono-Regular, Consolas, monospace;   /* Hangul in mono labels falls back to SB Sans */
-  --font-card: var(--font-anton, Impact, "Arial Narrow Bold", sans-serif);  /* membership card only; --font-anton comes from <Font> on Player Log pages */
   /* the game-achievement showcases' Latin display lines (tier, rank number, English ribbon): the system Times stack */
   --font-skin-serif: var(--font-ed-serif);
 
@@ -259,9 +204,6 @@
   --fs-caption: .9375rem;    /* 15px */
   --fs-label: .875rem;       /* 14px */
   --fs-min: .75rem;          /* 12px; the floor, only for rights lines */
-  --fs-display: var(--fs-h1);
-  --fs-name: var(--fs-hero);
-  --lh-display: 1.15;
   --lh-h2: 1.2;
   --lh-sub: 1.4;
   --lh-body: 1.75;
@@ -296,8 +238,6 @@
   --dur-glint: .6s;
   /* the general version: a section opener rises once (src/scripts/data-reveal.ts), a brush stroke sweeps under a link */
   --dur-rise: .42s;
-  --dur-stamp: .22s;
-  --dur-stroke: .2s;
   /* the opening: a road leans toward you, then you walk down it (chooser.ts WALK_MS = --dur-walk) and the light of the
      next page closes over it in the last third */
   --dur-lean: .9s;
@@ -313,14 +253,13 @@
   --dur-nav-in: .16s;
   --dur-reflow: .3s;     /* tag-filter cards move to their new places */
   --dur-menu: .15s;      /* phone menu panel entrance (HudNav, DataNav) */
-  --dur-lift: .25s;      /* cartridge lift on hover (spec §6's 0.25 s) */
-  --dur-fade-out: .15s;  /* reduced-motion exit fade (ImageViewer, CharacterStage, the page turn) */
+  --dur-lift: .25s;      /* a cover rises under the pointer */
+  --dur-fade-out: .15s;  /* reduced-motion exit fade (ImageViewer, the page turn) */
 
   /* ── layout ── */
   /* One column for every page: 96rem with its gutters inside. --edge is the distance from a full-width box's side to
      that column (a percentage, so it never counts the scrollbar as 100vw does): padding, margin, left, gradient stops. */
   --container: 96rem;
-  --container-hud: var(--container);
   --gutter: clamp(1rem, 4.6vw, 4.25rem);
   --edge: max(var(--gutter), 50% - 48rem + var(--gutter));
   --nav-h: 3.5rem;       /* = NAV_HEIGHT_PX in src/config.ts; NAV_HEIGHT_WIDE_PX from 60rem */
@@ -329,18 +268,18 @@
 }
 :root[data-variant="neutral"] {
   --page-bg: var(--nt-bg); --page-ink: var(--nt-ink); --page-muted: var(--nt-muted); --page-focus: var(--nt-accent);
-  --page-link: var(--nt-accent); --page-rule: var(--nt-rule); --page-rule-strong: var(--ed-rule-strong);
+  --page-rule: var(--nt-rule); --page-rule-strong: var(--ed-rule-strong);
   --page-fill: var(--nt-accent); --page-fill-ink: var(--ed-fill-ink);
 }
 :root[data-variant="data"] {
   --page-bg: var(--ed-bg); --page-ink: var(--ed-ink); --page-muted: var(--ed-ink-2); --page-focus: var(--ed-focus);
-  --page-link: var(--ed-link); --page-rule: var(--ed-rule); --page-rule-strong: var(--ed-rule-strong);
+  --page-rule: var(--ed-rule); --page-rule-strong: var(--ed-rule-strong);
   --page-fill: var(--ed-fill); --page-fill-ink: var(--ed-fill-ink);
 }
 @media (min-width: 60rem) {
   :root { --nav-h: 4.25rem; }
 }
-:lang(en) { --lh-display: 1.08; --lh-h2: 1.12; --lh-sub: 1.25; --lh-body: 1.6; --measure: 36em; --ls-title: -.02em; --ls-serif: -.015em; }
+:lang(en) { --lh-h2: 1.12; --lh-sub: 1.25; --lh-body: 1.6; --measure: 36em; --ls-title: -.02em; --ls-serif: -.015em; }
 /* Printed paper page (D-15): black on white. */
 @media print {
   :root { --paper-bg: #FFFFFF; --paper-ink: #000000; --paper-muted: #000000; }
@@ -352,8 +291,7 @@
     --hud-muted: #333333;
     --accent: #3D5200;
     /* the game-achievement skins lose their dark grounds on paper, so their text turns dark */
-    --gm-title: #000000; --gm-cream: #000000; --gm-amber: #000000; --gm-grey: #333333; --gm-gold: #333333;
-    --skin-hs-text: #000000;
+    --gm-amber: #000000; --gm-gold: #333333;
   }
   /* G-026 (P-12): the origin printed before a site-relative PDF link (base.css); the same value as SITE.url. */
   :root { --print-origin: "https://lunecid.github.io"; }

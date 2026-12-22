@@ -195,7 +195,7 @@ export function getFactSource(): Promise<FactSource> {
   return factSource;
 }
 
-/** The growth infographic's model in one language (src/lib/growth.ts; the research pages, GrowthSection.astro). */
+/** The growth infographic's model in one language (src/lib/growth.ts; the Growth.astro of each version). */
 export async function getGrowth(lang: Lang): Promise<GrowthModel> {
   const [projects, awards, resume, publications, facts] = await Promise.all([getProjects(lang), getAwards(), getResume(), getPublications(), getFactSource()]);
   return buildGrowth({

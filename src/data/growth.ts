@@ -184,8 +184,6 @@ export const growthFuture: readonly { id: string; ongoing: string; label?: Local
 
 export const growthCopy = {
   title: { ko: '성장하는 데이터 분석가', en: 'Growing as a data analyst' },
-  captionGame: { ko: 'QUEST LOG', en: 'QUEST LOG' },
-  captionData: { ko: '성장 기록', en: 'Growth' },
   lede: {
     // owner ruling 2026-10-06: the first role is the chart's level 2 ("모델링을 제외한 전 과정"), never "one part"
     // owner 2026-12-11: the SAC study was done alone (the advisor co-authored it)
@@ -202,13 +200,6 @@ export const growthCopy = {
     3: { ko: '문제 정의 주도', en: 'Led problem framing' },
     4: { ko: '제1저자', en: 'First author' },
   },
-  /** Short role names for the narrow vertical chart's axis. */
-  roleShort: {
-    1: { ko: '한 단계', en: 'One stage' },
-    2: { ko: '여러 단계', en: 'Several' },
-    3: { ko: '주도', en: 'Led' },
-    4: { ko: '제1저자', en: 'First author' },
-  },
   method: {
     1: { ko: '시각화 중심', en: 'Visualization-led' },
     2: { ko: '모델 학습 + 공간 교차검증', en: 'Model training + spatial cross-validation' },
@@ -216,15 +207,9 @@ export const growthCopy = {
     4: { ko: '모델·표현 조합 비교', en: 'Model–representation pairings' },
   },
   legend: {
-    quest: { ko: '퀘스트', en: 'Quest' },
-    achievement: { ko: '업적(수상·발표)', en: 'Achievement (award, talk)' },
-    locked: { ko: '진행 중 · 예정', en: 'In progress · planned' },
     levels: { ko: '단계는 서열이며 점수가 아닙니다', en: 'Levels are an order, not a score' },
     award: { ko: '수상', en: 'Award' },
     talk: { ko: '학회 발표', en: 'Conference talk' },
-    rank: { ko: '순위 · 진행 중', en: 'Rank · in progress' },
-    me: { ko: '나', en: 'Me' },
-    others: { ko: '팀원·공저자', en: 'Teammates, co-author' },
     ranked: { ko: '대회 순위', en: 'Competition rank' },
     other: { ko: '그 밖의 프로젝트', en: 'Other projects' },
     widest: { ko: '그때까지 맡은 가장 큰 역할', en: 'Widest role so far' },
@@ -235,42 +220,16 @@ export const growthCopy = {
   coAuthor: { ko: '공저자', en: 'Co-author' },
   roleLabel: { ko: '역할', en: 'Role' },
   methodLabel: { ko: '방법', en: 'Method' },
-  notOnSite: { ko: '사이트에 기재 없음', en: 'Not stated on the site' },
   teamUnknown: { ko: '팀 구성 기재 없음', en: 'Team not stated' },
-  next: { ko: '다음', en: 'Next' },
-  start: { ko: 'START', en: 'START' },
-  lanes: {
-    project: { ko: '프로젝트', en: 'Project' },
-    result: { ko: '성과', en: 'Result' },
-    role: { ko: '역할', en: 'Role' },
-    method: { ko: '방법', en: 'Method' },
-    scale: { ko: '데이터', en: 'Data' },
-    scaleSub: { ko: '규모 · 로그', en: 'Scale · log' },
-    source: { ko: '출처', en: 'Source' },
-    team: { ko: '협업', en: 'Team' },
-  },
   laneAlt: {
     role: { ko: '역할 단계 계단 그래프', en: 'Step chart of the role level' },
-    scale: { ko: '데이터 규모(로그 척도). 다른 프로젝트는 사이트에 규모 수치가 없습니다', en: 'Data scale (log scale). The other projects state no size on the site' },
   },
   vrole: {
-    title: { ko: '역할 단계', en: 'Role level' },
     note: { ko: '위에서 아래로 시간 순입니다. 오른쪽일수록 맡은 범위가 큽니다.', en: 'Time runs top to bottom; further right means a wider role.' },
   },
   size: {
     title: { ko: '데이터 규모', en: 'Size of the data' },
     note: { ko: '칸이 바뀔 때마다 열 배입니다. 규모가 사이트에 있는 작업만 실었습니다.', en: 'Each field is ten times the one before. Only work whose size is on the site is shown.' },
-  },
-  party: {
-    kicker: { ko: 'PARTY LOG', en: 'PARTY LOG' },
-    // owner 2026-10-08: stage 1 now also holds LG Aimers, where the owner built the whole pipeline, so no "some"
-    title: { ko: '팀 파이프라인의 단계에서, 팀의 방향으로, 제1저자로', en: 'From stages of a team pipeline, to its direction, to first author' },
-    // owner 2026-12-11: the SAC study was solo, so "every quest" no longer holds
-    lede: {
-      ko: `혼자 수행한 {pub.${SAC}.venueShort} 논문을 빼면 모든 퀘스트는 파티 플레이였습니다. 내가 맡은 부분과 팀원이 맡은 부분을 프로젝트 페이지에 적힌 그대로 나눴습니다. 팀원의 작업은 내 기술로 적지 않습니다.`,
-      en: `Every quest but the {pub.${SAC}.venueShort} paper, which I carried out alone, was party play. My part and my teammates’ part are split as the project pages state them; teammates’ work is never listed as my skill.`,
-    },
-    stage: { ko: 'STAGE', en: 'STAGE' },
   },
   collab: {
     title: { ko: '협업 속에서 맡은 일', en: 'My part within the team' },
@@ -305,7 +264,6 @@ export const growthCopy = {
     role: { ko: '역할 단계는 각 프로젝트 페이지의 ‘내 역할’ 문구로 나눈 서열입니다', en: 'Role levels are an order read from each project page’s role sentence' },
     method: { ko: '방법 단계', en: 'Method levels' },
     blank: { ko: '팀 구성이 사이트에 없는 항목은 비워 두었습니다.', en: 'Where the site does not state the team, it is left blank.' },
-    scale: { ko: '데이터 규모는 사이트에 수치가 있는 연구만 로그 척도에 찍었습니다.', en: 'Only work with a size stated on the site is plotted on the log scale.' },
   },
 } as const;
 

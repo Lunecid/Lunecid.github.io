@@ -67,7 +67,6 @@ CC0 works do not require attribution, but the creators are credited here.
 |---|---|---|
 | [Pretendard](https://github.com/orioncactus/pretendard) | Kil Hyung-jin | SIL Open Font License 1.1 |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | The JetBrains Mono Project Authors | SIL Open Font License 1.1 |
-| [Anton](https://github.com/googlefonts/AntonFont) | The Anton Project Authors | SIL Open Font License 1.1 |
 | [Noto Serif KR](https://github.com/notofonts/noto-cjk) | Adobe, Google | SIL Open Font License 1.1 |
 | [Gowun Batang](https://github.com/yangheeryu/Gowun-Batang) | The Gowun Batang Project Authors | SIL Open Font License 1.1 |
 

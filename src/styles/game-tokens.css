@@ -23,7 +23,6 @@
   --gp-cy: #00E5FF;             /* data, numbers, achievements; never something you press */
   --gp-cy-dim: rgba(0, 229, 255, .45);
   --gp-cy-wash: rgba(0, 229, 255, .12);
-  --gp-cy-light: #99F5FF;
   --gp-mg: #FF2E93;             /* light only: never text, never a control */
   --gp-ink: #0B0B0F;            /* text on yellow, cyan and lit panels */
   /* a lit plate: a white screen, for the figures and charts that were drawn on white */
@@ -37,68 +36,49 @@
   --gp-w-line-strong: #777C90;  /* control boundary on white, 3.9:1 */
   --gp-w-code: #E9EDF5;
   --gp-w-glow: rgba(207, 228, 255, .15); /* the light it throws on the street */
-  --gp-ach-rim: #0097A7;        /* medal rim and ribbon: 2.3:1 against the cyan disc, 5.2:1 on a slab */
   /* the veils that carry words on the street pictures: the night at three strengths */
   --gp-veil-0: rgba(7, 8, 15, 0);
   --gp-veil-1: rgba(7, 8, 15, .7);
   --gp-veil-2: rgba(7, 8, 15, .9);
-  --gp-print-paper: #FFFFFF;    /* print: the lit panels print black on white (game.css PRINT) */
-  --gp-print-ink: #000000;
-  --gp-print-muted: #333333;
-
-  /* showcase tints for the Riot stage art (Player Log only, a game page): the reference board's LoL gold and TFT
-     violet at the HoYoverse tints' .16 (favorites.yaml tint = the same RGB) */
-  --tint-ezreal: rgba(200, 155, 60, .16);
-  --tint-pengu: rgba(105, 87, 255, .16);
-  /* the football-manager team tint (owner 2026-10-10: Atlético de Madrid's red and white, no crest): the red at the
-     tints' .16, the kit stripes fainter so the copy beside them keeps its contrast */
-  --tint-red-white: rgba(203, 53, 36, .16);
-  --tint-red-white-stripe: rgba(203, 53, 36, .13);
-  --tint-white-stripe: rgba(255, 255, 255, .045);
-
-  /* opening a work: the picture on the screen fades in once */
-  --dur-lamp: .3s;
 }
 :root[data-variant="game"] {
   color-scheme: dark; --page-focus: var(--gp-t0);
   --hud-bg: var(--gp-k0); --hud-panel: var(--gp-k1); --hud-text: var(--gp-t1); --hud-strong: var(--gp-t0);
-  --hud-muted: var(--gp-t2); --hud-label: var(--gp-t2); --hud-line: var(--gp-ln); --hud-line-strong: var(--gp-ln-strong);
-  --hud-line-dash: var(--gp-ln-soft); --hud-divider: var(--gp-ln-soft); --hud-frame: var(--gp-ln-soft);
+  --hud-muted: var(--gp-t2); --hud-line: var(--gp-ln); --hud-line-strong: var(--gp-ln-strong);
+  --hud-divider: var(--gp-ln-soft); --hud-frame: var(--gp-ln-soft);
   --accent: var(--gp-y); --accent-ink: var(--gp-ink); --accent-deep: var(--gp-y-text); --accent-hover: var(--gp-y-hover);
-  --accent-wash: var(--gp-k1); --accent-wash-strong: var(--gp-k2);
-  --gold: var(--gp-cy); --gold-ink: var(--gp-ink); --gold-line: var(--gp-cy-dim); --gold-wash: var(--gp-cy-wash); --gold-deep: var(--gp-cy);
-  --read-bg: var(--gp-k0); --read-card: var(--gp-k1); --read-text: var(--gp-t1); --read-muted: var(--gp-t2);
-  --read-label: var(--gp-t2); --read-line: var(--gp-ln-soft); --read-line-strong: var(--gp-ln);
-  --hl2: var(--gp-cy); --hl2-deep: var(--gp-w-cy); --hl2-light: var(--gp-cy-light); --ach-rim: var(--gp-ach-rim);
+  --gold: var(--gp-cy); --gold-line: var(--gp-cy-dim); --gold-wash: var(--gp-cy-wash); --gold-deep: var(--gp-cy);
+  --read-card: var(--gp-k1); --read-text: var(--gp-t1); --read-muted: var(--gp-t2);
+  --read-line: var(--gp-ln-soft); --read-line-strong: var(--gp-ln);
+  --hl2: var(--gp-cy);
   --code-bg: var(--gp-k2); --code-block-bg: var(--gp-k1); --code-block-ink: var(--gp-t1);
   --num-ink: var(--gp-cy); --num-face: var(--font-mono); --num-size: var(--fs-h2); --bar-on: var(--gp-cy); --bar-off: var(--gp-cy-dim); --bar-ground: var(--gp-k3);
 }
 /* A lit plate re-points every name a child paints with, so any component reads on white without a rule of its own. */
 :root[data-variant="game"] .lit {
   color-scheme: light; --page-focus: var(--gp-w-ink); /* a yellow ring would be 1.2:1 here */
-  --read-bg: var(--gp-w-panel); --read-card: var(--gp-w-card); --read-text: var(--gp-w-ink); --read-muted: var(--gp-w-ink-2);
-  --read-label: var(--gp-w-ink-2); --read-line: var(--gp-w-line); --read-line-strong: var(--gp-w-line-strong);
+  --read-card: var(--gp-w-card); --read-text: var(--gp-w-ink); --read-muted: var(--gp-w-ink-2);
+  --read-line: var(--gp-w-line); --read-line-strong: var(--gp-w-line-strong);
   --hud-bg: var(--gp-w-panel); --hud-panel: var(--gp-w-card); --hud-text: var(--gp-w-ink); --hud-strong: var(--gp-w-ink);
-  --hud-muted: var(--gp-w-ink-2); --hud-label: var(--gp-w-ink-2); --hud-line: var(--gp-w-line-strong); --hud-line-strong: var(--gp-w-line-strong);
-  --hud-line-dash: var(--gp-w-line);
+  --hud-muted: var(--gp-w-ink-2); --hud-line: var(--gp-w-line-strong); --hud-line-strong: var(--gp-w-line-strong);
   --hud-divider: var(--gp-w-line); --hud-frame: var(--gp-w-line);
-  --accent-deep: var(--gp-w-ink); --accent-wash: var(--gp-w-card); --accent-wash-strong: var(--gp-w-code);
-  --gold: var(--gp-w-cy); --gold-deep: var(--gp-w-cy); --gold-ink: var(--gp-w-card); --gold-line: var(--gp-w-cy); --gold-wash: var(--gp-w-cy-wash);
+  --accent-deep: var(--gp-w-ink);
+  --gold: var(--gp-w-cy); --gold-deep: var(--gp-w-cy); --gold-line: var(--gp-w-cy); --gold-wash: var(--gp-w-cy-wash);
   --hl2: var(--gp-w-cy); --code-bg: var(--gp-w-code); --code-block-bg: var(--gp-w-code); --code-block-ink: var(--gp-w-ink);
-  --paper-bg: var(--gp-w-card); --paper-ink: var(--gp-w-ink); --paper-muted: var(--gp-w-ink-2); --paper-rule: var(--gp-w-line);
-  --paper-code-bg: var(--gp-w-code); --paper-code-line: var(--gp-w-line); --paper-shadow: none;
+  --paper-bg: var(--gp-w-card); --paper-ink: var(--gp-w-ink); --paper-muted: var(--gp-w-ink-2);
+  --paper-shadow: none;
 }
 @media print {
   /* the night and its light text print black on white too; yellow and cyan text darken (olive 8.7:1, deep cyan 5.9:1).
      After the blocks above, so it wins on game pages. */
   :root[data-variant="game"], :root[data-variant="game"] .lit {
     --hud-bg: #FFFFFF; --hud-panel: #FFFFFF; --hud-text: #000000; --hud-strong: #000000;
-    --hud-muted: #333333; --hud-label: #333333; --hud-divider: #CCCCCC; --hud-frame: #CCCCCC; --hud-line: #666666;
-    --read-bg: #FFFFFF; --read-card: #FFFFFF; --read-text: #000000; --read-muted: #333333; --read-label: #333333;
+    --hud-muted: #333333; --hud-divider: #CCCCCC; --hud-frame: #CCCCCC; --hud-line: #666666;
+    --read-card: #FFFFFF; --read-text: #000000; --read-muted: #333333;
     --read-line: #CCCCCC; --read-line-strong: #666666;
-    --accent: #3D5200; --accent-deep: #000000; --accent-wash: #FFFFFF;
+    --accent: #3D5200; --accent-deep: #000000;
     --num-ink: #006F80; --bar-on: #006F80; --bar-off: #666666; --bar-ground: #E5E5E5;
-    --hl2: #006F80; --hl2-deep: #006F80; --gold: #006F80; --gold-deep: #006F80; --gold-ink: #000000;
+    --hl2: #006F80; --gold: #006F80; --gold-deep: #006F80;
     --paper-bg: #FFFFFF; --paper-ink: #000000; --paper-muted: #000000;
     --code-bg: #FFFFFF; --code-block-bg: #FFFFFF; --code-block-ink: #000000;
   }

@@ -972,7 +972,7 @@ export default function ManagePanel(props: ManagePanelProps): JSX.Element {
   const currentTile = current === null ? undefined : tiles.find((tile) => tile.key === current);
   const tileNote: AdminKey | null =
     formShown || currentTile === undefined || shownOnPage(currentTile) ? null : currentTile.state === 'error' ? 'state.error' : currentTile.state === 'stale' ? 'state.stale' : 'notLinked';
-  const btn = 'mp-btn btn btn--line cut cut--line';
+  const btn = 'mp-btn btn btn--line';
 
   function renderMsg(m: Msg | null): ReactNode {
     if (m === null) return null;
@@ -1272,7 +1272,7 @@ export default function ManagePanel(props: ManagePanelProps): JSX.Element {
   return (
     <>
       {tileNote !== null && <p className="mp-tile-note">{copy[tileNote]}</p>}
-      <section className="mp bracket" aria-labelledby={idOf('title')} onPointerDown={activity} onKeyDown={activity} onInput={activity}>
+      <section className="mp" aria-labelledby={idOf('title')} onPointerDown={activity} onKeyDown={activity} onInput={activity}>
         <div className="mp__head">
           <h3 id={idOf('title')} className="mp__title" tabIndex={-1} ref={headingRef}>
             {phase === 'in' ? fill(copy['label:status'], { n: minutesLeft }) : copy['label:title']}
@@ -1354,7 +1354,7 @@ export default function ManagePanel(props: ManagePanelProps): JSX.Element {
             {groups.map((g) => renderGroup(g.key, g.tiles))}
             {phase === 'in' && (
               <div className="mp__save">
-                <button type="button" className="mp-btn btn btn--fill cut" disabled={saving} onClick={() => void save()}>
+                <button type="button" className="mp-btn btn btn--fill" disabled={saving} onClick={() => void save()}>
                   {copy['label:save']}
                 </button>
                 {/* aria-disabled, not disabled: while a run is tracked the button keeps its focus (spec §4.5) */}

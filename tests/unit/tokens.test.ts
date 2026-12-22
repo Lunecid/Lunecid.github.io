@@ -126,14 +126,11 @@ describe('what a colour means', () => {
     for (const block of [declsOf(DATA), declsOf(NEUTRAL)]) for (const name of block.keys()) if (name.startsWith('--')) expect(name).toMatch(/^--(page|hud|accent|gold|read|hl2|chip|code|paper|num|bar)/);
   });
 
-  it('character tints and account tints keep their values; the account tints are never a text colour', () => {
+  it('the grounds of the linked accounts keep their values and are never a text colour', () => {
     const d = declsOf(ROOT);
     const tints = Object.fromEntries([...d].filter(([k]) => /^--(tint|acct-tint)-/.test(k)).map(([k, v]) => [k, squash(v)]));
     expect(tints).toEqual({
       '--tint-remielle': 'rgba(255,79,139,.18)', '--tint-eula': 'rgba(80,160,255,.16)', '--tint-mona': 'rgba(122,108,240,.16)',
-      // the Riot showcases and the football club's red and white (2026-10-10: the team's colours, no crest) are game-only
-      '--tint-ezreal': 'rgba(200,155,60,.16)', '--tint-pengu': 'rgba(105,87,255,.16)',
-      '--tint-red-white': 'rgba(203,53,36,.16)', '--tint-red-white-stripe': 'rgba(203,53,36,.13)', '--tint-white-stripe': 'rgba(255,255,255,.045)',
       '--acct-tint-steam': 'rgba(139,147,161,.16)', '--acct-tint-riot': 'rgba(232,234,237,.16)',
     });
     for (const f of sources()) expect(/(?<![-\w])color\s*:[^;}]*--acct-tint/.test(read(f)), f).toBe(false);

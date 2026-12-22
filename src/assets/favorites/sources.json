@@ -33,10 +33,10 @@
     "use": "champion art in place of the icon, which needs a written licence",
     "source": {
       "kind": "download",
-      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/Teemo.png",
-      "note": "Data Dragon; reduced and re-encoded as WebP; nothing in it is changed"
+      "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/centered/Ezreal_0.jpg",
+      "note": "Data Dragon centred splash (Ezreal); a square of about 470 px from 555, 10, reduced and re-encoded as WebP; nothing in it is painted over"
     },
-    "sourceSha256": "bbf4b7238b1f62dc02b39208db764588d18a712a7ea96205f5932730c08a62ee",
+    "sourceSha256": "69014c910705444e6e65f71cac60e7800affd43419dbed7ce1bb8f2e580fc87c",
     "terms": "https://www.riotgames.com/en/legal",
     "outputSha256": "8bcf9db3d0342c85509776008f47341accfc67f72ff7a2f78de1364f598e0331",
     "retrieved": "2026-12-22"

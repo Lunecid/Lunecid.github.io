@@ -75,7 +75,6 @@ CC0 자료는 출처 표기 의무가 없지만 만든 분을 밝혀 둡니다.
 |---|---|---|
 | [Pretendard](https://github.com/orioncactus/pretendard) | 길형진 | <span lang="en">SIL Open Font License 1.1</span> |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | <span lang="en">The JetBrains Mono Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |
-| [Anton](https://github.com/googlefonts/AntonFont) | <span lang="en">The Anton Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |
 | [Noto Serif KR](https://github.com/notofonts/noto-cjk) | <span lang="en">Adobe, Google</span> | <span lang="en">SIL Open Font License 1.1</span> |
 | [Gowun Batang](https://github.com/yangheeryu/Gowun-Batang) | <span lang="en">The Gowun Batang Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |
 
