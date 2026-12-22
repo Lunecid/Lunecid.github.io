@@ -100,7 +100,7 @@
 .grow-stage > ol { display: grid; align-content: start; gap: 2rem; margin-top: 1.5rem; }
 .grow-part { font-size: var(--fs-small); line-height: 1.6; }
 .grow-part h5 { margin: 0; font-size: var(--fs-body); font-weight: 700; line-height: 1.45; }
-.grow-part h5 a:not([class]) { display: inline-block; margin-block: -.65rem; padding-block: .65rem; text-decoration-color: var(--ed-rule-strong); }
+.grow-part h5 a:not([class]) { position: relative; display: inline-block; margin-block: -.65rem; padding-block: .65rem; text-decoration-color: var(--ed-rule-strong); }
 /* the one a plane has led to: yellow is where you are */
 .grow-part:target :is(h5, h5 a:not([class])) { text-decoration: underline .3rem var(--ed-yellow); text-underline-offset: .25em; }
 .grow-part dl { margin-top: .6rem; }

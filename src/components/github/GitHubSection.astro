@@ -8,6 +8,7 @@ import { formatDate, formatNumber, formatYm, t } from '../../i18n/utils';
 import { usableGitHub, type GitHubData } from '../../lib/generated';
 import { githubRepoList } from '../../lib/github';
 import { kstIsoDate } from '../../lib/kst';
+import Unbroken from '../research/Unbroken.astro';
 
 interface Props {
   lang: Lang;
@@ -45,7 +46,7 @@ const meta = (language: string | null, stars: number): string =>
             <li>
               <div class="gh__repo">
                 <a class="gh__name num" href={repo.url} lang="en">{repo.name}</a>
-                {repo.description && <p class="gh__what">{repo.description}</p>}
+                {repo.description && <p class="gh__what"><Unbroken text={repo.description} /></p>}
                 {meta(repo.language, repo.stars) && <p class="gh__meta">{meta(repo.language, repo.stars)}</p>}
               </div>
             </li>

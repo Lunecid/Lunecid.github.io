@@ -21,9 +21,6 @@ const PICTURES = {
   'kill-gap': { src: killGap, ...figureCopy.killGap },
   'label-horizon': { src: labelHorizon, ...figureCopy.labelHorizon },
 } as const;
-/** A caption whose formulas, ranges and figure numbers never break across lines: "n = 10,417,458", "10–18 s", "Fig. 1". */
-const whole = (caption: string): string =>
-  caption.replace(/ ([=≥]) /g, '\u00a0$1\u00a0').replace(/(?<=\d)–(?=\d)/g, '\u2060–\u2060').replace(/(?<=\d) (?=s\b)|(?<=Fig\.) /g, '\u00a0');
 ---
 <section id="interests" class="wrap sec" aria-labelledby="interests-title">
   <header class="sec__hd"><h2 id="interests-title" class="sec__t">{t(lang, 'research.interests')}</h2></header>
@@ -42,7 +39,7 @@ const whole = (caption: string): string =>
               lang={lang}
               src={PICTURES[item.figure].src}
               alt={PICTURES[item.figure].alt[lang]}
-              caption={whole(PICTURES[item.figure].caption[lang])}
+              caption={PICTURES[item.figure].caption[lang]}
               number={i + 1}
               widths={[400, 720, 800, 960, 1280, 1600]}
               sizes="(min-width: 96rem) 53rem, (min-width: 60rem) 55vw, 91vw"

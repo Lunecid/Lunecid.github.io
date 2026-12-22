@@ -9,6 +9,7 @@ import type { PagePicture } from '../../lib/project-page';
 import FigureTable from '../common/FigureTable.astro';
 import FigureVideo from '../common/FigureVideo.astro';
 import ViewerLink from '../common/ViewerLink.astro';
+import Unbroken from '../research/Unbroken.astro';
 import Screen from './Screen.astro';
 
 interface Props {
@@ -30,7 +31,7 @@ const size = picture ? sourceSize(picture.src) : null;
   </div>
   {picture && (
     <figcaption class="stage__cap">
-      <p>{label && <b>{label}</b>} {picture.caption}</p>
+      <p>{label && <b>{label}</b>} {picture.caption && <Unbroken text={picture.caption} lang={lang} />}</p>
       <ViewerLink class="go" src={picture.src} alt={picture.alt} label={label} caption={picture.caption} aria-label={`${full} · ${label ?? picture.alt}`}>{full}</ViewerLink>
     </figcaption>
   )}
@@ -38,7 +39,7 @@ const size = picture ? sourceSize(picture.src) : null;
 </figure>
 
 <style>
-  .stage { --h: clamp(20rem, 46vw, 40.5rem); margin: 0; scroll-margin-top: var(--nav-h); }
+  .stage { --h: clamp(20rem, 46vw, 40.5rem); margin: 0 0 clamp(1rem, 2vw, 1.75rem); scroll-margin-top: var(--nav-h); }
   .stage__street { position: relative; height: calc(var(--h) * .86); overflow: hidden; }
   .stage__street::after { content: ""; position: absolute; inset: auto 0 0; height: 32%; background: linear-gradient(transparent, var(--gp-k0)); }
   .stage__street :global(img) { cursor: zoom-in; }

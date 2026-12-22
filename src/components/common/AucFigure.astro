@@ -4,6 +4,7 @@
 import { figureCopy, overallAuc } from '../../data/research/cog-2026';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
+import Unbroken from '../research/Unbroken.astro';
 import FigureTable from './FigureTable.astro';
 
 interface Props {
@@ -21,7 +22,7 @@ const table = {
 ---
 <figure id={id} class="aucf">
   <slot />
-  <figcaption>{number && <><b>{t(lang, 'project.figure', { n: number })}</b> </>}{figureCopy.aucOverall.caption[lang]} <span>{t(lang, 'research.aucSource')}</span></figcaption>
+  <figcaption>{number && <><b>{t(lang, 'project.figure', { n: number })}</b> </>}<Unbroken text={figureCopy.aucOverall.caption[lang]} /> <span>{t(lang, 'research.aucSource')}</span></figcaption>
   <FigureTable lang={lang} table={table} summaryId={`${id}-table`} caption={t(lang, 'research.aucTable')} />
 </figure>
 

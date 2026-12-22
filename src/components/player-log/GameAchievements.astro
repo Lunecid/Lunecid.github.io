@@ -29,7 +29,8 @@ for (const record of records) {
 }
 
 /** lang="en" only on an all-Latin account name. */
-const latin = (text: string) => (/^[\x20-\x7e]+$/.test(text) ? 'en' : undefined);
+/** The language of a nickname, so that a screen reader does not read a Korean one in English or the other way round. */
+const spoken = (text: string) => (/^[\x20-\x7e]+$/.test(text) ? 'en' : 'ko');
 const dateLabel = (record: RecordItem) => t(lang, record.dateSource === 'capture' ? 'gameRecords.dateCapture' : 'gameRecords.dateSaved');
 const viewerLabel = t(lang, 'gameRecords.viewerLabel');
 ---
@@ -119,10 +120,10 @@ const viewerLabel = t(lang, 'gameRecords.viewerLabel');
                       loading="lazy"
                       decoding="async"
                     />
-                    <span class="ev__label">{t(lang, 'gameRecords.evidence')}<span class="sr-only"> · {record.title} · {record.account}</span></span>
+                    <span class="ev__label">{t(lang, 'gameRecords.evidence')}<span class="sr-only"> · {record.title} · <span lang={spoken(record.account)}>{record.account}</span></span></span>
                   </a>
                   <figcaption>
-                    <b lang={latin(record.account)}>{record.account}</b>
+                    <b lang={spoken(record.account)}>{record.account}</b>
                     {!alone && <span>{t(lang, record.alt ? 'gameRecords.alt' : 'gameRecords.main')}</span>}
                     <span>{dateLabel(record)} <time datetime={record.dateIso}>{record.dateText}</time></span>
                   </figcaption>

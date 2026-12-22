@@ -2,7 +2,7 @@
 // Plain module (no astro:* imports) so Vitest can import it; content.config.ts passes image() in,
 // tests pass z.string().
 import { z } from 'astro/zod';
-import { ACHIEVEMENT_TRIGGERS, AWARD_LEVELS, CERTIFICATE_IDS, CHARACTER_IDS, EMBLEM_IDS, GAME_IDS, NOTICE_KEYS, TEAM_TINTS } from '../types';
+import { ACHIEVEMENT_TRIGGERS, AWARD_LEVELS, CERTIFICATE_IDS, CHARACTER_IDS, EMBLEM_IDS, GAME_IDS, NOTICE_KEYS } from '../types';
 import { DOCUMENTS, type DocumentId } from '../config';
 import { containsTrademark } from '../lib/seo';
 import { TAG_KEYS, TAGS_EN, TAGS_KO } from './tags';
@@ -12,7 +12,6 @@ const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 export const localized = z.object({ ko: z.string().min(1), en: z.string().min(1) });
 const pdfFlags = z.object({ ko: z.boolean(), en: z.boolean(), academic: z.boolean() });
 const DOCUMENT_IDS = Object.keys(DOCUMENTS) as [DocumentId, ...DocumentId[]];
-const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 const slug = z.string().regex(/^[a-z0-9-]+$/);
 /** A fact key inside `facts` (token segment grammar, contract §3.1): camelCase allowed, e.g. matchesShort. */
 const factKey = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/);
@@ -202,9 +201,7 @@ export const favoriteGameSchema = z
     reason: localized.optional(),
     title: localized,
     studio: z.string().min(1),
-    characters: z.array(z.object({ id: z.enum(CHARACTER_IDS), name: localized, position: z.string().regex(/^\d{1,3}% \d{1,3}%$/), tint: hexColor })),
-    // a team's colours as the stage tint where no favourite character gives one (no crest or logo, owner 2026-10-10)
-    tint: z.enum(TEAM_TINTS).optional(),
+    characters: z.array(z.object({ id: z.enum(CHARACTER_IDS), name: localized })),
     why: localized.nullable(),
     meta: z.array(z.object({ label: localized, value: localized })),
     notices: z.array(z.enum(NOTICE_KEYS)),

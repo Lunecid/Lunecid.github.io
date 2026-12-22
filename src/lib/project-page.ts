@@ -9,6 +9,7 @@ import { t } from '../i18n/utils';
 import { buildCertificate, type Certificate } from './certificates';
 import { blockText, coverFigureIndex, linkFigureCitations, placeFigures, topLevelBlocks } from './figures';
 import { getAwards } from './portfolio';
+import { wholeHtml } from './whole';
 
 type Data = CollectionEntry<'projects'>['data'];
 export type PageFigure = Data['figures'][number] & { number: number };
@@ -84,7 +85,7 @@ export async function getProjectPage(entry: CollectionEntry<'projects'>, lang: L
   const coverIndex = coverFigureIndex(data.cover?.src, data.figures);
   const cited = figures[coverIndex];
   const placed = placeFigures(linkFigureCitations(html, figures.length), figures.map((figure, index) => (index === coverIndex ? undefined : figure.inlineAfter)));
-  const parts = placed.parts.map((part): SectionBlock => (part.kind === 'html' ? part : { kind: 'figure', figure: figures[part.index]! }));
+  const parts = placed.parts.map((part): SectionBlock => (part.kind === 'html' ? { kind: 'html', html: wholeHtml(part.html) } : { kind: 'figure', figure: figures[part.index]! }));
   const award = data.award ? (await getAwards()).find((a) => a.id === data.award?.certificate) : undefined;
   const certificate = award ? await buildCertificate(award, lang) : null;
   const { links } = data;

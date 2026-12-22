@@ -1,6 +1,8 @@
 ---
 // The title screen's menu: four rows and one yellow cursor. The cursor follows the pointer, the focus and the arrow keys,
 // so there is never a second mark on screen. Without JavaScript it rests on the first row and the links work as links.
+import Unbroken from '../research/Unbroken.astro';
+
 interface Props {
   label: string;
   items: { num: string; href: string; title: string; caption: string }[];
@@ -11,7 +13,7 @@ const { label, items } = Astro.props;
   <ol role="list">
     {items.map((item, i) => (
       <li data-selected={i === 0 ? '' : undefined}>
-        <a href={item.href}><span class="menu__num num" aria-hidden="true">{item.num}</span><span class="menu__name">{item.title}</span> <span class="menu__cap">{item.caption}</span></a>
+        <a href={item.href}><span class="menu__num num" aria-hidden="true">{item.num}</span><span class="menu__name">{item.title}</span> <span class="menu__cap"><Unbroken text={item.caption} /></span></a>
       </li>
     ))}
   </ol>

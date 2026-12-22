@@ -8,6 +8,7 @@ import type { Lang } from '../i18n/ui';
 import { formatDate, t } from '../i18n/utils';
 import NeutralLayout from '../layouts/NeutralLayout.astro';
 import { cutSections, type PageSection } from '../lib/project-page';
+import { wholeHtml } from '../lib/whole';
 
 interface Props {
   lang: Lang;
@@ -18,7 +19,7 @@ const entry = await getEntry('legal', `${lang}/${doc}`);
 if (!entry?.rendered) throw new Error(`Legal entry missing: ${lang}/${doc}`);
 const { title, updated } = entry.data;
 const [line = '', dateLabel = t(lang, 'footer.lastUpdated')] = /<p>(최종 수정일|Last updated): [^<]+<\/p>\s*$/.exec(entry.rendered.html) ?? [];
-const cut = cutSections([{ kind: 'html', html: entry.rendered.html.slice(0, entry.rendered.html.length - line.length) }]);
+const cut = cutSections([{ kind: 'html', html: wholeHtml(entry.rendered.html.slice(0, entry.rendered.html.length - line.length)) }]);
 const sections = cut.filter((section) => section.id !== '');
 const text = (parts: PageSection[]): string => parts.flatMap((part) => part.blocks.map((block) => (block.kind === 'html' ? block.html : ''))).join('\n');
 const meta = PAGE_META[doc][lang];

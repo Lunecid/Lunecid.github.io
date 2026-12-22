@@ -134,9 +134,8 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
 .chip { display: inline-flex; align-items: center; min-height: 2rem; font-size: var(--fs-meta); font-weight: 600; line-height: 1.35; color: var(--ed-ink-2); text-decoration: none; }
 .badge { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--fs-meta); font-weight: 700; line-height: 1.45; color: var(--ed-red-deep); }
 
-/* Korean lines: a title or a caption shares its words out evenly, running text never leaves one word alone */
-:is(h1, h2, h3, h4, figcaption, .label p) { text-wrap: balance; }
-main :is(p, li, dd) { text-wrap: pretty; }
+/* a label's lines share their words out evenly, as a title's do (base.css) */
+.label p { text-wrap: balance; }
 
 /* ── forced colours: the system repaints; a pressed or current item keeps a mark ── */
 @media (forced-colors: active) {

@@ -12,8 +12,8 @@ import { islandImage } from './island-image.server';
 export const CARD_ART: Readonly<Partial<Record<AccountTileKey, string>>> = { genshin: 'card-1', zzz: 'card-2', lol: 'card-3', tft: 'card-4' };
 
 export const CARD_ART_WIDTHS = [128, 256];
-/** Three cards per row on a phone (about a third of the viewport), else the 128px art box. */
-export const CARD_ART_SIZES = '(max-width: 480px) 30vw, 128px';
+/** Two cards per row on a phone, else the art box of a card in a row of its own. */
+export const CARD_ART_SIZES = '(max-width: 480px) 38vw, 140px';
 
 export interface CardArtLookup {
   art(key: AccountTileKey): ImageMetadata | undefined;

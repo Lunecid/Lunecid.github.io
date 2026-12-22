@@ -89,7 +89,7 @@ export default defineConfig({
     // The brush strokes and grounds the sheets draw (src/styles/scene/) stay files: cached once for every page, and a
     // sheet with base64 pictures in it would hold up the first paint. The schools' marks (src/assets/emblems/) stay files
     // too: both cached once, never one inlined and one not. Everything else keeps Vite's limit.
-    build: { assetsInlineLimit: (file) => (/[\\/]src[\\/](styles[\\/](edge|paint|scene)|assets[\\/]emblems)[\\/]/.test(file) ? false : undefined) },
+    build: { assetsInlineLimit: (file) => (/[\\/]src[\\/](styles[\\/]scene|assets[\\/]emblems)[\\/]/.test(file) ? false : undefined) },
   },
   fonts: [
     {

@@ -28,7 +28,7 @@ const { lang } = Astro.props;
 const variant = 'game';
 const facts = await getFactSource();
 const meta = pageMetaFor('research', lang, variant, facts);
-/** What is studied here; no line ends between a bracket and the particle that belongs to it. */
+/** What is studied here. */
 const lead = resolveFacts(researchPage.intro[lang], lang, facts);
 const papers = (await getPublications()).map((entry) => toPaperCard(entry, { lang, variant }));
 const count = researchCopy[lang].count.replace('%n', String(papers.filter((paper) => !paper.thesis).length));

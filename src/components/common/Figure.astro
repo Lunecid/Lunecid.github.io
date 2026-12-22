@@ -8,6 +8,7 @@ import { Picture } from 'astro:assets';
 import type { Lang } from '../../i18n/ui';
 import { t, type Localized } from '../../i18n/utils';
 import { fitWidths, sourceSize } from '../../lib/images';
+import Unbroken from '../research/Unbroken.astro';
 import FigureTable from './FigureTable.astro';
 import FigureVideo from './FigureVideo.astro';
 import ViewerLink from './ViewerLink.astro';
@@ -45,7 +46,7 @@ const picture = { src, alt, formats: ['avif', 'webp'] as ('avif' | 'webp')[], fa
     ) : <Picture {...picture} />}
     <ViewerLink class="fig__full" src={src} alt={alt} label={label} caption={caption} aria-label={`${fullLabel} · ${label ?? alt}`}><span>{fullLabel}</span></ViewerLink>
   </div>
-  {caption && <figcaption>{label && <b>{label}</b>} {caption}</figcaption>}
+  {caption && <figcaption>{label && <b>{label}</b>} <Unbroken text={caption} lang={lang} /></figcaption>}
   {table && <FigureTable lang={lang} table={table} summaryId={`${id ?? 'picture'}-table`} caption={caption ?? alt} />}
 </figure>
 

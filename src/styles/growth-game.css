@@ -81,7 +81,7 @@
 .grow-quest__how { grid-area: how; display: flex; flex-wrap: wrap; gap: .4rem 2rem; margin-top: 1rem; }
 .grow-quest h4 { font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); color: var(--hud-strong); }
 /* the name is what you press (its area is taller than its letters); one without a page is only a name */
-.grow-quest h4 a:not([class]) { display: inline-block; margin-block: -.6rem; padding-block: .6rem; color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.grow-quest h4 a:not([class]) { position: relative; display: inline-block; margin-block: -.6rem; padding-block: .6rem; color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 .grow-quest:target h4, .grow-quest h4 a:active { color: var(--accent-deep); }
 @media (hover: hover) { .grow-quest h4 a:hover { color: var(--accent-deep); } }
 .grow-quest__when { margin-top: .3rem; color: var(--hud-text); }

@@ -25,7 +25,7 @@ Notice required by the Zenless Zone Zero Fan Creations Guide v1.0 (HoYoLAB, 2024
 
 ## Game art and screenshots
 
-**Icons of my favourite games.** Under “Favorite games” on the game version's home page, the Zenless Zone Zero and Genshin Impact icons are the ones HoYoverse distributes with its official launcher, only made smaller, and the Hearthstone mark is the file published on Blizzard Entertainment's official Hearthstone website, unaltered. Riot Games does not allow its logos without a written licence, so League of Legends and Teamfight Tactics show Teemo and Pengu from Riot's Data Dragon instead of their icons. The neon signs for Dungeon & Fighter, Cyphers, Eternal Return and Football Manager were drawn for this site and are not the games' icons or logos.
+**Icons of my favourite games.** Under “Favorite games” on the game version's home page, the Zenless Zone Zero and Genshin Impact icons are the ones HoYoverse distributes with its official launcher, only made smaller, and the Hearthstone mark is the file published on Blizzard Entertainment's official Hearthstone website, unaltered. Riot Games does not allow its logos without a written licence, so League of Legends and Teamfight Tactics show Ezreal and Pengu from Riot's Data Dragon instead of their icons. The neon signs for Dungeon & Fighter, Cyphers, Eternal Return and Football Manager were drawn for this site and are not the games' icons or logos.
 
 **Riot Games assets.** The Ezreal (League of Legends) and Pengu (Teamfight Tactics) pictures on the Player Log's linked-account cards are crops of Riot Games assets published through Riot's Data Dragon. They are used free of charge and without ads under Riot Games' [“Legal Jibber Jabber” policy](https://www.riotgames.com/en/legal).
 
@@ -85,7 +85,7 @@ The body font, “SB Sans”, is a subset of Pretendard (SIL Open Font License 1
 
 ## Built with
 
-[Astro](https://astro.build), [React](https://react.dev), and [Motion](https://motion.dev), all under the MIT License.
+[Astro](https://astro.build) and [React](https://react.dev), both under the MIT License.
 
 ## This site
 

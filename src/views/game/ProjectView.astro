@@ -11,6 +11,7 @@ import Icon from '../../components/game/Icon.astro';
 import LibraryFrame from '../../components/game/LibraryFrame.astro';
 import NextWork from '../../components/game/NextWork.astro';
 import WorkStage from '../../components/game/WorkStage.astro';
+import Unbroken from '../../components/research/Unbroken.astro';
 import type { Lang } from '../../i18n/ui';
 import { formatPeriod, t } from '../../i18n/utils';
 import { resolveKeyFigures } from '../../lib/key-figures';
@@ -52,18 +53,18 @@ const SIZES = '(min-width: 96rem) 50rem, (min-width: 70rem) calc(100vw - 40rem),
           {links.length === 0 && <span class="soft">{t(lang, 'project.privateRepo')}</span>}
         </p>
       </header>
-      <p class="work__lead">{data.summary}</p>
+      <p class="work__lead"><Unbroken text={data.summary} /></p>
       {numbers && <KeyNumbers figures={numbers} />}
       <dl class="facts">
-        {work.rows.map((row) => <div><dt>{row.label}</dt><dd>{row.text}</dd></div>)}
-        {work.feat && <div><dt>{terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} />{work.feat.text}</dd></div>}
+        {work.rows.map((row) => <div><dt>{row.label}</dt><dd><Unbroken text={row.text} /></dd></div>)}
+        {work.feat && <div><dt>{terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} /><Unbroken text={work.feat.text} /></dd></div>}
       </dl>
-      <dl class="work__more">{more.map((row) => <div><dt>{row.label}</dt><dd>{row.text}</dd></div>)}</dl>
+      <dl class="work__more">{more.map((row) => <div><dt>{row.label}</dt><dd><Unbroken text={row.text} /></dd></div>)}</dl>
 
       <div class="board">
         {sections.map((section) => (
           <section class="board__row sect" aria-labelledby={section.id || undefined}>
-            <h2 id={section.id || undefined}>{section.title}</h2>
+            <h2 id={section.id || undefined}><Unbroken text={section.title} /></h2>
             <div class="sect__in">
               {section.blocks.map((block) => block.kind === 'html'
                 ? <div class="prose" set:html={block.html} />
@@ -74,7 +75,7 @@ const SIZES = '(min-width: 96rem) 50rem, (min-width: 70rem) calc(100vw - 40rem),
         {data.audience && (
           <section class="board__row sect" aria-labelledby="for-game-teams">
             <h2 id="for-game-teams">{t(lang, 'project.forGameTeams')}</h2>
-            <div class="sect__in"><p class="prose">{data.audience.game}</p></div>
+            <div class="sect__in"><p class="prose"><Unbroken text={data.audience.game} /></p></div>
           </section>
         )}
         {rest.length > 0 && (

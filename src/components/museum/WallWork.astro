@@ -10,6 +10,7 @@ import type { PagePicture } from '../../lib/project-page';
 import FigureTable from '../common/FigureTable.astro';
 import FigureVideo from '../common/FigureVideo.astro';
 import ViewerLink from '../common/ViewerLink.astro';
+import Unbroken from '../research/Unbroken.astro';
 
 interface Props {
   lang: Lang;
@@ -28,7 +29,7 @@ const image = { src: picture.src, alt: picture.alt, formats: ['avif', 'webp'] as
     ) : <Picture {...image} />}
   </div>
   <figcaption>
-    <p>{label && <b>{label}</b>} {picture.caption}</p>
+    <p>{label && <b>{label}</b>} {picture.caption && <Unbroken text={picture.caption} lang={lang} />}</p>
     <ViewerLink class="go" src={picture.src} alt={picture.alt} label={label} caption={picture.caption} aria-label={`${full} · ${label ?? picture.alt}`}>{full}</ViewerLink>
   </figcaption>
   {picture.table && <FigureTable lang={lang} table={picture.table} summaryId="work-table" caption={picture.caption ?? picture.alt} />}

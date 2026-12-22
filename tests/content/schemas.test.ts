@@ -91,7 +91,7 @@ const validGame = {
   locked: false,
   title: L('젠레스 존 제로', 'Zenless Zone Zero'),
   studio: 'HoYoverse',
-  characters: [{ id: 'remielle', name: L('레미엘', 'Remielle'), position: '58% 14%', tint: '#FF4F8B' }],
+  characters: [{ id: 'remielle', name: L('레미엘', 'Remielle') }],
   why: L('이유', 'Why'),
   meta: [{ label: L('플레이', 'Playing since'), value: L('2024', '2024') }],
   notices: ['cognosphere', 'zzz-fan-guide', 'fan-content'],

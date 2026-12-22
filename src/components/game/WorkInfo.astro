@@ -2,6 +2,7 @@
 // What stands beside the big screen: the picked work's title, one sentence, its facts and the way in.
 import type { LibraryCopy } from '../../data/copy/library';
 import type { LibraryWork } from '../../lib/library';
+import Unbroken from '../research/Unbroken.astro';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -14,12 +15,12 @@ const { work, copy } = Astro.props;
   <div class="info__say">
     <h3>{work.title}</h3>
     <p class="info__from">{work.from}</p>
-    <p class="info__line">{work.line}</p>
+    <p class="info__line"><Unbroken text={work.line} /></p>
   </div>
   <div class="info__do">
     <dl>
       {work.rows.map((row) => <><dt>{row.label}</dt><dd>{row.text}</dd></>)}
-      {work.feat && <><dt>{copy.terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} />{work.feat.text}</dd></>}
+      {work.feat && <><dt>{copy.terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} /><Unbroken text={work.feat.text} /></dd></>}
     </dl>
     {(work.href || work.pdf) && (
       <p class="actions">

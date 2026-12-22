@@ -6,6 +6,7 @@
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import type { Localized } from '../../i18n/utils';
+import Unbroken from '../research/Unbroken.astro';
 
 interface Props {
   lang: Lang;
@@ -24,7 +25,7 @@ const NUMBER = /^[-−]?\d+(?:[.,]\d+)?%?$/;
   <summary class="chart__summary" id={summaryId}>{t(lang, 'action.viewAsTable')}</summary>
   <div class="chart__table-scroll" data-table-scroll data-label-id={summaryId}>
     <table>
-      <caption class="sr-only">{caption}</caption>
+      <caption class="sr-only"><Unbroken text={caption} lang={lang} /></caption>
       <thead><tr>{table.columns.map((c) => <th scope="col">{c[lang]}</th>)}</tr></thead>
       <tbody>{table.rows.map((row) => <tr>{row.map((cell, i) => (i === 0 ? <th scope="row">{cell}</th> : <td class:list={[{ num: NUMBER.test(cell) }]}>{cell}</td>))}</tr>)}</tbody>
     </table>

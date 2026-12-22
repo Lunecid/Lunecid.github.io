@@ -53,9 +53,9 @@ describe('PL-6: card art lookup', () => {
     expect(createCardArtLookup({}, '').art('lol')).toBeUndefined();
   });
 
-  it('cardArt: 128 and 256 wide, sized for three per row on a phone and the 128px box elsewhere', async () => {
+  it('cardArt: 128 and 256 wide, sized for two per row on a phone and the art box elsewhere', async () => {
     expect(CARD_ART_WIDTHS).toEqual([128, 256]);
-    expect(CARD_ART_SIZES).toBe('(max-width: 480px) 30vw, 128px');
+    expect(CARD_ART_SIZES).toBe('(max-width: 480px) 38vw, 140px');
     const image = await cardArt(meta('card-3.webp'));
     expect(image).toMatchObject({ srcSet: '/_astro/card-3.webp?w=128 128w, /_astro/card-3.webp?w=256 256w', sizes: CARD_ART_SIZES, width: 256, height: 280 });
   });

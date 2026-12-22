@@ -5,6 +5,7 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { DOCUMENTS, SITE } from '../../src/config';
 import { ACHIEVEMENT_TRIGGERS, CERTIFICATE_IDS, CHARACTER_IDS } from '../../src/types';
+import { languages } from '../../src/i18n/ui';
 import { PROJECT_PAGE_SLUGS, PROJECT_SLUGS, STORY_SLUGS } from '../../src/lib/routes';
 import { achievementSchema, awardSchema, favoriteGameSchema, resumeSchema } from '../../src/content/schemas';
 import { parseYamlDocument, parseYamlList } from '../../src/content/yaml-loader';
@@ -285,12 +286,12 @@ describe('records data files', () => {
 
   it('P1-18/P2-34: achievement hints point where the controls really are', () => {
     const byId = Object.fromEntries(achievements().map((a) => [a.id, a]));
-    // Language switch: the top bar from 734px, the menu panel on phones (HudNav).
-    expect(byId['bilingual']?.hint.ko).toContain('메뉴 → English');
-    expect(byId['bilingual']?.hint.en).toContain('Menu → 한국어');
-    // the bar shows the current language first: 'KO / EN' on Korean pages, 'EN / KO' on English pages
-    expect(byId['bilingual']?.hint.ko).toContain('KO / EN');
-    expect(byId['bilingual']?.hint.en).toContain('EN / KO');
+    // The language link stands in the bar on a wide screen and in the menu below 60rem (HudNav), under the other
+    // language's own name in both.
+    expect(byId['bilingual']?.hint.ko).toContain(`[${languages.en}]`);
+    expect(byId['bilingual']?.hint.ko).toContain(`메뉴 → ${languages.en}`);
+    expect(byId['bilingual']?.hint.en).toContain(`[${languages.ko}]`);
+    expect(byId['bilingual']?.hint.en).toContain(`Menu → ${languages.ko}`);
     expect(byId['konami']?.hint.ko).toBe('고전 게임의 비밀 커맨드를 키보드로 입력해 보세요.'); // P-02 (F-077): names the keyboard
   });
 
@@ -318,21 +319,6 @@ describe('records data files', () => {
     expect(ids).toEqual([...CHARACTER_IDS]);
     expect(text(FILES.favorites)).not.toContain('/images/characters/');
     expect(text(FILES.favorites)).not.toContain('src/data/accounts/');
-  });
-
-  it('favorite character tints equal the tokens.css (HoYoverse) or game-tokens.css (Riot showcase art) tint RGB', () => {
-    const tokens = readFileSync(join(ROOT, 'src/styles/tokens.css'), 'utf8') + readFileSync(join(ROOT, 'src/styles/game-tokens.css'), 'utf8');
-    let checked = 0;
-    for (const game of favorites()) {
-      for (const character of game.characters) {
-        const match = new RegExp(`--tint-${character.id}:\\s*rgba\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)`).exec(tokens);
-        expect(match, character.id).not.toBeNull();
-        const fromHex = [1, 3, 5].map((i) => parseInt(character.tint.slice(i, i + 2), 16));
-        expect(fromHex, character.id).toEqual([Number(match?.[1]), Number(match?.[2]), Number(match?.[3])]);
-        checked += 1;
-      }
-    }
-    expect(checked).toBe(5);
   });
 
   it('no phone, birthdate-like date or e-mail other than the school address anywhere in src/data (src/data/generated/** excluded)', () => {

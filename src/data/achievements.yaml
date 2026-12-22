@@ -76,8 +76,8 @@
     en: Viewed the site in both Korean and English.
   # 언어 전환은 960px 이상에서는 상단 막대에(한국어 페이지 'English', 영어 페이지 '한국어'), 그보다 좁으면 메뉴 안에 있다(HudNav).
   hint:
-    ko: 상단의 [English]를 눌러 보세요. 휴대폰에서는 메뉴 → English입니다.
-    en: Try [한국어] at the top. On a phone, it is Menu → 한국어.
+    ko: 상단의 [English]를 눌러 보세요. 좁은 화면에서는 메뉴 → English입니다.
+    en: Try [한국어] at the top. On a narrow screen, it is Menu → 한국어.
 
 - id: sound-on
   trigger: bgm-on

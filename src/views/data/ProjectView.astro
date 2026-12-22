@@ -9,6 +9,7 @@ import KeyNumbers from '../../components/common/KeyNumbers.astro';
 import ViewerMount from '../../components/common/ViewerMount.astro';
 import WallWork from '../../components/museum/WallWork.astro';
 import Ways from '../../components/museum/Ways.astro';
+import Unbroken from '../../components/research/Unbroken.astro';
 import { workPageCopy } from '../../data/copy/data/work';
 import type { Lang } from '../../i18n/ui';
 import { formatPeriod, t } from '../../i18n/utils';
@@ -57,10 +58,10 @@ const SIZES = '(min-width: 96rem) 60rem, (min-width: 60rem) calc(88vw - 16rem), 
       {picture ? <WallWork lang={lang} picture={picture} /> : <div></div>}
       <div class="plate">
         <h1 id="work-title">{data.title}</h1>
-        <p class="plate__what">{data.summary}</p>
+        <p class="plate__what"><Unbroken text={data.summary} /></p>
         <dl>
-          {plate.map((row) => <div><dt>{row.term}</dt><dd>{row.text}</dd></div>)}
-          {data.award && <div><dt>{copy.award}</dt><dd class="ach">{data.award.name}</dd></div>}
+          {plate.map((row) => <div><dt>{row.term}</dt><dd><Unbroken text={row.text} /></dd></div>)}
+          {data.award && <div><dt>{copy.award}</dt><dd class="ach"><Unbroken text={data.award.name} /></dd></div>}
         </dl>
         <p class="actions">
           {links.map((link) => <a class="go" href={link.href}>{link.label}&nbsp;<span aria-hidden="true">↗</span></a>)}
@@ -75,7 +76,7 @@ const SIZES = '(min-width: 96rem) 60rem, (min-width: 60rem) calc(88vw - 16rem), 
     <div class="wrap sects">
       {sections.map((section) => (
         <section class="sect" aria-labelledby={section.id || undefined}>
-          <h2 id={section.id || undefined}>{section.title}</h2>
+          <h2 id={section.id || undefined}><Unbroken text={section.title} /></h2>
           <div class="sect__in">
             {section.blocks.map((block) => block.kind === 'html'
               ? <div class="prose" set:html={block.html} />
@@ -86,7 +87,7 @@ const SIZES = '(min-width: 96rem) 60rem, (min-width: 60rem) calc(88vw - 16rem), 
       {data.audience?.research && (
         <section class="sect" aria-labelledby="research-contribution">
           <h2 id="research-contribution">{t(lang, 'project.researchContribution')}</h2>
-          <div class="sect__in"><p class="prose">{data.audience.research}</p></div>
+          <div class="sect__in"><p class="prose"><Unbroken text={data.audience.research} /></p></div>
         </section>
       )}
       {rest.length > 0 && (
