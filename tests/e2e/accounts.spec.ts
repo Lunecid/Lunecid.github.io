@@ -215,6 +215,8 @@ test.describe('LINKED ACCOUNTS row — fixture build (SB_E2E_ACCOUNTS=1)', () =>
       expect(url, url).toMatch(/^\/_astro\/[^/]+$/);
       expect(containsTrademark(url), url).toBe(false);
     }
+    // hydrated (client:idle): the <details> became buttons; a picture of the old ones would leave the page mid-scroll
+    await expect(page.locator('#membership ul.acct-row > li > button.acct-tile')).toHaveCount(5);
     for (const img of await imgs.all()) {
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
