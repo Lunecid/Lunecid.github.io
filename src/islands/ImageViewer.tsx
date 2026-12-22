@@ -83,19 +83,23 @@ function findTriggerFromEventTarget(target: EventTarget | null): HTMLElement | n
   return figure?.querySelector<HTMLElement>('[data-viewer]') ?? null;
 }
 
-function originEl(trigger: HTMLElement): HTMLElement {
-  const figure = trigger.closest('figure');
-  const img = figure?.querySelector('img');
-  return img ?? trigger;
+/** The figure's own picture: on the game's work pages the street behind the screen comes before it, without a description. */
+function figureImage(trigger: HTMLElement): HTMLImageElement | null {
+  return trigger.closest('figure')?.querySelector<HTMLImageElement>('img:not([alt=""])') ?? null;
 }
 
+/** Where that picture is drawn: the big screen shows it whole, so it can be smaller than its box. */
 function originRect(trigger: HTMLElement): DOMRect {
-  return originEl(trigger).getBoundingClientRect();
+  const img = figureImage(trigger);
+  const box = (img ?? trigger).getBoundingClientRect();
+  if (!img?.naturalWidth || getComputedStyle(img).objectFit !== 'contain') return box;
+  const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+  const [width, height] = [img.naturalWidth * scale, img.naturalHeight * scale];
+  return new DOMRect(box.x + (box.width - width) / 2, box.y + (box.height - height) / 2, width, height);
 }
 
 function originIsFigureImage(trigger: HTMLElement): boolean {
-  const figure = trigger.closest('figure');
-  return Boolean(figure?.querySelector('img'));
+  return figureImage(trigger) !== null;
 }
 
 function itemId(trigger: HTMLElement, index: number): string {
@@ -266,8 +270,7 @@ export default function ImageViewer({ labels }: ImageViewerProps) {
       setFullReady(false);
       setShift('none');
       resetZoom();
-      const figure = trigger.closest('figure');
-      const thumb = figure?.querySelector('img');
+      const thumb = figureImage(trigger);
       setPlaceholderSrc(thumb?.currentSrc || thumb?.src || null);
 
       const multiGroup = group.length > 1;
@@ -366,11 +369,15 @@ export default function ImageViewer({ labels }: ImageViewerProps) {
     const stage = stageRef.current;
     const reduce = reduced();
     const uniform = !originIsFigureImage(item.trigger);
-    const vars = boxVars(item, capHeight.current, groupItems.length > 1);
 
     let inner = 0;
     const outer = requestAnimationFrame(() => {
+      // The caption's real height first: with the guessed one the picture starts up to 4% too large.
+      const caption = capRef.current?.getBoundingClientRect().height;
+      if (caption) capHeight.current = caption + 12;
+      const vars = boxVars(item, capHeight.current, groupItems.length > 1);
       if (stage && !reduce) {
+        for (const [name, value] of Object.entries(vars)) stage.style.setProperty(name, String(value));
         // Measure final rect with transform cleared so FLIP starts from the real thumbnail size (B1).
         stage.style.transition = 'none';
         stage.style.transform = 'none';
@@ -571,8 +578,7 @@ export default function ImageViewer({ labels }: ImageViewerProps) {
         // R6: only retarget return focus once the visible item actually swaps.
         shownCert.current = Boolean(next.certId);
         returnTo.current = next.trigger;
-        const figure = next.trigger.closest('figure');
-        const thumb = figure?.querySelector('img');
+        const thumb = figureImage(next.trigger);
         setPlaceholderSrc(thumb?.currentSrc || thumb?.src || null);
         setItem(next);
         setIndex(nextIndex);
