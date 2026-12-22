@@ -1,0 +1,49 @@
+---
+// The status window, as a role-playing game shows a character: the photo with name, class and place, the schools from the
+// newest down, and the ways to get in touch. It is the second board beside the patch notes: their tube is on the left,
+// this one's on the right, as at the library's screen.
+import { Image } from 'astro:assets';
+import photo from '../../assets/photo/photo-id.webp';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import type { EducationStep } from '../../lib/records';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  rows: { label: string; text: string }[];
+  schools: EducationStep[];
+  cv: { href: string; label: string };
+  github: string;
+  mail: { href: string; label: string };
+}
+const { lang, title, rows, schools, cv, github, mail } = Astro.props;
+---
+<section id="hello" class="board board--right" aria-labelledby="status-title">
+  <h2 id="status-title" lang="en">{title}</h2>
+  <div class="who">
+    <Image src={photo} alt={t(lang, 'card.photoAlt')} widths={[208, 312]} sizes="6.5rem" format="webp" quality={82} loading="lazy" />
+    <dl>{rows.map((row) => <div><dt>{row.label}</dt><dd>{row.text}</dd></div>)}</dl>
+  </div>
+  <ol class="schools" role="list">
+    {schools.map((school) => <li><b>{school.school}</b><span>{school.degree}</span><span>{school.period}</span></li>)}
+  </ol>
+  <p class="actions">
+    <a class="btn btn--fill" href={cv.href} download>{cv.label} <span aria-hidden="true">↓</span></a>
+    <a class="btn btn--line" href={github} lang="en">{t(lang, 'action.github')} <span aria-hidden="true">↗</span></a>
+    <a class="btn btn--line" href={mail.href}>{mail.label}</a>
+  </p>
+</section>
+
+<style>
+  h2 { font-size: var(--fs-h2); font-weight: 800; line-height: var(--lh-h2); letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  .who { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1.35rem; align-items: center; margin-top: 1.25rem; padding-block: 1.25rem; border-block: 1px solid var(--hud-divider); }
+  .who :global(img) { width: 6.5rem; aspect-ratio: 3 / 4; object-fit: cover; }
+  dl > div + div { margin-top: .6rem; }
+  dt { font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--hl2); }
+  dd { font-weight: 700; line-height: 1.45; color: var(--hud-strong); }
+  .schools li { display: grid; padding-block: .8rem; border-bottom: 1px solid var(--hud-divider); line-height: 1.5; }
+  .schools b { font-weight: 700; color: var(--hud-strong); }
+  .schools span { font-size: var(--fs-meta); color: var(--hud-muted); }
+  .actions { margin-top: 1.5rem; }
+</style>

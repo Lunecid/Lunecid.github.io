@@ -66,6 +66,20 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 .lit { background: var(--gp-w-panel); color: var(--read-text); box-shadow: 0 0 6rem var(--gp-w-glow); }
 .panel.lit { border-color: transparent; }
 
+/* a board hung in the street: dark glass lit by a neon tube on one edge. An arm of the tube marks a row (.board__row). */
+.board {
+  --tube: var(--gp-mg); --pad: clamp(1.35rem, 2.8vw, 2.75rem);
+  position: relative; padding: var(--pad); border: 1px solid var(--hud-divider); border-left: 0;
+  background: radial-gradient(38rem 26rem at 0 5rem, color-mix(in srgb, var(--tube) 24%, transparent), transparent 72%), var(--gp-k1);
+}
+.board::before,
+.board__row::before { content: ""; position: absolute; background: color-mix(in srgb, var(--tube) 34%, white); box-shadow: 0 0 .4rem var(--tube), 0 0 1.4rem var(--tube), 0 0 3.5rem color-mix(in srgb, var(--tube) 50%, transparent); }
+.board::before { inset: 0 auto 0 0; width: .25rem; }
+.board--right { --tube: var(--gp-cy); border-right: 0; border-left: 1px solid var(--hud-divider); background: radial-gradient(34rem 24rem at 100% 5rem, color-mix(in srgb, var(--tube) 17%, transparent), transparent 72%), var(--gp-k1); }
+.board--right::before { inset: 0 0 0 auto; }
+.board__row { position: relative; }
+.board__row::before { top: var(--arm, 2.05rem); left: calc(-1 * var(--pad)); width: calc(var(--pad) * .5); height: .15rem; }
+
 /* ── a row of facts under a title (장르 · 도구 · 규모 · 업적) ── */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); border-block: 1px solid var(--hud-divider); }
 .facts > div { padding: 1rem 1.25rem 1.1rem 0; }
@@ -93,6 +107,8 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 /* ── print: black on white (the token sheets re-point the colours); no light, no strips ── */
 @media print {
   .lit { box-shadow: none; background: none; }
+  .board { padding: 0; border: 0; background: none; }
+  .board::before, .board__row::before { display: none; }
   .lit a:not([class]) { background: none; }
   .btn { border: 0; padding: 0; min-height: 0; background: none; color: var(--hud-text); text-decoration: underline; }
   .lit .btn--fill { background: none; color: var(--hud-text); }

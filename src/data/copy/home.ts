@@ -1,6 +1,6 @@
-// src/data/copy/home.ts — the game version's home: the title screen, the achievements, the favourite games and the player
-// card. Facts are tokens (resolveDeep in the view); %n is a number and %q a name the view fills in from the data; hrefs are
-// base form (pageHref).
+// src/data/copy/home.ts — the game version's home: the title screen, the achievements, the favourite games, the news
+// and the status window. Facts are tokens (resolveDeep in the view); %n is a number and %q a name the view fills in from
+// the data; hrefs are base form (pageHref).
 import { t, type Localized } from '../../i18n/utils';
 import type { IconName } from '../../components/game/Icon.astro';
 
@@ -19,7 +19,7 @@ export interface GameHomeCopy {
   };
   favorites: { title: string; more: string };
   notes: string;
-  card: { title: string; mail: string };
+  status: { title: string; name: string; job: string; place: string; mail: string };
 }
 
 export const homeCopy: Localized<GameHomeCopy> = {
@@ -50,7 +50,7 @@ export const homeCopy: Localized<GameHomeCopy> = {
     },
     favorites: { title: '좋아하는 게임', more: '플레이 로그에서 보기' },
     notes: '패치 노트',
-    card: { title: '플레이어 카드', mail: '이메일' },
+    status: { title: 'Status', name: '이름', job: '직업', place: '위치', mail: '이메일' },
   },
   en: {
     role: 'Gamer & Game Data Analyst',
@@ -79,6 +79,6 @@ export const homeCopy: Localized<GameHomeCopy> = {
     },
     favorites: { title: 'Favorite games', more: 'See them in the player log' },
     notes: 'Patch notes',
-    card: { title: 'Player card', mail: 'Email' },
+    status: { title: 'Status', name: 'Name', job: 'Class', place: 'Location', mail: 'Email' },
   },
 };

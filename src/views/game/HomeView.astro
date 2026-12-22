@@ -1,7 +1,7 @@
 ---
 // The game version's home: a neon street at night. The first screen is a title screen (the game played now on a billboard,
 // the name, a menu with one cursor); after it the library with every work, the achievements as neon signs, the favourite
-// games, the news and the player card. Facts come from the content through fact tokens, never from here.
+// games, the news and the status window. Facts come from the content through fact tokens, never from here.
 import { getCollection } from 'astro:content';
 import { Image, getImage } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -9,7 +9,7 @@ import Favorites from '../../components/game/Favorites.astro';
 import Feats from '../../components/game/Feats.astro';
 import LibraryShelf from '../../components/game/LibraryShelf.astro';
 import PatchNotes from '../../components/game/PatchNotes.astro';
-import PlayerCard from '../../components/game/PlayerCard.astro';
+import Status from '../../components/game/Status.astro';
 import TitleMenu from '../../components/game/TitleMenu.astro';
 import street from '../../assets/scene/street.webp';
 import streetTall from '../../assets/scene/street-tall.webp';
@@ -89,15 +89,18 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
 
   <div class="wrap sec duo">
     <PatchNotes title={copy.notes} notes={toPatchNotes(await getNews(), ctx, 4)} />
-    <PlayerCard
+    <Status
       lang={lang}
-      title={copy.card.title}
-      name={person.name[lang]}
-      place={resume.profile.location[lang]}
+      title={copy.status.title}
+      rows={[
+        { label: copy.status.name, text: person.name[lang] },
+        { label: copy.status.job, text: copy.role },
+        { label: copy.status.place, text: resume.profile.location[lang] },
+      ]}
       schools={educationSteps(resume, lang)}
       cv={{ href: DOCUMENTS[v.documents.resume[lang]], label: t(lang, 'nav.cvResume') }}
       github={SITE.githubUrl}
-      mail={{ href: `mailto:${SITE.email}`, label: copy.card.mail }}
+      mail={{ href: `mailto:${SITE.email}`, label: copy.status.mail }}
     />
   </div>
 </BaseLayout>
