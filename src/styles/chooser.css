@@ -1,22 +1,29 @@
 /* src/styles/chooser.css — the opening: two roads side by side, a neon street by night and a painted walk by day, and one
    signpost on the seam; in an upright window one road stands above the other. Only ChooserView imports it. Colours come from tokens.css; motion is transform and opacity.
-   --h is the height of the fork, --p the height its pictures are drawn at (they cover their road), so the signpost, a
-   picture of its own, keeps its size and place in them at every window. */
+   --h is the height of the fork, --p the height its pictures are drawn at (they cover their road): the signpost, a picture
+   of its own, has its size and place in them. --txt is the height of the words with a little air over them: in a low
+   window the post rises (and, if it must, grows) until its arms stand clear of the titles. */
 :root[data-page="chooser"] {
   color-scheme: dark;
   scrollbar-gutter: auto; /* one full screen: a reserved gutter would cut a strip off the right road */
   --page-bg: var(--hud-bg); --page-ink: var(--hud-text); --page-muted: var(--hud-muted); --page-focus: var(--hud-strong);
   --page-rule: var(--hud-divider); --page-rule-strong: var(--hud-line);
+  --side: clamp(1.5rem, 3.6vw, 4.5rem);
 }
 /* the bar is the language link alone, over the sky of the right road */
 :root[data-page="chooser"] .nt-header { position: absolute; z-index: 3; inset: 0 0 auto; background: none; border: 0; }
-:root[data-page="chooser"] .nt-header a { color: var(--ed-ink); font-weight: 600; text-decoration: none; }
+:root[data-page="chooser"] .nt-header > * { max-width: none; padding-inline: var(--side); }
+:root[data-page="chooser"] .nt-header a { padding-inline: 0; color: var(--ed-ink); font-weight: 600; text-decoration: none; }
 :root[data-page="chooser"] .nt-header :focus-visible { outline-color: var(--ed-ink); }
 
 .fork {
   --h: max(100svh, 36rem);
   --p: max(var(--h), 62.5vw);
-  --side: clamp(1.5rem, 3.6vw, 4.5rem);
+  --low: clamp(1.75rem, 5.4svh, 3.75rem);
+  --role: clamp(1.75rem, 1.05rem + 1.65vw, 3rem);
+  --rows: 2; /* lines of the longer tagline */
+  --txt: calc(var(--low) + 1.2 * var(--role) + .65rem + var(--rows) * 1.6 * var(--fs-lead) + 5.85rem);
+  --post: max(.486 * var(--p), var(--txt) / .644);
   position: relative;
   display: grid;
   grid-template: 100% / minmax(0, 1fr) minmax(0, 1fr);
@@ -24,6 +31,11 @@
   overflow: hidden;
   background: var(--hud-bg);
 }
+@media (min-width: 80rem) { .fork { --rows: 1; } }
+/* the name stands on the night, not on its signs */
+.fork::before { content: ""; position: absolute; z-index: 1; inset: 0 50% auto 0; height: 7rem; background: linear-gradient(var(--road-night-2) 22%, transparent); pointer-events: none; transition: opacity var(--dur-fade) linear; }
+/* the longer English title stays on one line */
+@media (min-width: 40rem) and (max-width: 67.99rem) and (min-height: 36rem) and (min-aspect-ratio: 1/1) { .fork:lang(en) { --role: clamp(1.5rem, 1.05rem + 1.3vw, 3rem); } }
 .fork__name { position: absolute; z-index: 2; top: 0; left: var(--side); display: flex; align-items: center; min-height: var(--nav-h); font-size: 1.25rem; font-weight: 800; line-height: 1.2; color: var(--hud-strong); pointer-events: none; transition: opacity var(--dur-fade) linear; }
 
 .road { position: relative; overflow: hidden; isolation: isolate; cursor: pointer; }
@@ -51,10 +63,10 @@
 .road--game .road__shade { background: linear-gradient(transparent, var(--road-night-1) 36%, var(--road-night-2)); }
 .road--data .road__shade { background: linear-gradient(transparent, var(--road-day-1) 34%, var(--road-day-2)); -webkit-mask-image: linear-gradient(90deg, black 66%, transparent 94%); mask-image: linear-gradient(90deg, black 66%, transparent 94%); }
 
-.road__txt { position: absolute; z-index: 2; inset: auto var(--side) clamp(1.75rem, 5.4svh, 3.75rem); transition: opacity var(--dur-fade) linear; }
+.road__txt { position: absolute; z-index: 2; inset: auto var(--side) var(--low); transition: opacity var(--dur-fade) linear; }
 .road--game .road__txt { color: var(--hud-strong); }
 .road--data .road__txt { color: var(--ed-ink); }
-.road__role { font-size: clamp(1.75rem, 1.05rem + 1.65vw, 3rem); font-weight: 800; line-height: 1.2; letter-spacing: var(--ls-title); }
+.road__role { font-size: var(--role); font-weight: 800; line-height: 1.2; letter-spacing: var(--ls-title); }
 .road--data .road__role { font-family: var(--font-serif); font-weight: 700; letter-spacing: var(--ls-serif); }
 .road__line { margin-top: .65rem; max-width: 34em; font-size: var(--fs-lead); font-weight: 500; line-height: 1.6; }
 .road--game .road__line { color: var(--hud-text); }
@@ -74,8 +86,8 @@
 .road--data .road__btn:active { text-decoration: underline; text-underline-offset: .3em; }
 .road__cv:active { text-decoration-thickness: 2px; }
 
-/* the signpost: 48.6 % of the pictures' height, its foot just below the lower edge of the window */
-.fork__sign { position: absolute; z-index: 2; left: 50%; bottom: calc(.4 * var(--h) - .428 * var(--p)); height: calc(.486 * var(--p)); transform: translateX(-50%); pointer-events: none; transition: opacity var(--dur-fade) linear; }
+/* the signpost: its foot is below the lower edge of the window, the lower edge of its arms at 64.4 % of its height */
+.fork__sign { position: absolute; z-index: 2; left: 50%; bottom: max(.4 * var(--h) - .428 * var(--p), var(--txt) - .644 * var(--post)); height: var(--post); transform: translateX(-50%); pointer-events: none; transition: opacity var(--dur-fade) linear; }
 .fork__post { width: auto; max-width: none; height: 100%; }
 
 /* ── an upright window (a phone, a tablet held upright): one road above the other, as a game splits its screen for two
@@ -83,9 +95,10 @@
 @media (max-width: 39.99rem), (max-aspect-ratio: 1/1) {
   :root[data-page="chooser"] .nt-header a { color: var(--hud-strong); }
   :root[data-page="chooser"] .nt-header :focus-visible { outline-color: var(--hud-strong); }
-  .fork { --h: max(100svh, 34rem); --side: 1rem; grid-template: minmax(0, 1fr) minmax(0, 1fr) / 100%; }
-  /* the name and the language link stand on the night, not on its signs */
-  .fork::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 6rem; background: linear-gradient(var(--road-night-2) 30%, transparent); pointer-events: none; }
+  :root[data-page="chooser"] { --side: 1rem; }
+  .fork { --h: max(100svh, 34rem); --role: clamp(1.375rem, 6.4vw, 2.5rem); grid-template: minmax(0, 1fr) minmax(0, 1fr) / 100%; }
+  /* the language link is over the night here too */
+  .fork::before { inset: 0 0 auto; height: 6rem; }
   .fork__name { font-size: 1.125rem; }
   .fork__sign { display: none; }
   .road--game { background: var(--road-night-0); }
@@ -101,7 +114,6 @@
   .road--game .road__txt::before { background: linear-gradient(transparent, var(--road-night-1) 4.75rem, var(--road-night-0) calc(100% - 4.5rem)); }
   .road--data .road__txt::before { background: linear-gradient(transparent, var(--road-day-1) 4.75rem, var(--road-day-0) calc(100% - 4.5rem)); }
   .road__txt { bottom: 1.25rem; }
-  .road__role { font-size: clamp(1.375rem, 6.4vw, 2.5rem); }
   .road__line { margin-top: .35rem; font-size: clamp(.9375rem, 2.6vw, 1.1875rem); line-height: 1.5; text-wrap: balance; }
   .road__go { gap: .25rem 1.15rem; margin-top: .85rem; }
   .road__btn { gap: .45rem; min-height: 2.875rem; padding-inline: 1rem; font-size: var(--fs-meta); }
@@ -110,35 +122,36 @@
 
 /* ── a low window (a phone on its side, a zoomed page): the whole fork stays in view, its words a size smaller ── */
 @media (max-height: 35.99rem) and (min-width: 40rem) and (min-aspect-ratio: 1/1) {
-  .fork { --h: max(100svh, 20rem); }
-  .fork__sign { bottom: calc(.62 * var(--h) - .428 * var(--p)); }
-  .road__role { font-size: 1.375rem; }
+  .fork { --h: max(100svh, 20rem); --low: 1rem; --role: 1.375rem; --txt: calc(1.2 * var(--role) + 2.9 * var(--fs-meta) + 5.6rem); }
+  .fork__sign { bottom: max(.62 * var(--h) - .428 * var(--p), var(--txt) - .644 * var(--post)); }
   .road__line { margin-top: .3rem; font-size: var(--fs-meta); line-height: 1.45; }
   .road__go { gap: .25rem 1rem; margin-top: .6rem; }
   .road__btn { min-height: 2.75rem; padding-inline: .9rem; gap: .4rem; font-size: var(--fs-meta); }
-  .road__txt { bottom: 1rem; }
   .road__shade { height: 74%; }
+  .road--data .road__shade { -webkit-mask-image: linear-gradient(90deg, black 90%, transparent); mask-image: linear-gradient(90deg, black 90%, transparent); }
 }
+@media (max-height: 35.99rem) and (max-width: 49.99rem) { .fork__sign { display: none; } }
 
 /* ── choosing (chooser.ts sets data-walk on the fork, data-walking on the road): the words go, you walk down the road,
       its picture growing from its own door until the door fills the view, and the light of the next page closes over it ── */
 .fork[data-walk] { cursor: progress; }
-.fork[data-walk] :is(.fork__name, .fork__sign, .road__txt, .road__shade), :root:has(.fork[data-walk]) .nt-header { opacity: 0; }
+.fork[data-walk] :is(.fork__name, .fork__sign, .road__txt, .road__shade), .fork[data-walk]::before, :root:has(.fork[data-walk]) .nt-header { opacity: 0; }
 .road[data-walking] { overflow: visible; z-index: 3; }
 .road[data-walking] .road__pic { transition: transform var(--dur-walk) var(--ease-walk); }
 .road--game[data-walking] .road__pic { transform-origin: 44% 60%; transform: scale(5.2); }
 .road--data[data-walking] .road__pic { transform-origin: 45% 61%; transform: scale(5.6); }
 .road[data-walking]::after { position: fixed; z-index: 4; inset: -2px; opacity: 1; transition: opacity var(--dur-arrive) linear var(--dur-arrive-wait); }
 
-:root[data-motion="reduce"] :is(.road__pic, .road::after, .fork__name, .fork__sign, .road__txt, .road__shade) { transition: none; }
+:root[data-motion="reduce"] :is(.road__pic, .road::after, .fork::before, .fork__name, .fork__sign, .road__txt, .road__shade) { transition: none; }
 :root[data-motion="reduce"] .road:hover .road__pic { transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  .road__pic, .road::after, .fork__name, .fork__sign, .road__txt, .road__shade { transition: none; }
+  .road__pic, .road::after, .fork::before, .fork__name, .fork__sign, .road__txt, .road__shade { transition: none; }
   .road:hover .road__pic { transform: none; }
 }
 
 /* ── forced colours: words on the system's ground, no pictures behind them ── */
 @media (forced-colors: active) {
+  .fork::before { display: none; }
   .road__shade { background: Canvas; mask-image: none; -webkit-mask-image: none; height: 100%; }
   .fork__name, .road__txt, .road--data .road__txt { color: CanvasText; }
   .road__btn { border: 2px solid LinkText; }
@@ -146,7 +159,7 @@
 }
 @media print {
   .fork { display: block; height: auto; background: none; }
-  .road__pic, .road__shade, .fork__sign { display: none; }
+  .road__pic, .road__shade, .fork__sign, .fork::before { display: none; }
   .road, .road__txt, .fork__name { position: static; }
   .fork__name, .road--game .road__txt, .road--game .road__line { color: var(--ed-ink); }
 }
