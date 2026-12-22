@@ -153,14 +153,17 @@ const [jobPlate, ...jobRest] = job.split(' ');
     z-index: 4;
     padding: 20px var(--gutter) 0;
   }
-  /* The lettering: the cover face, about 7.9em wide. One line always (the fallback face is wider, and a second line
-     would push the page down until the face arrives) and smaller than the name at every step, so the h1 stays the
-     biggest text; the vw part keeps it inside the copy column. */
+  /* Stands in for the cover face until it arrives (or where it is blocked): a system face drawn at 72% is as wide, so the
+     lettering does not run over the buttons beside it. */
+  @font-face { font-family: "SB Cover Stand-in"; src: local("Arial"), local("Helvetica Neue"), local("Roboto"), local("Liberation Sans"); size-adjust: 72%; }
+  /* The lettering: the cover face, about 7.9em wide. One line always (a second one would push the page down until the
+     cover face arrives) and lower than the name at every step, so the h1 stays the biggest text; the vw part keeps it on
+     the narrowest phone's screen even in a browser without size-adjust (10.7em). */
   .hero__job {
     display: flex;
     align-items: baseline;
     gap: .2em;
-    font: 400 min(2.125rem, 10vw)/1 var(--font-cover);
+    font: 400 min(1.75rem, 8.2vw)/1 "SB Cover Display", "SB Cover Stand-in", var(--font-cover);
     letter-spacing: .01em;
     text-transform: uppercase;
     white-space: nowrap;

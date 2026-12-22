@@ -242,22 +242,27 @@ describe('Hero.astro', () => {
     expect(mediaBlock(source, 734)).not.toMatch(/\.hero--art/);
   });
 
-  it('the lettering: the cover face in capitals on one line, smaller than the name at every step, the plate readable without its ground', () => {
+  it('the lettering: the cover face in capitals on one line, lower than the name at every step, the plate readable without its ground', () => {
     const source = readSource('src/components/hud/Hero.astro');
     const rule = (css: string, selector: string): string => new RegExp(`\\n *${selector.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
     const base = rule(source, '.hero__job');
-    expect(base).toMatch(/font: 400 min\([\d.]+rem, 10vw\)\/1 var\(--font-cover\);/);
+    // until the cover face arrives a system face stands in, drawn narrower so that the line keeps its width
+    expect(base).toMatch(/font: 400 min\([\d.]+rem, [\d.]+vw\)\/1 "SB Cover Display", "SB Cover Stand-in", var\(--font-cover\);/);
+    expect(source).toMatch(/@font-face \{ font-family: "SB Cover Stand-in"; src: local\("Arial"\)[^}]*; size-adjust: 72%; \}/);
     expect(base).toMatch(/text-transform: uppercase;/);
-    // the fallback face is wider: a second line there would push the page down until the face arrives
+    // one line in any face: a second one would push the page down until the face arrives
     expect(base).toMatch(/white-space: nowrap;/);
     // rem size of the name (--fs-name) and of the lettering, phones and from 734px; 1068px and up only enlarge the name
     const tokens = readSource('src/styles/tokens.css');
     const names = [...tokens.matchAll(/--fs-name:\s*([\d.]+)rem/g)].map((m) => Number(m[1]));
     const sizes = [base, rule(mediaBlock(source, 734), '.hero__job')].map((css) => Number(/min\(([\d.]+)rem/.exec(css)?.[1]));
     expect(names.length).toBeGreaterThanOrEqual(3);
-    expect(sizes[0]).toBeLessThan(names[0]!);
-    expect(sizes[1]).toBeLessThan(names[1]!);
-    for (const name of names.slice(2)) expect(sizes[1]).toBeLessThan(name);
+    // as drawn: the lettering with its plate is 1.15em high, the Hangul of the name .9em
+    const lower = (size: number, name: number) => expect(1.15 * size, `${size}rem beside a name of ${name}rem`).toBeLessThan(0.9 * name);
+    lower(sizes[0]!, names[0]!);
+    for (const name of names.slice(1)) lower(sizes[1]!, name);
+    // a browser without size-adjust draws the stand-in 10.7em wide: on the narrowest phone (320px, 16px gutters) it still fits
+    expect(10.7 * 3.2 * Number(/min\([\d.]+rem, ([\d.]+)vw\)/.exec(base)?.[1])).toBeLessThanOrEqual(320 - 2 * 16);
     // system colours and paper drop the light ground, which would leave the first word in ink on nothing
     const flat = /@media \(forced-colors: active\), print \{([\s\S]*?)\n {2}\}\n/.exec(source)?.[1] ?? '';
     expect(rule(flat, '.hero__job-plate')).toMatch(/background: none;[\s\S]*color: inherit;[\s\S]*outline: 1px solid;/);

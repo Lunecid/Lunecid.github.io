@@ -1409,6 +1409,19 @@ test('item 11: the hero leads with the job title, on one line and smaller than t
   }
 });
 
+// a system face at its own width is a third wider than the cover face: it ran off a 320px screen and over a tablet's buttons
+test('item 11: until the cover face arrives (or when it is blocked) the lettering keeps to its column', async ({ page }) => {
+  await page.route(/sb-cover-display/, (r) => r.abort());
+  for (const route of ['/game/', '/en/game/']) {
+    for (const width of [320, 360, 390, 734, 768, 820, 1024, 1068, 1440]) {
+      await open(page, route, width);
+      expect(await page.evaluate(() => document.fonts.check('400 40px "SB Cover Display"'))).toBe(false);
+      const line = await page.locator('.hero__job').evaluate((el) => ({ words: Math.max(...[...el.children].map((c) => c.getBoundingClientRect().right)), column: el.getBoundingClientRect().right }));
+      expect(line.words, `${route} ${width}px`).toBeLessThanOrEqual(line.column + 0.5);
+    }
+  }
+});
+
 test('item 13: the largest first-screen image of each page loads eagerly; the rest stay lazy', async ({ page }) => {
   await page.goto('/game/player-log/');
   const tiles = page.locator('.fav-tile img');
