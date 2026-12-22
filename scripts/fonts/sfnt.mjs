@@ -395,11 +395,28 @@ function readGvar(gvar) {
 }
 
 /**
+ * A composite glyph with its component glyph ids rewritten (a slice's glyphs move to new ids in the merged font); a simple
+ * or empty glyph as it is. The component records follow the 10-byte glyph header: flags, glyph id, two offsets, a scale.
+ * @param {Buffer} data @param {(gid: number) => number} newId
+ */
+function moveComponents(data, newId) {
+  if (data.length === 0 || data.readInt16BE(0) >= 0) return data;
+  const out = Buffer.from(data);
+  for (let at = 10; ; ) {
+    const flags = out.readUInt16BE(at);
+    out.writeUInt16BE(newId(out.readUInt16BE(at + 2)), at + 2);
+    at += 4 + (flags & 0x0001 ? 4 : 2) + (flags & 0x0008 ? 2 : flags & 0x0040 ? 4 : flags & 0x0080 ? 8 : 0);
+    if (!(flags & 0x0020)) return out; // MORE_COMPONENTS
+  }
+}
+
+/**
  * Merges TrueType (glyf) fonts that are slices of one family (same metrics, axes and names; each slice a
  * different set of characters) into one SFNT: glyph 0 (.notdef) of the first slice, then every other glyph of
  * every slice, with a new cmap, hmtx, loca, glyf, gvar (when variable) and the counts and bounds in
  * head/hhea/maxp/OS/2 updated. Layout tables, HVAR and vertical metrics must already be dropped from the
- * slices; composite glyphs are not supported (the Korean serif has none).
+ * slices. A composite glyph (Gowun Batang builds its quotation marks and arrows from other glyphs) keeps its parts: each
+ * slice brings its own copies, and the ids in the composite follow them.
  * @param {Buffer[]} slices SFNT buffers
  */
 export function mergeGlyfSlices(slices) {
@@ -420,11 +437,7 @@ export function mergeGlyfSlices(slices) {
     /** @param {number} i */
     const locaAt = (i) => (longLoca ? loca.readUInt32BE(i * 4) : loca.readUInt16BE(i * 2) * 2);
     /** @param {number} gid */
-    const glyphData = (gid) => {
-      const data = glyf.subarray(locaAt(gid), locaAt(gid + 1));
-      if (data.length > 0 && data.readInt16BE(0) < 0) throw new Error('mergeGlyfSlices: composite glyphs are not supported');
-      return data;
-    };
+    const glyphData = (gid) => glyf.subarray(locaAt(gid), locaAt(gid + 1));
     /** @param {number} gid @returns {[number, number]} advance width, left side bearing */
     const metrics = (gid) => [
       hmtx.readUInt16BE(Math.min(gid, numH - 1) * 4),
@@ -441,20 +454,23 @@ export function mergeGlyfSlices(slices) {
   const order = [{ slice: 0, gid: 0 }];
   /** @type {Map<number, number>} */
   const mapping = new Map();
+  /** @type {Map<number, number>[]} */
+  const newIds = [];
   parsed.forEach((p, slice) => {
     /** @type {Map<number, number>} */
-    const newId = new Map();
+    const newId = new Map([[0, 0]]);
+    newIds.push(newId);
     for (let gid = 1; gid < p.numGlyphs; gid++) {
       newId.set(gid, order.length);
       order.push({ slice, gid });
     }
     for (const [cp, gid] of p.cmap) {
       const id = newId.get(gid);
-      if (id !== undefined && !mapping.has(cp)) mapping.set(cp, id);
+      if (id && !mapping.has(cp)) mapping.set(cp, id);
     }
   });
   const n = order.length;
-  const glyphs = order.map(({ slice, gid }) => parsed[slice].glyphData(gid));
+  const glyphs = order.map(({ slice, gid }) => moveComponents(parsed[slice].glyphData(gid), (id) => /** @type {number} */ (newIds[slice].get(id))));
   const mets = order.map(({ slice, gid }) => parsed[slice].metrics(gid));
 
   // glyf + long loca, each glyph padded to 4 bytes

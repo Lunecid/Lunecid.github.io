@@ -124,6 +124,29 @@ export function paperSheetHtml(html) {
   return end < 0 ? '' : html.slice(start, end);
 }
 
+/** Elements without a closing tag. */
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+/**
+ * The text a page sets in the museum face: everything inside h1–h4 and inside elements marked data-serif. The style
+ * sheets set the face on exactly these (tests/unit/style-rules.test.ts), so its subset is complete by construction.
+ * @param {string} html
+ */
+export function museumText(html) {
+  const clean = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
+  let text = '';
+  let depth = 0;
+  let last = 0;
+  for (const m of clean.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
+    if (depth > 0) text += clean.slice(last, m.index);
+    last = m.index + m[0].length;
+    if (VOID.has(m[2].toLowerCase()) || m[3].endsWith('/')) continue;
+    if (m[1]) depth = Math.max(0, depth - 1);
+    else if (depth > 0 || /^h[1-4]$/i.test(m[2]) || /\sdata-serif(?=[\s=]|$)/.test(m[3])) depth += 1;
+  }
+  return decodeEntities(text);
+}
+
 /** @param {string} dir @returns {string[]} */
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));

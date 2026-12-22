@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCmap4, buildName, cmapCodePoints, cmapGlyphs, parseName, sfntTables, woff2Tables } from '../../scripts/fonts/sfnt.mjs';
 import { SOURCES, buildFonts, codePointRange, renameSansRecord, subsetDisplay, subsetSans, subsetSerifKo } from '../../scripts/fonts/build.mjs';
 import { FONT_URL, HANGUL_UNICODE_RANGE, fontFaceCss } from '../../src/lib/fonts';
-import { ALWAYS_SYMBOLS, DISPLAY_CHARACTERS, PRINTABLE_ASCII, htmlText, isIgnorable, paperSheetHtml, sansCharacters, shownText } from '../../scripts/fonts/glyphs.mjs';
+import { ALWAYS_SYMBOLS, DISPLAY_CHARACTERS, PRINTABLE_ASCII, htmlText, isIgnorable, museumText, paperSheetHtml, sansCharacters, shownText } from '../../scripts/fonts/glyphs.mjs';
 
 type NameRecord = { platformID: number; encodingID: number; languageID: number; nameID: number; value: string };
 const table = (buf: Buffer, tag: string): Buffer => woff2Tables(buf).get(tag)!;
@@ -98,6 +98,34 @@ describe('subsets from the real font packages', () => {
     expect(records.find((n) => n.nameID === 0)?.value).toMatch(/Copyright 2020 The Archivo Project Authors/);
     expect(records.find((n) => n.nameID === 14)?.value).toMatch(/scripts\.sil\.org\/OFL|openfontlicense/);
     expect(records.some((n) => n.nameID === 13)).toBe(names(source).some((n) => n.nameID === 13));
+  });
+
+  it('museum: Gowun Batang Bold from its slices, Hangul and Latin in one static file; a sign built from other glyphs keeps them', async () => {
+    const text = '백성은 데이터 사이언티스트 & 분석가 0.675 (PDF) → “작품” ↗';
+    const { data, missing } = await subsetSerifKo(text, { family: 'museum', latin: true });
+    expect(missing).toEqual([]);
+    const tables = woff2Tables(data!);
+    expect(tables.has('fvar')).toBe(false);
+    const cps = cmapCodePoints(tables.get('cmap')!);
+    for (const ch of text.replaceAll(' ', '')) expect(cps.has(cp(ch)), ch).toBe(true);
+    expect(cps.has(cp('쀍'))).toBe(false);
+    // the merged font before the re-encoding: every part a composite names is a glyph of the file
+    const { data: sfnt } = await subsetSerifKo(text, { family: 'museum', latin: true, format: 'sfnt' });
+    const t = sfntTables(sfnt!);
+    const [head, maxp, loca, glyf] = ['head', 'maxp', 'loca', 'glyf'].map((tag) => t.get(tag)!);
+    const count = maxp.readUInt16BE(4);
+    const at = (i: number): number => (head.readInt16BE(50) === 1 ? loca.readUInt32BE(i * 4) : loca.readUInt16BE(i * 2) * 2);
+    let composites = 0;
+    for (let gid = 0; gid < count; gid++) {
+      const g = glyf.subarray(at(gid), at(gid + 1));
+      if (g.length === 0 || g.readInt16BE(0) >= 0) continue;
+      composites += 1;
+      const part = g.readUInt16BE(12);
+      expect(part).toBeLessThan(count);
+      expect(at(part + 1) - at(part), `glyph ${gid} names the empty glyph ${part}`).toBeGreaterThan(0);
+    }
+    expect(composites).toBeGreaterThan(0);
+    expect(names(data!).find((n) => n.nameID === 14)?.value).toMatch(/scripts\.sil\.org\/OFL/);
   });
 
   it('serif: characters Noto Serif KR lacks are reported, not fatal; the rest is still subset', async () => {
@@ -274,6 +302,35 @@ describe('buildFonts: the display face (Archivo subset)', () => {
   });
 });
 
+describe('buildFonts: the museum face', () => {
+  it('writes one subset for the headings of every page that declares it, and points the rule and the preload at it', async () => {
+    const dist = mkdtempSync(join(tmpdir(), 'font-subsets-'));
+    mkdirSync(join(dist, '_astro'));
+    const head = `<style>${fontFaceCss(['sans', 'museum'])}</style><link rel="preload" href="${FONT_URL.sans}" as="font" type="font/woff2" crossorigin><link rel="preload" href="${FONT_URL.museum}" as="font" type="font/woff2" crossorigin>`;
+    for (const [route, title] of [['a', '데이터'], ['b', '미술관']] as const) {
+      mkdirSync(join(dist, route));
+      writeFileSync(join(dist, route, 'index.html'), `<html lang="ko"><head>${head}</head><body><h1>${title}</h1><p>본문</p></body></html>`);
+    }
+    try {
+      const results = await buildFonts(dist, { warn: () => {} });
+      const museum = results.filter((r: { face: string }) => r.face === 'museum');
+      expect(museum).toHaveLength(1);
+      expect(museum[0]).toMatchObject({ url: expect.stringMatching(/^\/_astro\/sb-museum\.\w+\.woff2$/), pages: 2 });
+      const cps = cmapCodePoints(table(readFileSync(join(dist, ...museum[0].url.split('/').filter(Boolean))), 'cmap'));
+      for (const ch of '데이터미술관A0') expect(cps.has(cp(ch)), ch).toBe(true);
+      expect(cps.has(cp('본'))).toBe(false);
+      for (const route of ['a', 'b']) {
+        const page = readFileSync(join(dist, route, 'index.html'), 'utf8');
+        expect(page).toContain(`src:url(${museum[0].url}) format("woff2")`);
+        expect(page).toContain(`<link rel="preload" href="${museum[0].url}" as="font" type="font/woff2" crossorigin>`);
+        expect(page).not.toContain('/_fonts/');
+      }
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('glyph collection', () => {
   it('reads text, attributes, island props and stylesheet strings, but not JSON-LD', () => {
     const html =
@@ -299,6 +356,15 @@ describe('glyph collection', () => {
     } finally {
       rmSync(dist, { recursive: true, force: true });
     }
+  });
+
+  it('the museum face draws h1–h4 and [data-serif], with everything inside them and nothing beside them', () => {
+    const html =
+      '<h1>백성은<br>이름</h1><p>본문</p><h2 class="x">대표 <a href="/">작품 <span>셋</span></a></h2><h5>아님</h5>' +
+      '<p data-serif><b>큰 <i>물음</i></b>입니다</p><p data-serifs>아니</p><style>h1::before{content:"똠"}</style><img alt="그림">끝';
+    const text: string = museumText(html);
+    for (const part of ['백성은', '이름', '대표 ', '작품 ', '셋', '큰 ', '물음', '입니다']) expect(text).toContain(part);
+    for (const part of ['본문', '아님', '아니', '똠', '그림', '끝']) expect(text).not.toContain(part);
   });
 
   it('finds the paper sheet and leaves emoji and invisible characters to other fonts', () => {

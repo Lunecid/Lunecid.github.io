@@ -27,6 +27,11 @@ export const COVER_DISPLAY_FAMILY = 'SB Cover Display';
  * display face at a quarter of its size on the chooser's first load. */
 export const COVER_BANNER_FAMILY = 'SB Cover Banner';
 
+/** The headings of the general version and the opening's general side: Gowun Batang Bold (OFL 1.1; its LICENSE and name ID 0
+ *  declare no Reserved Font Name), subset to the characters those headings show (h1–h4 and [data-serif]; see
+ *  scripts/fonts/glyphs.mjs museumText). One file for every page that declares it. */
+export const MUSEUM_FAMILY = 'SB Museum';
+
 /** The case-study overlay's academic faces (owner-approved v4, CS-8), declared only in its lazy stylesheet
  * (src/lib/case/overlay.css) and subset to the characters of the overlay's sheets (dist/case/**). Lora and Playfair
  * Display carry Reserved Font Names (OFL 1.1), so their subsets are renamed; Open Sans and Noto Serif KR have none. */
@@ -35,7 +40,7 @@ export const CASE_DISPLAY_FAMILY = 'SB Case Display'; // Playfair Display, wght 
 export const CASE_UI_FAMILY = 'SB Case UI'; // Open Sans, wght 400–700
 export const CASE_SERIF_KO_FAMILY = 'SB Case Serif KR'; // Noto Serif KR, wght 400–700, the Hangul of the Korean sheet
 
-export type FontFace = 'sans' | 'mono' | 'serifKo' | 'display' | 'coverMono' | 'coverDisplay' | 'coverBanner'
+export type FontFace = 'sans' | 'mono' | 'serifKo' | 'museum' | 'display' | 'coverMono' | 'coverDisplay' | 'coverBanner'
   | 'caseSerif' | 'caseSerifItalic' | 'caseDisplay' | 'caseUi' | 'caseSerifKo';
 
 /** The overlay's faces, in the order overlay.css declares them. */
@@ -46,6 +51,7 @@ export const FONT_URL: Record<FontFace, string> = {
   sans: '/_fonts/sb-sans.woff2',
   mono: '/_fonts/jetbrains-mono.woff2',
   serifKo: '/_fonts/sb-serif-kr.woff2',
+  museum: '/_fonts/sb-museum.woff2',
   display: '/_fonts/sb-display.woff2',
   coverMono: '/_fonts/sb-cover-mono.woff2',
   coverDisplay: '/_fonts/sb-cover-display.woff2',
@@ -64,6 +70,7 @@ const DESCRIPTORS: Record<FontFace, string> = {
   sans: `font-family:"${SANS_FAMILY}";font-style:normal;font-weight:400 900;font-display:swap`,
   mono: `font-family:"${MONO_FAMILY}";font-style:normal;font-weight:100 800;font-display:swap`,
   serifKo: `font-family:"${SERIF_KO_FAMILY}";font-style:normal;font-weight:200 900;font-display:swap`,
+  museum: `font-family:"${MUSEUM_FAMILY}";font-style:normal;font-weight:700;font-display:swap`,
   display: `font-family:"${DISPLAY_FAMILY}";font-style:normal;font-weight:700 900;font-stretch:112%;font-display:swap`,
   coverMono: `font-family:"${COVER_MONO_FAMILY}";font-style:normal;font-weight:600;font-display:swap`,
   coverDisplay: `font-family:"${COVER_DISPLAY_FAMILY}";font-style:normal;font-weight:400;font-display:swap`,

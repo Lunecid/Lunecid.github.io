@@ -10,6 +10,9 @@
 //   serifKo Noto Serif KR (fontsource ships it in ~120 unicode-range slices) → the Hangul inside the paper sheet
 //           of the pages that load it (the Korean paper page). The needed slices are subset and merged into one
 //           file. OFL 1.1 without a Reserved Font Name (fontsource LICENSE: "Google Inc."; name ID 0: Adobe).
+//   museum  Gowun Batang Bold (fontsource, ~120 slices as Noto Serif KR) → "SB Museum": the characters of the headings
+//           and [data-serif] elements of the pages that declare it (glyphs.mjs museumText), Latin included, one shared
+//           file. OFL 1.1 without a Reserved Font Name (its LICENSE and name ID 0 name none).
 //   display Archivo (fontsource latin wdth file) → "SB Display": printable ASCII + ALWAYS_SYMBOLS, width pinned at
 //           112 %, weight 700–900, for the general version's Latin display words and numerals (DS-1). OFL 1.1 without
 //           a Reserved Font Name, so the name table is kept as is (copyright 0 and license URL 14; the source has no 13).
@@ -30,6 +33,7 @@ import {
   htmlText,
   isHangul,
   isIgnorable,
+  museumText,
   paperHangul,
   paperSheetHtml,
   DISPLAY_CHARACTERS,
@@ -48,6 +52,7 @@ export const SOURCES = {
   sans: require.resolve('pretendard/dist/web/variable/woff2/PretendardVariable.woff2'),
   mono: require.resolve('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2'),
   serifKoDir: dirname(require.resolve('@fontsource-variable/noto-serif-kr/files/noto-serif-kr-0-wght-normal.woff2')),
+  museumDir: dirname(require.resolve('@fontsource/gowun-batang/files/gowun-batang-0-700-normal.woff2')),
   display: require.resolve('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2'),
   coverDisplay: require.resolve('@fontsource/anton/files/anton-latin-400-normal.woff2'),
   caseSerif: require.resolve('@fontsource-variable/lora/files/lora-latin-wght-normal.woff2'),
@@ -159,21 +164,27 @@ export async function subsetDisplay(text = DISPLAY_CHARACTERS) {
   });
 }
 
-/** @type {Map<string, Set<number>> | null} */
-let serifSliceCmaps = null;
-/** The fontsource latin slice: the OG title instance takes Latin from it when no numbered slice has the character. */
-const SERIF_LATIN_SLICE = 'noto-serif-kr-latin-wght-normal.woff2';
-/** Code points per fontsource slice file (numbered slices in name order, then the latin slice), read from each cmap. */
-function serifSlices() {
-  if (!serifSliceCmaps) {
-    serifSliceCmaps = new Map();
-    const names = readdirSync(SOURCES.serifKoDir).filter((f) => /^noto-serif-kr-\d+-wght-normal\.woff2$/.test(f)).sort();
-    for (const name of [...names, SERIF_LATIN_SLICE]) {
-      const cmap = fontTables(readFileSync(join(SOURCES.serifKoDir, name))).get('cmap');
-      if (cmap) serifSliceCmaps.set(name, cmapCodePoints(cmap));
+/** The families fontsource ships in unicode-range slices: where they lie, the numbered slices, and the latin one, which
+ * gives the Latin when no numbered slice has the character. */
+const SLICED = {
+  serifKo: { dir: SOURCES.serifKoDir, numbered: /^noto-serif-kr-\d+-wght-normal\.woff2$/, latin: 'noto-serif-kr-latin-wght-normal.woff2', label: 'Noto Serif KR' },
+  museum: { dir: SOURCES.museumDir, numbered: /^gowun-batang-\d+-700-normal\.woff2$/, latin: 'gowun-batang-latin-700-normal.woff2', label: 'Gowun Batang Bold' },
+};
+/** @type {Map<keyof typeof SLICED, Map<string, Set<number>>>} */
+const sliceCmaps = new Map();
+/** Code points per slice file (numbered slices in name order, then the latin slice), read from each cmap. @param {keyof typeof SLICED} family */
+function slicesOf(family) {
+  let cmaps = sliceCmaps.get(family);
+  if (!cmaps) {
+    cmaps = new Map();
+    const { dir, numbered, latin } = SLICED[family];
+    for (const name of [...readdirSync(dir).filter((f) => numbered.test(f)).sort(), latin]) {
+      const cmap = fontTables(readFileSync(join(dir, name))).get('cmap');
+      if (cmap) cmaps.set(name, cmapCodePoints(cmap));
     }
+    sliceCmaps.set(family, cmaps);
   }
-  return serifSliceCmaps;
+  return cmaps;
 }
 
 /** Tables the slices carry that one merged, horizontal file does not need. */
@@ -188,12 +199,14 @@ const SERIF_DROP = ['GSUB', 'GPOS', 'GDEF', 'BASE', 'HVAR', 'VVAR', 'MVAR', 'vhe
  *   version's heading face (P2-3) and the OG title instance (P2-12); or cut to a { min, max } range (the case overlay's
  *   Korean serif, 400–700);
  * - format 'sfnt': a TrueType file (satori reads TTF/OTF/WOFF, not WOFF2);
- * - latin: every printable character of `text`, not only Hangul (the OG title instance).
+ * - latin: every printable character of `text`, not only Hangul (the OG title instance, the museum face);
+ * - family: 'museum' takes Gowun Batang Bold's slices instead (static files, so no wght).
  * @param {string} text
- * @param {{ format?: 'woff2' | 'sfnt'; wght?: number | { min: number; max: number }; latin?: boolean }} [options]
+ * @param {{ format?: 'woff2' | 'sfnt'; wght?: number | { min: number; max: number }; latin?: boolean; family?: keyof typeof SLICED }} [options]
  * @returns {Promise<{ data: Buffer | null; missing: string[] }>}
  */
-export async function subsetSerifKo(text, { format = 'woff2', wght, latin = false } = {}) {
+export async function subsetSerifKo(text, { format = 'woff2', wght, latin = false, family = 'serifKo' } = {}) {
+  const { dir, latin: latinSlice, label } = SLICED[family];
   const wanted = [...new Set(text)].filter((ch) => {
     const cp = /** @type {number} */ (ch.codePointAt(0));
     return isHangul(cp) || (latin && cp >= 0x20 && !isIgnorable(ch));
@@ -204,7 +217,7 @@ export async function subsetSerifKo(text, { format = 'woff2', wght, latin = fals
   const missing = [];
   for (const ch of wanted) {
     const cp = /** @type {number} */ (ch.codePointAt(0));
-    const slice = [...serifSlices()].find(([name, cps]) => (latin || name !== SERIF_LATIN_SLICE) && cps.has(cp))?.[0];
+    const slice = [...slicesOf(family)].find(([name, cps]) => (latin || name !== latinSlice) && cps.has(cp))?.[0];
     if (!slice) missing.push(ch);
     else bySlice.set(slice, (bySlice.get(slice) ?? '') + ch);
   }
@@ -212,18 +225,18 @@ export async function subsetSerifKo(text, { format = 'woff2', wght, latin = fals
   const pin = wght === undefined ? {} : { variationAxes: { wght } };
   const slices = [];
   for (const [name, chars] of bySlice) {
-    const source = readFileSync(join(SOURCES.serifKoDir, name));
+    const source = readFileSync(join(dir, name));
     try {
       slices.push(await subsetFont(source, chars, { targetFormat: 'sfnt', dropTables: SERIF_DROP, noLayoutClosure: true, keepFeatures: [], preserveNameIds: [0, 13, 14], ...pin }));
     } catch (error) {
-      throw new Error(`subsetting the Noto Serif KR slice ${name} to "${chars}" failed: ${errorMessage(error)}`, { cause: error });
+      throw new Error(`subsetting the ${label} slice ${name} to "${chars}" failed: ${errorMessage(error)}`, { cause: error });
     }
   }
   let merged;
   try {
     merged = mergeGlyfSlices(slices);
   } catch (error) {
-    throw new Error(`merging ${slices.length} Noto Serif KR slices failed: ${errorMessage(error)}`, { cause: error });
+    throw new Error(`merging ${slices.length} ${label} slices failed: ${errorMessage(error)}`, { cause: error });
   }
   const kept = [...bySlice.values()].join('');
   const data = await subsetFont(merged, kept, {
@@ -485,6 +498,16 @@ export async function buildFonts(distDir, { warn = (message) => console.warn(mes
     }
   }
 
+  // ── the museum face: one subset of the headings of every page that declares it ──
+  const museumPages = pages.filter((p) => p.html.includes(FONT_URL.museum));
+  if (museumPages.length > 0) {
+    const shown = charSet([PRINTABLE_ASCII, ...museumPages.map((p) => museumText(p.html))]);
+    const { data, missing } = await step(`building the Gowun Batang subset (${shown.size} characters)`, () => subsetSerifKo(setText(shown), { family: 'museum', latin: true }));
+    if (missing.length > 0) warnLacking('Gowun Batang Bold', new Set(missing), museumPages.map((p) => ({ label: p.route, text: museumText(p.html) })));
+    if (!data) throw new Error('font-subsets: the museum face has no glyph to subset');
+    replace.set(FONT_URL.museum, write('museum', 'sb-museum', data, shown.size - missing.length));
+  }
+
   // ── the chooser printout's banner face (MO-29): one fixed subset, chooser pages only, never preloaded ──
   if (pages.some((p) => p.html.includes(FONT_URL.coverBanner))) {
     const banner = await step('subsetting Archivo (the chooser banner)', () => subsetCoverBanner());
@@ -552,6 +575,8 @@ export async function buildFonts(distDir, { warn = (message) => console.warn(mes
 
 /** @type {Promise<Buffer | null> | null} */
 let devSerif = null;
+/** @type {Promise<Buffer | null> | null} */
+let devMuseum = null;
 
 /** Every Hangul syllable in src/ (a superset of what the paper page shows), for the dev-server serif. */
 function sourceHangul() {
@@ -573,6 +598,7 @@ export async function devFont(url) {
   if (url === FONT_URL.mono || url === FONT_URL.coverMono) return readFileSync(SOURCES.mono);
   if (url === FONT_URL.coverDisplay) return readFileSync(SOURCES.coverDisplay);
   if (url === FONT_URL.serifKo) return (devSerif ??= subsetSerifKo(sourceHangul()).then((r) => r.data));
+  if (url === FONT_URL.museum) return (devMuseum ??= subsetSerifKo(PRINTABLE_ASCII + ALWAYS_SYMBOLS + sourceHangul(), { family: 'museum', latin: true }).then((r) => r.data));
   if (url === FONT_URL.display) return subsetDisplay();
   if (url === FONT_URL.coverBanner) return subsetCoverBanner();
   for (const face of /** @type {const} */ (['caseSerif', 'caseSerifItalic', 'caseDisplay', 'caseUi'])) if (url === FONT_URL[face]) return readFileSync(SOURCES[face]);
