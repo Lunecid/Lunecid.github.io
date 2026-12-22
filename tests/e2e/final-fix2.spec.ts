@@ -166,11 +166,13 @@ test.describe('the stage of favourite games', () => {
       test('every character fades out before its picture ends, and is there', async ({ page }) => {
         await openStage(page, gamePath('/player-log/'), width, height);
         const stage = page.locator('.fg__arts');
+        // what stands over the picture: its words are drawn a little differently once the picture under them is gone
+        const over = 'body > header, .fg__cast, .fg__credit';
         for (const who of Object.keys(CHARACTERS) as Character[]) {
           await bringOut(page, who);
-          await restyle(page, 'body > header { visibility: hidden !important; }');
+          await restyle(page, `${over} { visibility: hidden !important; }`);
           const { data: shown, info } = await pixels(await stage.screenshot({ scale: 'css' }));
-          await restyle(page, 'body > header, .fg__art { visibility: hidden !important; }');
+          await restyle(page, `${over}, .fg__art { visibility: hidden !important; }`);
           const { data: empty } = await pixels(await stage.screenshot({ scale: 'css' }));
           await restyle(page, '');
           const changeOf = (byte: number): number => Math.abs(shown[byte]! - empty[byte]!);

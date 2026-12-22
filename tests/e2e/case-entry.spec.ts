@@ -58,10 +58,9 @@ test('a Ctrl/Meta click opens the paper page in a new tab and leaves the sheet c
   await expect(page.locator('dialog.cs.is-open')).toBeVisible();
   await closeSheet(page);
   await expect(page).toHaveURL(/\/game\/research\/$/);
-  // The new tab's own request, not tab.url(), which now and then stays about:blank for a tab that has its page. This page
-  // stays where it is, so the navigation can only be the new tab's.
-  const [, paper] = await Promise.all([
-    context.waitForEvent('page'),
+  // The new tab's own request: Playwright now and then never announces a tab that has opened and has its page, or leaves
+  // its address at about:blank. This page stays where it is, so the navigation can only be the new tab's.
+  const [paper] = await Promise.all([
     context.waitForEvent('response', (r) => r.request().isNavigationRequest()),
     link.click({ modifiers: ['ControlOrMeta'] }),
   ]);
