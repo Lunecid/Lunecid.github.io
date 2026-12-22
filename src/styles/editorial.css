@@ -826,6 +826,7 @@
 @media (min-width: 734px) and (max-width: 1067.98px) {
   :root[data-variant="data"] .ed-side { padding-inline: 10px; }
   :root[data-variant="data"] .ed-side__links .ed-link { font-size: var(--fs-label); }
+  :root[data-variant="data"] .ed-side .ed-stat { padding-inline: 10px; } /* "(Encouragement" on one line, beside a scrollbar too */
   :root[data-variant="data"] .ed-side .ed-stat__v--words:lang(en) { font-size: var(--fs-small); }
 }
 @media (max-width: 733.98px) {
