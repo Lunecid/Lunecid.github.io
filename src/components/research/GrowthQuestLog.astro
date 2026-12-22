@@ -1,9 +1,9 @@
 ---
 /**
  * The growth infographic, game version: a quest log (owner-approved prototype 2026-10-06). Phones and tablets read a
- * vertical rail (node beside card); from 1000 px the cards sit in two rows around a path that climbs left to right, the
- * locked slots stacked at its end. Nodes are in-page links to their card (keyboard reachable, with a tooltip on hover
- * and focus). The party log (collaboration) is a white reading panel; the table view repeats every fact.
+ * vertical rail (node beside card); from 1000 px the cards sit in two rows around a path drawn at each quest's role
+ * level, the locked slots stacked at its end. Nodes are in-page links to their card (keyboard reachable, with a tooltip
+ * on hover and focus). The party log (collaboration) is a white reading panel; the table view repeats every fact.
  * Rules: src/styles/growth-game.css, one hashed external sheet linked here, so only the game research pages load it
  * (an in-body stylesheet holds back only what follows it: the page head above paints first); motion:
  * src/scripts/growth-reveal.ts.
@@ -28,18 +28,21 @@ const no = (i: number) => `Q${String(i + 1).padStart(2, '0')}`;
 // step, the SAC paper; seven steps keep the first card above, as before).
 const COLS = steps.length + 1;
 const above = (i: number): boolean => (steps.length - 1 - i) % 2 === 0;
-// Desktop path geometry: x in % of the map width (card i starts at column i of COLS), y in px inside the 168 px band.
+// Desktop path geometry: x in % of the map width (card i starts at column i of COLS; its star stands half a column in,
+// clear of the level labels at the left edge), y in px inside the 168 px band. A star stands on the line of the role
+// level its card states (Lv.1 lowest, equal steps), so the path goes down where a later role was smaller. An open slot
+// has no level: it stays at the last step's height.
 const BAND = 168;
 const Y_TOP = 26;
 const Y_BOT = BAND - 26;
 const COL = 100 / COLS;
 const xOf = (i: number): number => {
-  if (i < steps.length) return (i + 0.22) * COL;
-  const x0 = (steps.length - 1 + 0.22) * COL;
+  if (i < steps.length) return (i + 0.5) * COL;
+  const x0 = (steps.length - 0.5) * COL;
   return x0 + ((i - steps.length + 1) * (97.6 - x0)) / future.length;
 };
-const yOf = (i: number): number => Y_BOT - (i * (Y_BOT - Y_TOP)) / (total - 1);
-const pts = Array.from({ length: total }, (_, i) => ({ x: xOf(i), y: yOf(i) }));
+const yOf = (level: number): number => Y_BOT - ((level - 1) * (Y_BOT - Y_TOP)) / (GROWTH_LEVELS.length - 1);
+const pts = Array.from({ length: total }, (_, i) => ({ x: xOf(i), y: yOf((steps[i] ?? steps.at(-1)!).role.level) }));
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const them = (s: GrowthStep) => s.teamNote ? { label: s.teamNote.label, text: s.teamPart ? `${s.teamNote.text} (${s.teamPart.text})` : s.teamNote.text } : s.teamPart;
 // Constellation look (owner request 2026-10-07): a faint star field behind the path (desktop band), a glow on every lit
@@ -51,7 +54,7 @@ const SKY = Array.from({ length: 34 }, (_, k) => ({
   s: 1 + (k % 3) * 0.6,
   tw: k % 4 === 0,
   d: r1(((k * 13) % 29) / 10),
-}));
+})).filter((dot) => dot.x > 4); // none under the level labels at the left edge
 const twinkle = (i: number) => r1(((i * 7) % 11) / 5);
 const roleFoot = GROWTH_LEVELS.map((lv) => `${lv} ${copy.role[lv]}`).join(' · ');
 const methodFoot = GROWTH_LEVELS.map((lv) => `${lv} ${copy.method[lv]}`).join(' · ');
@@ -80,6 +83,11 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
       <div class="gq-sky" aria-hidden="true">
         {SKY.map((st) => <i class:list={[{ tw: st.tw }]} style={`--x: ${st.x}; --y: ${st.y}; --s: ${st.s}px; --d: ${st.d}s`}></i>)}
       </div>
+      {/* the role levels behind the path: for the eye only (every card and the table state the level in text) */}
+      <div class="gq-axis" aria-hidden="true">
+        <span class="gq-axis__name" style="--y: 7">{copy.roleLabel}</span>
+        {GROWTH_LEVELS.map((lv) => <span class="gq-lvl" style={`--y: ${r1(yOf(lv))}`}>Lv.{lv}</span>)}
+      </div>
       <svg class="gq-path" data-gr-band viewBox={`0 0 1000 ${BAND}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {steps.map((_, i) => {
           const p = pts[i]!;
@@ -91,8 +99,8 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
           return <line class:list={['gq-seg', { 'gq-seg--lock': k + 1 >= steps.length }]} data-gr-path data-gr-i={k + 1} x1={r1(a.x * 10)} y1={r1(a.y)} x2={r1(p.x * 10)} y2={r1(p.y)} style={`transform-origin: ${r1(a.x * 10)}px ${r1(a.y)}px`} />;
         })}
       </svg>
-      {/* under the first node, or over it when the first card hangs below (its stem runs down from the node) */}
-      <span class:list={['gq-mark gq-mark--start', { 'gq-mark--up': !above(0) }]} aria-hidden="true" style={`--x: ${r1(pts[0]!.x)}; --y: ${r1(pts[0]!.y)}`}>{copy.start} {steps[0]?.period.split('–')[0]}</span>
+      {/* beside the first stem, in the strip under the lowest level line */}
+      <span class="gq-mark gq-mark--start" aria-hidden="true" style={`--x: ${r1(pts[0]!.x)}; --y: ${(Y_BOT + BAND) / 2}`}>{copy.start} {steps[0]?.period.split('–')[0]}</span>
       <span class="gq-mark gq-mark--next" aria-hidden="true" style={`--x: ${r1(pts[steps.length]!.x)}; --y: ${r1(pts[steps.length]!.y)}`}>{copy.next}</span>
 
       {steps.map((s, i) => (

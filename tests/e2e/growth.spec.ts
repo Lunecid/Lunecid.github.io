@@ -114,6 +114,69 @@ test.describe('growth infographic (GR)', () => {
     await expect.poll(async () => (await read()).hidden, { timeout: 10_000 }).toBe(0);
   });
 
+  for (const lang of ['ko', 'en'] as const) {
+    test(`constellation (${lang}): every star stands on the line of its card's level; labels, stars and cards keep clear of each other; tooltips stay inside the map, over the other stars (1000 to 1920)`, async ({ page }) => {
+      test.setTimeout(120_000);
+      for (const width of [1000, 1068, 1280, 1440, 1920]) {
+        await openAt(page, gamePath('/research/', lang), width, 900, { reducedMotion: true });
+        const map = await page.locator('#growth .gq-map').evaluate((root) => {
+          const rect = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+          const mid = (el: Element) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+          const words = (el: Element) => { const range = document.createRange(); range.selectNodeContents(el); return rect(range.getBoundingClientRect()); };
+          const all = (sel: string) => Array.from(root.querySelectorAll<HTMLElement>(sel));
+          const line = new Map(all('.gq-lvl').map((el) => [el.textContent, mid(el)]));
+          return {
+            levels: [...line.keys()],
+            off: all('.gq-node:not(.gq-node--lock)').map((star) => {
+              const level = root.querySelector(`${star.getAttribute('href')} .gq-badge b`)!.textContent;
+              return { level, by: Math.abs(mid(star) - line.get(level)!) };
+            }),
+            parts: [
+              ...all('.gq-axis > span, .gq-mark').map((el) => ({ name: el.textContent!, ...words(el) })),
+              ...all('.gq-node i').map((el, i) => ({ name: `star ${i + 1}`, ...rect(el.getBoundingClientRect()) })),
+              ...all('.gq-q').map((el) => ({ name: el.id, ...rect(el.getBoundingClientRect()) })),
+            ],
+          };
+        });
+        expect(map.levels, `@${width}`).toEqual(['Lv.1', 'Lv.2', 'Lv.3', 'Lv.4']);
+        expect(map.off).toHaveLength(8);
+        for (const { level, by } of map.off) expect(by, `@${width}: a ${level} star off its line`).toBeLessThanOrEqual(0.6);
+        const clashes = map.parts.flatMap((a, i) => map.parts.slice(i + 1)
+          .filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+          .map((b) => `${a.name} × ${b.name}`));
+        expect(clashes, `@${width}`).toEqual([]);
+
+        for (const star of await page.locator('#growth .gq-node').all()) {
+          await star.hover();
+          const tip = star.locator('.gq-tip');
+          await expect(tip).toBeVisible();
+          const seen = await tip.evaluate((el) => {
+            const t = el.getBoundingClientRect();
+            const m = el.closest('.gq-map')!.getBoundingClientRect();
+            el.style.pointerEvents = 'auto'; // so a hit test finds it
+            const over = Array.from(document.querySelectorAll('.gq-node i')).filter((other) => !el.parentElement!.contains(other)).map((other) => {
+              const r = other.getBoundingClientRect();
+              return [r.left + r.width / 2, r.top + r.height / 2] as const;
+            }).filter(([x, y]) => x > t.left && x < t.right && y > t.top && y < t.bottom);
+            const covered = over.every(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+            el.style.pointerEvents = '';
+            return { left: t.left - m.left, right: m.right - t.right, covered };
+          });
+          const name = `@${width} ${await star.getAttribute('href')}`;
+          expect(seen.left, `${name}: tooltip past the map's left edge`).toBeGreaterThanOrEqual(-0.5);
+          expect(seen.right, `${name}: tooltip past the map's right edge`).toBeGreaterThanOrEqual(-0.5);
+          expect(seen.covered, `${name}: another star shows through the tooltip`).toBe(true);
+        }
+      }
+    });
+  }
+
+  test('constellation: below 1000px the rail draws no path and no level lines', async ({ page }) => {
+    await openAt(page, gamePath('/research/'), 999, 900, { reducedMotion: true });
+    await expect(page.locator('#growth .gq-axis')).toBeHidden();
+    await expect(page.locator('#growth .gq-path')).toBeHidden();
+  });
+
   test('GR-4 lanes (general version): a role chart on screen at load is not shown finished; it draws step by step, marks as the line reaches them (owner 2026-10-07)', async ({ page }) => {
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });

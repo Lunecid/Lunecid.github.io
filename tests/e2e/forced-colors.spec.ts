@@ -34,6 +34,28 @@ test.describe('N14: forced colours', () => {
     expect(await page.locator('.edge').evaluate((el) => getComputedStyle(el).display)).toBe('none');
   });
 
+  test('the story sheet of a case study keeps a frame on every side', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/game/projects/school-zone-blindspots/', { waitUntil: 'networkidle' });
+    const sheet = await page.locator('article.prose.read').evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { frame: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth], style: s.borderTopStyle, shadow: s.boxShadow };
+    });
+    expect(sheet).toEqual({ frame: ['1px', '1px', '1px', '1px'], style: 'solid', shadow: 'none' });
+  });
+
+  test('the growth constellation keeps its level lines', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/game/research/', { waitUntil: 'networkidle' });
+    const lines = await page.locator('#growth .gq-lvl').evaluateAll((rows) => rows.map((row) => {
+      const s = getComputedStyle(row, '::after');
+      return { line: `${s.borderTopWidth} ${s.borderTopStyle}`, inText: s.borderTopColor === getComputedStyle(row).color, wide: parseFloat(s.width) > 900 };
+    }));
+    expect(lines).toEqual(Array.from({ length: 4 }, () => ({ line: '1px dotted', inText: true, wide: true })));
+  });
+
   for (const colorScheme of ['dark', 'light'] as const) {
     test(`${colorScheme}: visible .cut controls keep a ≥1px border on /game/ and /game/records/`, async ({ page }) => {
       await page.emulateMedia({ forcedColors: 'active', colorScheme });

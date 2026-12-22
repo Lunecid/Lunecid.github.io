@@ -3,7 +3,8 @@
    with :root[data-variant="game"]; colours are role tokens (they re-point on game pages and in print) and the --gp-* white-panel values; no literal.
    Phones and tablets: a vertical rail, node beside card. From 1000 px: an 8-column grid, cards in two rows around a
    168 px band where the path (SVG, preserveAspectRatio none, non-scaling strokes) and the absolutely placed nodes
-   share percentage x positions (--x) and px y positions (--y) set by the component.
+   share percentage x positions (--x) and px y positions (--y) set by the component; the role-level lines behind them
+   take the same --y.
    Motion (src/scripts/growth-reveal.ts): .gr-wait is the hidden state of a part below the first screen; removing it
    draws the part with a transform/opacity transition; both reduce paths and print show the final state. */
 
@@ -25,7 +26,7 @@
 
 /* ── the map: phone and tablet rail ── */
 :root[data-variant="game"] .gq-map { position: relative; margin-top: 32px; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; row-gap: 18px; }
-:root[data-variant="game"] .gq-path, :root[data-variant="game"] .gq-mark, :root[data-variant="game"] .gq-sky { display: none; }
+:root[data-variant="game"] .gq-path, :root[data-variant="game"] .gq-mark, :root[data-variant="game"] .gq-sky, :root[data-variant="game"] .gq-axis { display: none; }
 :root[data-variant="game"] .gq-node {
   position: relative; z-index: 2; grid-column: 1; align-self: start; display: grid; place-items: center;
   width: 44px; height: 44px; color: inherit; text-decoration: none;
@@ -125,7 +126,7 @@
 :root[data-variant="game"] .gq-lockchip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-min); font-weight: 700; line-height: 1; color: var(--read-muted); }
 :root[data-variant="game"] .gq-lockchip svg { width: 11px; height: 13px; }
 
-/* ── desktop: the climbing path ── */
+/* ── desktop: the path over the role levels ── */
 @media (min-width: 1000px) {
   :root[data-variant="game"] .gq-map {
     /* --gq-cols: one column per step plus one (GrowthQuestLog.astro; 9 since the eighth step, owner 2026-12-11) */
@@ -146,6 +147,14 @@
     background: var(--read-text); opacity: .4;
   }
   :root[data-variant="game"] .gq-sky i.tw { background: var(--hl2); opacity: .7; }
+  /* the role levels: a label at the left edge and a dotted line the stars stand on (dashes belong to the open slots); a
+     border, so forced colours repaint it */
+  :root[data-variant="game"] .gq-axis {
+    display: grid; grid-row: 2; grid-column: 1 / -1; height: var(--gq-band);
+    font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; line-height: 1.2; color: var(--read-muted);
+  }
+  :root[data-variant="game"] .gq-axis > span { grid-area: 1 / 1; align-self: start; margin-top: calc(var(--y) * 1px - .6em); display: flex; align-items: center; gap: 8px; }
+  :root[data-variant="game"] .gq-lvl::after { content: ""; flex: 1; border-top: 1px dotted var(--hud-line-dash); pointer-events: none; }
   :root[data-variant="game"] .gq-seg { stroke: var(--hl2); stroke-width: 2.5; stroke-linecap: square; }
   :root[data-variant="game"] .gq-seg--lock { stroke: var(--hud-line); stroke-width: 2; stroke-dasharray: 6 5; }
   :root[data-variant="game"] .gq-stem { stroke: var(--hud-line); stroke-width: 1; }
@@ -156,10 +165,8 @@
     display: block; width: max-content; margin: 34px 0 0 22px; transform: translateX(-50%);
     font-family: var(--font-mono); font-size: var(--fs-min); font-weight: 600; letter-spacing: .12em; color: var(--read-muted);
   }
-  :root[data-variant="game"] .gq-mark--start { transform: none; margin-left: 0; }
-  /* over the first node when the first card hangs below the band (its stem runs down from the node); 16 px up keeps the
-     label's end clear of the first segment where the path climbs most steeply (the band at its narrowest, 1000 px) */
-  :root[data-variant="game"] .gq-mark--up { margin-top: -16px; }
+  /* START begins 12 px right of the first stem and is centred on its --y */
+  :root[data-variant="game"] .gq-mark--start { margin: 22px 0 0 34px; transform: translateY(-50%); }
   :root[data-variant="game"] .gq-tip {
     position: absolute; z-index: 3; bottom: calc(100% + 4px); left: 0; display: block; width: max-content; max-width: 260px;
     padding: 7px 10px; font-size: var(--fs-min); line-height: 1.45; text-align: left; white-space: normal;
@@ -168,8 +175,11 @@
   }
   :root[data-variant="game"] .gq-tip b { display: block; font-weight: 800; }
   :root[data-variant="game"] .gq-node:nth-of-type(n + 6) .gq-tip { left: auto; right: 0; }
+  /* the active star rises over the later ones: its tooltip can reach a neighbour on a higher level */
+  :root[data-variant="game"] .gq-node:focus-visible { z-index: 3; }
   :root[data-variant="game"] .gq-node:focus-visible .gq-tip { visibility: visible; opacity: 1; }
   @media (hover: hover) {
+    :root[data-variant="game"] .gq-node:hover { z-index: 3; }
     :root[data-variant="game"] .gq-node:hover .gq-tip { visibility: visible; opacity: 1; }
   }
 }
