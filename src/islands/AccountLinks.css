@@ -1,4 +1,4 @@
-/* The linked accounts: a board beside the member card (account-link spec §3.1, §3.5, §3.7). Colours come from tokens;
+/* The linked accounts: a board beside the status window (account-link spec §3.1, §3.5, §3.7). Colours come from tokens;
    --acct-tint arrives as a style attribute and is a background only, never a text colour. Transitions: transform and
    colours only; every motion has both reduce paths. */
 

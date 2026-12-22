@@ -54,6 +54,7 @@
 .fg__face[data-who="remielle"] { --zoom: 4.6; --x: 58.5%; --y: 20%; }
 .fg__face[data-who="eula"] { --zoom: 3.1; --x: 56.5%; --y: 18%; }
 .fg__face[data-who="mona"] { --zoom: 2.7; --x: 60%; --y: 18%; }
+.fg__of { max-width: 5rem; margin-top: -.25rem; font-size: var(--fs-min); font-weight: 500; color: var(--hud-muted); }
 .fg__who[aria-pressed="true"] { color: var(--hud-strong); }
 .fg__who[aria-pressed="true"] .fg__face { outline: 3px solid var(--accent); }
 
@@ -88,6 +89,7 @@
   .fg__art--sign img { width: min(21rem, 80%); height: auto; }
   .fg__cast { grid-area: 2 / 2; }
   .fg__face { width: 6.5rem; }
+  .fg__of { max-width: 6.5rem; }
   .fg__credit { grid-area: 3 / 2 / auto / 4; }
 }
 
@@ -121,5 +123,6 @@ html:not(.js) .fg__credit { justify-self: auto; padding: 0; background: none; te
 }
 
 @media (forced-colors: active) {
+  .fg__icon { forced-color-adjust: none; } /* a white drawing needs its dark ground */
   .fg__tab[aria-selected="true"], .fg__who[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

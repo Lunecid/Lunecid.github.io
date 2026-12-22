@@ -1,18 +1,21 @@
 ---
-// #membership: the member card, and beside it the owner's linked accounts (the island in the "accounts" slot). With no
-// account to show the island is missing or draws its empty row, and the card takes the whole width.
+// #membership (the address it has had since the first play log): the status window, and beside it the owner's linked
+// accounts (the island in the "accounts" slot). With no account to show the island is missing or draws its empty row, and
+// the window takes the whole width.
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import MembershipCard from './MembershipCard.astro';
 
 interface Props {
   lang: Lang;
-  card: { fields: { label: string; value: string }[]; sticker: string; memberSince: string };
+  title: string;
+  fields: { label: string; value: string }[];
+  talk: string;
 }
-const { lang, card } = Astro.props;
+const { lang, title, fields, talk } = Astro.props;
 ---
-<section id="membership" class="wrap sec memb" aria-label={t(lang, 'section.membershipCard.title')}>
-  <MembershipCard headingLevel={2} fields={card.fields} sticker={card.sticker} memberSince={card.memberSince} photoAlt={t(lang, 'card.photoAlt')} />
+<section id="membership" class="wrap sec memb" aria-labelledby="status-title">
+  <MembershipCard title={title} fields={fields} talk={talk} photoAlt={t(lang, 'card.photoAlt')} />
   <slot name="accounts" />
 </section>
 

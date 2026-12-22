@@ -31,7 +31,7 @@ const size = picture ? sourceSize(picture.src) : null;
   </div>
   {picture && (
     <figcaption class="stage__cap">
-      <p>{label && <b>{label}</b>} {picture.caption && <Unbroken text={picture.caption} lang={lang} />}</p>
+      <p data-full={full}>{label && <b>{label}</b>} {picture.caption && <Unbroken text={picture.caption} lang={lang} />}</p>
       <ViewerLink class="go" src={picture.src} alt={picture.alt} label={label} caption={picture.caption} aria-label={`${full} · ${label ?? picture.alt}`}>{full}</ViewerLink>
     </figcaption>
   )}
@@ -39,9 +39,10 @@ const size = picture ? sourceSize(picture.src) : null;
 </figure>
 
 <style>
-  .stage { --h: clamp(20rem, 46vw, 40.5rem); margin: 0 0 clamp(1rem, 2vw, 1.75rem); scroll-margin-top: var(--nav-h); }
+  /* on a low window the picture gives way, so the title under it is in the first view */
+  .stage { --h: clamp(20rem, min(46vw, 62svh), 40.5rem); margin: 0 0 clamp(1rem, 2vw, 1.75rem); scroll-margin-top: var(--nav-h); }
   .stage__street { position: relative; height: calc(var(--h) * .86); overflow: hidden; }
-  .stage__street::after { content: ""; position: absolute; inset: auto 0 0; height: 32%; background: linear-gradient(transparent, var(--gp-k0)); }
+  .stage__street::after { content: ""; position: absolute; inset: auto 0 0; height: 25%; background: linear-gradient(transparent, var(--gp-k0)); }
   .stage__street :global(img) { cursor: zoom-in; }
   /* an animation plays in a second box over the screen, so its button can stand on the pavement under it, off the picture */
   .stage__over { z-index: 1; pointer-events: none; }
@@ -51,16 +52,20 @@ const size = picture ? sourceSize(picture.src) : null;
   .stage__over :global(.figvid__play) { left: 50%; top: calc(100% + .6rem); width: max-content; transform: translateX(-50%); }
   .stage__cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 0 2rem; padding-inline: var(--main-edge); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--hud-muted); }
   .stage__cap p { max-width: 46rem; padding-block: .75rem; }
-  .stage__cap b { color: var(--hud-text); }
+  .stage__cap b { margin-right: .35em; color: var(--hud-text); }
   .stage__cap :global(.go) { flex: none; font-size: var(--fs-small); }
   .stage__cap :global(.chart__table) { flex: 1; min-width: 0; margin-top: 0; } /* a wide table scrolls in its own box, not the page */
-  @media (max-width: 69.99rem) { .stage { --h: clamp(17rem, 70vw, 34rem); } }
-  @media (max-width: 47.99rem) { .stage { --h: 66vw; } }
-  /* on a phone the caption makes room for the link on its first lines only and runs on at full width under them */
+  /* the column can be wider than the street: its ends go into the night */
+  @media screen and (min-width: 70rem) {
+    .stage__street :global(.screen) { --side: linear-gradient(90deg, transparent, black 13%, black 87%, transparent); -webkit-mask-image: var(--side); mask-image: var(--side); }
+  }
+  @media (max-width: 69.99rem) { .stage { --h: clamp(17rem, min(70vw, 62svh), 34rem); } }
+  @media (max-width: 47.99rem) { .stage { --h: 88.6vw; } }
+  /* on a phone the caption makes room for the link (its own words, unseen) on its first lines only and runs on at full
+     width under them */
   @media screen and (max-width: 39.99rem) {
     .stage__cap { position: relative; }
-    .stage__cap p::before { content: ""; float: right; width: 7.25rem; height: 2rem; }
-    .stage__cap p:lang(ko)::before { width: 5.5rem; }
+    .stage__cap p::before { content: attr(data-full); float: right; height: 2rem; padding-left: .75rem; font: 700 var(--fs-small)/1.2 var(--font-sans); visibility: hidden; }
     .stage__cap :global(.go) { position: absolute; right: var(--main-edge); }
   }
   @media print { .stage__street { height: auto; overflow: visible; } .stage__over, .stage__street::after, .stage__cap :global(.go) { display: none; } .stage__street :global(img) { max-height: 90mm; } }

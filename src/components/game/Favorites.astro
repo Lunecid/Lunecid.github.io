@@ -1,5 +1,5 @@
 ---
-// Nine favourite games as the tiles of a shelf. Where a holder's fan-content terms allow it, the tile is the game's own
+// Nine favourite games as the tiles of a shelf; a press opens the play log with that game on its stage. Where a holder's fan-content terms allow it, the tile is the game's own
 // icon; Riot allows its Data Dragon art but no icon, so those two show a champion and a tactician; the four games whose
 // terms do not allow it without permission hang as neon signs of our own (src/assets/favorites/sources.json has every
 // source). File names carry no game name (src/lib/seo.ts TRADEMARK_TERMS).
@@ -32,15 +32,18 @@ const TILES: Partial<Record<GameId, ImageMetadata | string>> = {
     <a class="go" href={more.href}>{more.label}&nbsp;<span aria-hidden="true">→</span></a>
   </header>
   <ul class="favs" role="list">
-    {games.map((game) => {
+    {games.map((game, i) => {
       const tile = TILES[game.id];
       if (!tile) throw new Error(`Favorites: ${game.id} has no tile`);
       return (
         <li data-game={game.id}>
-          <span class="favs__tile">
-            {typeof tile === 'string' ? <img src={tile} alt="" width="256" height="256" loading="lazy" decoding="async" /> : <Image src={tile} alt="" width={256} height={256} format="webp" quality={86} loading="lazy" />}
-          </span>
-          {game.title}
+          {/* the place in the list, not the name: an address carries no game's trademark */}
+          <a href={more.href.replace('#', `?game=${i + 1}#`)}>
+            <span class="favs__tile">
+              {typeof tile === 'string' ? <img src={tile} alt="" width="256" height="256" loading="lazy" decoding="async" /> : <Image src={tile} alt="" width={256} height={256} format="webp" quality={86} loading="lazy" />}
+            </span>
+            {game.title}
+          </a>
         </li>
       );
     })}
@@ -50,11 +53,15 @@ const TILES: Partial<Record<GameId, ImageMetadata | string>> = {
 <style>
   .favs { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 1rem; }
   .favs li { text-align: center; font-size: var(--fs-meta); font-weight: 600; line-height: 1.4; }
+  .favs a { display: block; color: inherit; text-decoration: none; }
   .favs__tile { display: block; aspect-ratio: 1; margin-bottom: .6rem; overflow: hidden; background: var(--gp-k2); outline: 1px solid var(--hud-divider); }
   .favs__tile :is(img, :global(img)) { width: 100%; height: 100%; object-fit: cover; }
+  @media (hover: hover) { .favs a:hover { color: var(--hud-strong); } .favs a:hover .favs__tile { outline: 3px solid var(--accent); } }
+  .favs a:active .favs__tile { outline: 3px solid var(--accent); }
   @media (max-width: 69.99rem) { .favs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem 1rem; } }
   @media (max-width: 47.99rem) { .favs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   /* a name may use the gap beside its tile: "Hearthstone" is wider than a third of a small phone */
   @media (max-width: 23.99rem) { .favs li { margin-inline: -.4rem; } .favs__tile { margin-inline: .4rem; } }
-  @media print { .favs > * { break-inside: avoid; } .favs__tile { outline: 0; print-color-adjust: exact; } } /* a white drawing needs its dark ground */
+  @media (forced-colors: active) { .favs__tile { forced-color-adjust: none; } } /* a white drawing needs its dark ground */
+  @media print { .favs > * { break-inside: avoid; } .favs__tile { outline: 0; print-color-adjust: exact; } } /* and so on paper */
 </style>

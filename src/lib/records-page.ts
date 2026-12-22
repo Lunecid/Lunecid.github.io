@@ -2,6 +2,7 @@
 // the one source the page shares with the PDFs, so grades, dates and prize names here equal theirs. Each version draws the
 // page in its own way (src/views/game, src/views/data).
 import { SITE } from '../config';
+import { homeCopy } from '../data/copy/home';
 import { recordsCopy, type RecordsCopy } from '../data/copy/records';
 import type { Lang } from '../i18n/ui';
 import { t } from '../i18n/utils';
@@ -22,6 +23,8 @@ export interface RecordsPerson {
   /** What is ahead: one line an event. */
   status: string[];
   tagline: string;
+  /** Who I am in a few sentences. */
+  about: string;
   /** The PDFs, the résumé in the language of the page first. */
   documents: { id: string; label: string; href: string }[];
   contacts: { label: string; href: string }[];
@@ -61,11 +64,10 @@ export async function getRecordsPage(lang: Lang, variant: VariantId): Promise<Re
     return { id, label: file.label[lang], href: file.href };
   });
   const steps = educationSteps(resume, lang);
-  const papers = resume.publications.map(({ ref }) => {
-    const entry = publications.find((publication) => publication.id === ref);
-    if (!entry) throw new Error(`records: unknown publication ref "${ref}"`);
-    return toPaperCard(entry, ctx);
-  });
+  // the résumé says which papers, the research page in what order
+  const refs = resume.publications.map(({ ref }) => ref);
+  const papers = publications.filter((entry) => refs.includes(entry.id)).map((entry) => toPaperCard(entry, ctx));
+  if (papers.length !== refs.length) throw new Error(`records: a publication of ${refs.join(', ')} is unknown`);
   const projects = projectSummaryItems(v.orders.recordsProjectsOrder.map((item) => ({ ref: item.slice('project:'.length) })), works, ctx);
   const awards = awardItems(resume.awards, prizes, ctx, {});
   const certificates = (await Promise.all(prizes.map((prize) => buildCertificate(prize, lang)))).filter((c): c is Certificate => c !== null);
@@ -93,9 +95,11 @@ export async function getRecordsPage(lang: Lang, variant: VariantId): Promise<Re
     copy: resolveDeep(recordsCopy[lang], lang, facts),
     person: {
       name: resume.profile.name[lang],
-      headline: identity.headline,
+      // the game version names the gamer too, as on its home; its résumé keeps the headline
+      headline: variant === 'game' ? homeCopy[lang].role : identity.headline,
       status: identity.status.split(' · '),
       tagline: identity.tagline,
+      about: identity.about,
       documents,
       contacts: [
         { label: SITE.email, href: `mailto:${SITE.email}` },

@@ -12,7 +12,7 @@ import { getFactSource, resolveOrder, type OrderedItem } from './portfolio';
 import { awardStickerText, glue, hasProjectPage, middotLine, unbrokenDots, yearSpan } from './projects';
 
 export type LibraryKind = 'research' | 'project';
-export type FeatIcon = 'mic' | 'book' | 'cup';
+export type FeatIcon = 'mic' | 'book' | 'cup' | 'medal';
 
 export interface LibraryWork {
   /** The project's slug or the publication's id. */
@@ -94,7 +94,7 @@ function toWork(item: OrderedItem, copy: LibraryCopy, ctx: HrefContext): Library
     href: hasProjectPage(d) ? pageHref(projectBase(item.slug), ctx) : null,
     tagKeys: d.tags.map((label) => tagKey(label)),
     tags: [...d.tags],
-    feat: feat ? { text: feat, icon: 'cup' } : null,
+    feat: feat ? { text: feat, icon: award ? 'cup' : 'medal' } : null,
     prize: d.award ? awardStickerText(d.award.name) : null,
     role: unbrokenDots(d.role),
     rows: [

@@ -1,62 +1,56 @@
 ---
-// The owner's member card of the Player Data Lab: a board of dark glass with the street's pink tube on its edge. It fits
-// its own width, not the window's: beside the linked accounts it is a card, alone it is a wide ticket.
+// The status window at the top of the play log, a sibling of the home's (game/Status.astro): the photo, name, class and
+// favourite characters, and the talk. A board with the street's pink tube on its edge. It fits its own width, not the
+// window's: beside the linked accounts it is a card, alone it is a wide panel.
 import { Image } from 'astro:assets';
 import photo from '../../assets/photo/photo-id.webp';
 import { creditParts } from '../../lib/credit';
 import Icon from '../game/Icon.astro';
 
 interface Props {
-  headingLevel?: 2 | 3;
-  title?: string;
-  subtitle?: string;
+  title: string;
   fields: { label: string; value: string }[];
-  sticker: string;
-  memberSince: string;
+  talk: string;
   photoAlt: string;
 }
-const { headingLevel = 3, title = 'Player Data Lab', subtitle = 'Membership Card', fields, sticker, memberSince, photoAlt } = Astro.props;
-const Heading = headingLevel === 2 ? 'h2' : 'h3';
+const { title, fields, talk, photoAlt } = Astro.props;
 ---
-<article class="mcard board" aria-label={`${title} ${subtitle}`}>
+<div class="mcard board">
   <div class="mcard__in">
-    <Heading class="mcard__title" lang="en">{title} <small>{subtitle}</small></Heading>
-    <Image class="mcard__photo" src={photo} alt={photoAlt} widths={[208, 312, 480]} sizes="(min-width: 70rem) 11.5rem, 7.5rem" format="webp" quality={82} loading="eager" />
+    <Image class="mcard__photo" src={photo} alt={photoAlt} widths={[208, 312, 480]} sizes="(min-width: 70rem) 9.5rem, 6.5rem" format="webp" quality={82} loading="eager" />
+    <h2 id="status-title" class="mcard__title" lang="en">{title}</h2>
     <dl class="mcard__fields">
       {fields.map((field) => (
         <div class="mcard__field">
-          <dt lang="en">{field.label}</dt>
+          <dt>{field.label}</dt>
           {/* a break falls between two parts, never inside one */}
           <dd>{creditParts(field.value).map((part, i) => <>{i > 0 && ' '}<span class="mcard__part">{part}</span></>)}</dd>
         </div>
       ))}
     </dl>
-    <p class="mcard__foot" lang="en"><span class="mcard__since">{memberSince}</span> <span class="mcard__sticker ach"><Icon name="mic" />{sticker}</span></p>
+    <p class="mcard__talk ach"><Icon name="mic" />{talk}</p>
   </div>
-</article>
+</div>
 
 <style>
   .mcard { container-type: inline-size; }
-  .mcard__in { display: grid; grid-template: "title photo" auto "fields fields" auto "foot foot" auto / minmax(0, 1fr) 6.5rem; gap: 1.35rem 1.25rem; height: 100%; }
-  .mcard__title { grid-area: title; font-size: var(--fs-h2); font-weight: 800; line-height: 1.15; letter-spacing: var(--ls-title); color: var(--hud-strong); }
-  .mcard__title small { display: block; margin-top: .5rem; font-size: var(--fs-small); font-weight: 500; line-height: 1.4; letter-spacing: 0; color: var(--hud-muted); }
+  .mcard__in { display: grid; grid-template: "photo title" 1fr "fields fields" auto "talk talk" auto / 6.5rem minmax(0, 1fr); gap: 1.35rem 1.25rem; }
   .mcard__photo { grid-area: photo; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
-  .mcard__fields { grid-area: fields; }
-  .mcard__field + .mcard__field { margin-top: .7rem; }
+  .mcard__title { grid-area: title; align-self: center; font-size: var(--fs-h2); font-weight: 800; line-height: var(--lh-h2); letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  .mcard__fields { grid-area: fields; display: grid; gap: .7rem 2.5rem; }
   .mcard__field dt { font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--hl2); }
   .mcard__field dd { font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; color: var(--hud-strong); }
   .mcard__part { display: inline-block; }
-  .mcard__foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem 1.5rem; align-self: end; padding-top: 1rem; border-top: 1px solid var(--hud-divider); font-size: var(--fs-small); font-weight: 700; }
-  .mcard__since { color: var(--hud-strong); }
+  .mcard__talk { grid-area: talk; padding-top: 1rem; border-top: 1px solid var(--hud-divider); font-size: var(--fs-small); font-weight: 700; }
 
   @container (min-width: 25rem) {
-    .mcard__in { grid-template: "title photo" auto "fields photo" 1fr "foot foot" auto / minmax(0, 1fr) 7.5rem; }
+    .mcard__in { grid-template: "photo title" auto "photo fields" 1fr "talk talk" auto / 7.5rem minmax(0, 1fr); }
+    .mcard__title { align-self: start; }
   }
   @container (min-width: 50rem) {
-    .mcard__in { grid-template: "title fields photo" auto "foot fields photo" 1fr / minmax(0, 1fr) minmax(0, 1fr) 11.5rem; gap: 1.5rem 3rem; }
-    .mcard__fields { align-self: center; }
+    .mcard__in { grid-template: "photo title" auto "photo fields" 1fr "photo talk" auto / 9.5rem minmax(0, 1fr); gap: 1.25rem 2.5rem; }
+    .mcard__fields { display: flex; flex-wrap: wrap; align-content: center; gap: .7rem 3.5rem; }
     .mcard__field dd { font-size: var(--fs-h3); }
-    .mcard__foot { justify-content: start; }
   }
-  @media print { .mcard { break-inside: avoid; } .mcard__field dt, .mcard__sticker { color: var(--hud-muted); } }
+  @media print { .mcard { break-inside: avoid; } .mcard__field dt, .mcard__talk { color: var(--hud-muted); } }
 </style>

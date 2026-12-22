@@ -39,7 +39,7 @@ const twin = paper.titleKo ? { text: paper.titleKo, lang: 'ko', mark: t(lang, 'p
 /** What is still to come ends the line of the place and the date, unless the feat says it; the board has it in full. */
 const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '').replace(/\(.+\)$/, '').replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
 ---
-<BaseLayout lang={lang} variant="game" title={meta.title} description={meta.description} page="research-story" section="research" sectionIndex={false} notices={notices}>
+<BaseLayout skipTo="#work" lang={lang} variant="game" title={meta.title} description={meta.description} page="research-story" section="research" sectionIndex={false} notices={notices}>
   {caseId && <CaseTrigger />}
   <LibraryFrame library={library} current={entry.id}>
     <WorkStage lang={lang} title={work.title} picture={picture} />
@@ -95,15 +95,15 @@ const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '
             <PageTurner lang={lang} sheets={sheets}>
               {sheets.map((sheet) => (
                 <div class="page" lang={sheet.lang} data-sheet>
-                  <section aria-labelledby={`abstract-${sheet.lang}`}>
+                  <div>
                     <h3 id={`abstract-${sheet.lang}`}>{sheet.label}</h3>
                     <div class="prose">{sheet.text.map((text) => <p><Unbroken text={text} /></p>)}</div>
-                  </section>
+                  </div>
                   {sheet.terms && (
-                    <section aria-labelledby={`terms-${sheet.lang}`}>
+                    <div>
                       <h3 id={`terms-${sheet.lang}`}>{sheet.terms.label}</h3>
                       <p class="prose"><Unbroken text={sheet.terms.items.join(', ')} /></p>
-                    </section>
+                    </div>
                   )}
                 </div>
               ))}
@@ -112,7 +112,7 @@ const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '
         </section>
         <section id="bibtex" class="board__row sect" aria-labelledby="bibtex-title">
           <h2 id="bibtex-title" lang="en">{t(lang, 'research.bibtex')}</h2>
-          <div class="sect__in code"><BibtexBlock lang={lang} bibtex={paper.bibtex} id="bibtex-code" heading={false} /></div>
+          <div class="sect__in code"><BibtexBlock lang={lang} bibtex={paper.bibtex} id="bibtex-code" /></div>
         </section>
       </div>
       <PaperEnd />
@@ -123,8 +123,6 @@ const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '
 </BaseLayout>
 
 <style>
-  /* under the title at every width, so the four papers read alike whether they offer one thing or four */
-  .work__hd .actions { flex: 1 0 100%; }
   .work__hd div p, .work__lead, .names p, .work__more dd { text-wrap: balance; }
   /* a button does nothing without a script; the paper itself is one press away */
   :global(html:not(.js)) .case { display: none; }
@@ -137,12 +135,12 @@ const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '
   /* the pages of a logbook: slabs on the board, the one that is read on top */
   .pages { max-width: 46rem; --turn-ground: var(--gp-k2); --turn-edge: 0 0 0 1px var(--hud-line); --turn-shade: var(--gp-veil-2); --turn-pad: clamp(1.1rem, 2.4vw, 2rem); }
   .page { padding: clamp(1.25rem, 2.4vw, 2rem) var(--turn-pad) calc(var(--foot, 0rem) + 1.5rem); background: var(--gp-k2); box-shadow: var(--turn-edge); }
-  .page section + section { margin-top: 1.5rem; }
+  .page > div + div { margin-top: 1.5rem; }
   .page h3 { margin-bottom: .5rem; font-size: var(--fs-small); font-weight: 700; color: var(--hud-muted); }
   /* the code starts where every other text starts; its copy button is beside the first lines, on a phone beside the title */
-  .code :global(.bib__code) { margin-top: 0; padding: 0; background: none; }
-  @media (min-width: 48rem) { .code :global(.bib__head) { float: right; margin-left: 2rem; } }
-  @media (max-width: 47.99rem) { .code :global(.bib__head) { position: absolute; top: 1.5rem; right: 0; } }
+  .code :global(.bib__code) { padding: 0; background: none; }
+  @media (min-width: 48rem) { .code :global(.bib) { display: block; } .code :global(.bib__copy) { float: right; margin-left: 2rem; } }
+  @media (min-width: 20rem) and (max-width: 47.99rem) { .code :global(.bib__copy) { position: absolute; top: 1.5rem; right: 0; } }
   /* four facts beside each other or two and two, never three and one (the list of works takes its width from 70rem on) */
   @media (min-width: 30rem) and (max-width: 59.99rem), (min-width: 70rem) and (max-width: 79.99rem) { .facts { grid-template-columns: 1fr 1fr; } }
   @media print {

@@ -12,7 +12,6 @@
 .sec { padding-block: var(--section-pad-y) 0; }
 .sec__hd { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 2rem; margin-bottom: clamp(1.5rem, 1rem + 1vw, 2rem); }
 .sec__t { font-size: var(--fs-h2); font-weight: 800; line-height: var(--lh-h2); letter-spacing: var(--ls-title); color: var(--hud-strong); }
-.sec__sub { max-width: var(--measure); color: var(--hud-muted); }
 
 /* ── headings inside a page ── */
 .t3 { font-size: var(--fs-h3); font-weight: 800; line-height: var(--lh-sub); letter-spacing: var(--ls-title); color: var(--hud-strong); }
@@ -91,7 +90,7 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 .work__hd { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2.5rem; }
 .work__hd h1 { font-size: var(--fs-h1); font-weight: 800; line-height: 1.15; letter-spacing: var(--ls-title); color: var(--hud-strong); }
 .work__hd p { margin-top: .5rem; color: var(--hud-muted); }
-.work__hd .actions { flex: none; max-width: 100%; margin-top: 0; }
+.work__hd .actions { flex: 1 0 100%; margin-top: 0; } /* under the title at every width, whatever a work offers */
 .work__lead { max-width: 46rem; margin-top: 1.25rem; font-size: var(--fs-lead); line-height: 1.65; }
 .work .facts, .work .keys { margin-top: 2rem; }
 .work .keys + .facts { margin-top: 0; border-top: 0; }
@@ -119,9 +118,6 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 .rows > :last-child { border-bottom: 1px solid var(--hud-divider); }
 
 /* ── small marks ── */
-.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
-.chip { display: inline-flex; align-items: center; min-height: 2rem; padding: .2rem .7rem; border: 1px solid var(--hud-line); font-size: var(--fs-meta); font-weight: 600; line-height: 1.35; color: inherit; text-decoration: none; }
-.badge { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem .55rem; border: 1px solid var(--gold-line); background: var(--gold-wash); font-size: var(--fs-label); font-weight: 700; line-height: 1.45; color: var(--gold-deep); }
 
 /* ── forced colours: the system repaints; a pressed or current item keeps a mark, a panel keeps an edge ── */
 @media (forced-colors: active) {

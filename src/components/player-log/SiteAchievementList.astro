@@ -105,6 +105,8 @@ const runs = (text: string) => hangulRuns(text, lang);
 
     sync();
     showBlocked();
+    // the hints here send the visitor to other pages: Back brings this one out of the back/forward cache as it was
+    window.addEventListener('pageshow', (event) => { if (event.persisted) sync(); });
     window.addEventListener(UNLOCK_EVENT, () => sync(true));
     window.addEventListener(STORAGE_BLOCKED_EVENT, showBlocked);
   }

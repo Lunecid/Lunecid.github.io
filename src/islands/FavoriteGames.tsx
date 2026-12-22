@@ -51,7 +51,15 @@ export default function FavoriteGames({ games, labels, credit }: FavoriteGamesPr
   // first client render: the list is a tab list, and the art is there, only once React runs.
   const [seen, setSeen] = useState<readonly string[]>([]);
   const live = seen.length > 0;
-  useEffect(() => setSeen([first]), [first]);
+  // a tile of the home names its game by the place in the list (?game=3): an address carries no game's trademark
+  useEffect(() => {
+    const game = games[Number(new URLSearchParams(window.location.search).get('game')) - 1] ?? games[0];
+    const shown = game.characters[0]?.id ?? game.id;
+    setPicked(game.id);
+    setFocusId(game.id);
+    setScene(shown);
+    setSeen([shown]);
+  }, []);
 
   const list = useRef<HTMLDivElement>(null);
   const tabs = useRef(new Map<GameId, HTMLButtonElement>());
@@ -172,7 +180,7 @@ export default function FavoriteGames({ games, labels, credit }: FavoriteGamesPr
               <span className="fg__face" data-who={character.id}>
                 {live ? <Img image={character.art} sizes={FACE_SIZES} /> : <noscript><Img image={character.art} sizes={FACE_SIZES} /></noscript>}
               </span>
-              {character.name}
+              {character.name} <small className="fg__of">{game.name}</small>
             </button>
           ))}
         </div>

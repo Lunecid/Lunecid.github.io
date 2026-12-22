@@ -64,8 +64,8 @@ function beside(i: number): { under: boolean; over: boolean } {
           <li class:list={{ 'grow-tube__near-under': near.under, 'grow-tube__near-over': near.over }} style={at(i, step.role.level)}>
             <a class="grow-tube__quest" href={`#gr-q-${step.id}`}>
               <span class="grow-tube__name"><b>{step.title}</b> <span>{shortPeriod(step, lang)}</span>{below && tip}</span>
-              <span class="sr-only">{step.role.name}</span>
               {step.award && <span class="grow-tube__won"><Icon name={SIGN[step.award.kind]} />{wonLine(step)}</span>}
+              <span class="sr-only">, {step.role.name}</span>
               <i class:list={['grow-tube__point', { 'grow-tube__point--won': step.award }]}></i>
               {!below && tip}
             </a>

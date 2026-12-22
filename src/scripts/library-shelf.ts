@@ -55,7 +55,13 @@ export function initLibraryShelf(root: HTMLElement): void {
       else tile.removeAttribute('aria-current');
       if (on) tile.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-    if (status) status.textContent = info.querySelector('h3')?.textContent ?? '';
+    // the first press only shows the work: that is said, with what the next one does where the cover is a link
+    if (status) {
+      const title = info.querySelector('h3')?.textContent ?? '';
+      const page = tiles.some((tile) => tile.dataset.work === id && tile instanceof HTMLAnchorElement);
+      const said = (status.dataset.shown ?? '%t').replace('%t', () => title);
+      status.textContent = page && status.dataset.again ? `${said} ${status.dataset.again}` : said;
+    }
   };
 
   for (const tile of tiles) if (tile instanceof HTMLButtonElement) tile.disabled = false;
@@ -65,6 +71,11 @@ export function initLibraryShelf(root: HTMLElement): void {
     if (!id || id === current || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     pick(id);
+  });
+
+  // a cover reached with the keyboard comes into view whole, not only the part that was there
+  shelf.addEventListener('focusin', ({ target }) => {
+    if (target instanceof HTMLElement && target.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-shelf-kind]')];

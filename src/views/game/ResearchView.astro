@@ -1,6 +1,6 @@
 ---
-// The research page of the game version: the sign over the street, the growth chart, the three questions as lit figures,
-// then one board whose tube runs along the years of the papers and ends at what is still being written.
+// The research page of the game version: the sign over the street, one board whose tube runs along the years of the
+// papers and ends at what is still being written, the three questions as lit figures, and last the growth chart.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ViewerMount from '../../components/common/ViewerMount.astro';
 import AucBars from '../../components/game/AucBars.astro';
@@ -38,10 +38,6 @@ const ongoing = resolveLocalizedDeep(researchPage.ongoing, facts).map((item) => 
   <PageHead title={t(lang, 'research.title')} lead={lead} tube="cyan">
     <p class="actions research-cv"><a class="btn btn--line" href={DOCUMENTS[getVariant(variant).documents.academic]} download>{t(lang, 'nav.cvAcademic')} <span aria-hidden="true">↓</span></a></p>
   </PageHead>
-  <Growth lang={lang} />
-  <div class="lights">
-    <InterestCards lang={lang} interests={resolveLocalizedDeep(researchPage.interests, facts)}><div class="screen"><AucBars rows={overallAuc} /></div></InterestCards>
-  </div>
   <div class="wrap sec">
     <div class="board">
       <section id="publications" aria-labelledby="publications-title">
@@ -54,6 +50,10 @@ const ongoing = resolveLocalizedDeep(researchPage.ongoing, facts).map((item) => 
       <InProgressList lang={lang} items={ongoing} />
     </div>
   </div>
+  <div class="lights">
+    <InterestCards lang={lang} interests={resolveLocalizedDeep(researchPage.interests, facts)}><div class="screen"><AucBars rows={overallAuc} /></div></InterestCards>
+  </div>
+  <Growth lang={lang} />
   <ViewerMount lang={lang} />
 </BaseLayout>
 

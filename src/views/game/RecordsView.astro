@@ -13,6 +13,7 @@ import ProjectSummaryList from '../../components/records/ProjectSummaryList.astr
 import RecordRow from '../../components/records/RecordRow.astro';
 import SkillList from '../../components/records/SkillList.astro';
 import PublicationItem from '../../components/research/PublicationItem.astro';
+import Unbroken from '../../components/research/Unbroken.astro';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import { keepMarks } from '../../lib/records';
@@ -35,6 +36,7 @@ const page = await getRecordsPage(lang, variant);
       </nav>
     </div>
     <div class="main">
+      <p class="about"><Unbroken text={page.person.about} /></p>
       <section id="education" aria-labelledby="education-title">
         <h2 id="education-title" class="sec__t">{t(lang, 'records.education')}</h2>
         <EducationTimeline lang={lang} steps={page.steps} thesisHref={page.thesisHref} />
@@ -47,7 +49,7 @@ const page = await getRecordsPage(lang, variant);
       </section>
       <section id="projects" aria-labelledby="projects-title">
         <h2 id="projects-title" class="sec__t">{t(lang, 'records.projects')}</h2>
-        <ProjectSummaryList items={page.projects} />
+        <ProjectSummaryList lang={lang} items={page.projects} />
       </section>
       <section id="awards" aria-labelledby="awards-title">
         <h2 id="awards-title" class="sec__t">{t(lang, 'records.awards')}</h2>
@@ -78,6 +80,7 @@ const page = await getRecordsPage(lang, variant);
 
 <style>
   .record { padding-top: 1.5rem; }
+  .main > .about { max-width: var(--measure); margin-bottom: clamp(2.5rem, 4vw, 4rem); line-height: 1.8; text-wrap: pretty; }
   .main > section + section { margin-top: clamp(3.5rem, 5.5vw, 5.5rem); }
   .main .sec__t { margin-bottom: 1.5rem; }
   .main .sec__t + .soft { margin: -1rem 0 1.5rem; font-size: var(--fs-small); }

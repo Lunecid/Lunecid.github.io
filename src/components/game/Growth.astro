@@ -25,6 +25,8 @@ const model = await getGrowth(Astro.props.lang);
 </section>
 
 <script>
+  import { initGrowthNotes } from '../../scripts/growth-notes';
   import { initGrowthReveal } from '../../scripts/growth-reveal';
   initGrowthReveal();
+  initGrowthNotes();
 </script>

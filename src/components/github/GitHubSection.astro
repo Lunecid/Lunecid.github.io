@@ -46,7 +46,7 @@ const meta = (language: string | null, stars: number): string =>
             <li>
               <div class="gh__repo">
                 <a class="gh__name num" href={repo.url} lang="en">{repo.name}</a>
-                {repo.description && <p class="gh__what"><Unbroken text={repo.description} /></p>}
+                {repo.description && <p class="gh__what" lang={lang === 'ko' && !/\p{Script=Hangul}/u.test(repo.description) ? 'en' : undefined}><Unbroken text={repo.description} /></p>}
                 {meta(repo.language, repo.stars) && <p class="gh__meta">{meta(repo.language, repo.stars)}</p>}
               </div>
             </li>
@@ -114,6 +114,8 @@ const meta = (language: string | null, stars: number): string =>
   .gh__day--l1 { fill-opacity: .35; }
   .gh__day--l2 { fill-opacity: .55; }
   .gh__day--l3 { fill-opacity: .8; }
+  /* the squares keep their colours and stand on their own ground, or the empty days would be the bright ones */
+  @media (forced-colors: active) { .gh__cal svg { forced-color-adjust: none; background: var(--page-bg); } }
   .gh__ends { display: flex; justify-content: space-between; margin-top: .5rem; font-size: var(--fs-label); line-height: 1.5; color: var(--hud-muted); }
   /* on paper the game version writes a link's address after it, so the name is running text there */
   @media print { .gh__name { display: inline; } .gh__scroll { overflow: visible; } .gh__cal { min-width: 0; } .gh__repos > li, .gh__year { break-inside: avoid; } }

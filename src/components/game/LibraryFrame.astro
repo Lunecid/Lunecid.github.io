@@ -36,7 +36,8 @@ const groups = byKind(library);
       </div>
     ))}
   </nav>
-  <div class="lib__main"><slot /></div>
+  {/* the skip link of these pages leads here, past the list */}
+  <div id="work" class="lib__main" tabindex="-1"><slot /></div>
 </div>
 
 <script>
@@ -47,12 +48,17 @@ const groups = byKind(library);
     const b = picked.getBoundingClientRect();
     list.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, top: b.top + b.height / 2 - a.top - a.height / 2, behavior: 'instant' });
   }
+  // a cover reached with the keyboard comes into view whole, not only the part that was there
+  list?.addEventListener('focusin', ({ target }) => {
+    if (target instanceof HTMLElement && target.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
 </script>
 
 <style>
   /* the page beside the list keeps its own margins */
   .lib { --main-edge: var(--gutter); }
   .lib__main { --edge: var(--main-edge); }
+  :root[data-variant] .lib__main:focus-visible { outline: 0; } /* a place to go on from, not a control */
   .lib__list { background: var(--gp-list); }
   .lib__k { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--fs-label); font-weight: 700; color: var(--hud-muted); }
   .lib__work { display: grid; color: var(--hud-text); text-decoration: none; transition: background-color var(--dur-hover) linear; }

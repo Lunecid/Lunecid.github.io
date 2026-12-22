@@ -8,7 +8,6 @@ import LibraryFrame from '../../components/game/LibraryFrame.astro';
 import PageHead from '../../components/game/PageHead.astro';
 import TagFilter from '../../components/projects/TagFilter.astro';
 import type { Lang } from '../../i18n/ui';
-import { t } from '../../i18n/utils';
 import { worksCopy } from '../../data/copy/works';
 import { resolveDeep } from '../../lib/facts';
 import { generated } from '../../lib/generated';
@@ -30,11 +29,11 @@ const papers = (await getPublications()).filter((entry) => entry.data.format !==
 const lead = copy.library.replace('%papers', String(papers)).replace('%works', String(works.filter((work) => work.kind === 'project').length));
 ---
 
-<BaseLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="projects" section="projects" sectionIndex={true}>
+<BaseLayout skipTo="#work" lang={lang} variant={variant} title={meta.title} description={meta.description} page="projects" section="projects" sectionIndex={true}>
   <LibraryFrame library={library}>
-    <PageHead title={library.copy.title} lead={lead} />
+    <PageHead title={copy.title} lead={lead} />
     <section id="project-list" class="wrap" aria-labelledby="project-list-title">
-      <h2 id="project-list-title" class="sr-only">{t(lang, 'projects.listLabel')}</h2>
+      <h2 id="project-list-title" class="sr-only">{copy.list}</h2>
       <TagFilter lang={lang} works={works} controls="project-grid" />
       <ul id="project-grid" class="covers" role="list">
         {works.map((work, i) => (work.picture ? (

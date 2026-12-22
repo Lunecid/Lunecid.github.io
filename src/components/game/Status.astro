@@ -23,7 +23,8 @@ const { lang, title, rows, schools, cv, github, mail } = Astro.props;
   <h2 id="status-title" lang="en">{title}</h2>
   <div class="who">
     <Image src={photo} alt={t(lang, 'card.photoAlt')} widths={[208, 312]} sizes="6.5rem" format="webp" quality={82} loading="lazy" />
-    <dl>{rows.map((row) => <div><dt>{row.label}</dt><dd>{row.text}</dd></div>)}</dl>
+    {/* the line turns after an "&" first, and inside what follows only where that is wider than the board */}
+    <dl>{rows.map((row) => <div><dt>{row.label}</dt><dd>{row.text.split(/(?<=&) /).map((part) => <><span class="part">{part}</span> </>)}</dd></div>)}</dl>
   </div>
   <ol class="schools" role="list">
     {schools.map((school) => <li><b>{school.school}</b><span>{school.degree}</span><span>{school.period}</span></li>)}
@@ -36,12 +37,15 @@ const { lang, title, rows, schools, cv, github, mail } = Astro.props;
 </section>
 
 <style>
-  h2 { font-size: var(--fs-h2); font-weight: 800; line-height: var(--lh-h2); letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  /* the title is English on every page, but its line is as high as the title of the patch notes beside it */
+  .board { --line: var(--lh-h2); }
+  h2 { font-size: var(--fs-h2); font-weight: 800; line-height: var(--line); letter-spacing: var(--ls-title); color: var(--hud-strong); }
   .who { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1.35rem; align-items: center; margin-top: 1.25rem; padding-block: 1.25rem; border-block: 1px solid var(--hud-divider); }
   .who :global(img) { width: 6.5rem; aspect-ratio: 3 / 4; object-fit: cover; }
   dl > div + div { margin-top: .6rem; }
   dt { font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--hl2); }
   dd { font-weight: 700; line-height: 1.45; color: var(--hud-strong); }
+  .part { display: inline-block; }
   .schools li { display: grid; padding-block: .8rem; border-bottom: 1px solid var(--hud-divider); line-height: 1.5; }
   .schools b { font-weight: 700; color: var(--hud-strong); }
   .schools span { font-size: var(--fs-meta); color: var(--hud-muted); }

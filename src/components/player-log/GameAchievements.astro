@@ -1,10 +1,13 @@
 ---
-// 내 게임 업적: the ranks the owner reached (src/data/game-records.yaml), one panel a game with the same parts: what was
-// reached, the game's own stage with a drawn emblem or medal (original drawings, not rank crests or logos), and for every
-// account the screenshot that proves it. A screenshot is the only link: an ImageViewer trigger (group "game-records"; no
-// data-cert-id, so no achievement) whose no-JS href is the full WebP. The footer carries the records' notices.
+// 내 게임 업적: the ranks the owner reached (src/data/game-records.yaml), one panel a game with the same parts: its neon
+// sign (the two signs of the home's achievements, src/assets/scene/neon-ranks.webp; our own drawings, not rank crests or
+// logos), what was reached, and for every account the screenshot that proves it. A screenshot is the only link: an
+// ImageViewer trigger (group "game-records"; no data-cert-id, so no achievement) whose no-JS href is the full WebP. The
+// footer carries the records' notices.
+import { Image } from 'astro:assets';
+import neon from '../../assets/scene/neon-ranks.webp';
 import type { Lang } from '../../i18n/ui';
-import { formatNumber, t } from '../../i18n/utils';
+import { t } from '../../i18n/utils';
 import type { GameRecordView } from '../../lib/game-records';
 import type { Evidence } from '../../lib/game-records.server';
 import type { GameId } from '../../types';
@@ -16,19 +19,18 @@ interface Props {
 }
 const { lang, records } = Astro.props;
 
-/** The skin per game: 'ceremony' groups all of the game's records on one panel, 'plaque' shows one record each. */
-type Skin = 'ceremony' | 'plaque';
-const SKINS: Partial<Record<GameId, Skin>> = { tft: 'ceremony', hearthstone: 'plaque' };
-const showcases: { skin: Skin; key: string; records: RecordItem[] }[] = [];
+/** The sign a game hangs under, and with it one panel for all of the game's records. */
+type Sign = 'crown' | 'wreath';
+const SIGNS: Partial<Record<GameId, Sign>> = { tft: 'crown', hearthstone: 'wreath' };
+const showcases: { sign: Sign; key: string; records: RecordItem[] }[] = [];
 for (const record of records) {
-  const skin = SKINS[record.game];
-  if (!skin) throw new Error(`GameAchievements: no showcase skin for game '${record.game}' (record '${record.id}')`);
-  const open = skin === 'ceremony' ? showcases.find((s) => s.skin === skin && s.records[0].game === record.game) : undefined;
+  const sign = SIGNS[record.game];
+  if (!sign) throw new Error(`GameAchievements: no sign for game '${record.game}' (record '${record.id}')`);
+  const open = showcases.find((showcase) => showcase.sign === sign);
   if (open) open.records.push(record);
-  else showcases.push({ skin, key: record.id, records: [record] });
+  else showcases.push({ sign, key: record.id, records: [record] });
 }
 
-/** lang="en" only on an all-Latin account name. */
 /** The language of a nickname, so that a screen reader does not read a Korean one in English or the other way round. */
 const spoken = (text: string) => (/^[\x20-\x7e]+$/.test(text) ? 'en' : 'ko');
 const dateLabel = (record: RecordItem) => t(lang, record.dateSource === 'capture' ? 'gameRecords.dateCapture' : 'gameRecords.dateSaved');
@@ -37,61 +39,16 @@ const viewerLabel = t(lang, 'gameRecords.viewerLabel');
 <section id="game-achievements" class="wrap sec game-ach" aria-labelledby="game-ach-title">
   <h2 id="game-ach-title" class="sec__t">{t(lang, 'playerLog.gameAchievements')}</h2>
   <ol class="game-ach__list" role="list">
-    {showcases.map(({ skin, key, records: group }) => {
+    {showcases.map(({ sign, key, records: group }) => {
       const first = group[0];
       const headingId = `game-ach-${key}`;
       const alone = group.length === 1;
       return (
         <li class="game-ach__item" data-records={group.map((record) => record.id).join(' ')}>
-          <article class={skin === 'ceremony' ? 'rec gm' : 'rec hsq'} aria-labelledby={headingId}>
+          <article class="rec" aria-labelledby={headingId}>
+            <div class="rec__sign" data-sign={sign}><Image src={neon} alt="" widths={[800, 1200, 1600]} sizes="48rem" format="webp" quality={82} loading="lazy" /></div>
             <h3 class="t3" id={headingId}>{first.title.replaceAll(' · ', '\u00a0· ')}</h3>
             <p class="rec__game">{first.gameName}{!first.title.includes(first.queue) && ` · ${first.queue}`}</p>
-            <div class="rec__stage" data-glint-stage>
-              {skin === 'ceremony' ? (
-                <svg class="gm__emblem" viewBox="0 0 120 120" aria-hidden="true" focusable="false" data-glint>
-                  <defs>
-                    <linearGradient id={`${headingId}-glint`}>
-                      <stop offset="0" class="glint__stop glint__stop--edge" />
-                      <stop offset=".5" class="glint__stop" />
-                      <stop offset="1" class="glint__stop glint__stop--edge" />
-                    </linearGradient>
-                    <clipPath id={`${headingId}-clip`}><path d="M60 6 106 32V88L60 114 14 88V32Z" /></clipPath>
-                  </defs>
-                  <path class="hex" d="M60 6 106 32V88L60 114 14 88V32Z" />
-                  <polygon class="crown" points="42,42 46,27 53,35 60,22 67,35 74,27 78,42" />
-                  <polyline class="c3" points="36,62 60,48 84,62" />
-                  <polyline class="c2" points="36,78 60,64 84,78" />
-                  <polyline class="c1" points="36,94 60,80 84,94" />
-                  <g clip-path={`url(#${headingId}-clip)`}><g transform="rotate(18 60 60)"><rect class="glint" x="-40" y="-30" width="30" height="180" fill={`url(#${headingId}-glint)`} /></g></g>
-                </svg>
-              ) : (
-                <svg class="hsq__medal" viewBox="0 0 120 120" aria-hidden="true" focusable="false" data-glint>
-                  <defs>
-                    <linearGradient id={`${headingId}-glint`}>
-                      <stop offset="0" class="glint__stop glint__stop--edge" />
-                      <stop offset=".5" class="glint__stop" />
-                      <stop offset="1" class="glint__stop glint__stop--edge" />
-                    </linearGradient>
-                    <clipPath id={`${headingId}-clip`}><polygon points="47,22 73,22 98,47 98,73 73,98 47,98 22,73 22,47" /></clipPath>
-                  </defs>
-                  <circle class="rim" cx="60" cy="60" r="56" />
-                  <circle class="rimhi" cx="60" cy="60" r="52" />
-                  <circle class="well" cx="60" cy="60" r="46" />
-                  {[[60, 10], [95.4, 24.6], [110, 60], [95.4, 95.4], [60, 110], [24.6, 95.4], [10, 60], [24.6, 24.6]].map(([cx, cy]) => (
-                    <circle class="rivet" cx={cx} cy={cy} r="3" />
-                  ))}
-                  <polygon class="gem" points="47,22 73,22 98,47 98,73 73,98 47,98 22,73 22,47" />
-                  <polygon class="facet-m" points="47,22 73,22 68,34 52,34" />
-                  <polygon class="facet-m" points="22,47 34,52 34,68 22,73" />
-                  <polygon class="facet-d" points="98,47 98,73 86,68 86,52" />
-                  <polygon class="facet-d" points="47,98 73,98 68,86 52,86" />
-                  <polygon class="face" points="52,34 68,34 86,52 86,68 68,86 52,86 34,68 34,52" />
-                  <g clip-path={`url(#${headingId}-clip)`}><g transform="rotate(18 60 60)"><rect class="glint" x="-40" y="-30" width="26" height="180" fill={`url(#${headingId}-glint)`} /></g></g>
-                  {first.rank !== undefined && <text class="hsq__num" x="60" y="68" text-anchor="middle">{formatNumber(first.rank, lang)}</text>}
-                </svg>
-              )}
-              {first.tierLatin && <p class="rec__tier" lang="en" aria-hidden="true">{first.tierLatin}</p>}
-            </div>
             <div class="rec__proof" data-alone={alone}>
               {group.map((record) => (
                 <figure class="ev">
@@ -137,42 +94,23 @@ const viewerLabel = t(lang, 'gameRecords.viewerLabel');
   </ol>
 </section>
 
-<script>
-  // The optional light sweep: once per drawing, the first time half of its stage is in view, and never with reduced
-  // motion (<html data-motion> covers the footer toggle and the OS setting; the CSS also stops it on both paths).
-  const stages = document.querySelectorAll<HTMLElement>('[data-glint-stage]');
-  const reduced = () =>
-    document.documentElement.getAttribute('data-motion') === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (stages.length > 0 && typeof IntersectionObserver === 'function') {
-    const seen = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          seen.unobserve(entry.target);
-          if (!reduced()) entry.target.querySelector('[data-glint]')?.classList.add('is-glint');
-        }
-      },
-      { threshold: 0.5 },
-    );
-    stages.forEach((stage) => seen.observe(stage));
-  }
-</script>
-
 <style>
   .game-ach__list { display: grid; gap: 1.5rem; margin-top: clamp(1.5rem, 1rem + 1vw, 2rem); }
   @media (min-width: 64rem) { .game-ach__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
   .rec { --in: clamp(1.15rem, 2vw, 1.75rem); display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; border: 1px solid var(--hud-divider); background: var(--gp-k1); }
-  .rec h3 { padding: var(--in) var(--in) 0; }
-  .rec__game { padding: .25rem var(--in) var(--in); color: var(--hud-muted); }
-  .rec__stage { display: grid; place-content: center; justify-items: center; gap: 1.1rem; min-height: 17rem; padding-block: 1.75rem; }
-  .rec__stage svg { width: 10rem; height: auto; }
-  .rec__tier { font: 400 1.75rem/1.2 var(--font-skin-serif); letter-spacing: .08em; text-transform: uppercase; }
+  .rec h3 { padding: 0 var(--in); text-align: center; }
+  .rec__game { padding: .25rem var(--in) var(--in); text-align: center; color: var(--hud-muted); }
+  /* its half of the pair, hung in the middle; the wall round it goes into the panel's dark on all four sides */
+  .rec__sign { position: relative; height: 15rem; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, black 14%, black 86%, transparent); mask-image: linear-gradient(transparent, black 14%, black 86%, transparent); }
+  .rec__sign :global(img) { position: absolute; top: 50%; left: 50%; width: auto; max-width: none; height: 140%; transform: translate(calc(-1 * var(--x)), -47%); -webkit-mask-image: var(--half); mask-image: var(--half); }
+  .rec__sign[data-sign="crown"] { --x: 27.25%; --half: linear-gradient(90deg, transparent 3%, black 13%, black 41%, transparent 50%); }
+  .rec__sign[data-sign="wreath"] { --x: 72.75%; --half: linear-gradient(90deg, transparent 50%, black 57%, black 89%, transparent 98%); }
 
   /* the proof: the screenshots side by side, or the only one with its words beside it */
-  .rec__proof { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: var(--in); }
+  .rec__proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 1.25rem; padding: var(--in); }
   .ev { min-width: 0; }
-  .ev__link { position: relative; display: block; min-height: var(--tap); }
+  .ev__link { position: relative; display: block; min-height: var(--tap); text-decoration: none; }
   .ev__link img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--gp-k2); }
   .ev__label { position: absolute; left: 0; bottom: 0; padding: .35rem .7rem; background: var(--gp-veil-2); font-size: var(--fs-label); font-weight: 700; line-height: 1.4; color: var(--accent-deep); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
   .ev figcaption { display: grid; margin-top: .75rem; font-size: var(--fs-meta); line-height: 1.55; color: var(--hud-muted); }
@@ -190,64 +128,9 @@ const viewerLabel = t(lang, 'gameRecords.viewerLabel');
   @media (hover: hover) { .ev__link:hover { outline: 3px solid var(--accent); } }
   .ev__link:active { outline: 3px solid var(--accent); }
 
-  /* the light sweep over the two drawings: one pass, transform and opacity only */
-  .glint { opacity: 0; }
-  .glint__stop { stop-color: var(--glint-colour); }
-  .glint__stop--edge { stop-opacity: 0; }
-  .is-glint .glint { animation: game-ach-glint var(--dur-glint) ease-in-out 1; }
-  @keyframes game-ach-glint {
-    0% { transform: translateX(0); opacity: 0; }
-    25% { opacity: 1; }
-    75% { opacity: 1; }
-    100% { transform: translateX(170px); opacity: 0; }
-  }
-
-  /* TFT Grandmaster: the client's promotion screen, a smoky stage between two gold rules */
-  .gm { --glint-colour: var(--gm-glint); }
-  .gm .rec__stage {
-    border-block: 1px solid var(--gm-rule);
-    background:
-      radial-gradient(18rem 13rem at 50% 42%, color-mix(in srgb, var(--gm-crimson) 38%, transparent), transparent),
-      radial-gradient(ellipse 55% 60% at 18% 62%, var(--gm-smoke), var(--skin-clear) 70%),
-      radial-gradient(ellipse 50% 55% at 86% 30%, var(--gm-smoke-2), var(--skin-clear) 70%),
-      var(--gm-stage);
-  }
-  .gm__emblem .hex { fill: var(--gm-crimson-deep); fill-opacity: .55; stroke: var(--gm-gold); stroke-width: 1.5; }
-  .gm__emblem .c1 { fill: none; stroke: var(--gm-crimson); stroke-width: 7; stroke-linejoin: miter; }
-  .gm__emblem .c2 { fill: none; stroke: var(--gm-crimson-2); stroke-width: 7; stroke-linejoin: miter; }
-  .gm__emblem .c3 { fill: none; stroke: var(--gm-ember); stroke-width: 7; stroke-linejoin: miter; }
-  .gm__emblem .crown { fill: var(--gm-amber); }
-  .gm .rec__tier { color: var(--gm-amber); }
-
-  /* Hearthstone Legend: grained wood around red leather, and a gem medal with the rank on its light face */
-  .hsq { --glint-colour: var(--skin-hs-glint); }
-  .hsq .rec__stage {
-    border: .75rem solid transparent;
-    background:
-      radial-gradient(farthest-side at 50% 42%, transparent 20%, color-mix(in srgb, black 62%, transparent)) padding-box,
-      linear-gradient(var(--skin-hs-leather), var(--skin-hs-leather-2)) padding-box,
-      repeating-linear-gradient(100deg, var(--skin-hs-wood-3) 0 4px, var(--skin-hs-wood-2) 4px 7px, var(--skin-hs-wood) 7px 12px, var(--skin-hs-wood-3) 12px 16px) border-box;
-    box-shadow: inset 0 0 0 1px var(--skin-hs-rim-shadow), 0 -1px 0 var(--skin-hs-rim-mid), 0 1px 0 var(--skin-hs-rim-mid);
-  }
-  .hsq__medal .rim { fill: var(--skin-hs-rim-mid); stroke: var(--skin-hs-rim-shadow); stroke-width: 2; }
-  .hsq__medal .rimhi { fill: none; stroke: var(--skin-hs-rim-hi); stroke-width: 2; }
-  .hsq__medal .well { fill: var(--skin-hs-leather-2); }
-  .hsq__medal .rivet { fill: var(--skin-hs-rim-hi); stroke: var(--skin-hs-rim-shadow); stroke-width: 1; }
-  .hsq__medal .gem { fill: var(--skin-hs-gem-2); stroke: var(--skin-hs-gem-3); stroke-width: 1.5; }
-  .hsq__medal .facet-d { fill: var(--skin-hs-gem-3); }
-  .hsq__medal .facet-m { fill: var(--skin-hs-gem-mid); }
-  .hsq__medal .face { fill: var(--skin-hs-gem-light); }
-  .hsq__num { fill: var(--skin-hs-num); font: 800 1.375rem var(--font-skin-serif); }
-  .hsq .rec__tier { color: var(--skin-hs-parch-2); }
-
   @media print {
     .rec { height: auto; background: none; break-inside: avoid; }
-    .rec .rec__stage { min-height: 0; background: none; box-shadow: none; }
-    .rec .rec__tier { color: var(--hud-strong); }
-    .ev__label { display: none; }
+    .rec h3, .rec__game { text-align: left; }
+    .rec__sign, .ev__label { display: none; }
   }
-  /* forced colours: the frames keep an edge, the drawings their own paint */
-  @media (forced-colors: active) { .gm__emblem, .hsq__medal { forced-color-adjust: none; } }
-  @media (prefers-reduced-motion: reduce) { .glint { animation: none !important; } }
-  :root[data-motion="reduce"] .glint { animation: none !important; }
 </style>

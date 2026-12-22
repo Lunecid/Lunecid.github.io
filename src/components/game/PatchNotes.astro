@@ -31,7 +31,7 @@ const { title, notes } = Astro.props;
 <style>
   header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1.5rem; }
   h2 { font-size: var(--fs-h2); font-weight: 800; line-height: var(--lh-h2); letter-spacing: var(--ls-title); color: var(--hud-strong); }
-  .notes__v { font-size: var(--fs-small); font-weight: 600; color: var(--hl2); }
+  .notes__v { font-size: var(--fs-small); font-weight: 600; line-height: 1; color: var(--hl2); } /* no taller than the title: the rule lies where the one of Status does */
   ol { margin-top: 1.25rem; }
   li { display: grid; grid-template-columns: 8.25rem minmax(0, 1fr); gap: 0 1.25rem; padding-block: 1.25rem; border-top: 1px solid var(--hud-divider); }
   li:last-child { padding-bottom: 0; }

@@ -47,6 +47,7 @@
   --hud-muted: var(--gp-t2); --hud-line: var(--gp-ln); --hud-line-strong: var(--gp-ln-strong);
   --hud-divider: var(--gp-ln-soft); --hud-frame: var(--gp-ln-soft);
   --accent: var(--gp-y); --accent-ink: var(--gp-ink); --accent-deep: var(--gp-y-text); --accent-hover: var(--gp-y-hover);
+  --link-line: var(--accent);   /* the line under a link that keeps the text's colour, in a list of links */
   --gold: var(--gp-cy); --gold-line: var(--gp-cy-dim); --gold-wash: var(--gp-cy-wash); --gold-deep: var(--gp-cy);
   --read-card: var(--gp-k1); --read-text: var(--gp-t1); --read-muted: var(--gp-t2);
   --read-line: var(--gp-ln-soft); --read-line-strong: var(--gp-ln);
@@ -62,7 +63,7 @@
   --hud-bg: var(--gp-w-panel); --hud-panel: var(--gp-w-card); --hud-text: var(--gp-w-ink); --hud-strong: var(--gp-w-ink);
   --hud-muted: var(--gp-w-ink-2); --hud-line: var(--gp-w-line-strong); --hud-line-strong: var(--gp-w-line-strong);
   --hud-divider: var(--gp-w-line); --hud-frame: var(--gp-w-line);
-  --accent-deep: var(--gp-w-ink);
+  --accent-deep: var(--gp-w-ink); --link-line: currentcolor;
   --gold: var(--gp-w-cy); --gold-deep: var(--gp-w-cy); --gold-line: var(--gp-w-cy); --gold-wash: var(--gp-w-cy-wash);
   --hl2: var(--gp-w-cy); --code-bg: var(--gp-w-code); --code-block-bg: var(--gp-w-code); --code-block-ink: var(--gp-w-ink);
   --paper-bg: var(--gp-w-card); --paper-ink: var(--gp-w-ink); --paper-muted: var(--gp-w-ink-2);

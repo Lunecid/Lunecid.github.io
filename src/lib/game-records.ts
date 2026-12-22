@@ -14,10 +14,9 @@ export interface GameRecordView {
   game: GameId;
   gameName: string;
   title: string;
-  /** The queue, the tier (if the record names one) and the rank (rank records) in `lang`; tierLatin is the English tier. */
+  /** The queue, the tier (if the record names one) and the rank (rank records) in `lang`. */
   queue: string;
   tier: string | undefined;
-  tierLatin: string | undefined;
   rank: number | undefined;
   account: string;
   alt: boolean;
@@ -65,7 +64,6 @@ export function recordViews(
       title: recordTitle(record, lang, templates),
       queue: record.queue[lang],
       tier: record.tier?.[lang],
-      tierLatin: record.tier?.en,
       rank: record.kind === 'rank' ? record.rank : undefined,
       account: record.account,
       alt: record.alt,

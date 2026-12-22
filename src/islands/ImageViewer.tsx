@@ -8,6 +8,7 @@ import { emitTrigger } from '../lib/achievements';
 import { prefersReducedNow } from '../lib/motion-pref';
 import { playSfx } from '../lib/sound';
 import { lockScroll, unlockScroll } from '../lib/scroll-lock';
+import { atJoints } from '../lib/whole';
 import './ImageViewer.css';
 
 export interface ImageViewerLabels {
@@ -904,7 +905,7 @@ export default function ImageViewer({ labels }: ImageViewerProps) {
           </div>
           {item.caption && (
             <p id={captionId} ref={capRef} className="image-viewer__cap">
-              {item.caption}
+              {atJoints(item.caption).map((piece, i) => (i % 2 ? <span className="whole" key={i}>{piece}</span> : piece))}
             </p>
           )}
         </div>

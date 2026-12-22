@@ -53,6 +53,9 @@
   .grow-tube__tip { position: absolute; bottom: calc(100% + .4rem); left: 50%; z-index: 1; display: grid; gap: .1rem; width: max-content; padding: .65rem .7rem; border: 1px solid var(--hud-line); background: var(--gp-k2); font-size: var(--fs-meta); line-height: 1.45; color: var(--hud-text); opacity: 0; visibility: hidden; transform: translateX(-50%); transition: opacity var(--dur-fade) linear; }
   .grow-tube__name .grow-tube__tip { top: calc(100% + .6rem); bottom: auto; }
   .grow-tube__tip b { color: var(--hud-strong); }
+  /* the gap between the link and its note belongs to the note, so the pointer can go onto it */
+  .grow-tube__tip::before { content: ""; position: absolute; inset: 100% 0 -.75rem; }
+  .grow-tube__name .grow-tube__tip::before { inset: -.75rem 0 100%; }
   /* the ring goes round the point: round the whole link it would cross the tube and the name */
   .grow-tube__plot .grow-tube__quest:focus-visible { outline-color: transparent; }
   .grow-tube__quest:focus-visible .grow-tube__point { border-radius: 50%; outline: 3px solid var(--gp-t0); outline-offset: -.45rem; }
@@ -62,6 +65,8 @@
     .grow-tube__quest:hover .grow-tube__tip { opacity: 1; visibility: visible; }
     .grow-tube__quest:hover .grow-tube__name > b { color: var(--accent-deep); }
   }
+  /* put away with Escape until the pointer or the focus has left (growth-notes.ts) */
+  .grow-tube__quest[data-hush] .grow-tube__tip { opacity: 0; visibility: hidden; }
 }
 
 /* ── how far a level reaches: four steps up ── */

@@ -1,7 +1,7 @@
-// The linked accounts beside the membership card (account-link spec §3.1–§3.7, §4.1).
+// The linked accounts beside the status window (account-link spec §3.1–§3.7, §4.1).
 // Server and first client render: one <details class="acct-tile"> per shown tile, its summary the tile and its body
 // the whole card as static HTML (the numbers are in the page without JavaScript). No shown tile → an empty element
-// without a box and no caption: the member card then takes the whole width.
+// without a box and no caption: the status window then takes the whole width.
 // After mount the tiles become buttons that open one native <dialog> (spec §3.2): the shell comes from
 // src/lib/use-hud-dialog.ts (ImageViewer's pattern); ←/→ and ‹ › switch accounts inside the one dialog, an
 // off-screen role="status" announces each switch, and closing returns focus to the account shown last.
