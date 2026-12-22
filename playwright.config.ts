@@ -11,7 +11,9 @@ export default defineConfig({
   // Local runs print one dot per test and the failures at the end (a full run's `list` log is about 250 KB); CI keeps
   // the per-test list and the HTML report it uploads.
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'dot',
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure', ...(channel ? { channel } : {}) },
+  // --font-render-hinting=full: glyph widths rounded to whole pixels, as on CI. Without the flag some machines draw text
+  // a few per cent narrower, and a word that is cut on CI passes there.
+  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure', launchOptions: { args: ['--font-render-hinting=full'] }, ...(channel ? { channel } : {}) },
   // --ignore-lock: a preview server for this project may already be running on another port (e.g. a manually
   // started one used to eyeball the site); astro's preview lock is per-project, not per-port, so without this
   // flag `astro preview` refuses to start a second instance and the whole e2e run fails before it begins.
