@@ -889,7 +889,7 @@
   :root[data-variant="data"] :is(.ed-folio__n, .ed-chip) { border: 1px solid CanvasText; }
   :root[data-variant="data"] .tag-filter__btn { border: 1px solid ButtonText; }
   :root[data-variant="data"] .tag-filter__btn[aria-pressed="true"],
-  :root[data-variant="data"] .tag-filter__btn[aria-pressed="true"]::before { background: Highlight; color: HighlightText; }
+  :root[data-variant="data"] .tag-filter__btn[aria-pressed="true"]::before { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   :root[data-variant="data"] .tag-filter__btn[aria-pressed="true"] { border-color: Highlight; }
   :root[data-variant="data"] .data-nav__list a[aria-current] { text-decoration: underline 2px; text-underline-offset: .3em; }
 }

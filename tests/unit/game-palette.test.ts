@@ -197,7 +197,8 @@ describe('game palette tokens (GP-1)', () => {
       expect(v, name).toMatch(/^#[0-9A-F]{6}$/);
       expect(contrast(v!, '#FFFFFF'), name).toBeGreaterThanOrEqual(4.5);
     }
-    for (const name of ['--hud-bg', '--hud-panel', '--read-bg', '--read-card']) expect(p.get(name), name).toBe('#FFFFFF');
+    // --accent-wash is the ground of the outline buttons, whose label prints in --accent
+    for (const name of ['--hud-bg', '--hud-panel', '--read-bg', '--read-card', '--accent-wash']) expect(p.get(name), name).toBe('#FFFFFF');
     expect(p.get('--gold-ink')).toBe('#000000');
     // the print twin comes after the game block (same specificity), so it wins
     const css = tokens().replace(/\/\*[\s\S]*?\*\//g, '');

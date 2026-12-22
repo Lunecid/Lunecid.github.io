@@ -125,7 +125,7 @@
     --hud-muted: #333333; --hud-label: #333333;
     --read-bg: #FFFFFF; --read-card: #FFFFFF; --read-text: #000000; --read-muted: #333333; --read-label: #333333;
     --read-line: #CCCCCC; --read-line-strong: #666666;
-    --accent: #3D5200; --accent-deep: #3D5200;
+    --accent: #3D5200; --accent-deep: #3D5200; --accent-wash: #FFFFFF;
     --hl2: #006F80; --hl2-deep: #006F80; --gold: #006F80; --gold-deep: #006F80; --gold-ink: #000000;
   }
 }

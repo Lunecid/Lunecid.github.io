@@ -101,6 +101,15 @@ test.describe('N14: forced colours', () => {
       const pressed1 = await charBtns.nth(1).getAttribute('aria-pressed');
       if (pressed0 !== pressed1) expect(a).not.toBe(b);
     }
+    // the chosen character's name in the colour that goes with the highlight, not in the game's yellow
+    for (const text of await page.locator('.char-stage__btn[aria-pressed="true"]').evaluateAll((els) => els.map((el) => {
+      const probe = document.createElement('i');
+      probe.style.cssText = 'forced-color-adjust: none; color: HighlightText';
+      el.append(probe);
+      const pair = [getComputedStyle(el).color, getComputedStyle(probe).color];
+      probe.remove();
+      return pair;
+    }))) expect(text[0], 'pressed character button').toBe(text[1]);
 
     await page.goto('/game/player-log/', { waitUntil: 'networkidle' });
     await settle(page);
@@ -187,6 +196,8 @@ test.describe('N14: forced colours', () => {
       return getComputedStyle(el).backgroundColor;
     });
     expect(pressedBg, 'pressed tag differs').not.toBe(idleBg);
+    // the browser puts a plate in the page's colour behind forced text: HighlightText on it is the page's colour again
+    expect(await tags.nth(1).evaluate((el) => [null, '::before'].map((part) => getComputedStyle(el, part).forcedColorAdjust)), 'pressed tag paints its own colours').toEqual(['none', 'none']);
   });
 
   test('T1: the general cue line is drawn in CanvasText under forced colors', async ({ page }) => {

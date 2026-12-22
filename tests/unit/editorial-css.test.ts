@@ -110,6 +110,11 @@ describe('src/styles/editorial.css (P2-1, spec §8)', () => {
     expect(decl(`${SCOPE} .ed-map .ed-map__credit`, 'color')).toBe('var(--ed-link)'); // a link outside a sentence: ink, 44 px (.hit)
   });
 
+  it('forced colours: the pressed filter paints its own Highlight, or the browser backs its label with the page\'s colour', () => {
+    const pressed = rules.filter((r) => r.media === '@media (forced-colors: active)' && splitSelectors(r.selector).includes(`${SCOPE} .tag-filter__btn[aria-pressed="true"]`));
+    expect(pressed.some((r) => r.decls.get('forced-color-adjust') === 'none' && r.decls.get('color') === 'HighlightText')).toBe(true);
+  });
+
   it('records: a skill and its links share the first baseline (the links are 44 px tall boxes)', () => {
     expect(decl(`${SCOPE} .skills-ed :is(th, td)`, 'vertical-align')).toBe('baseline');
   });

@@ -85,7 +85,10 @@ astro-island[data-loading] .char-stage__streak { animation-play-state: paused; }
   color: var(--hud-text);
   border-color: var(--accent);
 }
-.char-stage__btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+/* high contrast: hud.css gives the pressed button the system's highlight pair */
+@media (forced-colors: none) {
+  .char-stage__btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+}
 .char-stage__replay { font-weight: 600; }
 
 /* HERO variant — mobile: an in-flow band under the copy */
