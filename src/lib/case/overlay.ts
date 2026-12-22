@@ -204,7 +204,8 @@ class Sheet {
     }, { passive: true });
     for (const details of $$<HTMLDetailsElement>('details.cs-more', dlg)) {
       this.on(details, 'toggle', () => {
-        if (!details.open) return;
+        // "toggle" comes in a later task: a section opened for paper must not empty its charts to draw them on again
+        if (!details.open || this.reopened.includes(details)) return;
         for (const viz of $$('.cs-viz[data-viz]', details)) { this.draw(viz); this.play(viz); this.played.add(viz); }
       });
     }
@@ -342,7 +343,8 @@ class Sheet {
       if (instant) { show(to); continue; }
       const from = dec ? 0.5 : 0, t0 = performance.now(), D = 1100;
       const tick = (t: number) => {
-        const p = Math.min(1, (t - t0) / D), eased = 1 - (1 - p) ** 3;
+        // a number still counting when the sheet is printed ends at once: paper never shows a value on its way
+        const p = document.documentElement.classList.contains('cs-printing') ? 1 : Math.min(1, (t - t0) / D), eased = 1 - (1 - p) ** 3;
         show(from + (to - from) * eased);
         if (p < 1) requestAnimationFrame(tick);
       };

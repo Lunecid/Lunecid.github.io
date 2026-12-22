@@ -164,17 +164,26 @@ test.describe('case overlay runtime', () => {
     expect(state).toEqual({ transform: 'none', running: 0, count: '1,115,123' });
   });
 
-  test('print: only the sheet, every "details" open, charts final; closed again after printing', async ({ page }) => {
+  test('print: only the sheet, every "details" open, charts and numbers final; closed again after printing', async ({ page }) => {
     await openSheet(page);
-    await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+    const emptied = await page.evaluate(() => new Promise<number>((resolve) => {
+      const charts = new Set<Node>();
+      const watch = new MutationObserver((changes) => { for (const { target } of changes) if ((target as Element).matches('.cs-viz.is-pre')) charts.add(target); });
+      watch.observe(document.querySelector('dialog.cs')!, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      dispatchEvent(new Event('beforeprint'));
+      setTimeout(() => resolve(charts.size), 300);
+    }));
+    expect(emptied, 'charts emptied after the sheet was made ready for paper').toBe(0);
     await page.emulateMedia({ media: 'print' });
     const printed = await page.evaluate(() => ({
+      sheet: getComputedStyle(document.querySelector('dialog.cs')!).display,
+      count: document.querySelector('[data-cover] [data-count]')!.textContent,
       others: [...document.body.children].filter((el) => !el.matches('dialog.cs') && getComputedStyle(el).display !== 'none').map((el) => el.tagName),
       closed: document.querySelectorAll('dialog.cs details:not([open])').length,
       armed: document.querySelectorAll('dialog.cs .cs-viz.is-pre').length,
       steps: getComputedStyle(document.querySelector('.cs-steps')!).display,
     }));
-    expect(printed).toEqual({ others: [], closed: 0, armed: 0, steps: 'none' });
+    expect(printed).toEqual({ sheet: 'block', count: '1,115,123', others: [], closed: 0, armed: 0, steps: 'none' });
     await page.emulateMedia({ media: 'screen' });
     await page.evaluate(() => dispatchEvent(new Event('afterprint')));
     expect(await page.locator('dialog.cs details[open]').count()).toBe(0);

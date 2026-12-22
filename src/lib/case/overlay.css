@@ -417,6 +417,8 @@
    beforeprint), charts final, external links followed by their address. With it closed, nothing changes. */
 @media print {
   html.cs-printing body > :not(dialog.cs) { display: none !important; }
+  /* the pages' own print rules keep only their <main> on paper: they hid the open sheet too, and one empty page came out */
+  html.cs-printing body > dialog.cs[open] { display: block !important; }
   html.cs-printing, html.cs-printing body { overflow: visible !important; height: auto !important; background: var(--cs-leaf); }
   .cs[open] { position: static; width: auto; height: auto; overflow: visible; }
   .cs__scrim, .cs__grab, .cs__close, .cs-steps, .cs__progress, .cs-viz__replay, .cs-play, .cs-next, .cs-copy, .cs-tip { display: none !important; }
