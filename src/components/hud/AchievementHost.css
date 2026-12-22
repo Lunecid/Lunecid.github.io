@@ -23,5 +23,7 @@
 @keyframes ach-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
 
 @media (max-width: 47.99rem) { .ach-toast-region { left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); width: auto; } }
+/* opening an abstract unlocks one: the note stands above the button that turns its page (PageTurner's foot) */
+:root:has([data-turn]) .ach-toast-region { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
 @media (forced-colors: active) { .ach-toast { border: 1px solid CanvasText; } }
 @media print { .ach-toast-region { display: none; } }

@@ -1,7 +1,7 @@
 ---
 // One paper as one work in the museum, the sister of a project's page: its own figure framed under the lamp with the label
 // beside it (true title, authors, where and when, the size of its data), then a row a section: what was done, the result
-// where there is a chart, the paper's first page as a white print, the BibTeX. The way on is the papers beside it.
+// where there is a chart, the abstract as white prints to turn over, the BibTeX. The way on is the papers beside it.
 import type { CollectionEntry } from 'astro:content';
 import AucFigure from '../../components/common/AucFigure.astro';
 import ViewerMount from '../../components/common/ViewerMount.astro';
@@ -19,7 +19,7 @@ import { overallAuc } from '../../data/research/cog-2026';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import DataLayout from '../../layouts/DataLayout.astro';
-import { FONT_URL, fontFaceCss } from '../../lib/fonts';
+import { fontFaceCss } from '../../lib/fonts';
 import { pageHref, paperBase } from '../../lib/links';
 import { getPaperPage, titleLines } from '../../lib/paper-page';
 import { getPublications } from '../../lib/portfolio';
@@ -31,7 +31,7 @@ interface Props {
 }
 const { lang, entry } = Astro.props;
 const ctx = { lang, variant: 'data' } as const;
-const { paper, copy, words, meta, title, summary, picture, authors, record, scale, links, request, caseId, notices } = await getPaperPage(entry, lang, 'data');
+const { paper, copy, words, meta, title, summary, picture, authors, record, scale, sheets, links, request, caseId, notices } = await getPaperPage(entry, lang, 'data');
 const { rows } = copy;
 
 // the papers in the order the research room lists them, end to start
@@ -42,12 +42,12 @@ const beside = (step: number) => {
   return { title: data.shortTitle?.[lang] ?? data.title, href: pageHref(paperBase(id), ctx) };
 };
 
-// The sheet's Korean text has its own serif, cut by the build to exactly that text and declared on Korean pages only.
-// Preloaded and optional: swapped in after the first render, its narrower Hangul would wrap the sheet's lines anew.
-const koreanSerif = paper.titleKo !== null || paper.abstractKo !== null ? fontFaceCss(['serifKo'], 'optional') : null;
+// The Korean sheet has its own serif, cut by the build to exactly its text and declared on Korean pages only. That sheet
+// lies under the English one when the page opens, so the face may arrive late: nobody sees its lines wrap anew.
+const koreanSerif = sheets.length > 1 ? fontFaceCss(['serifKo']) : null;
 ---
 <DataLayout lang={lang} variant="data" title={meta.title} description={meta.description} page="research-story" section="research" sectionIndex={false} notices={notices}>
-  {koreanSerif && <Fragment slot="head"><style is:inline set:html={koreanSerif}></style><link rel="preload" href={FONT_URL.serifKo} as="font" type="font/woff2" crossorigin /></Fragment>}
+  {koreanSerif && <style is:inline slot="head" set:html={koreanSerif}></style>}
   {caseId && <CaseTrigger />}
   <article aria-labelledby="work-title">
     <div class="wall wrap">
@@ -82,9 +82,9 @@ const koreanSerif = paper.titleKo !== null || paper.abstractKo !== null ? fontFa
           </div>
         </section>
       )}
-      <section class="sect" aria-labelledby="sheet">
-        <h2 id="sheet">{copy.sheet}</h2>
-        <div class="sect__in print"><PaperSheet lang={lang} paper={paper} /></div>
+      <section id="abstract" class="sect" aria-labelledby="abstract-title">
+        <h2 id="abstract-title">{t(lang, 'research.abstract')}</h2>
+        <div class="sect__in print"><PaperSheet lang={lang} id={entry.id} sheets={sheets} /></div>
       </section>
       <section id="bibtex" class="sect bibtex" aria-labelledby="bibtex-title">
         <h2 id="bibtex-title" lang="en">{t(lang, 'research.bibtex')}</h2>

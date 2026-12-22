@@ -18,11 +18,6 @@ export interface PaperWords {
 export interface PaperCopy {
   did: string;
   about: string;
-  /** The general version: the paper's first page as a print on the wall. */
-  sheet: string;
-  /** The English abstract of a paper written in Korean, which comes second. */
-  abstractEn: string;
-  terms: string;
   rows: {
     title: string;
     affiliation: string;
@@ -42,9 +37,6 @@ export const paperCopy: Localized<PaperCopy> = {
   ko: {
     did: '무엇을 했나',
     about: '논문 정보',
-    sheet: '논문 첫 장',
-    abstractEn: '영문 초록',
-    terms: '색인어',
     rows: {
       title: '논문',
       affiliation: '소속',
@@ -80,9 +72,6 @@ export const paperCopy: Localized<PaperCopy> = {
   en: {
     did: 'What I did',
     about: 'About the paper',
-    sheet: 'First page',
-    abstractEn: 'English abstract',
-    terms: 'Index terms',
     rows: {
       title: 'Paper',
       affiliation: 'Affiliation',

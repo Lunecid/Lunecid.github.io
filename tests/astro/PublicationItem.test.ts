@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import PublicationItem from '../../src/components/research/PublicationItem.astro';
 import thumb from '../../src/assets/research/cog-2026/label-horizon.webp';
-import type { PaperCardData } from '../../src/lib/publications';
+import type { AbstractSheet, PaperCardData } from '../../src/lib/publications';
 import { readSource, renderAstro } from './helpers';
+
+const english: AbstractSheet = {
+  lang: 'en', running: { text: '2026 IEEE Conference on Games (CoG)', lang: 'en' }, title: 'A title', inKorean: false, authors: [], label: 'Abstract',
+  text: ['We study how much pre-engagement signal is recoverable from the public Riot API.'], terms: null, translated: false,
+};
+const korean: AbstractSheet = { ...english, lang: 'ko', title: null, label: '국문 초록', text: ['공개 Riot API에서 교전 결과 예측에 쓸 수 있는 교전 전 신호가 얼마나 복원되는지 살펴본다.'], translated: true };
 
 const ko: PaperCardData = {
   id: 'cog-2026-engagement',
@@ -19,8 +25,7 @@ const ko: PaperCardData = {
   year: 2026,
   talk: '구두 발표',
   tldr: '교전 직전 30초의 공개 Riot 기록만으로 교전 뒤 어느 팀이 이득을 볼지 예측했습니다.',
-  abstract: '공개 Riot API에서 교전 결과 예측에 쓸 수 있는 교전 전 신호가 얼마나 복원되는지 살펴본다.',
-  abstractLang: 'ko',
+  sheets: [english, korean],
   bibtex: '@inproceedings{baek2026killconditioned,\n  author    = {Baek, Seongeun and Kwon, Joonho},\n  year      = {2026}\n}',
   pdf: null,
   doi: null,
@@ -35,8 +40,7 @@ const en: PaperCardData = {
   href: '/en/game/research/cog-2026-engagement/',
   titleGloss: null,
   tldr: 'Predicts which team gains from a fight using only 30 seconds of public telemetry.',
-  abstract: 'We study how much pre-engagement signal is recoverable from the public Riot API.',
-  abstractLang: 'en',
+  sheets: [english],
   talk: 'Oral presentation',
   statusNote: 'To appear in IEEE Xplore',
   thumbAlt: 'Figure 1 of the paper.',
@@ -85,14 +89,16 @@ describe('PublicationItem.astro', () => {
     expect(html).toMatch(
       /<button(?=[^>]*type="button")(?=[^>]*aria-expanded="false")(?=[^>]*aria-controls="cog-2026-engagement-abstract")(?=[^>]*data-trigger="open-abstract")(?=[^>]*data-disclosure)[^>]*>\s*초록\s*<\/button>/,
     );
-    expect(html).toMatch(
-      /<div(?=[^>]*id="cog-2026-engagement-abstract")(?=[^>]*class="pub__panel")(?![^>]*hidden)(?![^>]*data-open)[^>]*>\s*<p[^>]*class="pub__panel-label"[^>]*>초록<\/p>\s*<p(?=[^>]*class="pub__abstract")(?=[^>]*lang="ko")[^>]*>공개 Riot API/,
-    );
+    expect(html).toMatch(/<div(?=[^>]*id="cog-2026-engagement-abstract")(?=[^>]*class="pub__panel")(?![^>]*hidden)(?![^>]*data-open)[^>]*>\s*<p[^>]*class="pub__panel-label"[^>]*>초록<\/p>/);
+    // the English abstract first, the Korean one a turn of the page away
+    const sheets = [...html.matchAll(/<div(?=[^>]*class="pub__abstract")(?=[^>]*data-sheet)[^>]*lang="(ko|en)"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => [m[1], m[2]!.replace(/<[^>]+>/g, '').trim()]);
+    expect(sheets).toEqual([['en', english.text[0]], ['ko', korean.text[0]]]);
     expect(html).toMatch(/<script(?=[^>]*type="module")(?=[^>]*src="[^"]*type=script)/);
     const enHtml = await render({ lang: 'en', paper: en });
     expect(enHtml).toMatch(/>\s*Abstract\s*<\/button>/);
     expect(enHtml).toMatch(/<p[^>]*class="pub__panel-label"[^>]*>Abstract<\/p>/);
-    expect(enHtml).toMatch(/<p(?=[^>]*lang="en")[^>]*>We study/);
+    expect(enHtml).toMatch(/<div(?=[^>]*class="pub__abstract")(?=[^>]*lang="en")[^>]*><p[^>]*>We study/);
+    expect(enHtml).not.toMatch(/data-turn/);
   });
 
   it('the two fold buttons exist only with JavaScript, and so does the fold', async () => {

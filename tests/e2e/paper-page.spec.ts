@@ -2,16 +2,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { load } from 'js-yaml';
-import { test, expect } from './helpers';
+import { dataPath, expect, gamePath, test } from './helpers';
 import { SITE } from '../../src/config';
+import type { Lang } from '../../src/i18n/ui';
 import { containsTrademark } from '../../src/lib/seo';
 
-// D-15: /research/cog-2026-engagement/ (+ /en/) is a paper-style, abstract-only page built from the publication.
+// D-15: a paper's page shows its abstract only, built from the publication. In the library a game among games, in the museum
+// a work with its label. How the abstract's sheets are turned: abstract-turn.spec.ts.
 
 interface Publication {
   title: string;
   titleKo: string;
-  authors: { name: string }[];
+  shortTitle: Record<Lang, string>;
+  authors: { name: string; nameKo: string; affiliation: string[] }[];
   abstract: string;
   abstractKo: string;
   bibtex: string;
@@ -21,99 +24,61 @@ const PUB = (() => {
   const text = readFileSync(join(process.cwd(), 'src/content/publications/cog-2026-engagement.md'), 'utf8').replace(/\r\n/g, '\n');
   const match = /^---\n([\s\S]*?)\n---/.exec(text);
   if (!match) throw new Error('publication frontmatter missing');
-  return load(match[1]) as Publication;
+  return load(match[1]!) as Publication;
 })();
 
-const ROUTES = [
-  { lang: 'ko', route: '/game/research/cog-2026-engagement/' },
-  { lang: 'en', route: '/en/game/research/cog-2026-engagement/' },
-] as const;
+const PAPER = '/research/cog-2026-engagement/';
+const ROUTES = (['game', 'data'] as const).flatMap((variant) =>
+  (['ko', 'en'] as const).map((lang) => ({ variant, lang, route: (variant === 'game' ? gamePath : dataPath)(PAPER, lang) })));
 
-const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
+/** Text without the joiners and no-break spaces that keep words together, white space squeezed. */
+const plain = (s: string) => s.replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
 
 async function open(page: Page, route: string): Promise<void> {
   await page.goto(route, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready.then(() => true));
 }
 
-for (const { lang, route } of ROUTES) {
+for (const { variant, lang, route } of ROUTES) {
   test.describe(`paper page ${route}`, () => {
-    test('title, authors and the English abstract; Korean title/abstract only on ko; trademark-free <title>', async ({ page }) => {
+    test('its short name is the title, the true one with the authors is on the record; the abstract as printed; trademark-free <title>', async ({ page }) => {
       await open(page, route);
-      await expect(page.locator('h1')).toHaveCount(1);
-      expect(squash(await page.locator('h1').innerText())).toBe(PUB.title);
-      for (const author of PUB.authors) await expect(page.locator('.paper__author-name', { hasText: author.name })).toBeVisible();
-      // owner 2026-11-28 (named change): the affiliation as IEEE's record gives it, one part per line
-      await expect(page.locator('.paper__author').first().locator('.paper__affil')).toHaveText(['Graduate School of Data Science', 'Pusan National University', 'Busan, South Korea']);
-      expect(squash(await page.locator('#abstract .paper__text').innerText())).toBe(squash(PUB.abstract));
-      await expect(page.getByRole('heading', { level: 2, name: 'Abstract', exact: true })).toBeVisible();
-      await expect(page.getByRole('heading', { level: 2, name: 'Index Terms', exact: true })).toBeVisible();
-      const koAbstract = page.getByRole('region', { name: '국문 초록', exact: true });
+      await expect(page.locator('main h1')).toHaveCount(1);
+      expect(plain(await page.locator('main h1').innerText())).toBe(PUB.shortTitle[lang]);
+      const record = page.locator(variant === 'game' ? 'section[aria-labelledby="about"]' : '.plate');
+      await expect(record).toContainText(PUB.title);
+      for (const author of PUB.authors) await expect(record).toContainText(lang === 'ko' ? author.nameKo : author.name);
+      // the affiliation as IEEE's record gives it, one part per line on the sheet, said once in the game's record
+      if (variant === 'data') await expect(page.locator('[data-sheet][lang="en"] .paper__author').first().locator('.paper__affil')).toHaveText(PUB.authors[0]!.affiliation);
+      else await expect(record).toContainText(PUB.authors[0]!.affiliation.join(', '));
+
+      const abstract = page.locator('#abstract');
+      await expect(abstract.getByRole('heading', { level: 2 })).toHaveText(lang === 'ko' ? '초록' : 'Abstract');
+      const text = (sheet: string) => page.locator(`#abstract [data-sheet][lang="${sheet}"] ${variant === 'game' ? 'section:first-child .prose' : 'section[aria-labelledby^="abstract"] .paper__text'}`);
+      expect(plain((await text('en').innerText()))).toBe(plain(PUB.abstract));
+      await expect(abstract.locator('[data-sheet][lang="en"]')).toContainText(/Index Terms/);
       if (lang === 'ko') {
-        await expect(page.locator('.paper__title-ko')).toContainText(PUB.titleKo);
-        await expect(page.locator('.paper__title-ko')).toContainText('(국문 제목)');
-        expect(squash(await koAbstract.locator('.paper__text').innerText())).toBe(squash(PUB.abstractKo));
+        await expect(variant === 'game' ? record : abstract.locator('[data-sheet][lang="ko"]')).toContainText(PUB.titleKo);
+        expect(plain((await text('ko').textContent())!)).toBe(plain(PUB.abstractKo));
       } else {
-        await expect(page.locator('.paper__title-ko')).toHaveCount(0);
-        await expect(koAbstract).toHaveCount(0);
+        await expect(text('ko')).toHaveCount(0);
         await expect(page.locator('main')).not.toContainText(PUB.abstractKo.slice(0, 20));
       }
-      // P-07 F-048 (owner decision 18) asked for the full text by e-mail while no PDF was posted; owner 2026-11-28 (named
-      // change): the accepted manuscript is posted, its PDF line takes the request line's place, and the author blocks
-      // still carry no address (D-15), so any address in main fails here
-      await expect(page.locator('main a.paper__link[href="/papers/cog-2026-engagement.pdf"]')).toBeVisible();
+      // The accepted manuscript is posted, so the request for the full text by e-mail is gone; the author blocks carry no
+      // address (D-15): any address in main fails here.
+      await expect(page.locator('main a[href="/papers/cog-2026-engagement.pdf"]')).toBeVisible();
       expect((await page.locator('main').innerText()).match(/[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}/gi), `not even ${SITE.email}`).toBeNull();
       const title = await page.title();
       expect(containsTrademark(title), title).toBe(false);
     });
 
-    test('no story sections, figures, telemetry excerpt or AUC chart remain', async ({ page }) => {
+    test('one figure of the paper, one chart of its result, no case-study story', async ({ page }) => {
       await open(page, route);
       const main = page.locator('main');
-      await expect(main.locator('figure, img, svg, picture, .chart, .telemetry, .story-step, .story-progress, [data-step], [data-block]')).toHaveCount(0);
-      for (const id of ['question', 'data', 'method', 'results', 'limits', 'for-game-teams', 'story-end']) {
-        await expect(page.locator(`#${id}`), id).toHaveCount(0);
-      }
+      await expect(main.locator('.telemetry, .story-step, .story-progress, [data-step], [data-block]')).toHaveCount(0);
       expect(await main.locator('section[id]').evaluateAll((els) => els.map((el) => el.id))).toEqual(['abstract', 'bibtex']);
+      await expect(main.locator('#abstract img, #abstract svg, #abstract figure')).toHaveCount(0);
     });
-
-    // Named change (GP-3, game palette v4, GP-OQ5): the game version's sheet is the off-white card of the white panels
-    // (#F7F7F3) with ink #1A1A1A (16.2:1); the general version's sheet stays white with #141414.
-    test('paper typography: Times New Roman first, light sheet, near-black ink', async ({ page }) => {
-      await open(page, route);
-      const style = await page.locator('#abstract .paper__text').evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { fontFamily: s.fontFamily, fontSize: s.fontSize, color: s.color, align: getComputedStyle(el.parentElement!).textAlign };
-      });
-      expect(style.fontFamily.startsWith('"Times New Roman"'), style.fontFamily).toBe(true);
-      expect(style.fontSize).toBe('17px');
-      const game = route.includes('/game/');
-      expect(style.color).toBe(game ? 'rgb(26, 26, 26)' : 'rgb(20, 20, 20)');
-      expect(style.align).toBe('justify');
-      expect(await page.locator('.paper').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(game ? 'rgb(247, 247, 243)' : 'rgb(255, 255, 255)');
-      expect(await page.locator('#paper-title').evaluate((el) => getComputedStyle(el).fontFamily.startsWith('"Times New Roman"'))).toBe(true);
-    });
-
-    // Fix round 1: a justified ~40-character phone line opens wide word gaps where the browser does not hyphenate.
-    for (const [width, align] of [[375, 'left'], [1280, 'justify']] as const) {
-      test(`English abstract and Index Terms are ${align}-aligned at ${width}px (Korean stays left-aligned)`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 800 });
-        await open(page, route);
-        const aligns = await page.evaluate(() => ({
-          abstract: getComputedStyle(document.querySelector('#abstract .paper__text')!).textAlign,
-          terms: getComputedStyle(document.querySelector('.paper__block--terms .paper__text')!).textAlign,
-          hyphens: getComputedStyle(document.querySelector('#abstract .paper__text')!).hyphens,
-          ko: (() => {
-            const ko = document.querySelector('.paper__block--ko .paper__text');
-            return ko ? getComputedStyle(ko).textAlign : null;
-          })(),
-        }));
-        expect(aligns.abstract).toBe(align);
-        expect(aligns.terms).toBe(align);
-        expect(aligns.hyphens).toBe('auto');
-        expect(aligns.ko).toBe(lang === 'ko' ? 'start' : null);
-      });
-    }
 
     test('BibTeX copy button copies the entry, announces it and does not shift the layout', async ({ page, context, baseURL }) => {
       await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
@@ -134,56 +99,94 @@ for (const { lang, route } of ROUTES) {
       await expect(button).toHaveAttribute('data-state', 'idle', { timeout: 5000 });
     });
 
-    test('reaching the end of the paper unlocks the finish-cog-story achievement', async ({ page }) => {
-      await open(page, route);
-      await page.locator('[data-paper-end]').scrollIntoViewIfNeeded();
-      await expect
-        .poll(
-          () =>
-            page.evaluate(() => {
-              try {
-                return JSON.parse(localStorage.getItem('sb:achievements') ?? '{}')['cog-story-complete'] ?? null;
-              } catch {
-                return null;
-              }
-            }),
-          { timeout: 10_000 },
-        )
-        .toBeTruthy();
-    });
-
-    for (const width of [320, 375]) {
-      test(`no horizontal overflow at ${width}px; the sheet spans the width with 16px padding`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 800 });
+    if (variant === 'game') {
+      test('reaching the end of the paper unlocks the finish-cog-story achievement', async ({ page }) => {
         await open(page, route);
-        const result = await page.evaluate(() => {
-          const sheet = document.querySelector('.paper')!;
-          const s = getComputedStyle(sheet);
-          return {
-            scrollWidth: document.documentElement.scrollWidth,
-            clientWidth: document.documentElement.clientWidth,
-            mainWidth: document.querySelector('main')!.getBoundingClientRect().width,
-            sheetWidth: sheet.getBoundingClientRect().width,
-            padding: s.paddingLeft,
-          };
-        });
-        expect(result.scrollWidth).toBeLessThanOrEqual(result.clientWidth);
-        expect(result.sheetWidth, 'the sheet spans <main>').toBeGreaterThanOrEqual(result.mainWidth - 1);
-        expect(result.padding).toBe('16px');
+        await page.locator('[data-paper-end]').scrollIntoViewIfNeeded();
+        await expect
+          .poll(
+            () =>
+              page.evaluate(() => {
+                try {
+                  return JSON.parse(localStorage.getItem('sb:achievements') ?? '{}')['cog-story-complete'] ?? null;
+                } catch {
+                  return null;
+                }
+              }),
+            { timeout: 10_000 },
+          )
+          .toBeTruthy();
       });
     }
 
-    test('print shows only the sheet, black on white', async ({ page }) => {
+    for (const width of [320, 375]) {
+      test(`no horizontal overflow at ${width}px; the abstract spans the column with 16px at its sides`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, route);
+        const result = await page.evaluate(() => {
+          const sheet = document.querySelector('#abstract [data-sheet]')!;
+          const text = sheet.querySelector('.paper__text, .prose')!;
+          const [box, own] = [sheet.getBoundingClientRect(), text.parentElement!.getBoundingClientRect()];
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+            column: document.querySelector('#abstract .sect__in')!.getBoundingClientRect().width,
+            sheet: box.width,
+            margins: [own.left - box.left, box.right - own.right],
+          };
+        });
+        expect(result.scrollWidth).toBeLessThanOrEqual(result.clientWidth);
+        expect(result.sheet, 'the sheet fills its column').toBeGreaterThanOrEqual(result.column - 1);
+        for (const margin of result.margins) expect(margin).toBeGreaterThanOrEqual(16);
+      });
+    }
+
+    test('print leaves the bar, the buttons and the grounds out: dark ink on white', async ({ page }) => {
       await open(page, route);
       await page.emulateMedia({ media: 'print' });
       const printed = await page.evaluate(() => ({
-        nav: getComputedStyle(document.querySelector('.hud-nav')!).display,
-        footer: getComputedStyle(document.querySelector('body > footer, .site-footer')!).display,
+        nav: getComputedStyle(document.querySelector('body > header')!).display,
         copy: getComputedStyle(document.querySelector('[data-bib-copy]')!).display,
-        ink: getComputedStyle(document.querySelector('#abstract .paper__text')!).color,
-        bg: getComputedStyle(document.querySelector('.paper')!).backgroundColor,
+        ground: [document.body, document.querySelector('#abstract [data-sheet]')!].map((el) => getComputedStyle(el).backgroundColor),
       }));
-      expect(printed).toEqual({ nav: 'none', footer: 'none', copy: 'none', ink: 'rgb(0, 0, 0)', bg: 'rgb(255, 255, 255)' });
+      expect(printed.nav).toBe('none');
+      expect(printed.copy).toBe('none');
+      for (const ground of printed.ground) expect(['rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)']).toContain(ground);
+      const inks = await page.locator('#abstract [data-sheet] :is(h3, h4, p)').evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
+      expect(inks.length).toBeGreaterThan(2);
+      for (const ink of inks) expect(Math.max(...ink.match(/\d+/g)!.slice(0, 3).map(Number)), ink).toBeLessThan(128);
     });
   });
 }
+
+test.describe('the sheet in the museum is typeset like the paper', () => {
+  for (const lang of ['ko', 'en'] as const) {
+    test(`${lang}: Times New Roman first, white sheet, the museum's ink`, async ({ page }) => {
+      await open(page, dataPath(PAPER, lang));
+      const text = page.locator('[data-sheet][lang="en"] .paper__text').first();
+      const style = await text.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { fontFamily: s.fontFamily, fontSize: s.fontSize, color: s.color };
+      });
+      expect(style.fontFamily.startsWith('"Times New Roman"'), style.fontFamily).toBe(true);
+      expect(style.fontSize).toBe('17px');
+      expect(style.color).toBe('rgb(26, 31, 60)');
+      expect(await page.locator('.paper__sheet').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+      expect(await page.locator('#paper-title-en').evaluate((el) => getComputedStyle(el).fontFamily.startsWith('"Times New Roman"'))).toBe(true);
+    });
+
+    // A justified ~40-character phone line opens wide word gaps where the browser does not hyphenate.
+    for (const [width, align] of [[375, 'left'], [1280, 'justify']] as const) {
+      test(`${lang}: English abstract and Index Terms are ${align}-aligned at ${width}px (Korean stays left-aligned)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, dataPath(PAPER, lang));
+        const blocks = await page.locator('.paper__block').evaluateAll((els) => els.map((el) => {
+          const s = getComputedStyle(el);
+          return [el.closest('[data-sheet]')!.getAttribute('lang'), s.textAlign.replace('start', 'left'), s.hyphens];
+        }));
+        const english = ['en', align, 'auto'];
+        expect(blocks).toEqual(lang === 'ko' ? [english, english, ['ko', 'left', 'manual']] : [english, english]);
+      });
+    }
+  }
+});

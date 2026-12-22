@@ -248,13 +248,16 @@
   --dur-hang-out: .9s;
   --dur-hang-in: 1.4s;
   --ease-walk: cubic-bezier(.5, .04, .85, .6);
+  /* the sheets of an abstract: the upper one turns away round its left edge (page-turn.ts) */
+  --dur-turn: .7s;
+  --ease-turn: cubic-bezier(.45, .05, .35, 1);
   /* page transitions: fade-through, the old page out first, then the new one in (M2 crossover ≈ .35) */
   --dur-nav-out: .09s;
   --dur-nav-in: .16s;
   --dur-reflow: .3s;     /* tag-filter cards move to their new places */
   --dur-menu: .15s;      /* phone menu panel entrance (HudNav, DataNav) */
   --dur-lift: .25s;      /* a cover rises under the pointer */
-  --dur-fade-out: .15s;  /* reduced-motion exit fade (ImageViewer, the page turn) */
+  --dur-fade-out: .15s;  /* reduced-motion exit fade (ImageViewer) */
 
   /* ── layout ── */
   /* One column for every page: 96rem with its gutters inside. --edge is the distance from a full-width box's side to

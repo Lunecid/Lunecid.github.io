@@ -1,7 +1,7 @@
 ---
 // One paper in the library, the sister of a project's page: its own figure on the big screen, what it is at a glance and
 // what can be opened, then on the street's board what was done, the result where there is a chart, the paper's record under
-// its true title, the abstract in both languages and the BibTeX.
+// its true title, the abstract as pages to turn over and the BibTeX.
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AucFigure from '../../components/common/AucFigure.astro';
@@ -13,6 +13,7 @@ import NextWork from '../../components/game/NextWork.astro';
 import WorkStage from '../../components/game/WorkStage.astro';
 import BibtexBlock from '../../components/research/BibtexBlock.astro';
 import CaseTrigger from '../../components/research/CaseTrigger.astro';
+import PageTurner from '../../components/research/PageTurner.astro';
 import PaperEnd from '../../components/research/PaperEnd.astro';
 import Phrases from '../../components/research/Phrases.astro';
 import Unbroken from '../../components/research/Unbroken.astro';
@@ -20,7 +21,7 @@ import { overallAuc } from '../../data/research/cog-2026';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import { getLibrary } from '../../lib/library';
-import { abstractsOf, affiliationLines, getPaperPage, titleLines } from '../../lib/paper-page';
+import { affiliationLines, getPaperPage, titleLines } from '../../lib/paper-page';
 import { middotLine } from '../../lib/projects';
 
 interface Props {
@@ -30,14 +31,13 @@ interface Props {
 const { lang, entry } = Astro.props;
 const library = await getLibrary(lang);
 const work = library.works.find((item) => item.id === entry.id)!;
-const { paper, copy, words, meta, summary, picture, authors, record, links, request, caseId, notices } = await getPaperPage(entry, lang, 'game');
+const { paper, copy, words, meta, summary, picture, authors, record, sheets, links, request, caseId, notices } = await getPaperPage(entry, lang, 'game');
 const { terms } = library.copy;
 /** Where the library's line is the paper's summary, the board says it: the lead is one short sentence then. */
 const lead = work.line === summary ? words.say : work.line;
 const twin = paper.titleKo ? { text: paper.titleKo, lang: 'ko', mark: t(lang, 'paper.titleKo') } : paper.titleEn ? { text: paper.titleEn, lang: 'en', mark: t(lang, 'paper.titleEn') } : null;
 /** What is still to come ends the line of the place and the date, unless the feat says it; the board has it in full. */
 const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '').replace(/\(.+\)$/, '').replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
-const termsTitle = paper.keywordsKo?.runIn ?? (lang === 'en' ? paper.keywordsRunIn : undefined) ?? copy.terms;
 ---
 <BaseLayout lang={lang} variant="game" title={meta.title} description={meta.description} page="research-story" section="research" sectionIndex={false} notices={notices}>
   {caseId && <CaseTrigger />}
@@ -58,7 +58,7 @@ const termsTitle = paper.keywordsKo?.runIn ?? (lang === 'en' ? paper.keywordsRun
       <p class="work__lead"><Unbroken text={lead} /></p>
       <dl class="facts">
         {work.rows.map((row) => <div><dt>{row.label}</dt><dd><Phrases text={row.text} /></dd></div>)}
-        {work.feat && <div><dt>{terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} />{work.feat.text}</dd></div>}
+        {work.feat && <div><dt>{terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} /><Unbroken text={work.feat.text} /></dd></div>}
       </dl>
 
       <div class="board">
@@ -89,23 +89,27 @@ const termsTitle = paper.keywordsKo?.runIn ?? (lang === 'en' ? paper.keywordsRun
             </dl>
           </div>
         </section>
-        {abstractsOf(paper, copy, lang).map((abstract) => (
-          <section id={abstract.id} class="board__row sect" aria-labelledby={`abstract-${abstract.lang}`}>
-            <h2 id={`abstract-${abstract.lang}`}>{abstract.title}</h2>
-            <div class="sect__in"><div class="prose" lang={abstract.lang}>{abstract.text.map((text) => <p><Unbroken text={text} /></p>)}</div></div>
-          </section>
-        ))}
-        {paper.keywords.length > 0 && (
-          <section class="board__row sect" aria-labelledby="terms">
-            <h2 id="terms">{termsTitle}</h2>
-            <div class="sect__in">
-              <div class="prose">
-                {paper.keywordsKo && <p lang="ko">{paper.keywordsKo.items.join(', ')}</p>}
-                <p lang="en">{paper.keywords.join(', ')}</p>
-              </div>
-            </div>
-          </section>
-        )}
+        <section id="abstract" class="board__row sect" aria-labelledby="abstract-title">
+          <h2 id="abstract-title">{t(lang, 'research.abstract')}</h2>
+          <div class="sect__in pages">
+            <PageTurner lang={lang} sheets={sheets}>
+              {sheets.map((sheet) => (
+                <div class="page" lang={sheet.lang} data-sheet>
+                  <section aria-labelledby={`abstract-${sheet.lang}`}>
+                    <h3 id={`abstract-${sheet.lang}`}>{sheet.label}</h3>
+                    <div class="prose">{sheet.text.map((text) => <p><Unbroken text={text} /></p>)}</div>
+                  </section>
+                  {sheet.terms && (
+                    <section aria-labelledby={`terms-${sheet.lang}`}>
+                      <h3 id={`terms-${sheet.lang}`}>{sheet.terms.label}</h3>
+                      <p class="prose"><Unbroken text={sheet.terms.items.join(', ')} /></p>
+                    </section>
+                  )}
+                </div>
+              ))}
+            </PageTurner>
+          </div>
+        </section>
         <section id="bibtex" class="board__row sect" aria-labelledby="bibtex-title">
           <h2 id="bibtex-title" lang="en">{t(lang, 'research.bibtex')}</h2>
           <div class="sect__in code"><BibtexBlock lang={lang} bibtex={paper.bibtex} id="bibtex-code" heading={false} /></div>
@@ -130,6 +134,11 @@ const termsTitle = paper.keywordsKo?.runIn ?? (lang === 'en' ? paper.keywordsRun
   .mark { white-space: nowrap; }
   .line { display: block; }
   .line + .line { margin-top: .35rem; }
+  /* the pages of a logbook: slabs on the board, the one that is read on top */
+  .pages { --turn-ground: var(--gp-k2); --turn-edge: 0 0 0 1px var(--hud-line); --turn-shade: var(--gp-veil-2); --turn-pad: clamp(1.1rem, 2.4vw, 2rem); }
+  .page { padding: clamp(1.25rem, 2.4vw, 2rem) var(--turn-pad) calc(var(--foot, 0rem) + 1.5rem); background: var(--gp-k2); box-shadow: var(--turn-edge); }
+  .page section + section { margin-top: 1.5rem; }
+  .page h3 { margin-bottom: .5rem; font-size: var(--fs-small); font-weight: 700; color: var(--hud-muted); }
   /* the code starts where every other text starts; its copy button is beside the first lines, on a phone beside the title */
   .code :global(.bib__code) { margin-top: 0; padding: 0; background: none; }
   @media (min-width: 48rem) { .code :global(.bib__head) { float: right; margin-left: 2rem; } }
@@ -140,5 +149,6 @@ const termsTitle = paper.keywordsKo?.runIn ?? (lang === 'en' ? paper.keywordsRun
     .case { display: none; }
     [data-address]::after { content: " (" attr(data-address) ")"; font-weight: 400; }
     .facts > div, .work__more > div { break-inside: avoid; }
+    .page { padding: 0; box-shadow: none; background: none; }
   }
 </style>

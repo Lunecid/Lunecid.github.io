@@ -6,7 +6,7 @@ import { renderAstro } from './helpers';
 
 const paper = (id: string, year: number): PaperCardData => ({
   id, year, href: `/data/research/${id}/`, caseId: null, title: `Title of ${id}`, titleGloss: null, authors: [{ name: 'Seongeun Baek', me: true }],
-  venue: 'A Venue', venueShort: 'AV', talk: null, tldr: '한 줄 요약입니다.', abstract: '초록입니다.', abstractLang: 'ko', bibtex: `@misc{${id}}`,
+  venue: 'A Venue', venueShort: 'AV', talk: null, tldr: '한 줄 요약입니다.', sheets: [], bibtex: `@misc{${id}}`,
   pdf: null, doi: null, code: null, statusNote: null, thumb, thumbAlt: '논문 그림',
 });
 

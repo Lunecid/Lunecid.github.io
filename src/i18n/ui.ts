@@ -94,6 +94,10 @@ export const ui = {
     'paper.titleKo': '국문 제목',
     'paper.titleEn': '영문 제목',
     'paper.abstractKo': '국문 초록',
+    'paper.abstractEn': '영문 초록',
+    'paper.translation': '국문 번역',
+    'paper.sheetNext': '다음 장',
+    'paper.sheetBack': '앞 장',
     'paper.bibtexCopied': 'BibTeX를 클립보드에 복사했습니다.',
     'paper.bibtexCopyFailed': '복사하지 못했습니다. BibTeX를 선택해 두었으니 Ctrl+C(⌘C)로 복사해 주세요.',
 
@@ -375,6 +379,10 @@ export const ui = {
     'paper.titleKo': 'Korean title',
     'paper.titleEn': 'English title',
     'paper.abstractKo': 'Korean abstract',
+    'paper.abstractEn': 'English abstract',
+    'paper.translation': 'Korean translation',
+    'paper.sheetNext': 'Next page',
+    'paper.sheetBack': 'Previous page',
     'paper.bibtexCopied': 'BibTeX copied to the clipboard.',
     'paper.bibtexCopyFailed': 'Could not copy. The BibTeX is selected; press Ctrl+C (⌘C) to copy it.',
 

@@ -1,10 +1,14 @@
 ---
-// Running text whose lines never turn at three places a browser would: between a closing bracket or a percent sign and the
-// Korean particle after it ("…652,286개)를"), inside a range ("0.004–0.012") and around a middot that joins two words
-// ("자기장·이동"). The characters stay the paper's own, so a copy of the text is exact.
+// Running text whose lines never turn at a joint: before a particle, inside a range or a formula (src/lib/whole.ts). With
+// `lang`, a Korean word on an English page (the label of a chart) is marked as Korean.
+import type { Lang } from '../../i18n/ui';
+import { hangulRuns } from '../../i18n/utils';
+import { atJoints } from '../../lib/whole';
+
 interface Props {
   text: string;
+  lang?: Lang;
 }
-const parts = Astro.props.text.split(/(\S*(?:[)%](?=[가-힣])|\d–(?=\d)|\S·(?=\S))\S*)/);
+const { text, lang = 'ko' } = Astro.props;
 ---
-{parts.map((part, i) => (i % 2 === 1 ? <span class="whole">{part}</span> : part))}<style>.whole { white-space: nowrap; }</style>
+{atJoints(text).map((piece, i) => (i % 2 === 1 ? <span class="whole">{piece}</span> : hangulRuns(piece, lang).map((run) => (run.ko ? <span lang="ko">{run.text}</span> : run.text))))}

@@ -98,7 +98,10 @@ for (const route of ['/game/', '/en/game/']) {
 
 test('the general version\'s Korean paper page sets its Korean text in the Korean serif; the English one does not load it', async ({ page }) => {
   await open(page, '/data/research/cog-2026-engagement/');
-  const ko = page.locator('.paper__block--ko .paper__text');
+  // the English sheet lies on top: the Korean one is read after a turn of the page
+  await page.locator('#abstract [data-turn-go]').click();
+  await expect(page.locator('[data-sheet][lang="en"]')).toBeHidden();
+  const ko = page.locator('[data-sheet][lang="ko"] .paper__text').first();
   const font = await ko.evaluate((el) => getComputedStyle(el).fontFamily);
   expect(font.startsWith(`"${SERIF_KO_FAMILY}"`), font).toBe(true);
   expect(await faceStatus(page, SERIF_KO_FAMILY)).toEqual(['loaded']);
@@ -106,7 +109,7 @@ test('the general version\'s Korean paper page sets its Korean text in the Korea
   expect(hangul.length).toBeGreaterThan(100);
   expect(await fallbackChars(page, SERIF_KO_FAMILY, inSource(hangul, NOTO_SERIF_KR))).toEqual([]);
   // The English abstract keeps Times New Roman first.
-  const en = await page.locator('#abstract .paper__text').evaluate((el) => getComputedStyle(el).fontFamily);
+  const en = await page.locator('[data-sheet][lang="en"] .paper__text').first().evaluate((el) => getComputedStyle(el).fontFamily);
   expect(en.startsWith('"Times New Roman"'), en).toBe(true);
 
   await open(page, '/en/data/research/cog-2026-engagement/');

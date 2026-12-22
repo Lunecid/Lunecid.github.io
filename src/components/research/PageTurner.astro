@@ -1,0 +1,85 @@
+---
+// A paper's abstract as sheets lying on each other, read one at a time: a press on the button at their foot turns the
+// upper one away round its left edge, the next press lays it back (src/scripts/page-turn.ts). Both are as tall as the
+// longer one, so a turn moves nothing else on the page; the foot stays at the window's lower edge while they are read.
+// The button stands before the sheets in the markup, as a tab does before its panel: what follows it is what it turned to.
+// Without JavaScript and on paper the sheets follow each other. The slot holds one element a sheet, marked data-sheet; each
+// brings its own ground (--turn-ground is the same colour) and leaves --foot free at its end.
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import type { AbstractSheet } from '../../lib/publications';
+
+interface Props {
+  lang: Lang;
+  /** With one sheet there is nothing to turn. */
+  sheets: AbstractSheet[];
+}
+const { lang, sheets } = Astro.props;
+const names = sheets.map((sheet) => t(lang, sheet.lang === 'en' ? 'paper.abstractEn' : sheet.translated ? 'paper.translation' : 'paper.abstractKo'));
+---
+{sheets.length === 1 ? <slot /> : (
+  <div class="turn" data-turn data-at="1">
+    <div class="turn__foot" data-screen-only>
+      <p class="turn__at" role="status"><span data-turn-number>1</span>&nbsp;/ {names.length}<span class="sr-only">, <span data-turn-name data-names={names.join('|')}>{names[0]}</span></span></p>
+      <button type="button" class="btn btn--fill turn__go" data-turn-go>
+        <span class="turn__next">{t(lang, 'paper.sheetNext')} · {names[1]}&nbsp;<span aria-hidden="true">→</span></span>
+        <span class="turn__back"><span aria-hidden="true">←</span>&nbsp;{t(lang, 'paper.sheetBack')} · {names[0]}</span>
+      </button>
+    </div>
+    <slot />
+  </div>
+)}
+
+<script>
+  import { initPageTurns } from '../../scripts/page-turn';
+  initPageTurns();
+</script>
+
+<style>
+  .turn > :global([data-sheet] ~ [data-sheet]) { margin-top: 1.5rem; }
+  .turn__foot { display: none; }
+
+  /* everything from here on needs the button to work: a screen, and a script */
+  @media screen {
+    :global(html.js) .turn {
+      --foot: 4.25rem;
+      display: grid; grid-template-columns: minmax(0, 1fr);
+      perspective: 150rem; perspective-origin: 50% var(--eye, 50%); /* the eye is over the part of the sheet in the window */
+    }
+    :global(html.js) .turn > :global(*), :global(html.js) .turn::before { grid-area: 1 / 1; position: relative; }
+    :global(html.js) .turn > :global([data-sheet]) { margin: 0; }
+    :global(html.js) .turn > :global([data-sheet]:nth-child(2)) { z-index: 1; transform-origin: 0 50%; backface-visibility: hidden; transition: transform var(--dur-turn) var(--ease-turn); }
+    :global(html.js) .turn > .turn__foot { z-index: 2; }
+
+    /* the sheet below shows past the edges of the first one; once it is the one that is read, nothing lies under it */
+    :global(html.js) .turn::before { content: ""; background: var(--turn-ground); box-shadow: var(--turn-edge); transform: translate(.4rem, .4rem); transition: opacity var(--dur-turn) var(--ease-turn); }
+    :global(html.js) .turn[data-at="2"]::before { opacity: 0; }
+
+    /* at rest only one sheet can be read, found and heard */
+    :global(html.js) .turn[data-at="1"]:not([data-turning]) > :global([data-sheet]:last-child),
+    :global(html.js) .turn[data-at="2"]:not([data-turning]) > :global([data-sheet]:nth-child(2)) { visibility: hidden; }
+    :global(html.js) .turn[data-at="2"] > :global([data-sheet]:nth-child(2)) { transform: rotateY(-90deg); }
+
+    /* the light: the lifted sheet falls into shade, and so does the one below it until the other is gone */
+    :global(html.js) .turn > :global([data-sheet])::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity var(--dur-turn) var(--ease-turn); }
+    :global(html.js) .turn > :global([data-sheet]:nth-child(2))::after { background: linear-gradient(90deg, var(--turn-shade), transparent 55%); }
+    :global(html.js) .turn > :global([data-sheet]:last-child)::after { background: linear-gradient(90deg, var(--turn-shade), transparent 85%); }
+    :global(html.js) .turn[data-at="2"] > :global([data-sheet]:nth-child(2))::after,
+    :global(html.js) .turn[data-at="1"] > :global([data-sheet]:last-child)::after { opacity: 1; }
+
+    :global(html.js) .turn__foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      align-self: end; position: sticky; bottom: 0; height: var(--foot); padding-inline: var(--turn-pad, 1rem);
+      border-top: 1px solid var(--hud-divider); background: var(--turn-ground);
+    }
+
+    /* less motion: the sheet does not swing, it fades */
+    :global(html.js[data-motion="reduce"]) .turn > :global([data-sheet]:nth-child(2)) { transition: opacity var(--dur-fade) linear; }
+    :global(html.js[data-motion="reduce"]) .turn[data-at="2"] > :global([data-sheet]:nth-child(2)) { transform: none; opacity: 0; }
+    :global(html.js[data-motion="reduce"]) .turn > :global([data-sheet])::after { display: none; }
+  }
+  .turn__at { font: 500 var(--fs-meta)/1.4 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--hud-muted); }
+  .turn__go { min-height: var(--tap); padding: .4rem 1.1rem; }
+  .turn[data-at="1"] .turn__back, .turn[data-at="2"] .turn__next { display: none; }
+  @media screen and (forced-colors: active) { :global(html.js) .turn::before { border: 1px solid CanvasText; } }
+</style>

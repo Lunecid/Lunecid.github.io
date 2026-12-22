@@ -1,98 +1,82 @@
 ---
-// The first page of a paper as one white print (owner: typeset like the first page of the paper, the abstract only), set in
-// a Times-like system serif: running head, title, author blocks (affiliation, never an e-mail address), "Abstract—" and
-// "Index Terms—" run in and on Korean pages the Korean abstract. The talk, the state and the links are on the label beside
-// the picture. A paper written in Korean leads its Korean page with its Korean parts.
-// The build cuts the Korean serif to the Hangul inside <article class="paper"> (scripts/fonts/glyphs.mjs): the sheet stays
-// that element and holds no other article.
-import { paragraphs, type PaperPageData } from '../../lib/publications';
+// A paper's abstract as white prints (owner: typeset like the first page of the paper, the abstract only), set in a
+// Times-like system serif: running head, title, author blocks, "Abstract—" and "Index Terms—" run in. English first; on
+// Korean pages the Korean sheet lies under it and a turn of the page brings it up (PageTurner, owner 2026-12-22). The
+// talk, the state and the links are on the label beside the picture.
+// The build cuts the Korean serif to the Hangul inside <article class="paper"> (scripts/fonts/glyphs.mjs): the sheets stay
+// in that element and it holds no other article.
+import type { AbstractSheet } from '../../lib/publications';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
+import PageTurner from './PageTurner.astro';
 import Unbroken from './Unbroken.astro';
 
 interface Props {
   lang: Lang;
-  paper: PaperPageData;
+  /** The paper's slug. */
+  id: string;
+  sheets: AbstractSheet[];
 }
-const { lang, paper } = Astro.props;
-
-/** The labels a paper prints before its English parts, the same on both pages. */
-const RUN_IN = { abstract: 'Abstract', terms: 'Index Terms' } as const;
-interface Block {
-  /** Only the English abstract has one, so the Korean and the English page have the same anchors. */
-  id?: string;
-  lang: Lang;
-  /** The heading's id; `label` names the block. */
-  key: string;
-  label: string;
-  text: string[];
-  terms?: boolean;
-}
-const termsLabel = paper.keywordsRunIn ?? RUN_IN.terms;
-const english: Block[] = [
-  { id: 'abstract', lang: 'en', key: 'abstract-label', label: RUN_IN.abstract, text: paragraphs(paper.abstract) },
-  ...(paper.keywords.length > 0 ? [{ lang: 'en' as const, key: termsLabel === 'Keywords' ? 'keywords-label' : 'index-terms-label', label: termsLabel, text: [paper.keywords.join(', ')], terms: true }] : []),
-];
-const korean: Block[] = [
-  ...(paper.abstractKo ? [{ lang: 'ko' as const, key: 'abstract-ko-label', label: t(lang, 'paper.abstractKo'), text: paragraphs(paper.abstractKo) }] : []),
-  ...(paper.keywordsKo ? [{ lang: 'ko' as const, key: 'keywords-ko-label', label: paper.keywordsKo.runIn, text: [paper.keywordsKo.items.join(', ')], terms: true }] : []),
-];
-const blocks = paper.koreanFirst ? [...korean, ...english] : [...english, ...korean];
+const { lang, id, sheets } = Astro.props;
 ---
-<article class="paper" aria-labelledby="paper-title" data-paper={paper.id}>
-  <header class="paper__head">
-    <p class="paper__running" lang={paper.venueLang ?? 'en'}>{paper.venueLine}</p>
-    <h3 id="paper-title" class="paper__title" lang={paper.titleLang ?? 'en'}>{paper.title}{paper.inKorean && <span class="paper__title-lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</h3>
-    {paper.titleKo && (
-      <p class="paper__gloss" lang="ko">{paper.titleKo} <span class="paper__mark">({t(lang, 'paper.titleKo')})</span></p>
-    )}
-    {paper.titleEn && (
-      <p class="paper__gloss" lang="en">{paper.titleEn} <span class="paper__mark" lang="ko">({t(lang, 'paper.titleEn')})</span></p>
-    )}
-    <ul class="paper__authors" role="list" lang={paper.authorsLang ?? 'en'} aria-label={t(lang, 'paper.authors')}>
-      {paper.authors.map((author) => (
-        <li class="paper__author">
-          <span class="paper__author-name">{author.name}</span>
-          {author.affiliation.map((line) => <span class="paper__affil">{line}</span>)}
-        </li>
-      ))}
-    </ul>
-  </header>
-
-  {blocks.map((block) => (
-    <section id={block.id} class:list={['paper__block', { 'paper__block--terms': block.terms }]} lang={block.lang} aria-labelledby={block.key}>
-      <h4 id={block.key} class="paper__runin">{block.label}<span aria-hidden="true">—</span></h4><p class="paper__text"><Unbroken text={block.text[0]!} /></p>{block.text.slice(1).map((text) => <p class="paper__text paper__text--more"><Unbroken text={text} /></p>)}
-    </section>
-  ))}
+<article class="paper" aria-labelledby="paper-title-en" data-paper={id}>
+  <PageTurner lang={lang} sheets={sheets}>
+    {sheets.map((sheet) => (
+      <div class="paper__sheet" lang={sheet.lang} data-sheet>
+        <header class="paper__head">
+          <p class="paper__running" lang={sheet.running.lang}>{sheet.running.text}</p>
+          {sheet.title && <h3 id={`paper-title-${sheet.lang}`} class="paper__title">{sheet.title}{sheet.inKorean && <span class="paper__title-lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</h3>}
+          {sheet.authors.length > 0 && (
+            <ul class="paper__authors" role="list" aria-label={t(sheet.lang, 'paper.authors')}>
+              {sheet.authors.map((author) => (
+                <li class="paper__author">
+                  <span class="paper__author-name">{author.name}</span>
+                  {author.affiliation.map((line) => <span class="paper__affil">{line}</span>)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </header>
+        <section class="paper__block" aria-labelledby={`abstract-${sheet.lang}`}>
+          <h4 id={`abstract-${sheet.lang}`} class="paper__runin">{sheet.label}<span aria-hidden="true">—</span></h4><p class="paper__text"><Unbroken text={sheet.text[0]!} /></p>{sheet.text.slice(1).map((text) => <p class="paper__text paper__text--more"><Unbroken text={text} /></p>)}
+        </section>
+        {sheet.terms && (
+          <section class="paper__block paper__block--terms" aria-labelledby={`terms-${sheet.lang}`}>
+            <h4 id={`terms-${sheet.lang}`} class="paper__runin">{sheet.terms.label}<span aria-hidden="true">—</span></h4><p class="paper__text"><Unbroken text={sheet.terms.items.join(', ')} /></p>
+          </section>
+        )}
+      </div>
+    ))}
+  </PageTurner>
 </article>
 
 <style>
-  /* the sheet is about 46em wide, its text the measure of a printed column (about 66 English characters) between real margins */
+  /* a sheet is about 46em wide, its text the measure of a printed column (about 66 English characters) between real margins */
   .paper {
-    width: 100%; max-width: 46em; padding: 2.5rem 1rem 3rem;
-    background: var(--paper-bg); color: var(--paper-ink); color-scheme: light; box-shadow: var(--paper-shadow);
+    --turn-ground: var(--paper-bg); --turn-edge: var(--paper-shadow); --turn-shade: color-mix(in srgb, var(--paper-ink) 30%, transparent);
+    --turn-pad: max(1rem, 50% - 15.5em);
+    width: 100%; max-width: 46em; color: var(--paper-ink); color-scheme: light;
     font-family: var(--font-paper); font-size: var(--fs-body); font-weight: 400; line-height: 1.5;
   }
-  .paper > * { max-width: 31em; margin-inline: auto; }
+  .paper__sheet { padding: 2.5rem 1rem calc(var(--foot, 0rem) + 2.5rem); background: var(--paper-bg); box-shadow: var(--paper-shadow); }
+  .paper__sheet > * { max-width: 31em; margin-inline: auto; }
   /* the headings are the paper's own, not the museum's: upright and light for the title, run in for the labels */
   .paper .paper__title, .paper .paper__runin { font-family: inherit; letter-spacing: 0; }
 
   .paper__head { text-align: center; }
   .paper__running { font-size: var(--fs-meta); line-height: 1.4; font-variant-caps: small-caps; letter-spacing: .05em; text-wrap: balance; color: var(--paper-muted); }
   .paper .paper__title { margin-top: 2.25rem; font-size: 1.5rem; font-weight: 400; line-height: 1.25; }
+  .paper .paper__title:lang(ko) { line-height: 1.4; }
   .paper__title-lang { font-size: var(--fs-body); white-space: nowrap; color: var(--paper-muted); }
-  .paper__gloss { margin-top: .75rem; color: var(--paper-muted); text-wrap: balance; }
-  .paper__mark { font-size: var(--fs-meta); white-space: nowrap; }
   .paper__authors { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem 3.5rem; margin-top: 1.75rem; }
   .paper__author { display: flex; flex-direction: column; align-items: center; }
   .paper__author-name { font-size: var(--fs-small); line-height: 1.4; }
   .paper__affil { font-size: var(--fs-meta); line-height: 1.4; font-style: italic; color: var(--paper-muted); }
   /* Hangul has no italic: the browser would only slant it */
-  .paper__authors:lang(ko) .paper__affil { font-style: normal; }
+  .paper__affil:lang(ko) { font-style: normal; }
 
   /* "Abstract—We study…": the label runs into the first paragraph, the next ones are indented */
-  .paper__block { margin-top: 1.75rem; }
-  .paper__head + .paper__block { margin-top: 2.75rem; }
+  .paper__block { margin-top: 2.75rem; }
   .paper__block--terms { margin-top: .65rem; }
   .paper .paper__runin, .paper__text { display: inline; }
   .paper .paper__runin { font-size: inherit; font-weight: 700; font-style: italic; line-height: inherit; }
@@ -103,11 +87,10 @@ const blocks = paper.koreanFirst ? [...korean, ...english] : [...english, ...kor
   .paper__block:lang(ko) { line-height: 1.7; }
   .paper .paper__runin:lang(ko) { font-style: normal; }
   /* the Korean serif draws Hangul only; Latin letters and digits inside stay in Times */
-  .paper [lang="ko"] { font-family: var(--font-paper-ko); }
-  .paper .paper__runin:lang(ko) { font-family: var(--font-paper-ko); }
+  .paper__sheet:lang(ko), .paper .paper__title:lang(ko), .paper .paper__runin:lang(ko) { font-family: var(--font-paper-ko); }
 
-  @media (min-width: 48rem) { .paper { padding: 4rem 3rem 4.5rem; } }
-  /* without its white and its shadow the sheet still has an edge */
-  @media (forced-colors: active) { .paper { border: 1px solid CanvasText; } }
-  @media print { .paper { max-width: none; padding: 0; box-shadow: none; } .paper__head { break-inside: avoid; break-after: avoid; } }
+  @media (min-width: 48rem) { .paper__sheet { padding: 4rem 3rem calc(var(--foot, 0rem) + 3.5rem); } }
+  /* without its white and its shadow a sheet still has an edge */
+  @media (forced-colors: active) { .paper__sheet { border: 1px solid CanvasText; } }
+  @media print { .paper { max-width: none; } .paper__sheet { padding: 0; box-shadow: none; } .paper__head { break-inside: avoid; break-after: avoid; } }
 </style>

@@ -14,7 +14,7 @@ import { resolveDeep } from './facts';
 import { getFactSource, getPerson } from './portfolio';
 import type { PagePicture } from './project-page';
 import { glue, middotLine } from './projects';
-import { CASE_IDS, paragraphs, toPaperCard, toPaperPage, type PaperPageData } from './publications';
+import { CASE_IDS, toPaperCard, toPaperPage, type AbstractSheet, type PaperPageData } from './publications';
 
 type Author = CollectionEntry<'publications'>['data']['authors'][number];
 
@@ -23,13 +23,6 @@ export interface RecordRow {
   text: string;
   /** The language of a name or a venue kept in its own language. */
   lang?: Lang;
-}
-export interface Abstract {
-  /** Only the English original has one, so both languages of a page have the same anchors. */
-  id?: 'abstract';
-  title: string;
-  lang: Lang;
-  text: string[];
 }
 export interface PaperView {
   paper: PaperPageData;
@@ -45,6 +38,8 @@ export interface PaperView {
   /** Where it appeared, the talk or the degree, what is still to come. */
   record: RecordRow[];
   scale: RecordRow;
+  /** The abstract, a sheet a language. */
+  sheets: AbstractSheet[];
   links: { href: string; label: string }[];
   /** The address to ask for a text that is not posted. */
   request: string | null;
@@ -81,14 +76,6 @@ export function figureNumber(alt: string): number | null {
   return number === undefined ? null : Number(number);
 }
 
-/** The abstracts in the order they are read: the paper's own language first. */
-export function abstractsOf(paper: PaperPageData, copy: PaperCopy, lang: Lang): Abstract[] {
-  const english: Abstract = { id: 'abstract', title: paper.koreanFirst ? copy.abstractEn : t(lang, 'research.abstract'), lang: 'en', text: paragraphs(paper.abstract) };
-  if (paper.abstractKo === null) return [english];
-  const korean: Abstract = { title: t(lang, 'paper.abstractKo'), lang: 'ko', text: paragraphs(paper.abstractKo) };
-  return paper.koreanFirst ? [korean, english] : [english, korean];
-}
-
 export async function getPaperPage(entry: CollectionEntry<'publications'>, lang: Lang, variant: VariantId): Promise<PaperView> {
   const { data } = entry;
   const facts = await getFactSource();
@@ -119,6 +106,7 @@ export async function getPaperPage(entry: CollectionEntry<'publications'>, lang:
       ...(paper.statusNote && !paper.statusNote.includes(card.venue) ? [{ term: rows.state, text: paper.statusNote }] : []),
     ],
     scale: { term: shelf.terms.scale, text: own.scale },
+    sheets: card.sheets,
     links: [
       ...(paper.pdf ? [{ href: paper.pdf, label: shelf.pdf }] : []),
       ...(paper.doi ? [{ href: `https://doi.org/${paper.doi}`, label: t(lang, 'research.doi') }] : []),

@@ -1,12 +1,15 @@
 ---
 // A paper's link row and its two folded parts (the abstract and the BibTeX), used by PublicationItem. The row never breaks:
-// 초록 and BibTeX are buttons whose panels open below it. Without JavaScript the panels are simply open and the two buttons
+// 초록 and BibTeX are buttons whose panels open below it; the abstract is English first, the Korean one a turn of the page
+// away (PageTurner), as on the paper's own page. Without JavaScript the panels are simply open and the two buttons
 // hidden; with it they are folded before the first paint, keyed on html.js and [data-open] (disclosure-trigger.ts), so
 // nothing flashes or jumps.
-import { paragraphs, type PaperCardData } from '../../lib/publications';
+import type { PaperCardData } from '../../lib/publications';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import BibtexBlock from './BibtexBlock.astro';
+import PageTurner from './PageTurner.astro';
+import Unbroken from './Unbroken.astro';
 
 interface Props {
   lang: Lang;
@@ -16,8 +19,6 @@ interface Props {
 const { lang, paper } = Astro.props;
 const pending = !paper.pdf && !paper.doi && paper.statusNote ? `${t(lang, 'research.pdf')} · ${paper.statusNote}` : null;
 const abstractId = `${paper.id}-abstract`;
-// owner 2026-12-20: the thesis abstract has three paragraphs; a one-paragraph abstract keeps its single <p>
-const abstractParas = paragraphs(paper.abstract);
 const bibtexId = `${paper.id}-bibtex`;
 ---
 <div class="pub__links" data-screen-only>
@@ -40,9 +41,9 @@ const bibtexId = `${paper.id}-bibtex`;
 <div id={abstractId} class="pub__panel">
   {/* names the panel where its button is hidden (no JavaScript) */}
   <p class="pub__panel-label">{t(lang, 'research.abstract')}</p>
-  {abstractParas.length > 1
-    ? <div class="pub__abstract" lang={paper.abstractLang}>{abstractParas.map((text) => <p>{text}</p>)}</div>
-    : <p class="pub__abstract" lang={paper.abstractLang}>{paper.abstract}</p>}
+  <PageTurner lang={lang} sheets={paper.sheets}>
+    {paper.sheets.map((sheet) => <div class="pub__abstract" lang={sheet.lang} data-sheet>{sheet.text.map((text) => <p><Unbroken text={text} /></p>)}</div>)}
+  </PageTurner>
 </div>
 <div id={bibtexId} class="pub__panel">
   <p class="pub__panel-label">{t(lang, 'research.bibtex')}</p>
@@ -67,6 +68,8 @@ const bibtexId = `${paper.id}-bibtex`;
   :global(html.js) .pub__panel:not([data-open]) { display: none; }
   .pub__panel-label { margin-bottom: .4rem; font-size: var(--fs-meta); font-weight: 700; color: var(--hud-muted); }
   :global(html.js) .pub__panel-label { display: none; }
-  .pub__abstract { max-width: var(--measure); padding: .25rem 0 .25rem 1.1rem; border-left: 2px solid var(--hud-line); font-size: var(--fs-small); line-height: 1.7; }
+  .pub__panel { --turn-ground: var(--read-card); --turn-edge: 0 0 0 1px var(--hud-line); --turn-shade: color-mix(in srgb, var(--hud-bg) 70%, transparent); --turn-pad: clamp(1rem, 2vw, 1.5rem); max-width: 44rem; }
+  .pub__abstract { padding: 1.1rem var(--turn-pad) calc(var(--foot, 0rem) + 1.1rem); background: var(--turn-ground); box-shadow: var(--turn-edge); font-size: var(--fs-small); line-height: 1.7; }
   .pub__abstract p + p { margin-top: .6em; }
+  @media print { .pub__abstract { padding: 0; box-shadow: none; } }
 </style>

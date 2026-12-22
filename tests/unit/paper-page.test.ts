@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { paperCopy } from '../../src/data/copy/paper';
-import { abstractsOf, affiliationLines, authorsLine, figureNumber, titleLines } from '../../src/lib/paper-page';
-import type { PaperPageData } from '../../src/lib/publications';
+import { affiliationLines, authorsLine, figureNumber, titleLines } from '../../src/lib/paper-page';
 
 /** Without the no-break spaces that keep names and dates in one piece. */
 const plain = (text: string) => text.replaceAll('\u00A0', ' ');
@@ -32,17 +31,10 @@ describe('the short title', () => {
   });
 });
 
-describe('the figure and the abstracts', () => {
-  it('the figure keeps the number the paper gives it', () => {
+describe('the figure', () => {
+  it('keeps the number the paper gives it', () => {
     expect(figureNumber('논문 그림 1. 위: 킬 사건과 60초 타임라인')).toBe(1);
     expect(figureNumber('Figure 1.2 of the thesis (labels in Korean)')).toBe(1.2);
     expect(figureNumber('A picture without a number')).toBeNull();
-  });
-  it('the paper’s own language comes first; only the English original is an anchor', () => {
-    const paper = { abstract: 'One.\n\nTwo.', abstractKo: '하나.\n\n둘.', koreanFirst: false } as PaperPageData;
-    const told = (p: PaperPageData, lang: 'ko' | 'en') => abstractsOf(p, paperCopy[lang], lang).map((a) => [a.title, a.lang, a.id, a.text.length]);
-    expect(told(paper, 'ko')).toEqual([['초록', 'en', 'abstract', 2], ['국문 초록', 'ko', undefined, 2]]);
-    expect(told({ ...paper, koreanFirst: true }, 'ko')).toEqual([['국문 초록', 'ko', undefined, 2], ['영문 초록', 'en', 'abstract', 2]]);
-    expect(told({ ...paper, abstractKo: null }, 'en')).toEqual([['Abstract', 'en', 'abstract', 2]]);
   });
 });
