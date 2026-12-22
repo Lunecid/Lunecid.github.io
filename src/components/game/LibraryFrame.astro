@@ -1,0 +1,91 @@
+---
+// The library's frame: every work in a list on the left (papers, then projects), the picked one's page on the right, as a
+// game launcher shows what you own. Below 70rem the list is a strip of covers above the page; the script brings the
+// picked cover to its middle.
+import { Picture } from 'astro:assets';
+import type { Library } from '../../lib/library';
+import { fitWidths, sourceSize } from '../../lib/images';
+
+interface Props {
+  library: Library;
+  /** The id of the work the page is about; absent on the library's own page. */
+  current?: string;
+}
+const { library, current } = Astro.props;
+const { copy, works } = library;
+const groups = (['research', 'project'] as const).map((kind) => ({ kind, label: copy.tabs[kind], works: works.filter((work) => work.kind === kind) }));
+---
+<div class="lib">
+  <nav class="lib__list" aria-label={copy.shelf} data-library-list>
+    {groups.map((group) => (
+      <div class="lib__group">
+        <p class="lib__k">{group.label} <span class="num">{group.works.length}</span></p>
+        <ul role="list">
+          {group.works.map((work) => {
+            const Tag = work.href ? 'a' : 'span';
+            return (
+              <li>
+                <Tag class="lib__work" {...(work.href ? { href: work.href } : {})} aria-current={work.id === current ? 'page' : undefined}>
+                  <span class="lib__pic">{work.picture && <Picture src={work.picture.src} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={fitWidths([160, 280], sourceSize(work.picture.src).width)} sizes="(min-width: 70rem) 5rem, 8.75rem" loading="lazy" />}{!work.picture && <span class="lib__no">{work.tags[0]}</span>}</span>
+                  <span class="lib__t">{work.title}</span>
+                </Tag>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </nav>
+  <div class="lib__main"><slot /></div>
+</div>
+
+<script>
+  const list = document.querySelector<HTMLElement>('[data-library-list]');
+  const picked = list?.querySelector<HTMLElement>('[aria-current]');
+  if (list && picked) {
+    const a = list.getBoundingClientRect();
+    const b = picked.getBoundingClientRect();
+    list.scrollBy({ left: b.left + b.width / 2 - a.left - a.width / 2, top: b.top + b.height / 2 - a.top - a.height / 2, behavior: 'instant' });
+  }
+</script>
+
+<style>
+  /* the page beside the list keeps its own margins */
+  .lib { --main-edge: var(--gutter); }
+  .lib__list { background: var(--gp-list); }
+  .lib__k { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--fs-label); font-weight: 700; color: var(--hud-muted); }
+  .lib__work { display: grid; color: var(--hud-text); text-decoration: none; transition: background-color var(--dur-hover) linear; }
+  .lib__pic { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--gp-k2); }
+  .lib__pic :global(img) { width: 100%; height: 100%; object-fit: contain; background: var(--gp-w-panel); }
+  /* a work without a picture shows what kind of work it is */
+  .lib__no { display: grid; place-items: center; height: 100%; padding: .2rem; font-size: var(--fs-min); font-weight: 600; line-height: 1.2; text-align: center; color: var(--hud-muted); }
+  .lib__t { font-size: var(--fs-label); font-weight: 600; line-height: 1.4; }
+  span.lib__work { color: var(--hud-muted); }
+  .lib__work[aria-current] { background: var(--accent); color: var(--accent-ink); }
+  @media (hover: hover) { a.lib__work:not([aria-current]):hover { background: var(--gp-k3); color: var(--hud-strong); } }
+  a.lib__work:active { background: var(--gp-k3); }
+  .lib__work[aria-current]:active { background: var(--accent-hover); }
+  :root[data-variant] .lib__work:focus-visible { outline-offset: -3px; }
+  :root[data-variant] .lib__work[aria-current]:focus-visible { outline-color: var(--accent-ink); }
+
+  @media (max-width: 69.99rem) {
+    /* a strip of covers; its label stands above the first one of each group */
+    .lib__list { display: flex; gap: 1.25rem; overflow-x: auto; padding: .85rem var(--gutter) 1rem; border-bottom: 1px solid var(--hud-divider); scrollbar-width: thin; scrollbar-color: var(--hud-line) transparent; }
+    .lib__group { flex: none; }
+    .lib__k { justify-content: flex-start; gap: .5rem; margin-bottom: .4rem; }
+    .lib__group ul { display: flex; gap: .5rem; }
+    .lib__group li { flex: 0 0 8.75rem; }
+    .lib__work { height: 100%; align-content: start; outline: 1px solid var(--hud-divider); }
+    .lib__t { padding: .5rem .6rem .65rem; }
+  }
+  @media (min-width: 70rem) {
+    .lib { --main-edge: clamp(2rem, 3vw, 3.5rem); display: grid; grid-template-columns: 20.5rem minmax(0, 1fr); }
+    /* the list scrolls on its own beside the page */
+    .lib__list { position: sticky; top: var(--nav-h); align-self: start; height: calc(100svh - var(--nav-h)); overflow-y: auto; padding-block: 1.75rem 2rem; border-right: 1px solid var(--hud-divider); scrollbar-width: thin; scrollbar-color: var(--hud-line) transparent; }
+    .lib__group + .lib__group { margin-top: 1.5rem; }
+    .lib__k { padding: 0 1.25rem .5rem; }
+    .lib__work { grid-template-columns: 4rem minmax(0, 1fr); gap: .85rem; align-items: center; min-height: 3.5rem; padding: .5rem 1.25rem; }
+    .lib__t { font-size: var(--fs-meta); }
+  }
+  @media print { .lib { display: block; } .lib__list { display: none; } }
+</style>

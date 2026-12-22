@@ -1,0 +1,29 @@
+---
+// "상장 보기": opens the certificate's redacted copy in the image viewer.
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import type { Certificate } from '../../lib/certificates';
+
+interface Props {
+  lang: Lang;
+  certificate: Certificate;
+  /** The award it belongs to, for screen readers. */
+  award: string;
+  class?: string;
+}
+const { lang, certificate, award, class: className } = Astro.props;
+---
+<a
+  class={className}
+  href={certificate.fullSrc}
+  aria-haspopup="dialog"
+  data-cert-id={certificate.id}
+  data-viewer="certificates"
+  data-viewer-w={certificate.width}
+  data-viewer-h={certificate.height}
+  data-viewer-srcset={certificate.srcSet}
+  data-viewer-sizes={certificate.sizes}
+  data-viewer-label={t(lang, 'modal.certificate')}
+  data-viewer-caption={certificate.caption}
+  data-viewer-alt={certificate.alt}
+>{t(lang, 'action.viewCertificate')}<span class="sr-only"> · {award}</span></a>

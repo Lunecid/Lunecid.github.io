@@ -24,6 +24,7 @@
   --code-bg: var(--ed-n-100); --code-block-bg: var(--ed-n-100); --code-block-ink: var(--ed-ink);
   --paper-ink: var(--ed-ink); --paper-muted: var(--ed-ink-2); --paper-rule: var(--ed-rule); --paper-code-bg: var(--ed-n-100); --paper-code-line: var(--ed-rule);
   --paper-shadow: var(--ed-shadow-canvas);
+  --num-ink: var(--ed-ink); --num-face: var(--font-serif); --num-size: var(--fs-num); --bar-on: var(--ed-blue); --bar-off: var(--ed-rule-strong); --bar-ground: var(--ed-n-100);
 }
 
 /* ── ground ── */

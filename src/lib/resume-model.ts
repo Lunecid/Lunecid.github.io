@@ -256,7 +256,7 @@ export function buildResumeModel(input: ResumeInputs): ResumeModel {
     training: flagged(resume.training).map((x) => ({
       name: x.name[lang],
       org: x.org[lang],
-      period: x.start === x.end ? formatYm(x.start, lang) : formatPeriod(x.start, x.end, lang),
+      period: formatPeriod(x.start, x.end, lang),
       hours: x.hours === undefined ? null : t(lang, 'records.hours', { n: x.hours }),
     })),
     skills: resume.skills.pdf[flag]

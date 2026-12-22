@@ -1,9 +1,8 @@
 ---
-// P2-2a: one page module per version (contract §2.2); see src/pages/game/index.astro.
+// One version's view a page module: Astro inlines the CSS of every module a page imports.
 import type { GetStaticPaths } from 'astro';
-import BaseLayout from '../../../../layouts/BaseLayout.astro';
-import ProjectView from '../../../../views/ProjectView.astro';
+import ProjectView from '../../../../views/game/ProjectView.astro';
 import { projectPathsFor } from '../../../../lib/portfolio';
 export const getStaticPaths = (() => projectPathsFor('game', 'en')) satisfies GetStaticPaths;
 ---
-<ProjectView lang="en" variant="game" layout={BaseLayout} entry={Astro.props.entry} />
+<ProjectView lang="en" entry={Astro.props.entry} />

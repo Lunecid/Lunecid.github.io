@@ -25,6 +25,8 @@ export interface LibraryCopy {
   pdf: string;
   code: string;
   shelf: string;
+  /** On a work's page: the way to the next one. */
+  next: string;
   papers: Record<string, PaperShelfCopy>;
   /** A project's result other than a prize. */
   results: Record<string, string>;
@@ -41,6 +43,7 @@ export const libraryCopy: Localized<LibraryCopy> = {
     pdf: '논문 PDF',
     code: '코드',
     shelf: '작업 고르기',
+    next: '다음 작업',
     papers: {
       'cog-2026-engagement': {
         scale: '한국 서버 마스터 이상 {pub.cog-2026-engagement.fact.matches}경기',
@@ -79,6 +82,7 @@ export const libraryCopy: Localized<LibraryCopy> = {
     pdf: 'Paper PDF',
     code: 'Code',
     shelf: 'Pick a work',
+    next: 'Next work',
     papers: {
       'cog-2026-engagement': {
         scale: '{pub.cog-2026-engagement.fact.matches} Korean-server matches, Master tier and above',

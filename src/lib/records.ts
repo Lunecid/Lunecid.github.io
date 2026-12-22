@@ -189,7 +189,7 @@ export function credentialItems(
       };
     }),
     training: resume.training.map((tr) => {
-      const period = tr.start === tr.end ? formatYm(tr.start, lang) : formatPeriod(tr.start, tr.end, lang);
+      const period = formatPeriod(tr.start, tr.end, lang);
       return {
         primary: tr.name[lang],
         secondary: tr.org[lang],

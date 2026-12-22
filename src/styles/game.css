@@ -85,6 +85,32 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 .facts > div { padding: 1rem 1.25rem 1.1rem 0; }
 .facts dt { font-size: var(--fs-meta); color: var(--hud-muted); }
 .facts dd { margin-top: .15rem; font-weight: 700; line-height: 1.45; }
+@media (max-width: 29.99rem) { .facts { grid-template-columns: 1fr 1fr; } .facts > div { padding-block: .75rem .85rem; } }
+
+/* ── a work's page beside the library's list (LibraryFrame sets --main-edge) ── */
+.work { padding-inline: var(--main-edge); }
+.work__hd { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.25rem 2.5rem; }
+.work__hd h1 { font-size: var(--fs-h1); font-weight: 800; line-height: 1.15; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+.work__hd p { margin-top: .5rem; color: var(--hud-muted); }
+.work__hd .actions { flex: none; max-width: 100%; margin-top: 0; }
+.work__lead { max-width: 46rem; margin-top: 1.25rem; font-size: var(--fs-lead); line-height: 1.65; }
+.work .facts, .work .keys { margin-top: 2rem; }
+.work .keys + .facts { margin-top: 0; border-top: 0; }
+.work__more { margin-top: 1.25rem; font-size: var(--fs-small); line-height: 1.65; }
+.work__more > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 1.25rem; padding-block: .3rem; }
+.work__more dt { color: var(--hud-muted); }
+.work .board { margin-top: 2.75rem; }
+/* one section of the text: its heading on the left, the words and the figures on the right */
+.sect { --arm: 2.65rem; display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 0 2rem; padding-block: 2rem; }
+.sect + .sect { border-top: 1px solid var(--hud-divider); }
+.sect:first-child { --arm: .8rem; padding-top: 0; }
+.sect:last-child { padding-bottom: 0; }
+.sect h2 { font-size: var(--fs-sub); font-weight: 800; line-height: 1.5; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+.sect__in > * + * { margin-top: 1.5rem; }
+.sect__in > figure { margin-block: 2rem; }
+.sect__in > figure:last-child { margin-bottom: 0; }
+@media (max-width: 59.99rem) { .sect { grid-template-columns: minmax(0, 1fr); gap: .6rem; } .sect h2 { font-size: var(--fs-h3); } }
+@media (max-width: 47.99rem) { .work__more > div { grid-template-columns: minmax(0, 1fr); padding-block: .5rem; } }
 
 /* ── lists of rows with a line between them ── */
 .rows > * { padding-block: 1.1rem; border-top: 1px solid var(--hud-divider); }

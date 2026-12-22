@@ -1,0 +1,31 @@
+---
+// The foot of a work's page: the next work of the library that has a page (after the last one, the first).
+import { Picture } from 'astro:assets';
+import type { Library } from '../../lib/library';
+import { fitWidths, sourceSize } from '../../lib/images';
+
+interface Props {
+  library: Library;
+  current: string;
+}
+const { library, current } = Astro.props;
+const open = library.works.filter((work) => work.href);
+const next = open[(open.findIndex((work) => work.id === current) + 1) % open.length]!;
+---
+<a class="next" href={next.href}>
+  {next.picture && <span class="next__pic"><Picture src={next.picture.src} alt="" formats={['avif', 'webp']} fallbackFormat="webp" widths={fitWidths([240, 360, 480], sourceSize(next.picture.src).width)} sizes="13rem" loading="lazy" /></span>}
+  <span class="next__t"><span>{library.copy.next}</span> <b>{next.title}</b></span>
+  <span class="next__go" aria-hidden="true">→</span>
+</a>
+
+<style>
+  .next { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 1.5rem; align-items: center; margin: var(--section-pad-y) var(--main-edge) 0; padding: 1rem; background: var(--gp-k1); outline: 1px solid var(--hud-divider); color: var(--hud-text); text-decoration: none; transition: background-color var(--dur-hover) linear; }
+  .next__pic { display: block; width: clamp(6rem, 14vw, 13rem); aspect-ratio: 16 / 9; }
+  .next__pic :global(img) { width: 100%; height: 100%; object-fit: contain; background: var(--gp-w-panel); }
+  .next__t span { display: block; font-size: var(--fs-small); color: var(--hud-muted); }
+  .next__t b { font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); color: var(--hud-strong); }
+  .next__go { padding-right: .75rem; font-size: var(--fs-h3); color: var(--accent-deep); }
+  @media (hover: hover) { .next:hover { background: var(--gp-k3); } }
+  .next:active { background: var(--gp-k3); }
+  @media print { .next { display: none; } }
+</style>

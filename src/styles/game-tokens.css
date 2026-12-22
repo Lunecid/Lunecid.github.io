@@ -71,6 +71,7 @@
   --read-label: var(--gp-t2); --read-line: var(--gp-ln-soft); --read-line-strong: var(--gp-ln);
   --hl2: var(--gp-cy); --hl2-deep: var(--gp-w-cy); --hl2-light: var(--gp-cy-light); --ach-rim: var(--gp-ach-rim);
   --code-bg: var(--gp-k2); --code-block-bg: var(--gp-k1); --code-block-ink: var(--gp-t1);
+  --num-ink: var(--gp-cy); --num-face: var(--font-mono); --num-size: var(--fs-h2); --bar-on: var(--gp-cy); --bar-off: var(--gp-cy-dim); --bar-ground: var(--gp-k3);
 }
 /* A lit panel re-points every name a child paints with, so any component reads on white without a rule of its own. */
 :root[data-variant="game"] .lit {
@@ -95,6 +96,7 @@
     --read-bg: #FFFFFF; --read-card: #FFFFFF; --read-text: #000000; --read-muted: #333333; --read-label: #333333;
     --read-line: #CCCCCC; --read-line-strong: #666666;
     --accent: #3D5200; --accent-deep: #000000; --accent-wash: #FFFFFF;
+    --num-ink: #006F80; --bar-on: #006F80; --bar-off: #666666; --bar-ground: #E5E5E5;
     --hl2: #006F80; --hl2-deep: #006F80; --gold: #006F80; --gold-deep: #006F80; --gold-ink: #000000;
     --paper-bg: #FFFFFF; --paper-ink: #000000; --paper-muted: #000000;
   }

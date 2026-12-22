@@ -1,0 +1,95 @@
+---
+// One project in the library: its picture on the big screen, what it is at a glance, then the text on the street's board,
+// a row a section (the heading on the left, the words and figures on the right), and the way to the next work.
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CertificateLink from '../../components/common/CertificateLink.astro';
+import Figure from '../../components/common/Figure.astro';
+import KeyNumbers from '../../components/common/KeyNumbers.astro';
+import ViewerMount from '../../components/common/ViewerMount.astro';
+import Icon from '../../components/game/Icon.astro';
+import LibraryFrame from '../../components/game/LibraryFrame.astro';
+import NextWork from '../../components/game/NextWork.astro';
+import WorkStage from '../../components/game/WorkStage.astro';
+import type { Lang } from '../../i18n/ui';
+import { formatPeriod, t } from '../../i18n/utils';
+import { resolveKeyFigures } from '../../lib/key-figures';
+import { getLibrary } from '../../lib/library';
+import { getProjectPage } from '../../lib/project-page';
+import { projectSlug, unbrokenDots } from '../../lib/projects';
+
+interface Props {
+  lang: Lang;
+  entry: CollectionEntry<'projects'>;
+}
+const { lang, entry } = Astro.props;
+const slug = projectSlug(entry);
+const library = await getLibrary(lang);
+const work = library.works.find((item) => item.id === slug)!;
+const { data, meta, picture, sections, rest, certificate, links, hasViewer } = await getProjectPage(entry, lang);
+const { terms } = library.copy;
+const numbers = resolveKeyFigures(data, lang);
+const more = [
+  { label: terms.role, text: unbrokenDots(data.role) },
+  { label: terms.period, text: `${formatPeriod(data.period.start, data.period.end, lang)} · ${data.org}` },
+  ...(data.teamTools?.length ? [{ label: t(lang, 'project.teamTools'), text: data.teamTools.join(' · ') }] : []),
+];
+/** Text and figure beside the list: the board's width less its headings; a phone's width below that. */
+const SIZES = '(min-width: 96rem) 50rem, (min-width: 70rem) calc(100vw - 40rem), (min-width: 48rem) calc(100vw - 20rem), 92vw';
+---
+<BaseLayout lang={lang} variant="game" title={meta.title} description={meta.description} page="project" section="projects">
+  <LibraryFrame library={library} current={slug}>
+    <WorkStage lang={lang} title={data.title} picture={picture} />
+    <article class="work" aria-labelledby="work-title">
+      <header class="work__hd">
+        <div>
+          <h1 id="work-title">{data.title}</h1>
+          <p>{work.from}</p>
+        </div>
+        <p class="actions">
+          {links.map((link, i) => <a class:list={['btn', i === 0 ? 'btn--fill' : 'btn--line']} href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>)}
+          {certificate && data.award && <CertificateLink class="btn btn--line" lang={lang} certificate={certificate} award={data.award.name} />}
+          {links.length === 0 && <span class="soft">{t(lang, 'project.privateRepo')}</span>}
+        </p>
+      </header>
+      <p class="work__lead">{data.summary}</p>
+      {numbers && <KeyNumbers figures={numbers} />}
+      <dl class="facts">
+        {work.rows.map((row) => <div><dt>{row.label}</dt><dd>{row.text}</dd></div>)}
+        {work.feat && <div><dt>{terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} />{work.feat.text}</dd></div>}
+      </dl>
+      <dl class="work__more">{more.map((row) => <div><dt>{row.label}</dt><dd>{row.text}</dd></div>)}</dl>
+
+      <div class="board">
+        {sections.map((section) => (
+          <section class="board__row sect" aria-labelledby={section.id || undefined}>
+            <h2 id={section.id || undefined}>{section.title}</h2>
+            <div class="sect__in">
+              {section.blocks.map((block) => block.kind === 'html'
+                ? <div class="prose" set:html={block.html} />
+                : <Figure lang={lang} src={block.figure.src} alt={block.figure.alt} caption={block.figure.caption} number={block.figure.number} table={block.figure.table} video={block.figure.video} sizes={SIZES} />)}
+            </div>
+          </section>
+        ))}
+        {data.audience && (
+          <section class="board__row sect" aria-labelledby="for-game-teams">
+            <h2 id="for-game-teams">{t(lang, 'project.forGameTeams')}</h2>
+            <div class="sect__in"><p class="prose">{data.audience.game}</p></div>
+          </section>
+        )}
+        {rest.length > 0 && (
+          <section class="board__row sect" aria-labelledby="figures">
+            <h2 id="figures">{t(lang, 'project.figures')}</h2>
+            <div class="sect__in">{rest.map((figure) => <Figure lang={lang} src={figure.src} alt={figure.alt} caption={figure.caption} number={figure.number} table={figure.table} video={figure.video} sizes={SIZES} />)}</div>
+          </section>
+        )}
+      </div>
+    </article>
+    <NextWork library={library} current={slug} />
+  </LibraryFrame>
+  {hasViewer && <ViewerMount lang={lang} />}
+</BaseLayout>
+
+<script>
+  import '../../scripts/table-scroll';
+</script>

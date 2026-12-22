@@ -153,3 +153,10 @@ export function toCartridge(entry: ProjectEntry, ctx: HrefContext, opts: { headi
     ...(opts.headingLevel ? { headingLevel: opts.headingLevel } : {}),
   };
 }
+
+/** A museum label's "made by": the owner and how many others ('4인 팀' / 'Team of 4' → '백성은 외 3인' / '… and 3 others'). */
+export function makers(team: string, name: string, lang: Lang): string {
+  const others = Number(/\d+/.exec(team)?.[0] ?? 1) - 1;
+  if (others < 1) return name;
+  return lang === 'ko' ? `${name} 외 ${others}인` : `${name} and ${others} other${others === 1 ? '' : 's'}`;
+}

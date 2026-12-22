@@ -94,8 +94,9 @@ export function formatDate(iso: string, lang: Lang): string {
 
 /** '2025-05','2025-07' -> ko '2025.05 – 2025.07', en 'May 2025 – Jul 2025'; end null -> '… – 현재' / '… – Present'; expected adds ' (졸업 예정)' / ' (expected)'. */
 export function formatPeriod(start: string, end: string | null | undefined, lang: Lang, opts?: { expected?: boolean }): string {
-  const to = end === null || end === undefined ? t(lang, 'records.present') : formatYm(end, lang);
   const suffix = opts?.expected === true ? EXPECTED_SUFFIX[lang] : '';
+  if (start === end) return `${formatYm(start, lang)}${suffix}`; // a single month is one date, not a span
+  const to = end === null || end === undefined ? t(lang, 'records.present') : formatYm(end, lang);
   return `${formatYm(start, lang)} – ${to}${suffix}`;
 }
 

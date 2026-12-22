@@ -19,7 +19,7 @@ const { picture, title, part = null, sizes, eager = false } = Astro.props;
 ---
 <div class="screen" data-screen>
   <Image class="screen__street" src={street} alt="" widths={[1200, 1800, 2300]} sizes="(min-width: 80rem) 110rem, (min-width: 48rem) 120vw, 50rem" format="webp" quality={82} loading={eager ? 'eager' : 'lazy'} />
-  <div class="screen__face" data-screen-face><Face {picture} {title} {part} {sizes} {eager} /></div>
+  <div class="screen__face" data-screen-face><Face {picture} {title} {part} {sizes} {eager} /><slot /></div>
   <div class="screen__wet" data-screen-wet aria-hidden="true">{picture && <Face picture={{ src: picture.src, alt: '' }} {title} {sizes} />}</div>
 </div>
 
