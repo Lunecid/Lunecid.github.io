@@ -1,6 +1,7 @@
 ---
 // One short ranking of the statistics (top pages, referrers): the name, its visits, and under the name a flat bar as long
-// as its share of the first row. The labels wrap, so the table never needs to scroll.
+// as its share of the first row. The labels wrap, so the table never needs to scroll: a path after a slash, a host name
+// before a dot, neither inside a word.
 import type { Lang } from '../../i18n/ui';
 import { formatNumber, t } from '../../i18n/utils';
 
@@ -21,7 +22,7 @@ const most = Math.max(1, ...rows.map((r) => r.count));
     <table>
       <thead><tr><th scope="col"><span class="sr-only">{title}</span></th><th scope="col">{t(lang, 'stats.visits')}</th></tr></thead>
       <tbody>
-        {rows.map((r) => <tr><th scope="row" style={`--p: ${Number(((r.count / most) * 100).toFixed(2))}%`}>{r.label}</th><td>{formatNumber(r.count, lang)}</td></tr>)}
+        {rows.map((r) => <tr><th scope="row" style={`--p: ${Number(((r.count / most) * 100).toFixed(2))}%`}>{r.label.split(/(?<=[^/]\/)|(?=\.)/).map((part, i) => <Fragment>{i > 0 && <wbr />}{part}</Fragment>)}</th><td>{formatNumber(r.count, lang)}</td></tr>)}
       </tbody>
     </table>
   </section>

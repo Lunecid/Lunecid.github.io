@@ -46,7 +46,8 @@ const meta = (language: string | null, stars: number): string =>
           {repos.map((repo) => (
             <li>
               <div class="gh__repo">
-                <a class="gh__name num" href={repo.url} lang="en">{repo.name}</a>
+                {/* a long name turns after its _ or before its dot */}
+                <a class="gh__name num" href={repo.url} lang="en"><span>{repo.name.split(/(?<=_)|(?=\.)/).map((part, i) => <Fragment>{i > 0 && <wbr />}{part}</Fragment>)}</span></a>
                 {repo.description && <p class="gh__what" lang={lang === 'ko' && !/\p{Script=Hangul}/u.test(repo.description) ? 'en' : undefined}><Unbroken text={repo.description} /></p>}
                 {meta(repo.language, repo.stars) && <p class="gh__meta">{meta(repo.language, repo.stars)}</p>}
               </div>

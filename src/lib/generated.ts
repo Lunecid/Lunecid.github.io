@@ -151,6 +151,7 @@ function fileStem(path: string): string {
 const FEED_STATUS: ReadonlySet<unknown> = new Set(['ok', 'error', 'skipped']);
 const ACCOUNT_FILE = /\/accounts\/[^/]+\.json$/;
 const LINKS_FILE = /\/links\/[^/]+\.json$/;
+const STATS_FILE = /\/stats\.json$/;
 const ACCOUNT_IMAGE = /\/accounts\/img\/([^/]+\.(?:png|jpg|webp))$/;
 
 function isAccountFeed(value: unknown): value is AccountFeed {
@@ -222,13 +223,13 @@ export function createGeneratedLoader(
 
 /**
  * SB_E2E_ACCOUNTS=1 builds only (the fixture feeds of the test build carry a fixed old date): a copy of `files` whose
- * account feeds and links files carry `fetchedAt` = the build time. The real build never calls this.
+ * account feeds, links files and visit statistics carry `fetchedAt` = the build time. The real build never calls this.
  */
 export function freshenFixtureFeeds(files: Record<string, unknown>, buildTime: string): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(files).map(([path, value]) => {
       const normalized = path.replace(/\\/g, '/');
-      const feedLike = (ACCOUNT_FILE.test(normalized) || LINKS_FILE.test(normalized)) && isRecord(value);
+      const feedLike = [ACCOUNT_FILE, LINKS_FILE, STATS_FILE].some((file) => file.test(normalized)) && isRecord(value);
       return [path, feedLike ? { ...value, fetchedAt: buildTime } : value];
     }),
   );

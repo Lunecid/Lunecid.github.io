@@ -1,4 +1,5 @@
 import { test, expect, builtRoutes, openAt } from './helpers';
+import { ACCOUNTS_ORIGIN } from './ports';
 
 // A box a few pixels short of its longest word cuts it in two ("Excellenc / e"), as the body lets a word break anywhere.
 // A break after a hyphen, slash, bracket or <wbr> is a normal one, and a web address may turn anywhere.
@@ -7,7 +8,9 @@ import { test, expect, builtRoutes, openAt } from './helpers';
 // free for its scrollbar and a phone's does not, so 335 here is a 320px phone.
 const WIDTHS = [320, 335, 360, 390, 430, 640, 734, 768, 820, 960, 1024, 1120, 1180, 1280, 1440] as const;
 
-for (const route of builtRoutes()) {
+// The statistics page changes with the day. The test build's numbers have the most visits on the last day, where the number over
+// the bar has the least room.
+for (const route of [...builtRoutes(), `${ACCOUNTS_ORIGIN}/stats/`]) {
   test(`no word is cut in two, and the bar is one clear row: ${route}`, async ({ page }) => {
     await openAt(page, route, WIDTHS[0], 900, { reducedMotion: true });
     const found: string[] = [];

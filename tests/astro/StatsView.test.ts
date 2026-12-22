@@ -38,7 +38,7 @@ describe('StatsView', () => {
 
   it('publishes only paths of this site and referrers that are hostnames', async () => {
     const html = await render();
-    expect([...html.matchAll(/<th scope="row" style[^>]*>([^<]+)<\/th>/g)].map((m) => m[1])).toEqual(['/game/', '직접 방문', 'github.com']);
+    expect([...html.matchAll(/<th scope="row" style[^>]*>(.*?)<\/th>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ''))).toEqual(['/game/', '직접 방문', 'github.com']);
     expect(html).not.toContain('wp-login');
     expect(html).not.toContain('buy now');
   });

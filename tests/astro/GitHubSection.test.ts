@@ -56,7 +56,7 @@ function fixture(overrides: Partial<GitHubData> = {}): GitHubData {
 
 const withoutScripts = (html: string): string => html.replace(/<script\b[\s\S]*?<\/script>/g, '').trim();
 const section = (data: GitHubData | undefined, lang: 'ko' | 'en' = 'ko'): Promise<string> => renderAstro(GitHubSection, { props: { lang, data } });
-const namesOf = (html: string): (string | undefined)[] => [...html.matchAll(/class="gh__name[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]);
+const namesOf = (html: string): string[] => [...html.matchAll(/class="gh__name[^"]*"[^>]*>(.*?)<\/a>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ''));
 
 beforeEach(() => {
   vi.useFakeTimers({ now: FIXED_NOW, toFake: ['Date'] });
@@ -162,6 +162,11 @@ describe('GitHubSection.astro', () => {
     expect(text).toContain('Code for the ACM SAC 2027 paper');
     expect(text).not.toContain('0 stars');
     expect(text).toContain('2 stars');
+  });
+
+  it('a long name may turn after its _ and before its dot', async () => {
+    const html = await section(fixture({ pinned: null, repos: [repo(1, { name: 'LoL_Engagement.v2' })] }));
+    expect(html.replace(/<wbr[^>]*>/g, '|')).toMatch(/class="gh__name num"[^>]*><span[^>]*>LoL_\|Engagement\|\.v2<\/span><\/a>/);
   });
 
   it('the profile link names the account', async () => {

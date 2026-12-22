@@ -1,10 +1,12 @@
 import { test, expect, NAV_HEIGHT, basePathOf, box, builtRoutes, dataPath, gamePath, horizontalOverflow, openAt, settle, textBelow12px, textOffScreen } from './helpers';
+import { ACCOUNTS_ORIGIN } from './ports';
 import { DOCUMENTS } from '../../src/config';
 import { getVariant } from '../../src/variants';
 
 // The checks read the same loaded page, so each route is navigated once; all but the last are soft so a route reports every failure.
+// The statistics page is read with the test build's numbers too: the most visits on the last day, at the chart's edge.
 test.describe('every route: no horizontal overflow, no text off the screen, no rendered text below 12px', () => {
-  for (const route of builtRoutes()) {
+  for (const route of [...builtRoutes(), `${ACCOUNTS_ORIGIN}/stats/`]) {
     test(route, async ({ page }) => {
       await page.goto(route, { waitUntil: 'networkidle' });
       await settle(page);

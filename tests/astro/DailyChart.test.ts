@@ -19,7 +19,7 @@ describe('DailyChart', () => {
     expect(html.match(/<rect[\s>]/g)).toHaveLength(30);
     expect(texts(html, 'daily__line')).toEqual(['0', '10', '20', '30']);
     expect(texts(html, 'daily__peak')).toEqual(['22']);
-    expect(html).toMatch(/<p class="daily__peak" style="--x: 45%; --y: 73\.33%;?"/);
+    expect(html).toMatch(/<p class="daily__peak" style="--x: 45%; --y: 73\.33%; --signs: 2;?"/);
     expect(html).not.toMatch(/<text[\s>]/); // the svg is stretched: every word is HTML
     expect(html).toMatch(/<script[^>]*type="module"/); // stale-guard
   });

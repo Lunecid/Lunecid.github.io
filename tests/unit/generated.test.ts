@@ -234,21 +234,29 @@ describe('account cards, Riot links and account images (AL-8)', () => {
     expect(extra?.links).toEqual({ lol: LOL, tft: TFT });
   });
 
-  it('freshenFixtureFeeds (SB_E2E_ACCOUNTS=1 only) stamps account feeds and riot.json with the build time', () => {
+  it('freshenFixtureFeeds (SB_E2E_ACCOUNTS=1 only) stamps account feeds, riot.json and stats.json with the build time', () => {
     const buildTime = '2026-09-30T00:00:00.000Z';
     const gi = { ...feed('enka-genshin'), fetchedAt: '2026-01-01T00:00:00.000Z' };
     const links = riot({ fetchedAt: '2026-01-01T00:00:00.000Z' });
+    const visits = stats({ fetchedAt: '2026-01-01T00:00:00.000Z' });
     const gh = github();
     const out = freshenFixtureFeeds(
-      { '/tests/fixtures/generated/accounts/enka-genshin.json': gi, '/tests/fixtures/generated/links/riot.json': links, '/tests/fixtures/generated/github.json': gh },
+      {
+        '/tests/fixtures/generated/accounts/enka-genshin.json': gi,
+        '/tests/fixtures/generated/links/riot.json': links,
+        '/tests/fixtures/generated/stats.json': visits,
+        '/tests/fixtures/generated/github.json': gh,
+      },
       buildTime,
     );
     expect((out['/tests/fixtures/generated/accounts/enka-genshin.json'] as AccountFeed).fetchedAt).toBe(buildTime);
     expect((out['/tests/fixtures/generated/links/riot.json'] as RiotLinks).fetchedAt).toBe(buildTime);
+    expect(out['/tests/fixtures/generated/stats.json']).toEqual({ ...visits, fetchedAt: buildTime });
     expect(out['/tests/fixtures/generated/github.json']).toBe(gh);
     // The inputs are not modified.
     expect(gi.fetchedAt).toBe('2026-01-01T00:00:00.000Z');
     expect(links.fetchedAt).toBe('2026-01-01T00:00:00.000Z');
+    expect(visits.fetchedAt).toBe('2026-01-01T00:00:00.000Z');
   });
 });
 
@@ -260,14 +268,15 @@ describe('the committed fixture feeds (tests/fixtures/generated, SB_E2E_ACCOUNTS
     '/tests/fixtures/generated/accounts/enka-zzz.json': json('accounts/enka-zzz.json'),
     '/tests/fixtures/generated/accounts/steam.json': json('accounts/steam.json'),
     '/tests/fixtures/generated/links/riot.json': json('links/riot.json'),
+    '/tests/fixtures/generated/stats.json': json('stats.json'),
   };
   const imgNames = readdirSync(`${dir}/accounts/img`).sort();
   const images = Object.fromEntries(imgNames.map((n) => [`/tests/fixtures/generated/accounts/img/${n}`, IMG(n)]));
   const loader = createGeneratedLoader(files, images);
 
   // e2efixture07 is named by no feed: the fixture build checks that a left-over picture never ships (accounts.spec.ts)
-  it('has the four feed files, seven e2efixture images and nothing else', () => {
-    expect(readdirSync(dir).sort()).toEqual(['accounts', 'links']);
+  it('has the four feed files, the visit statistics, seven e2efixture images and nothing else', () => {
+    expect(readdirSync(dir).sort()).toEqual(['accounts', 'links', 'stats.json']);
     expect(readdirSync(`${dir}/accounts`).sort()).toEqual(['enka-genshin.json', 'enka-zzz.json', 'img', 'steam.json']);
     expect(readdirSync(`${dir}/links`)).toEqual(['riot.json']);
     expect(imgNames).toEqual(['e2efixture01.png', 'e2efixture02.png', 'e2efixture03.png', 'e2efixture04.png', 'e2efixture05.png', 'e2efixture06.png', 'e2efixture07.png']);
@@ -298,5 +307,16 @@ describe('the committed fixture feeds (tests/fixtures/generated, SB_E2E_ACCOUNTS
 
   it('riot.json is the spec example Riot ID with both links', () => {
     expect(loader.links()).toEqual({ schemaVersion: 1, platform: 'riot', status: 'ok', fetchedAt: '2026-01-01T00:00:00.000Z', riotId: 'Hide on bush#KR1', links: { lol: LOL, tft: TFT } });
+  });
+
+  // the case the chart's checks need: the number over the last bar (whole-words.spec.ts, responsive.spec.ts)
+  it('stats.json has its most visits on the last of 30 days, and its sums agree', () => {
+    const { daily, total, pages, referrers, fetchedAt } = loader.stats()!;
+    const sum = (rows: { count: number }[]): number => rows.reduce((all, { count }) => all + count, 0);
+    expect(daily).toHaveLength(30);
+    expect(daily.findIndex(({ count }) => count === Math.max(...daily.map((d) => d.count)))).toBe(29);
+    expect(daily[29]!.count).toBeGreaterThanOrEqual(100);
+    expect([sum(daily), sum(pages), sum(referrers)]).toEqual([total, total, total]);
+    expect(fetchedAt).toBe('2026-01-01T00:00:00.000Z');
   });
 });
