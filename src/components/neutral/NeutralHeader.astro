@@ -1,18 +1,20 @@
 ---
 // The bar of the pages outside both versions: the owner's name, the way back to the opening, and the other language. On
-// the opening itself only the language stands here (brand false; chooser.css lays the bar on the pictures).
+// the opening itself (brand false; chooser.css lays the bar on the pictures) the language stands here with the privacy
+// page: the opening counts visits like every page and has no footer that could say so.
 // The English 404 (src/lib/en-404.ts) rewrites the text of data-nt-brand and data-nt-lang: they hold text only.
 import type { Lang } from '../../i18n/ui';
 import { languages } from '../../i18n/ui';
-import { otherLang } from '../../i18n/utils';
-import { chooserHref } from '../../lib/links';
+import { otherLang, t } from '../../i18n/utils';
+import { chooserHref, pageHref } from '../../lib/links';
+import { BASE_PATH } from '../../variants/ids';
 import { NEUTRAL_IDENTITY } from '../../variants/neutral';
 
 interface Props {
   lang: Lang;
   /** The same page in the other language (on the opening: the other opening with ?choose); null when it has none. */
   altLangHref: string | null;
-  /** false on the opening: the language switch alone. */
+  /** false on the opening: the privacy page and the language switch. */
   brand?: boolean;
 }
 const { lang, altLangHref, brand = true } = Astro.props;
@@ -21,6 +23,7 @@ const other = otherLang(lang);
 <header class="nt-header">
   <div class:list={['container', 'nt-header__bar', { 'nt-header__bar--lang-only': !brand }]}>
     {brand && <a class="nt-header__brand" href={chooserHref(lang)} data-nt-brand data-serif>{NEUTRAL_IDENTITY.siteTitle[lang]}</a>}
+    {!brand && <p class="nt-header__more"><a href={pageHref(BASE_PATH.privacy, { lang, variant: null })}>{t(lang, 'nav.privacy')}</a></p>}
     {altLangHref !== null && (
       <p class="nt-header__lang"><a href={altLangHref} hreflang={other} lang={other} data-nt-lang>{languages[other]}</a></p>
     )}
@@ -35,10 +38,10 @@ const other = otherLang(lang);
 <style>
   .nt-header { background: var(--nt-bg); border-bottom: 1px solid var(--nt-rule); }
   .nt-header__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--nav-h); }
-  .nt-header__bar--lang-only { justify-content: flex-end; }
+  .nt-header__bar--lang-only { justify-content: flex-end; gap: 1.5rem; }
   .nt-header__brand { display: inline-flex; align-items: center; min-width: var(--tap); min-height: var(--tap); font-size: 1.25rem; line-height: 1.2; color: var(--nt-ink); text-decoration: none; }
-  .nt-header__lang { margin-left: auto; }
-  .nt-header__lang a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding-inline: 4px; color: var(--nt-accent); }
+  .nt-header__brand + .nt-header__lang { margin-left: auto; }
+  :is(.nt-header__lang, .nt-header__more) a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding-inline: 4px; color: var(--nt-accent); }
   /* beside the name: as in the general version's bar, its end on the text column's edge */
   .nt-header__brand + .nt-header__lang a { justify-content: flex-end; padding-inline: 1rem 0; font: 600 var(--fs-meta)/1.2 var(--font-sans); color: var(--page-muted); text-decoration: none; transition: color var(--dur-hover) linear; }
   @media (hover: hover) {

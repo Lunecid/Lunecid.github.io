@@ -5,6 +5,10 @@
 
 /** How long the walk takes (ms): --dur-walk in tokens.css; the closing light ends within it. */
 export const WALK_MS = 950;
+/** The lower edge of the signpost's arms, as a share of its height from the top (chooser.css places it by the same number). */
+const ARMS = 0.356;
+/** A page that is still here this long after the link was followed has not been left (ms): back to the crossing. */
+export const STAY_MS = 8000;
 
 const matches = (query: string): boolean => {
   try {
@@ -24,6 +28,12 @@ export function initChooser(root: ParentNode = document, opts: { navigate?: (hre
   const [first, second] = links;
   if (!first || !second || links.length !== 2) return;
   const navigate = opts.navigate ?? ((href: string) => window.location.assign(href));
+  let timer = 0;
+  const atTheCrossing = (): void => {
+    window.clearTimeout(timer);
+    fork.removeAttribute('data-walk');
+    fork.querySelectorAll('[data-walking]').forEach((road) => road.removeAttribute('data-walking'));
+  };
 
   fork.addEventListener('keydown', (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -60,13 +70,29 @@ export function initChooser(root: ParentNode = document, opts: { navigate?: (hre
     document.head.append(next);
     fork.setAttribute('data-walk', '');
     road.setAttribute('data-walking', '');
-    window.setTimeout(() => navigate(href), WALK_MS);
+    timer = window.setTimeout(() => {
+      timer = window.setTimeout(atTheCrossing, STAY_MS); // stopped by the visitor, or the page never came
+      navigate(href);
+    }, WALK_MS);
   });
 
-  // back from the next page through the back/forward cache: at the crossing again
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
-    fork.removeAttribute('data-walk');
-    fork.querySelectorAll('[data-walking]').forEach((road) => road.removeAttribute('data-walking'));
-  });
+  // A reader's own text spacing or size can make the words taller than the room the sheet keeps for them. When they reach
+  // the arms of the signpost it goes, as in a narrow window. Measured once the page's faces are there.
+  const sign = fork.querySelector('.fork__sign');
+  const words = Array.from(fork.querySelectorAll('.road__txt'));
+  if (sign && typeof ResizeObserver === 'function') {
+    const measure = (): void => {
+      const post = sign.getBoundingClientRect();
+      fork.toggleAttribute('data-crowded', words.some((text) => text.getBoundingClientRect().top < post.top + ARMS * post.height - 2));
+    };
+    void document.fonts?.ready.then(() => {
+      const watch = new ResizeObserver(measure);
+      for (const el of [fork, ...words]) watch.observe(el);
+    });
+  }
+
+  // Back from the next page through the back/forward cache: at the crossing again. A page left during the walk must not
+  // walk on when it returns.
+  window.addEventListener('pagehide', () => window.clearTimeout(timer));
+  window.addEventListener('pageshow', (event) => { if (event.persisted) atTheCrossing(); });
 }

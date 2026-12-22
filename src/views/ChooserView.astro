@@ -58,7 +58,7 @@ const roads = VARIANT_IDS.map((id) => {
         <div class="road__shade"></div>
         <div class="road__txt">
           <h2 class="road__role" id={`road-${road.id}`} data-serif={road.id === 'data' ? '' : undefined}><span>{road.copy.role[0]} </span><span>{road.copy.role[1]}</span></h2>
-          <p class="road__line">{road.line}</p>
+          <p class="road__line">{road.line.split(/(?<=[,;:]) /).map((clause) => <><span>{clause}</span> </>)}</p>
           <p class="road__go">
             <a class="road__btn" href={road.href} data-choose-variant={road.id}>{road.copy.cta} <span aria-hidden="true">→</span></a>
             <a class="road__cv" href={road.resume} download>{t(lang, 'nav.cvResume')} <span aria-hidden="true">↓</span></a>
