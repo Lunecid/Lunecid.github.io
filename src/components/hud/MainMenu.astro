@@ -236,7 +236,8 @@ const { lang, items, hint, side } = Astro.props;
   .mm__hint:lang(en) {
     letter-spacing: .1em;
   }
-  @media (hover: none) {
+  /* the hint names keys and a mouse: it needs a hover-capable fine pointer, which touch screens do not have */
+  @media not all and (hover: hover) and (pointer: fine) {
     .mm__hint {
       display: none;
     }

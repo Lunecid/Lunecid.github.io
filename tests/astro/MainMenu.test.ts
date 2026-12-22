@@ -87,6 +87,12 @@ describe('MainMenu.astro', () => {
     expect(src).not.toMatch(/\.mm-sec--no-art \.mm\s*\{\s*width:/);
   });
 
+  it('the key hint shows only where there is a hover-capable fine pointer (a keyboard and mouse), not on touch screens', () => {
+    const css = readSource('src/components/hud/MainMenu.astro');
+    expect(css).toMatch(/@media not all and \(hover: hover\) and \(pointer: fine\) \{\s*\.mm__hint \{\s*display: none;\s*\}\s*\}/);
+    expect(css.match(/\.mm__hint \{\s*display: none;/g)).toHaveLength(1);
+  });
+
   it('hint is aria-hidden', async () => {
     const html = await renderAstro(MainMenu, { props: props('ko') });
     expect(html).toMatch(/<p class="mm__hint" aria-hidden="true"[^>]*>↑↓ 이동 · Enter 선택 · 마우스 클릭도 가능<\/p>/);
