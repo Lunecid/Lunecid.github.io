@@ -168,7 +168,7 @@
   /* START begins 12 px right of the first stem and is centred on its --y */
   :root[data-variant="game"] .gq-mark--start { margin: 22px 0 0 34px; transform: translateY(-50%); }
   :root[data-variant="game"] .gq-tip {
-    position: absolute; z-index: 3; bottom: calc(100% + 4px); left: 0; display: block; width: max-content; max-width: 260px;
+    position: absolute; z-index: 3; bottom: calc(100% + 4px); left: 0; display: block; width: max-content; max-width: 236px;
     padding: 7px 10px; font-size: var(--fs-min); line-height: 1.45; text-align: left; white-space: normal;
     color: var(--gp-w-ink); background: var(--gp-w-card); box-shadow: inset 0 3px 0 var(--accent);
     visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--dur-fade) var(--ease-out);
@@ -176,7 +176,7 @@
   :root[data-variant="game"] .gq-tip b { display: block; font-weight: 800; }
   :root[data-variant="game"] .gq-node--down .gq-tip { top: calc(100% + 4px); bottom: auto; }
   :root[data-variant="game"] .gq-node:nth-of-type(n + 7) .gq-tip { left: auto; right: 0; }
-  /* on narrow maps the next star but one stands closer than 260px */
+  /* the next star but one stands about 250px away from 1180 px, closer on narrower maps */
   @media (max-width: 1179.98px) {
     :root[data-variant="game"] .gq-tip { max-width: 210px; }
   }
