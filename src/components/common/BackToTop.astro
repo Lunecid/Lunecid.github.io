@@ -1,9 +1,8 @@
 ---
-// "맨 위로" (owner request 2026-10-06): a small plate centred at the foot of the screen that fades in once the footer
-// scrolls into view and takes the reader back to the top. SiteFooter (game) and DataFooter (data) render it; the opening
-// and the pages outside both versions have no long scroll and no button. The dock is an in-flow spacer at the end of the
-// footer, as tall as the button's resting place, so at the very bottom of the page the fixed button stands on the street
-// or the floor and never covers a footer link. Without JS the button stays hidden (nojs).
+// "맨 위로" (owner request 2026-10-06): a small plate at the end of the footer that fades in as the footer comes
+// into view and takes the reader back to the top. SiteFooter (game) and DataFooter (data) render it; the opening
+// and the pages outside both versions have no long scroll and no button. It stands in a dock of its own, on the street or the floor under
+// the footer's last line, so it covers no link at any point of the way there. Without JS the button stays hidden (nojs).
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 
@@ -25,10 +24,9 @@ const { lang } = Astro.props;
 </script>
 
 <style>
-  .to-top-dock { height: calc(var(--tap) + 2rem + env(safe-area-inset-bottom, 0px)); }
+  .to-top-dock { position: relative; height: calc(var(--tap) + 2rem + env(safe-area-inset-bottom, 0px)); }
   .to-top {
-    position: fixed;
-    z-index: 45;
+    position: absolute;
     left: 50%;
     bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     display: inline-flex;

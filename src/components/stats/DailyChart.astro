@@ -73,7 +73,7 @@ const period = n > 0 ? `${formatDate(days[0]!.day, lang)} – ${formatDate(days[
   .daily p { font-size: var(--fs-label); line-height: 1.2; color: var(--page-muted); }
   /* a line of no height with its number in front of it: the text's middle lies on the line */
   .daily p.daily__line { position: absolute; inset: auto 0 var(--y); height: 0; border-top: 1px solid var(--page-rule); line-height: 0; text-indent: -3rem; }
-  .daily p.daily__peak { position: absolute; left: var(--x); bottom: calc(var(--y) + .3rem); transform: translateX(-50%); font-size: var(--fs-sub); line-height: 1; color: var(--page-ink); }
+  .daily p.daily__peak { position: absolute; left: var(--x); bottom: calc(var(--y) + .3rem); padding-inline: .25rem; transform: translateX(-50%); font-size: var(--fs-sub); line-height: 1; color: var(--page-ink); background: var(--page-bg); } /* a counting line close above ends beside the number */
   /* a day's column takes the pointer in its whole height; its note leans inwards at both ends, so it never leaves the chart */
   .daily p.daily__at { position: absolute; inset: 0 auto 0 var(--x); width: var(--w); color: var(--page-ink); }
   .daily__at > span { position: absolute; left: 50%; bottom: calc(var(--y) + .4rem); z-index: 1; padding: .4rem .6rem; border: 1px solid var(--page-rule-strong); background: var(--page-bg); white-space: nowrap; transform: translateX(calc(-1 * var(--along))); opacity: 0; pointer-events: none; transition: opacity var(--dur-hover) var(--ease-out); }

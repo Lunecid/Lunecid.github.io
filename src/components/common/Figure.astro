@@ -46,7 +46,7 @@ const picture = { src, alt, formats: ['avif', 'webp'] as ('avif' | 'webp')[], fa
     ) : <Picture {...picture} />}
     <ViewerLink class="fig__full" src={src} alt={alt} label={label} caption={caption} aria-label={`${fullLabel} · ${label ?? alt}`}><span>{fullLabel}</span></ViewerLink>
   </div>
-  {caption && <figcaption>{label && <b>{label}</b>} <Unbroken text={caption} lang={lang} /></figcaption>}
+  {caption && <figcaption data-full={fullLabel}><span class="fig__say">{label && <b>{label}</b>} <Unbroken text={caption} lang={lang} /></span></figcaption>}
   {table && <FigureTable lang={lang} table={table} summaryId={`${id ?? 'picture'}-table`} caption={caption ?? alt} />}
 </figure>
 
@@ -54,21 +54,20 @@ const picture = { src, alt, formats: ['avif', 'webp'] as ('avif' | 'webp')[], fa
   .fig { scroll-margin-top: calc(var(--nav-h) + 1rem); }
   .fig__pic { position: relative; }
   .fig__pic :global(img) { display: block; width: 100%; height: auto; background: var(--read-card); }
-  .fig :global(.fig__full) { position: absolute; inset: 0; font: 600 var(--fs-label)/1.2 var(--font-sans); color: var(--read-text); text-decoration: none; cursor: zoom-in; }
-  /* its words stand under the picture, at the start of the caption's line; the caption leaves them room */
+  .fig :global(.fig__full) { position: absolute; inset: 0; font: 600 var(--fs-label)/1.2 var(--font-sans); color: var(--accent-deep); text-decoration: none; cursor: zoom-in; }
+  /* its words stand under the picture, at the end of the caption's first line */
   .fig__pic span { position: absolute; top: 100%; right: 0; display: inline-flex; align-items: center; min-height: var(--tap); text-decoration: underline; text-underline-offset: .3em; }
   @media (hover: hover) { .fig :global(.fig__full:hover span) { text-decoration-thickness: 2px; } }
   .fig :global(.fig__full:active span) { text-decoration-thickness: 2px; }
   /* an animation keeps its own controls: only the words open the still */
   .fig__pic:has(:global(video)) :global(.fig__full) { inset: 100% 0 auto auto; width: 7rem; }
-  figcaption { min-height: var(--tap); padding: .75rem 6.5rem 0 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--read-muted); text-wrap: pretty; }
+  /* the same words, unseen, keep their room there: it grows with a reader's own text spacing */
+  figcaption { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: var(--tap); padding-top: .75rem; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--read-muted); text-wrap: pretty; }
+  figcaption::before { content: attr(data-full); grid-area: 1 / 2; float: right; height: 2rem; padding-left: .75rem; font: 600 var(--fs-label)/1.2 var(--font-sans); visibility: hidden; }
+  .fig__say { grid-area: 1 / 1; }
   figcaption b { margin-right: .35em; color: var(--read-text); }
-  /* on a phone it leaves the room on its first lines only and runs on at full width under them */
-  @media screen and (max-width: 39.99rem) {
-    figcaption { padding-right: 0; }
-    figcaption::before { content: ""; float: right; width: 6.5rem; height: 2rem; }
-    figcaption:lang(ko)::before { width: 5rem; }
-  }
+  /* on a phone the room is on the first lines only, and the caption runs on at full width under them */
+  @media screen and (max-width: 39.99rem) { figcaption { display: block; } }
   .fig:not(:has(figcaption)) { padding-bottom: var(--tap); }
-  @media print { .fig :global(.fig__full) { display: none; } .fig__pic :global(img) { width: auto; max-width: 100%; height: auto; max-height: 90mm; } figcaption { padding-right: 0; } }
+  @media print { .fig :global(.fig__full) { display: none; } .fig__pic :global(img) { width: auto; max-width: 100%; height: auto; max-height: 90mm; } figcaption { display: block; } figcaption::before { content: none; } }
 </style>

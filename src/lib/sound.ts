@@ -22,8 +22,8 @@ export function soundOn(): boolean {
   }
 }
 
-/** localStorage['sb:sound'] === 'off': the visitor muted sound. False when unset, 'on', or on error (the chooser's
- *  page-turn sound plays unless muted, MO-40; the game pages' sound stays off unless turned on, soundOn). */
+/** localStorage['sb:sound'] === 'off': the visitor turned the sound off. False when unset, 'on', or on error: with blocked
+ *  storage the choice lasts for one page view, and nothing stored may end it. */
 export function soundMuted(): boolean {
   try {
     return localStorage.getItem(STORAGE_KEYS.sound) === 'off';

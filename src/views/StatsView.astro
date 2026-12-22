@@ -36,7 +36,7 @@ const dated = usable && { fetchedAt: usable.fetchedAt, maxAgeDays: usable.maxAge
     {GOATCOUNTER.code !== null && (
       <Fragment>
         <p>{statsCopy[lang].lead}</p>
-        <p><a class="go" href={goatcounterDashboardUrl(GOATCOUNTER.code)}>{t(lang, 'stats.dashboard')}&nbsp;<span aria-hidden="true">↗</span></a></p>
+        <p><a class="go" href={goatcounterDashboardUrl(GOATCOUNTER.code)}><span>{t(lang, 'stats.dashboard')}&nbsp;<span aria-hidden="true">↗</span></span></a></p>
       </Fragment>
     )}
   </SharedHead>

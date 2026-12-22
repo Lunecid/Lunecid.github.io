@@ -77,8 +77,8 @@ export function initNavMenus(rootSelector: string): void {
   });
 }
 
-/** A bar that lies on the first picture (data-over) takes its solid ground once the first text of that picture, marked with
- *  [data-bar-end], reaches the bar: data-ground="true". Without the marker, or without IntersectionObserver, it is solid. */
+/** A bar that lies on the first picture (data-over) takes its solid ground once the page's mark, [data-bar-end], reaches
+ *  the bar: data-ground="true". Without the marker, or without IntersectionObserver, it is solid. */
 export function initBarGround(rootSelector: string): void {
   const bar = document.querySelector<HTMLElement>(rootSelector);
   if (!bar) return;

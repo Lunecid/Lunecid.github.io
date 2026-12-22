@@ -109,38 +109,6 @@
   --acct-tint-steam: rgba(139, 147, 161, .16);
   --acct-tint-riot: rgba(232, 234, 237, .16);
 
-  /* ── game skins of the "내 게임 업적" showcases (GameAchievements.astro): game-material colours read from the
-        owner's screenshots and the official sites (owner-confirmed design board), never the achievements' own colour.
-        Text pairs (≥ 4.5:1): --gm-amber on --gm-stage ≥ 10.6:1; --skin-hs-parch-2 on --skin-hs-leather 6.96:1;
-        --skin-hs-num on --skin-hs-gem-light 9.48:1 (the number sits on the light face). ── */
-  --gm-stage: #040C15;          /* the smoky stage */
-  --gm-smoke: rgba(30, 36, 49, .85);
-  --gm-smoke-2: rgba(22, 28, 39, .8);
-  --gm-rule: #775A28;           /* the 1px rules and the plate edges */
-  --gm-gold: #C7A96C;           /* the emblem's edge, the main/alt label */
-  --gm-crimson: #902D2B;
-  --gm-crimson-2: #AA322C;
-  --gm-crimson-deep: #4D1518;
-  --gm-ember: #F78F4E;
-  --gm-amber: #FBAF51;          /* the crown and the Latin tier line */
-  --gm-glint: rgba(215, 209, 190, .75);
-  --skin-hs-wood: #2A1D13;
-  --skin-hs-wood-2: #372515;
-  --skin-hs-wood-3: #271A0E;
-  --skin-hs-leather: #772117;
-  --skin-hs-leather-2: #551814;
-  --skin-hs-rim-hi: #F0CE74;
-  --skin-hs-rim-mid: #CBAE6E;
-  --skin-hs-rim-shadow: #78572E;
-  --skin-hs-parch-2: #ECCEAF;   /* the ribbon */
-  --skin-hs-gem-2: #CC720C;
-  --skin-hs-gem-3: #914A0F;
-  --skin-hs-gem-mid: #E08A2A;
-  --skin-hs-gem-light: #F0A040;
-  --skin-hs-num: #0A0500;
-  --skin-hs-glint: rgba(255, 232, 197, .9);
-  --skin-clear: transparent;
-
   /* ── LINKED ACCOUNTS card skins (AccountLinks.css): plate, line and motif colours from the official sites' own CSS
         (owner-confirmed design board, design-language §1–4 and §6); never a logo, never --gold (achievements only).
         Text pairs (≥ 4.5:1): --skin-zzz-slab on --skin-zzz-field 13.96:1 (the name pill) and --skin-zzz-field on
@@ -235,8 +203,7 @@
   /* the medal's mint pop on a live unlock (Medal.astro); at most .4s */
   --dur-medal: .36s;
   /* the one-time light sweep over the game-achievement emblems (GameAchievements.astro); at most .6s */
-  --dur-glint: .6s;
-  /* the general version: a section opener rises once (src/scripts/data-reveal.ts), a brush stroke sweeps under a link */
+  /* the general version: the planes of the growth part are hung one after another, this far apart (growth-data.css) */
   --dur-rise: .42s;
   /* the opening: a road leans toward you, then you walk down it (chooser.ts WALK_MS = --dur-walk) and the light of the
      next page closes over it in the last third */
@@ -293,8 +260,6 @@
     --hud-text: #000000; --hud-strong: #000000;
     --hud-muted: #333333;
     --accent: #3D5200;
-    /* the game-achievement skins lose their dark grounds on paper, so their text turns dark */
-    --gm-amber: #000000; --gm-gold: #333333;
   }
   /* the sheet has its own margin */
   :root { --gutter: 0px; }

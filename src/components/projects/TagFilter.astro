@@ -42,11 +42,13 @@ const tags = TAG_KEYS.map((key) => ({ key, n: works.filter((work) => work.tagKey
   // Reduced motion or no View Transitions API: a direct swap. Chrome 111–124 take only the callback form (no types).
   const swap = (fn: () => void): void => {
     if (document.documentElement.dataset.motion === 'reduce' || typeof document.startViewTransition !== 'function') return fn();
+    let move: ViewTransition;
     try {
-      document.startViewTransition({ update: fn, types: ['filter'] });
+      move = document.startViewTransition({ update: fn, types: ['filter'] });
     } catch {
-      document.startViewTransition(fn);
+      move = document.startViewTransition(fn);
     }
+    move.ready.catch(() => undefined); // the next press skips a transition that is still running
   };
 
   function initTagFilter(root: HTMLElement): void {

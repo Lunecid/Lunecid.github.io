@@ -20,7 +20,7 @@ import {
   readBgmTime,
   saveBgmTime,
 } from '../lib/bgm';
-import { SOUND_EVENT, audioContext, setSoundOn, soundOn } from '../lib/sound';
+import { SOUND_EVENT, audioContext, setSoundOn, soundMuted, soundOn } from '../lib/sound';
 
 function waitingHint(lang: string): string {
   return lang.startsWith('ko')
@@ -254,8 +254,22 @@ export function initBgmToggle(button: HTMLButtonElement): () => void {
     if (!isSameOriginLeave(event.target, location, event)) return;
     ramp(0, BGM_NAV_FADE_OUT);
   };
+  // Back through the back/forward cache: the press that left this page faded the track out, and the page between may have
+  // changed the choice.
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    if (on && soundMuted()) {
+      setOn(false);
+      stop();
+    } else if (!on && soundOn()) {
+      setOn(true);
+      resumeFade = true;
+      void start();
+    } else if (on && !waiting) ramp(BGM_VOLUME, BGM_RESUME_FADE_IN);
+  };
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('pagehide', onPageHide);
+  window.addEventListener('pageshow', onPageShow);
   document.addEventListener('click', onLeaveClick, true);
 
   return () => {
@@ -264,6 +278,7 @@ export function initBgmToggle(button: HTMLButtonElement): () => void {
     window.removeEventListener(SOUND_EVENT, onChange);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('pagehide', onPageHide);
+    window.removeEventListener('pageshow', onPageShow);
     document.removeEventListener('click', onLeaveClick, true);
     window.clearTimeout(stopTimer);
   };

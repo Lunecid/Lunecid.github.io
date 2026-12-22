@@ -5,7 +5,7 @@
 
 /** One character of the text, never half of an entity Markdown writes ("&lt;"). */
 const CHAR = '[^\\s&;<>]';
-const SIGN = ' (?:[=<>≥≤×÷±]|[+−](?! \\()|&lt;|&gt;) ';
+const SIGN = ' (?:[=≈<>≥≤×÷±]|[+−](?! \\()|&lt;|&gt;) ';
 const JOINTS = [
   '[)\\]%”’][가-힣]', // a closing mark and the particle after it: "(Riot API)만으로", "20%에서"
   '[^\\s·]·(?=\\S)', // a middot between two words stays with the first: "신호등·횡단보도"

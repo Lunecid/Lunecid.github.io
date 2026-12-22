@@ -35,6 +35,8 @@ export interface Props {
   altLangHref?: string | null;
   jsonLd?: Record<string, unknown>;
   variant: VariantId;
+  /** Where the skip link leads: past a list that every page of the library repeats (LibraryFrame). */
+  skipTo?: '#main' | '#work';
 }
 
 const {
@@ -50,6 +52,7 @@ const {
   altLangHref,
   jsonLd,
   variant,
+  skipTo = '#main',
 } = Astro.props;
 const v = getVariant(variant);
 const on = (m: ModuleId): boolean => v.modules.includes(m);
@@ -91,7 +94,7 @@ const achievementLabels = {
     <slot name="head" />
   </head>
   <body>
-    <a class="skip-link" href="#main">{t(lang, 'site.skipToContent')}</a>
+    <a class="skip-link" href={skipTo}>{t(lang, 'site.skipToContent')}</a>
     <HudNav lang={lang} variant={variant} current={section} exact={sectionIndex} altLangHref={altHref} cvHref={cv.href} cvLabel={cv.label} bgmAvailable={bgm} over={page === 'home'} base={route?.kind === 'variant' ? route.base : null} />
     <main id="main" tabindex="-1"><slot /></main>
     <SiteFooter lang={lang} notices={notices} builtAt={new Date()} />
