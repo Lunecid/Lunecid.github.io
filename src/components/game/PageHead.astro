@@ -14,7 +14,7 @@ interface Props {
 const { title, lead, tube = 'pink' } = Astro.props;
 ---
 <header class="phead" data-tube={tube}>
-  <Image class="phead__street" src={street} alt="" widths={[1000, 1500, 2000]} sizes="max(100vw, 60rem)" format="webp" quality={78} loading="eager" />
+  <Image class="phead__street" src={street} alt="" widths={[1000, 1500, 2000]} sizes="max(100vw, 60rem)" format="webp" quality={78} loading="eager" fetchpriority="high" />
   <div class="wrap phead__in">
     <h1><span>{title}</span></h1>
     {lead && <p class="phead__lead"><Unbroken text={lead} /></p>}
@@ -33,8 +33,8 @@ const { title, lead, tube = 'pink' } = Astro.props;
   .phead h1 span { text-shadow: 0 0 .06em var(--gp-t0), 0 0 .22em var(--tube), 0 0 .6em var(--tube), 0 0 1.4em color-mix(in srgb, var(--tube) 60%, transparent); }
   .phead h1::after { content: ""; display: block; width: min(100%, 5.2em); height: .05em; margin-top: .2em; border-radius: 1em; background: color-mix(in srgb, var(--tube) 30%, white); box-shadow: 0 0 .12em var(--tube), 0 0 .4em var(--tube), 0 0 1em color-mix(in srgb, var(--tube) 55%, transparent); }
   .phead__lead { max-width: 44rem; margin-top: 1.35rem; font-size: var(--fs-lead); line-height: 1.6; color: var(--hud-text); }
-  /* on a phone the words cross the whole picture: the dark goes all the way */
-  @media (max-width: 47.99rem) { .phead::before { background: linear-gradient(transparent 45%, var(--gp-k0)), linear-gradient(90deg, var(--gp-veil-2), var(--gp-veil-1)); } }
+  /* on phones and tablets the words cross the whole picture: the dark goes all the way */
+  @media (max-width: 63.99rem) { .phead::before { background: linear-gradient(transparent 45%, var(--gp-k0)), linear-gradient(90deg, var(--gp-veil-2), var(--gp-veil-1)); } }
   @media (forced-colors: active) { .phead__street, .phead::before { display: none; } .phead h1::after { background: CanvasText; } }
   @media print { .phead { min-height: 0; } .phead__street, .phead::before { display: none; } .phead h1 { color: var(--hud-strong); } .phead h1 span { text-shadow: none; } .phead h1::after { display: none; } .phead__in { padding-block: 0 1rem; } }
 </style>
