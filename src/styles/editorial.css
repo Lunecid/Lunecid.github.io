@@ -581,6 +581,8 @@
   :root[data-variant="data"] .ed-spread::before,
   :root[data-variant="data"] .ed-spread::after,
   :root[data-variant="data"] .ed-spread__y { display: none !important; }
+  /* the introduction stays on one page: split over two, its last lines ran into the line below it */
+  :root[data-variant="data"] .ed-hello p { break-inside: avoid; }
 }
 
 /* ══ v5 projects (DS-5): the tag filter as bracket buttons, the card grid with the lead card on paint, the GitHub
