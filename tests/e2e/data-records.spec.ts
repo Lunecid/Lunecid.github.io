@@ -1,4 +1,4 @@
-import { test, expect, dataPath } from './helpers';
+import { test, expect, dataPath, settle } from './helpers';
 
 const HUD_CLASSES = ['read', 'read-sec', 'read-section', 'read-column', 'lh-rows', 'lh-row', 'lh-idx', 'lh-chip', 'lh-chips', 'lh-tag', 'lh-table', 'lh-frame', 'bracket', 'btn', 'cut', 'badge', 'hud-label', 'hud-grid', 'ghost-art'];
 const FORBIDDEN_COLOURS = ['rgb(79, 107, 0)', 'rgb(245, 179, 1)', 'rgb(200, 240, 60)']; // accent-deep, gold, lime
@@ -77,6 +77,53 @@ test('DS-7: sidebar sticky ≥ 734, stacked on phones; contents links land below
   const [sideBox, mainBox] = [await side.boundingBox(), await page.locator('#education').boundingBox()];
   expect(sideBox!.y + sideBox!.height).toBeLessThanOrEqual(mainBox!.y + 1); // stacked: the sidebar above the main column
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+// owner 2026-12-22 (named change): the sidebar's e-mail address broke inside its domain ("…@pusa / n.ac.kr"), and a skill's
+// name sat 8 to 10 px higher than its links (44 px tall boxes) in the skills table.
+test('records: the sidebar\'s e-mail address breaks after its @ only, inside the box; a skill and its links share the first baseline', async ({ page }) => {
+  for (const lang of ['ko', 'en'] as const) {
+    await page.goto(dataPath('/records/', lang), { waitUntil: 'networkidle' });
+    await settle(page);
+    for (const width of [320, 390, 734, 768, 820, 1067, 1068, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const found = await page.evaluate(() => {
+        const texts = (el: Element) => {
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const nodes: Text[] = [];
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n as Text).data.trim() !== '') nodes.push(n as Text);
+          return nodes;
+        };
+        const lineOf = (node: Text, at = 0) => { const range = document.createRange(); range.setStart(node, at); range.setEnd(node, at + 1); return range.getClientRects()[0]!; };
+        const side = document.querySelector('main .ed-side')!;
+        const address = document.querySelector('main .ed-side__links a[href^="mailto:"]')!;
+        const lines: string[] = [];
+        let last = NaN;
+        for (const node of texts(address)) for (let i = 0; i < node.data.length; i += 1) {
+          const { top } = lineOf(node, i);
+          if (Math.abs(top - last) < 4) lines[lines.length - 1] += node.data[i]!;
+          else lines.push(node.data[i]!);
+          last = top;
+        }
+        const range = document.createRange();
+        range.selectNodeContents(address);
+        return {
+          lines,
+          inside: range.getBoundingClientRect().right <= side.getBoundingClientRect().right - parseFloat(getComputedStyle(side).paddingRight) + 0.5,
+          // name and link are set in the same size, so equal text boxes are equal baselines
+          uneven: [...document.querySelectorAll('main .skills-ed tbody tr')].filter((row) => row.querySelector('td a')).flatMap((row) => {
+            const [name, link] = [texts(row.querySelector('th')!)[0]!, texts(row.querySelector('td a')!)[0]!];
+            return Math.abs(lineOf(name).bottom - lineOf(link).bottom) > 0.5 ? [name.data.trim()] : [];
+          }),
+        };
+      });
+      const at = `${dataPath('/records/', lang)} @${width}`;
+      expect(found.lines.length, at).toBeLessThanOrEqual(2);
+      if (found.lines.length === 2) expect(found.lines[0], at).toMatch(/^[^@]+@$/);
+      expect(found.inside, `${at}: the address stays in the sidebar`).toBe(true);
+      expect(found.uneven, `${at}: skills off their links' baseline`).toEqual([]);
+    }
+  }
 });
 
 // DS-8: the research index in the v5 frame — folios after the head and between the sections, a rail per section

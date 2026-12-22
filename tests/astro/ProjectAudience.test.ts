@@ -48,5 +48,8 @@ describe('ProjectAudience.astro (P1-8)', () => {
     expect(html).toMatch(/<p class="ed-body"[^>]*>연구 기여 문장입니다\.<\/p>/);
     expect(html).not.toMatch(/data-serif/);
     expect(html).not.toMatch(/bracket|lh-frame|hud-label|for-game-teams/);
+    // the page's folio line above the block already parts it from the case study: no rule of its own under that line
+    const src = readSource('src/components/projects/ProjectAudience.astro');
+    expect(src.slice(src.indexOf('<style>'))).not.toMatch(/\.audience-ed[^{]*\{[^}]*border/);
   });
 });

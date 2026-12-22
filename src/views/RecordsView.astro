@@ -104,6 +104,7 @@ const SECTION_ORDER = ['#profile', '#education', '#publications', '#projects', '
 // whitespace).
 const contents = recordJumps(lang).map((jump) => ({ ...jump, n: String(SECTION_ORDER.indexOf(jump.href) + 1).padStart(2, '0') }));
 const sidebarStats = resolveDeep(dataRecordsCopy[lang].sidebarStats, lang, facts);
+const [mailUser, mailHost] = SITE.email.split('@'); // in the narrow sidebar the address may break after its @ only
 const researcherLinks = [
   resume.researchIds?.scholar ? { label: 'Google Scholar', href: resume.researchIds.scholar } : null,
   resume.researchIds?.orcid ? { label: 'ORCID', href: resume.researchIds.orcid } : null,
@@ -134,7 +135,7 @@ const researcherLinks = [
         <p class="ed-side__h">{t(lang, 'hello.highlights')}</p>
         <StatTiles items={sidebarStats} tone="plain" />
         <ul class="ed-side__links" role="list">
-          <li><a class="ed-link" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+          <li><a class="ed-link" href={`mailto:${SITE.email}`}><span>{mailUser}@<wbr />{mailHost}</span></a></li>
           <li><a class="ed-link" href={SITE.githubUrl}>GitHub <span aria-hidden="true">↗</span></a></li>
           <li><a class="ed-link" href={SITE.daconUrl}>DACON <span aria-hidden="true">↗</span></a></li>
           {researcherLinks.map((link) => <li><a class="ed-link" href={link.href}>{link.label} <span aria-hidden="true">↗</span></a></li>)}

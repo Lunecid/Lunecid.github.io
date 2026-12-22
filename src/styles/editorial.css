@@ -757,7 +757,6 @@
 :root[data-variant="data"] .ed-side .ed-stat { padding: 12px 14px; }
 :root[data-variant="data"] .ed-side .ed-stat__v { font-size: var(--fs-ed-h2); }
 :root[data-variant="data"] .ed-side__links { display: flex; flex-direction: column; margin-top: 16px; }
-:root[data-variant="data"] .ed-side__links .ed-link { overflow-wrap: anywhere; }
 /* timelines: square black marks on a grey line */
 :root[data-variant="data"] .ed-tl { position: relative; margin-top: 24px; padding-left: 26px; }
 :root[data-variant="data"] .ed-tl::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: var(--ed-line); }
@@ -801,12 +800,20 @@
 :root[data-variant="data"] .ed-cv .ed-table tbody tr:nth-child(even) { background: var(--ed-n-50); }
 :root[data-variant="data"] .ed-cv :is(.creds-ed__group, .skills-ed__group) { padding-top: 20px; border-bottom: 2px solid var(--ed-ink); background: var(--ed-bg); }
 :root[data-variant="data"] .ed-cv :is(.creds-ed__group, .skills-ed__group) .ed-chip { letter-spacing: 0; }
+/* a skill's name and its links (44 px tall boxes) share the first baseline */
+:root[data-variant="data"] .skills-ed :is(th, td) { vertical-align: baseline; }
 
 @media (min-width: 734px) {
   :root[data-variant="data"] .rhead-ed__grid > .rhead-ed__photo { grid-column: 1 / 4; width: auto; max-width: 220px; }
   :root[data-variant="data"] .rhead-ed__grid > .rhead-ed__text { grid-column: 4 / -1; padding-top: 18px; }
   :root[data-variant="data"] .ed-cv > * { grid-column: 4 / -1; }
   :root[data-variant="data"] .ed-cv > .ed-side { grid-column: 1 / 4; grid-row: 1 / span 40; position: sticky; top: calc(var(--nav-h) + 16px); margin-bottom: 0; }
+}
+/* tablets: the rail is about 145–230 px wide; with small links and slim side padding the e-mail address stays whole up to
+   its @, where its markup lets it break */
+@media (min-width: 734px) and (max-width: 1067.98px) {
+  :root[data-variant="data"] .ed-side { padding-inline: 10px; }
+  :root[data-variant="data"] .ed-side__links .ed-link { font-size: var(--fs-label); }
 }
 @media (max-width: 733.98px) {
   :root[data-variant="data"] .rhead-ed__grid > .rhead-ed__text { order: -1; }

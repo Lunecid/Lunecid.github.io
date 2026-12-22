@@ -100,6 +100,10 @@ describe('src/styles/editorial.css (P2-1, spec §8)', () => {
     expect(decl(`${SCOPE} .ed-card:has(.hit:focus-visible)`, 'outline-offset')).toBe('8px');
   });
 
+  it('records: a skill and its links share the first baseline (the links are 44 px tall boxes)', () => {
+    expect(decl(`${SCOPE} .skills-ed :is(th, td)`, 'vertical-align')).toBe('baseline');
+  });
+
   it('gives the case-study body (article.ed-prose) a complete Markdown typography of its own; wide tables and code scroll in their own box (no read.css on general pages from Task 9)', () => {
     const selectors = rules.flatMap((r) => splitSelectors(r.selector));
     const BODY = `${SCOPE} article.ed-prose`;
