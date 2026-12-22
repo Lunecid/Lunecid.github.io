@@ -1,29 +1,28 @@
-/* LINKED ACCOUNTS row under the membership card (account-link spec §3.1, §3.5, §3.7; plan AL-10).
-   Tokens only (colour literals live in tokens.css). --acct-tint arrives as a style attribute and is a background
-   only, never a text colour. Transitions: transform and colours only; every motion has both reduce paths. */
+/* The linked accounts: a board beside the member card (account-link spec §3.1, §3.5, §3.7). Colours come from tokens;
+   --acct-tint arrives as a style attribute and is a background only, never a text colour. Transitions: transform and
+   colours only; every motion has both reduce paths. */
 
-/* No shown tile (the dark release): a zero-height frame that adds nothing to the layout. */
-.acct-row--empty { display: block; height: 0; margin: 0; padding: 0; }
-
-.acct-links { min-width: 0; margin-top: 24px; }
-@media (min-width: 1068px) { .acct-links { margin-top: 36px; } }
-.acct-links__cap { margin: 0 0 12px; }
+.acct-links__cap { font-size: var(--fs-h2); font-weight: 800; line-height: 1.15; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+.acct-links__hint { margin: .5rem 0 1.5rem; font-size: var(--fs-small); line-height: 1.5; color: var(--hud-muted); }
 
 /* The row of small character cards (owner-confirmed design board §7): one shared box per card — the art window
    128:140 inset 6px, then the text band (name, teaser) — in the same grid tracks; each game's skin (plate, window
-   edge, band, one motif, one hover effect) lives inside that box only. Lime stays on the brackets and the focus ring. */
-.acct-row {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px;
-  margin: 0; padding: 0; list-style: none;
+   edge, band, one motif, one hover effect) lives inside that box only. The card under the pointer or on screen has the
+   site's yellow frame. */
+.acct-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: 1.25rem 1rem; }
+/* one row from here on, however many accounts there are: a card alone in a second row would stretch the board beside it */
+@media (min-width: 48rem) {
+  .acct-row { --n: 3; grid-template-columns: repeat(var(--n), minmax(0, 9.5rem)); column-gap: clamp(.75rem, 1.1vw, 1rem); }
+  .acct-row:has(> :nth-child(4):not(.acct-row__item--manage)) { --n: 4; }
+  .acct-row:has(> :nth-child(5):not(.acct-row__item--manage)) { --n: 5; }
 }
-@media (max-width: 359.98px) { .acct-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 481px) { .acct-row { grid-template-columns: repeat(3, minmax(0, 140px)); gap: 20px 16px; } }
-@media (min-width: 900px) { .acct-row { grid-template-columns: repeat(6, minmax(0, 136px)); } }
+/* no account to show: nothing on the page */
+.acct-row--empty { display: none; }
 .acct-row__item { display: flex; min-width: 0; }
 .acct-row__item > .acct-tile { flex: 1 1 auto; }
 /* Without JavaScript an opened <details> spans the whole row (spec §3.1); its card face keeps the track's width. */
 .acct-row__item:has(> details[open]) { grid-column: 1 / -1; }
-.acct-row__item:has(> details[open]) .acct-tile__face { max-width: 140px; }
+.acct-row__item:has(> details[open]) .acct-tile__face { max-width: 9rem; }
 
 .acct-tile { min-width: 0; }
 .acct-tile__sum {
@@ -33,7 +32,6 @@
 details.acct-tile[open] > .acct-tile__sum { height: auto; }
 .acct-tile__sum::-webkit-details-marker { display: none; }
 .acct-tile__sum::marker { content: ""; }
-.acct-tile__sum:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 /* the card box: the skin layer under everything, the art window, the text band */
 .acct-tile__face {
@@ -43,7 +41,7 @@ details.acct-tile[open] > .acct-tile__sum { height: auto; }
 .acct-tile__skin { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--hud-panel); }
 .acct-tile__skin::before, .acct-tile__skin::after { content: ""; position: absolute; pointer-events: none; }
 
-/* the art window: a tinted plate (1px line) under the brackets; the art fills it, or the glyph alone without art */
+/* the art window: a tinted plate (1px line); the art fills it, or the glyph alone without art */
 .acct-tile__frame {
   position: relative; display: grid; place-items: center;
   margin: 6px 6px 0; aspect-ratio: 128 / 140;
@@ -58,19 +56,12 @@ details.acct-tile[open] > .acct-tile__sum { height: auto; }
   object-fit: cover; object-position: 50% 0;
   transition: transform var(--dur-hover) var(--ease-out);
 }
-.acct-tile__corners { position: absolute; inset: 0; z-index: 3; pointer-events: none; transition: transform var(--dur-hover) var(--ease-out); }
-.acct-tile__corners::before, .acct-tile__corners::after {
-  content: ""; position: absolute; width: var(--bracket-sm); height: var(--bracket-sm);
-  border: 2px solid var(--hud-line-strong); transition: border-color var(--dur-hover) linear;
-}
-.acct-tile__corners::before { left: -2px; top: -2px; border-right: 0; border-bottom: 0; }
-.acct-tile__corners::after { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
 .acct-tile__glyph {
   position: relative; z-index: 2;
   font: 700 var(--fs-sub)/1 var(--font-mono); letter-spacing: .04em; color: var(--hud-text);
   transition: transform var(--dur-hover) var(--ease-out);
 }
-/* with art the glyph is a small corner label (bottom left: the brackets hold top left and bottom right) */
+/* with art the glyph is a small corner label */
 .acct-tile__glyph--corner {
   position: absolute; left: 4px; bottom: 4px; padding: 1px 4px;
   font-size: var(--fs-min); letter-spacing: .02em; background: var(--hud-bg); transition: none;
@@ -79,7 +70,7 @@ details.acct-tile[open] > .acct-tile__sum { height: auto; }
 .acct-tile__text { position: relative; display: grid; align-content: start; gap: 2px; min-width: 0; margin-top: 6px; padding: 8px 9px 11px; }
 .acct-tile__name {
   justify-self: start; max-width: 100%; font: 700 var(--fs-label)/1.35 var(--font-sans); color: var(--hud-text);
-  overflow-wrap: anywhere; transition: color var(--dur-hover) linear, background-color var(--dur-hover) linear;
+  overflow-wrap: anywhere; text-wrap: balance; transition: color var(--dur-hover) linear, background-color var(--dur-hover) linear;
 }
 .acct-tile__teaser { font: 600 var(--fs-label)/1.3 var(--font-mono); letter-spacing: 0; color: var(--hud-text); overflow-wrap: normal; } /* breaks only at spaces and the <wbr> before a dot */
 /* Korean text never sits in a mono face (these are lang="en"; the rule guards a future Korean value) */
@@ -163,16 +154,14 @@ details.acct-tile[open] > .acct-tile__sum { height: auto; }
 }
 .acct-tile__face[data-skin="steam"] .acct-tile__name { color: var(--skin-st-text); }
 
-/* Owner mode: a status tile that is not on the visitors' row (unlinked, error, stale) has dotted brackets and its
-   state word; only the aria-hidden glyph dims. Before the hover/focus/current rules, which keep their accent. */
-.acct-tile[data-off] .acct-tile__corners::before, .acct-tile[data-off] .acct-tile__corners::after { border-style: dotted; border-color: var(--hud-line); }
+/* Owner mode: a status tile that is not on the visitors' row (unlinked, error, stale) has a dotted frame and its state
+   word; only the aria-hidden glyph dims. Before the hover and current rules, whose frame wins. */
+.acct-tile[data-off] .acct-tile__face { outline: 1px dotted var(--hud-line); }
 .acct-tile[data-off] .acct-tile__glyph { color: var(--hud-muted); }
 .acct-tile__state { font: 600 var(--fs-label)/1.35 var(--font-sans); color: var(--hud-text); overflow-wrap: anywhere; }
 
-/* on = keyboard focus, and inside (hover: hover) the mouse: the brackets open in accent, the art (or glyph) lifts 2px,
-   then each skin's own effect */
-.acct-tile__sum:focus-visible .acct-tile__corners { transform: scale(1.06); }
-.acct-tile__sum:focus-visible .acct-tile__corners::before, .acct-tile__sum:focus-visible .acct-tile__corners::after { border-color: var(--accent); }
+/* on = keyboard focus, and inside (hover: hover) the mouse: the art (or glyph) lifts 2px, then each skin's own effect;
+   under the mouse, and while its account is on screen, a card has the yellow frame */
 .acct-tile__sum:focus-visible :is(.acct-tile__glyph:not(.acct-tile__glyph--corner), .acct-tile__art) { transform: translateY(-2px); }
 .acct-tile__sum:focus-visible [data-skin="zzz"] .acct-tile__name { color: var(--skin-zzz-field); background-color: var(--skin-zzz-pill); }
 .acct-tile__sum:focus-visible [data-skin="zzz"] .acct-tile__skin::before { transform: translate(3px, 3px); }
@@ -183,8 +172,7 @@ details.acct-tile[open] > .acct-tile__sum { height: auto; }
 .acct-tile__sum:focus-visible [data-skin="tft"] .acct-tile__skin::before { transform: translate(9px, 5.196px); }
 .acct-tile__sum:focus-visible [data-skin="steam"] .acct-tile__text::before { transform: scaleX(1); }
 @media (hover: hover) {
-  .acct-tile__sum:hover .acct-tile__corners { transform: scale(1.06); }
-  .acct-tile__sum:hover .acct-tile__corners::before, .acct-tile__sum:hover .acct-tile__corners::after { border-color: var(--accent); }
+  .acct-tile__sum:hover .acct-tile__face { outline: 3px solid var(--accent); outline-offset: 2px; }
   .acct-tile__sum:hover :is(.acct-tile__glyph:not(.acct-tile__glyph--corner), .acct-tile__art) { transform: translateY(-2px); }
   .acct-tile__sum:hover [data-skin="zzz"] .acct-tile__name { color: var(--skin-zzz-field); background-color: var(--skin-zzz-pill); }
   .acct-tile__sum:hover [data-skin="zzz"] .acct-tile__skin::before { transform: translate(3px, 3px); }
@@ -195,17 +183,16 @@ details.acct-tile[open] > .acct-tile__sum { height: auto; }
   .acct-tile__sum:hover [data-skin="tft"] .acct-tile__skin::before { transform: translate(9px, 5.196px); }
   .acct-tile__sum:hover [data-skin="steam"] .acct-tile__text::before { transform: scaleX(1); }
 }
-.acct-tile__sum:active .acct-tile__corners::before, .acct-tile__sum:active .acct-tile__corners::after { border-color: var(--accent-hover); }
-.acct-tile[open] .acct-tile__corners::before, .acct-tile[open] .acct-tile__corners::after { border-color: var(--accent); }
+.acct-tile__sum:active .acct-tile__face, .acct-tile[open] .acct-tile__face, .acct-tile[data-current] .acct-tile__face { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* reduced motion (both paths): colour only — no scale, shift, turn or slide; the Steam line keeps its resting length */
 @media (prefers-reduced-motion: reduce) {
-  .acct-tile__sum :is(.acct-tile__corners, .acct-tile__glyph, .acct-tile__art) { transform: none !important; transition: none; }
+  .acct-tile__sum :is(.acct-tile__glyph, .acct-tile__art) { transform: none !important; transition: none; }
   .acct-tile__sum .acct-tile__skin::before, .acct-tile__sum .acct-tile__skin::after, .acct-tile__sum .acct-tile__name::before { transform: none !important; transition: none; }
   .acct-tile__sum [data-skin="genshin"] .acct-tile__skin::after { transform: rotate(45deg) !important; }
   .acct-tile__sum [data-skin="steam"] .acct-tile__text::before { transform: scaleX(.35) !important; transition: none; }
 }
-:root[data-motion="reduce"] .acct-tile__sum :is(.acct-tile__corners, .acct-tile__glyph, .acct-tile__art) { transform: none !important; transition: none; }
+:root[data-motion="reduce"] .acct-tile__sum :is(.acct-tile__glyph, .acct-tile__art) { transform: none !important; transition: none; }
 :root[data-motion="reduce"] .acct-tile__sum .acct-tile__skin::before, :root[data-motion="reduce"] .acct-tile__sum .acct-tile__skin::after, :root[data-motion="reduce"] .acct-tile__sum .acct-tile__name::before { transform: none !important; transition: none; }
 :root[data-motion="reduce"] .acct-tile__sum [data-skin="genshin"] .acct-tile__skin::after { transform: rotate(45deg) !important; }
 :root[data-motion="reduce"] .acct-tile__sum [data-skin="steam"] .acct-tile__text::before { transform: scaleX(.35) !important; transition: none; }
@@ -254,8 +241,6 @@ button.acct-tile {
   appearance: none; width: 100%; margin: 0; padding: 0; border: 0; background: none;
   font: inherit; text-align: start;
 }
-/* the tile of the account on screen while the dialog is open */
-.acct-tile[data-current] .acct-tile__corners::before, .acct-tile[data-current] .acct-tile__corners::after { border-color: var(--accent); }
 
 /* Owner mode: the "연동 관리" text button ends the row (a 44px target over two columns); while a run is tracked and the
    dialog is closed it carries a static chip (spec §4.6). Inside another page only the framed line shows. */
@@ -267,7 +252,6 @@ button.acct-tile {
   text-align: start; cursor: pointer; transition: color var(--dur-hover) linear;
 }
 .acct-manage:lang(ko), .acct-manage__chip { font-family: var(--font-sans); letter-spacing: 0; }
-.acct-manage:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 @media (hover: hover) {
   .acct-manage:hover { color: var(--accent-hover); }
 }
@@ -307,10 +291,10 @@ button.acct-tile {
   display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px;
   padding: 12px 12px 12px 20px; border-bottom: 1px solid var(--hud-line); background: var(--hud-panel);
 }
-/* the head's bracket line: a second-highlight segment on the head's lower edge (decoration, not a control), drawn from
+/* the head's accent line: a second-highlight segment on the head's lower edge (decoration, not a control), drawn from
    the left on open */
 .acct-dlg__rule {
-  position: absolute; left: 0; bottom: -1px; width: calc(var(--bracket) * 2); height: 2px;
+  position: absolute; left: 0; bottom: -1px; width: 3rem; height: 2px;
   background: var(--hl2); transform-origin: left center; pointer-events: none;
 }
 .acct-dlg[data-state="open"] .acct-dlg__rule { animation-name: acct-rule; animation-timing-function: var(--ease-out); animation-fill-mode: both; }
@@ -329,7 +313,6 @@ button.acct-tile {
 }
 .acct-dlg__nav { padding: 0; font-size: var(--fs-sub); }
 .acct-dlg__close-x { font-size: var(--fs-sub); line-height: 1; }
-.acct-dlg__nav:focus-visible, .acct-dlg__close:focus-visible, .acct-dlg__guard-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) {
   .acct-dlg__nav:hover, .acct-dlg__close:hover, .acct-dlg__guard-btn:hover { border-color: var(--accent); color: var(--accent); }
 }
@@ -338,8 +321,8 @@ button.acct-tile {
 .acct-dlg__guard { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
 .acct-dlg__guard > p { flex: 1 0 100%; margin: 0; font: 600 var(--fs-small)/1.5 var(--font-sans); color: var(--hud-strong); }
 .acct-dlg__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; }
-.acct-dlg__body:focus { outline: none; }
-.acct-dlg__body:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* it scrolls, so the ring lies inside its edge */
+html:root .acct-dlg__body:focus-visible { outline-offset: -3px; }
 
 /* the card region: the incoming card and, during a switch, the outgoing copy share one grid cell (cross-fade) */
 .acct-dlg__cards { display: grid; min-width: 0; }
@@ -354,17 +337,10 @@ button.acct-tile {
 .acct-dlg[data-state="open"] [data-tl="rise"] { animation-name: acct-rise; animation-timing-function: var(--ease-out); animation-fill-mode: both; }
 .acct-dlg[data-state="open"] [data-tl="fade"] { animation-name: acct-fade; animation-timing-function: linear; animation-fill-mode: both; }
 
-/* the ghost frame (aria-hidden, no text): four corner brackets that only translate, and a frame line that
-   translates and scales (it has no text, so a non-uniform scale is fine); the transforms and their transitions are
-   set from TL in AccountLinks.tsx */
+/* the ghost frame (aria-hidden, no text, so a non-uniform scale is fine): a line that flies between the tile and the
+   panel; its transform and transition are set from TL in AccountLinks.tsx */
 .acct-dlg__ghost { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; }
-.acct-dlg__ghost-line, .acct-dlg__ghost-corner { position: absolute; left: 0; top: 0; box-sizing: border-box; transform-origin: 0 0; will-change: transform; }
-.acct-dlg__ghost-line { border: 1px solid var(--hud-line-strong); }
-.acct-dlg__ghost-corner { width: var(--bracket-sm); height: var(--bracket-sm); border: 2px solid var(--accent); }
-.acct-dlg__ghost-corner--tl { border-right: 0; border-bottom: 0; }
-.acct-dlg__ghost-corner--tr { border-left: 0; border-bottom: 0; }
-.acct-dlg__ghost-corner--bl { border-right: 0; border-top: 0; }
-.acct-dlg__ghost-corner--br { border-left: 0; border-top: 0; }
+.acct-dlg__ghost-line { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2px solid var(--accent); transform-origin: 0 0; }
 
 @keyframes acct-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes acct-fade { from { opacity: 0; } to { opacity: 1; } }

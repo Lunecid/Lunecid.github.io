@@ -1,62 +1,25 @@
 ---
-/**
- * Player Log first row (#membership): the ZZZ-style membership card beside the favourite-character tiles. When the
- * art for a tile is missing (D-1) the site-achievement progress panel takes the free space: alone when there are no
- * tiles, under the tiles when only some exist. With all three tiles the row is card + tiles, as in the mockup.
- * Slot `accounts` (account-link AL-10): the LINKED ACCOUNTS row, inside the HUD container after the card grid, so its
- * tiles share the card column's left edge at every width. Empty slot → the container holds only the grid.
- */
-import MembershipCard from './MembershipCard.astro';
-import FavoriteTiles from './FavoriteTiles.astro';
-import AchievementMeter from './AchievementMeter.astro';
+// #membership: the member card, and beside it the owner's linked accounts (the island in the "accounts" slot). With no
+// account to show the island is missing or draws its empty row, and the card takes the whole width.
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
-import type { AchievementDef } from '../../lib/achievements';
-import type { FavoriteTile } from '../../lib/favorites';
+import MembershipCard from './MembershipCard.astro';
 
 interface Props {
   lang: Lang;
-  membership: { fields: { label: string; value: string }[]; sticker: string; memberSince: string };
-  tiles: FavoriteTile[];
-  /** Every favourite character (the tile count a full row has). */
-  tileSlots: number;
-  achievements: AchievementDef[];
+  card: { fields: { label: string; value: string }[]; sticker: string; memberSince: string };
 }
-const { lang, membership, tiles, tileSlots, achievements } = Astro.props;
-const showMeter = tiles.length < tileSlots;
+const { lang, card } = Astro.props;
 ---
-<section id="membership" class:list={['pl-intro', 'hud-grid', { 'pl-intro--meter': showMeter }]} aria-label={t(lang, 'section.membershipCard.title')}>
-  <div class="container container--hud">
-    <div class="pl-intro__grid">
-      <MembershipCard
-        headingLevel={2}
-        fields={membership.fields}
-        sticker={membership.sticker}
-        memberSince={membership.memberSince}
-        photoAlt={t(lang, 'card.photoAlt')}
-      />
-      <div class="pl-intro__side">
-        <FavoriteTiles lang={lang} tiles={tiles} />
-        {showMeter && <AchievementMeter lang={lang} defs={achievements} />}
-      </div>
-    </div>
-    <slot name="accounts" />
-  </div>
+<section id="membership" class="wrap sec memb" aria-label={t(lang, 'section.membershipCard.title')}>
+  <MembershipCard headingLevel={2} fields={card.fields} sticker={card.sticker} memberSince={card.memberSince} photoAlt={t(lang, 'card.photoAlt')} />
+  <slot name="accounts" />
 </section>
 
 <style>
-  .pl-intro { padding-block: var(--section-pad-y); }
-  .pl-intro__grid { display: grid; gap: 24px; }
-  .pl-intro__side { display: grid; gap: 24px; min-width: 0; }
-  /* F-009: 734–1067 stack/centre so a side-by-side void is never left (no placeholder panel, D-13). */
-  @media (min-width: 734px) and (max-width: 1067.98px) {
-    .pl-intro__grid { justify-items: center; }
-    .pl-intro__side { width: 100%; max-width: 780px; }
-    .pl-intro__side :global(.fav-tiles) { justify-items: stretch; }
-  }
-  @media (min-width: 1068px) {
-    .pl-intro__grid { grid-template-columns: minmax(0, 440px) 1fr; gap: 36px; align-items: center; }
-    /* the progress panel matches the card's height instead of floating in the middle of an empty column */
-    .pl-intro--meter .pl-intro__side { align-self: stretch; }
-  }
+  .memb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  @media (min-width: 70rem) { .memb:has(.acct-links) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
+  /* five accounts: their names need the width, so the two stand side by side later */
+  @media (max-width: 79.99rem) { .memb:has(.acct-row > :nth-child(5):not(.acct-row__item--manage)) { grid-template-columns: minmax(0, 1fr); } }
+  @media (min-width: 80rem) { .memb:has(.acct-row > :nth-child(5):not(.acct-row__item--manage)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); } }
 </style>

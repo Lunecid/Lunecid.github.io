@@ -76,8 +76,11 @@ async function tilesFor(lang: Lang, opts: { feeds?: boolean } = {}): Promise<Acc
 
 async function ssr(lang: Lang, tiles?: AccountTile[]): Promise<string> {
   const list = tiles ?? (await tilesFor(lang));
-  return renderToString(<AccountLinks lang={lang} tiles={list} labels={accountLinksLabels(lang)} relay={null} steamButton={false} />);
+  return renderToString(<AccountLinks lang={lang} tiles={list} labels={accountLinksLabels(lang)} hint={HINT} relay={null} steamButton={false} />);
 }
+
+/** The line under the title (copy/player-log.ts). */
+const HINT = '카드를 누르면 계정 정보를 볼 수 있습니다.';
 
 const parse = (html: string): Document => new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, 'text/html');
 
@@ -139,8 +142,7 @@ describe('AccountLinks SSR (<details> tiles, no JavaScript needed)', () => {
       expect(img?.getAttribute('src')).toBe(tile.art?.src);
       // AVIF first inside a <picture>, the WebP <img> the fallback
       expect(frame?.querySelector('picture > source[type="image/avif"]')?.getAttribute('srcset')).toBe(tile.art?.avifSrcSet);
-      // the brackets sit over the art; the glyph is a small corner label
-      expect(frame?.querySelector('.acct-tile__corners')).not.toBeNull();
+      // over the art only the glyph, as a small corner label
       expect(frame?.querySelector('.acct-tile__glyph')?.classList.contains('acct-tile__glyph--corner')).toBe(true);
       // the name is visible text outside the aria-hidden frame and names the tile
       const name = s.querySelector('.acct-tile__text > .acct-tile__name');
@@ -155,7 +157,7 @@ describe('AccountLinks SSR (<details> tiles, no JavaScript needed)', () => {
     host.innerHTML = await ssr('ko', tiles);
     let root: Root | undefined;
     await act(async () => {
-      root = hydrateRoot(host, <AccountLinks lang="ko" tiles={tiles} labels={accountLinksLabels('ko')} relay={null} steamButton={false} />);
+      root = hydrateRoot(host, <AccountLinks lang="ko" tiles={tiles} labels={accountLinksLabels('ko')} hint={HINT} relay={null} steamButton={false} />);
     });
     const buttons = [...host.querySelectorAll<HTMLButtonElement>('ul.acct-row > li > button.acct-tile')];
     expect(buttons).toHaveLength(5);
@@ -242,12 +244,13 @@ describe('AccountLinks SSR (<details> tiles, no JavaScript needed)', () => {
     expect(html).toContain('style="--acct-tint:var(--acct-tint-steam)"');
   });
 
-  it('the caption: mono LINKED ACCOUNTS (lang="en") with the Korean name on ko pages, English only on en pages', async () => {
-    const ko = parse(await ssr('ko')).querySelector('.acct-links__cap');
-    expect(ko?.querySelector('[lang="en"]')?.textContent).toBe('LINKED ACCOUNTS');
-    expect(ko?.textContent).toContain('연동 계정');
-    const en = parse(await ssr('en')).querySelector('.acct-links__cap');
-    expect(en?.textContent).toBe('LINKED ACCOUNTS');
+  it('a dark board with a real heading, one line that says the cards can be pressed, then the row', async () => {
+    const board = parse(await ssr('ko')).querySelector('.acct-links.board.board--right');
+    expect([...(board?.children ?? [])].slice(0, 3).map((el) => `${el.tagName} ${el.className}`)).toEqual(['H2 acct-links__cap', 'P acct-links__hint', 'UL acct-row']);
+    expect(board?.querySelector('h2')?.textContent).toBe('연동 계정');
+    expect(board?.querySelector('.acct-links__hint')?.textContent).toBe(HINT);
+    // the caption is whatever the page passes, once: no second caption in another language
+    expect(parse(await ssr('en')).querySelector('h2')?.textContent).toBe(accountLinksLabels('en').caption);
   });
 
   it('zero shown tiles → exactly the empty frame, no caption (unlinked, error, stale or no tile at all)', async () => {
@@ -282,7 +285,7 @@ describe('AccountLinks SSR (<details> tiles, no JavaScript needed)', () => {
     const errors: unknown[] = [];
     const consoleError = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => errors.push(args));
     await act(async () => {
-      hydrateRoot(host, <AccountLinks lang="ko" tiles={tiles} labels={accountLinksLabels('ko')} relay={null} steamButton={false} />, {
+      hydrateRoot(host, <AccountLinks lang="ko" tiles={tiles} labels={accountLinksLabels('ko')} hint={HINT} relay={null} steamButton={false} />, {
         onRecoverableError: (e) => errors.push(e),
       });
     });
@@ -338,7 +341,7 @@ describe('AccountLinks dialog shell (after mount)', () => {
     hosts.push(host);
     await before?.(host);
     await act(async () => {
-      hydrateRoot(host, <AccountLinks lang={lang} tiles={tiles} labels={accountLinksLabels(lang)} relay={null} steamButton={false} />);
+      hydrateRoot(host, <AccountLinks lang={lang} tiles={tiles} labels={accountLinksLabels(lang)} hint={HINT} relay={null} steamButton={false} />);
     });
     return host;
   }
@@ -606,7 +609,7 @@ describe('AccountLinks card, timeline, reduced motion and stale removal', () => 
     document.body.append(host);
     hosts.push(host);
     await act(async () => {
-      hydrateRoot(host, <AccountLinks lang={lang} tiles={tiles} labels={accountLinksLabels(lang)} relay={null} steamButton={false} />);
+      hydrateRoot(host, <AccountLinks lang={lang} tiles={tiles} labels={accountLinksLabels(lang)} hint={HINT} relay={null} steamButton={false} />);
     });
     return host;
   }
@@ -753,7 +756,7 @@ describe('AccountLinks card, timeline, reduced motion and stale removal', () => 
     expect(dds(host)[0]?.textContent).toBe('55');
   });
 
-  it('full motion: an aria-hidden ghost frame (four corner brackets + the frame line) runs on open and on close', async () => {
+  it('full motion: an aria-hidden ghost frame (one line) runs on open and on close', async () => {
     const host = await hydrate('ko');
     await act(async () => {
       buttons(host)[4]?.click();
@@ -761,8 +764,7 @@ describe('AccountLinks card, timeline, reduced motion and stale removal', () => 
     await wait(40);
     const ghost = dialogOf(host).querySelector('.acct-dlg__ghost');
     expect(ghost?.getAttribute('aria-hidden')).toBe('true');
-    expect(ghost?.querySelectorAll('.acct-dlg__ghost-corner')).toHaveLength(4);
-    expect(ghost?.querySelectorAll('.acct-dlg__ghost-line')).toHaveLength(1);
+    expect([...(ghost?.children ?? [])].map((el) => el.className)).toEqual(['acct-dlg__ghost-line']);
     expect(ghost?.textContent).toBe('');
     await wait(TL.dialog[1] + 80);
     expect(dialogOf(host).querySelector('.acct-dlg__ghost')).toBeNull();
@@ -964,7 +966,7 @@ describe('AccountLinks owner mode (?manage)', () => {
     hosts.push(host);
     const relay = o.relay === undefined ? RELAY : o.relay;
     await act(async () => {
-      roots.push(hydrateRoot(host, <AccountLinks lang={lang} tiles={tiles} labels={accountLinksLabels(lang)} relay={relay} steamButton={false} />));
+      roots.push(hydrateRoot(host, <AccountLinks lang={lang} tiles={tiles} labels={accountLinksLabels(lang)} hint={HINT} relay={relay} steamButton={false} />));
     });
     return host;
   }
@@ -1381,7 +1383,7 @@ describe('AccountLinks owner mode (?manage)', () => {
   });
 
   it('client:idle is the island\'s directive on the player log, never client:visible', () => {
-    const view = readFileSync(join(process.cwd(), 'src/views/PlayerLogView.astro'), 'utf8');
+    const view = readFileSync(join(process.cwd(), 'src/views/game/PlayerLogView.astro'), 'utf8');
     const tags = view.match(/<AccountLinks\b[^>]*>/g) ?? [];
     expect(tags).toHaveLength(1);
     expect(tags[0]).toContain(' client:idle ');

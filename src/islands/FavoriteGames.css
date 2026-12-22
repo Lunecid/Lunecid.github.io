@@ -1,240 +1,122 @@
-/* FavoriteGames island — BEM blocks fg, fg-acct (owner: Task 24a). */
-.fg {
-  position: relative; overflow: hidden; border: 1px solid var(--hud-frame); color: var(--hud-text);
-  container-type: inline-size;
-  --gap: calc((100vw - 100cqw) / 2);
+/* FavoriteGames island: a game library on the street. The section around it (FavoriteStage.astro) is the positioned box
+   and holds the street's light. A phone has the strip of games, the art with the row of characters at its foot, then the
+   words; from 48rem on the words stand left of the art, and from 70rem on the games are a column of rows and the art
+   takes the whole height of the section. */
+.fg { display: grid; grid-template-columns: minmax(0, 1fr); padding-inline: var(--edge); }
+
+/* ── the games ── */
+.fg__list { position: relative; display: flex; gap: 1rem; margin-inline: calc(-1 * var(--gutter)); padding: 3px var(--gutter) .75rem; overflow-x: auto; scrollbar-width: none; }
+.fg__tab { display: grid; flex: 0 0 auto; min-width: 5rem; align-content: start; gap: .6rem; padding: 0; border: 0; background: none; font: 600 var(--fs-label)/1.35 var(--font-sans); text-align: left; color: var(--hud-text); cursor: pointer; }
+.fg__icon { width: 4rem; height: 4rem; object-fit: cover; background: var(--gp-k2); outline: 1px solid var(--hud-divider); }
+.fg__tab[aria-selected="true"] { font-weight: 700; color: var(--hud-strong); }
+.fg__tab[aria-selected="true"] .fg__icon { outline: 3px solid var(--accent); }
+
+/* ── the picked game's words ── */
+.fg__games { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 2.5rem; order: 3; margin-top: 2rem; }
+@media screen {
+  html.js .fg__game { grid-area: 1 / 1 / auto / -1; }
+  html.js .fg__game[data-on="false"] { visibility: hidden; }
 }
-.fg__tints { position: absolute; inset: 0; pointer-events: none; }
-.fg__tint { position: absolute; inset: 0; opacity: 0; transition: opacity var(--dur-enter) var(--ease-out); }
-.fg__tint[data-on="true"] { opacity: 1; }
-.fg__tint--remielle { background: radial-gradient(60% 70% at 72% 45%, var(--tint-remielle), transparent 70%); }
-.fg__tint--eula { background: radial-gradient(60% 70% at 72% 45%, var(--tint-eula), transparent 70%); }
-.fg__tint--mona { background: radial-gradient(60% 70% at 72% 45%, var(--tint-mona), transparent 70%); }
-.fg__tint--ezreal { background: radial-gradient(60% 70% at 72% 45%, var(--tint-ezreal), transparent 70%); }
-.fg__tint--pengu { background: radial-gradient(60% 70% at 72% 45%, var(--tint-pengu), transparent 70%); }
-/* a team's colours for a game with no character (football-manager: the owner's team, red and white kit stripes, no
-   crest or logo, owner 2026-10-10): the same glow, over faint stripes that fade out before the copy on the left */
-.fg__tint--red-white {
-  background:
-    radial-gradient(60% 70% at 72% 45%, var(--tint-red-white), transparent 70%),
-    repeating-linear-gradient(90deg, var(--tint-red-white-stripe) 0 22px, var(--tint-white-stripe) 22px 44px);
-  -webkit-mask-image: linear-gradient(90deg, transparent 35%, var(--hud-bg) 75%);
-  mask-image: linear-gradient(90deg, transparent 35%, var(--hud-bg) 75%);
+.fg__name { font-size: clamp(2.125rem, 1.4rem + 2.4vw, 3.375rem); font-weight: 800; line-height: 1.2; letter-spacing: var(--ls-title); color: var(--hud-strong); text-wrap: balance; }
+.fg__from { margin-top: .5rem; font-weight: 500; color: var(--hud-muted); }
+.fg__why { max-width: var(--measure); margin-top: 1.25rem; }
+.fg__facts { display: grid; grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr); gap: .45rem 1rem; margin-top: 1.35rem; font-size: var(--fs-small); line-height: 1.5; }
+.fg__facts div { display: contents; }
+.fg__facts dt { color: var(--hud-muted); }
+.fg__facts dd { font-weight: 700; color: var(--hud-strong); }
+
+/* ── who stands in the light; every edge the picture itself cuts fades out ── */
+.fg__arts { position: relative; order: 1; height: 27rem; margin-inline: calc(-1 * var(--gutter)); pointer-events: none; }
+.fg__art { position: absolute; inset: 0; opacity: 0; transition: opacity var(--dur-exit) var(--ease-in); }
+.fg__art[data-who] { --rise: linear-gradient(transparent, black 12%, black 64%, transparent 94%); -webkit-mask-image: var(--rise); mask-image: var(--rise); }
+.fg__art[data-on="true"] { opacity: 1; animation: fg-in var(--dur-enter) var(--ease-out); }
+.fg__art img { width: 100%; height: 100%; object-fit: cover; object-position: var(--at); }
+.fg__art[data-who="remielle"] { --at: 60% 50%; }
+.fg__art[data-who="eula"] { --at: 56% 50%; }
+.fg__art[data-who="mona"] { --at: 58% 50%; }
+.fg__art[data-who="ezreal"] { --at: 48% 50%; }
+.fg__art[data-who="pengu"] img { height: 88%; object-fit: contain; }
+/* a sign hangs in the street, whose lights are low behind it; the dark ends inside the stage */
+.fg__art--sign { display: grid; place-items: center; background: radial-gradient(closest-side, var(--gp-k0) 45%, transparent); }
+.fg__art--sign img { width: 15rem; height: 15rem; object-fit: contain; }
+
+/* ── the owner's favourite characters ── */
+.fg__cast { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .6rem; order: 2; margin-top: -3.25rem; }
+.fg__cast-t { flex: 1 0 100%; font-size: var(--fs-meta); font-weight: 600; color: var(--hud-text); }
+.fg__who { display: grid; gap: .35rem; padding: 0; border: 0; background: none; font: 600 var(--fs-meta)/1.35 var(--font-sans); text-align: center; color: var(--hud-text); cursor: pointer; }
+.fg__who:disabled { color: var(--hud-text); cursor: default; }
+/* a close-up of the art: --zoom times the small picture's width, held at the face (--x, --y of the art) */
+.fg__face { position: relative; display: block; width: 5rem; aspect-ratio: 1; overflow: hidden; background: var(--gp-k2); outline: 1px solid var(--hud-line); }
+.fg__face img { position: absolute; left: calc(50% - var(--zoom) * var(--x)); top: calc(50% - var(--zoom) * var(--y)); width: calc(var(--zoom) * 100%); max-width: none; height: auto; }
+.fg__face[data-who="remielle"] { --zoom: 4.6; --x: 58.5%; --y: 20%; }
+.fg__face[data-who="eula"] { --zoom: 3.1; --x: 56.5%; --y: 18%; }
+.fg__face[data-who="mona"] { --zoom: 2.7; --x: 60%; --y: 18%; }
+.fg__who[aria-pressed="true"] { color: var(--hud-strong); }
+.fg__who[aria-pressed="true"] .fg__face { outline: 3px solid var(--accent); }
+
+.fg__credit { position: relative; order: 4; margin-top: 1.75rem; font-size: var(--fs-min); line-height: 1.5; color: var(--hud-muted); }
+.fg__credit-part { display: inline-block; }
+
+/* From here on the words stand left of the art. --words is the line where they end: the art comes in from there, and the
+   street behind (FavoriteStage.astro) is dim before it, so no light runs under a word. */
+@media (min-width: 48rem) {
+  .favstage { --words: calc(var(--edge) + 20rem); }
+  .fg { grid-template: auto 1fr auto auto / minmax(0, 20rem) 1fr; }
+  .fg__list { grid-area: 1 / 1 / auto / 3; }
+  .fg__games { grid-area: 2 / 1; margin-top: 1.5rem; }
+  .fg__arts { grid-area: 2 / 1 / 5 / 3; height: 100%; margin: 0 calc(-1 * var(--edge)) 0 19rem; }
+  .fg__art[data-who] { --side: linear-gradient(90deg, transparent, color-mix(in srgb, black 10%, transparent) 2rem, color-mix(in srgb, black 50%, transparent) 5.5rem, black 10rem); --rise: linear-gradient(transparent, black 14%, black 78%, transparent); -webkit-mask-image: var(--side), var(--rise); mask-image: var(--side), var(--rise); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .fg__cast { grid-area: 3 / 1; margin-top: 2rem; }
+  /* over the foot of the art */
+  .fg__credit { grid-area: 4 / 1 / auto / 3; justify-self: end; padding: .35rem .6rem; background: var(--gp-veil-1); text-align: right; }
 }
 
-.fg__layout { position: relative; display: grid; grid-template-areas: "top" "list" "stage" "credit"; gap: 16px; padding: 20px var(--gutter) 16px; }
-.fg__top { grid-area: top; }
-.fg__list { grid-area: list; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.fg__tab {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: var(--tap);
-  padding: 10px 12px; text-align: left; cursor: pointer;
-  background: var(--hud-panel-75); border: 1px solid var(--hud-line); color: var(--hud-muted);
-  transition: border-color var(--dur-hover) linear, color var(--dur-hover) linear, transform var(--dur-press) var(--ease-out);
+@media (min-width: 70rem) {
+  .favstage { --gap: clamp(2.5rem, 4vw, 4.5rem); --words: calc(var(--edge) + 41rem + var(--gap)); }
+  .fg { grid-template: 1fr auto auto / 18rem minmax(0, 23rem) 1fr; column-gap: var(--gap); }
+  .fg__list { grid-area: 1 / 1 / 3 / auto; display: grid; grid-auto-rows: 1fr; gap: 0; margin: 0; padding: 0; overflow: visible; }
+  .fg__tab { grid-template-columns: 2.75rem minmax(0, 1fr); align-content: center; align-items: center; gap: .9rem; width: 100%; min-height: 3.6rem; padding: .4rem .75rem; border-top: 1px solid var(--hud-divider); font-size: var(--fs-small); }
+  .fg__tab:last-child { border-bottom: 1px solid var(--hud-divider); }
+  .fg__icon { width: 2.75rem; height: 2.75rem; }
+  .fg__tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+  .fg__tab[aria-selected="true"] .fg__icon { outline: 0; }
+  .fg__games { grid-area: 1 / 2; margin-top: 0; }
+  .fg__arts { position: absolute; inset: 0 0 0 calc(var(--words) - 1rem); height: auto; margin: 0; }
+  .fg__art--sign img { width: min(21rem, 80%); height: auto; }
+  .fg__cast { grid-area: 2 / 2; }
+  .fg__face { width: 6.5rem; }
+  .fg__credit { grid-area: 3 / 2 / auto / 4; }
 }
-.fg__tab b { font-size: 15px; font-weight: 700; color: var(--hud-text); }
-.fg__tab small { font: 600 12px/1.4 var(--font-mono); letter-spacing: .1em; }
-.fg__tab small:lang(ko) { font-family: var(--font-sans); letter-spacing: 0; }
+
 @media (hover: hover) {
-  .fg__tab:hover:not([aria-disabled="true"]) { border-color: var(--accent); }
+  .fg__tab[aria-selected="false"]:hover, .fg__who:enabled[aria-pressed="false"]:hover { color: var(--hud-strong); }
+  .fg__tab[aria-selected="false"]:hover .fg__icon, .fg__who:enabled[aria-pressed="false"]:hover .fg__face { outline: 3px solid var(--hud-line-strong); }
 }
-.fg__tab:active:not([aria-disabled="true"]) { transform: scale(.96); }
-.fg__tab[aria-selected="true"] { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-wash-16), var(--hud-panel-75)); }
-.fg__tab[aria-selected="true"] b { color: var(--hud-strong); }
-.fg__tab[aria-selected="true"] small { color: var(--accent); }
-.fg__tab[aria-disabled="true"] { cursor: default; border-style: dashed; }
-.fg__tab[aria-disabled="true"] b { color: var(--hud-muted); }
+.fg__tab[aria-selected="false"]:active, .fg__who:enabled[aria-pressed="false"]:active { color: var(--hud-strong); }
 
-.fg__stage { grid-area: stage; position: relative; }
-/* Reserved height: no layout shift when the scene swaps. With art it is the tallest scene (art band + copy); without
-   art (D-1) only about the copy's height, so no empty black block is left under it.
-   A-03 F-090 (account-link AL-13): phones reserve per language the tallest of the six games' scenes measured from 320
-   to 733px (ko 700px, en 769px, both where the art band has reached 420px) plus 3px; the "with accounts" state of the
-   brief (.fg--acct) no longer exists (the showcase gets no feeds, R-6). */
-@media (max-width: 733.98px) {
-  .fg--art .fg__stage { min-height: 703px; }
-  .fg--art .fg__stage:lang(en) { min-height: 772px; }
-}
-.fg--no-art .fg__stage { min-height: 380px; }
-.fg__scene { display: grid; grid-template-areas: "chr" "copy" "acct"; gap: 16px; }
-.fg__streaks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
-.fg__streak { position: absolute; right: 0; height: 2px; width: 80%; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
-.fg__chr {
-  --overhang: 0px;
-  /* 100% of the clip wrapper (not 100cqw of .fg): at tablet the chr cell is only half the card. */
-  --W: 100%;
-  --oh: clamp(0px, calc(var(--gap) - 20px), var(--overhang));
-  --inset-t: 0px; --inset-r: 0px; --inset-l: 0px; --inset-b: 2px;
-  grid-area: chr; position: relative; height: clamp(300px, 90vw, 420px); margin-inline: calc(var(--gutter) * -1); z-index: 3;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(0deg, transparent 0, var(--hud-bg) 16%);
-  mask-image: linear-gradient(0deg, transparent 0, var(--hud-bg) 16%);
-}
-/* Same Chrome mask-edge hairline as CharacterStage: unmasked 2px-inset clip; img keeps designed --W box. */
-.fg__chr-clip {
-  position: absolute; overflow: hidden;
-  top: var(--inset-t); right: var(--inset-r); bottom: var(--inset-b); left: var(--inset-l);
-}
-.fg__chr img {
-  position: absolute;
-  top: calc(-1 * var(--inset-t));
-  left: calc(-1 * var(--inset-l));
-  width: var(--W);
-  height: calc(100% + var(--inset-t) + var(--inset-b));
-  max-width: none;
-  object-fit: cover;
-}
-.fg__copy { grid-area: copy; position: relative; z-index: 5; }
-.fg__title { font-size: 34px; font-weight: 900; line-height: .95; letter-spacing: .01em; text-transform: uppercase; color: var(--hud-strong); }
-.fg__sub { margin-top: 8px; font-size: var(--fs-small); color: var(--hud-muted); }
-.fg__why { margin-top: 22px; font-size: 16px; line-height: 1.75; color: var(--hud-text); }
-.fg__meta { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
-.fg__meta li { padding: 4px 9px; border: 1px solid var(--hud-line); font: 700 var(--fs-caption)/1.4 var(--font-mono); color: var(--hud-text); }
-.fg__meta li:lang(ko) { font-family: var(--font-sans); letter-spacing: 0; }
-/* no-art facts panel (D-1): the game's facts as bracketed HUD rows instead of chips */
-.fg__meta--panel { display: grid; gap: 0; padding: 6px 16px; background: var(--hud-panel-75); }
-.fg__meta--panel li { padding: 10px 0; border: 0; border-bottom: 1px dashed var(--hud-line-dash); font-size: var(--fs-caption); }
-.fg__meta--panel li:last-child { border-bottom: 0; }
-.fg__credit { grid-area: credit; font: 500 var(--fs-caption)/1.5 var(--font-mono); color: var(--hud-muted); }
-.fg__credit:lang(ko) { font-family: var(--font-sans); letter-spacing: 0; }
-.fg__credit-part { display: inline-block; } /* breaks between pieces (lib/credit.ts); inside one only if it outgrows the line */
+@keyframes fg-in { from { opacity: 0; transform: translateX(3%); } }
+:root[data-motion="reduce"] .fg__art[data-on] { transition: none; animation: none; }
+@media (prefers-reduced-motion: reduce) { .fg__art[data-on] { transition: none; animation: none; } }
 
-/* account card (spec §7 common card) */
-.fg-acct { grid-area: acct; position: relative; isolation: isolate; z-index: 6; padding: 16px 18px; }
-.fg-acct__bg {
-  position: absolute; inset: 0; z-index: -1; transform-origin: 0 50%; background: var(--hud-line);
-  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+/* without JavaScript and on paper: every game's words as a plain list, then the row of characters */
+html:not(.js) .fg { display: block; }
+html:not(.js) .fg__arts { display: none; }
+html:not(.js) .fg__games { margin-top: 0; }
+html:not(.js) .fg__name { font-size: var(--fs-h3); }
+html:not(.js) .fg__cast { margin-top: 2.5rem; }
+html:not(.js) .fg__credit { justify-self: auto; padding: 0; background: none; text-align: left; }
+@media print {
+  .fg { display: block; }
+  .fg__list, .fg__arts { display: none; }
+  .fg__games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; margin-top: 0; }
+  .fg__game { break-inside: avoid; }
+  .fg__name { font-size: var(--fs-sub); }
+  .fg__why, .fg__facts { margin-top: .5rem; }
+  .fg__cast { margin-top: 1.5rem; break-inside: avoid; }
+  .fg__who[aria-pressed] .fg__face { outline: 0; }
+  .fg__credit { justify-self: auto; padding: 0; background: none; text-align: left; }
 }
-.fg-acct__bg::after {
-  content: ""; position: absolute; inset: 1px; background: var(--hud-panel);
-  clip-path: polygon(0 0, calc(100% - 19.41px) 0, 100% 19.41px, 100% 100%, 19.41px 100%, 0 calc(100% - 19.41px));
-}
-.fg-acct__hd { display: flex; justify-content: space-between; gap: 12px; font: 600 12px/1.4 var(--font-mono); letter-spacing: .1em; color: var(--hud-muted); }
-.fg-acct__nm { margin-top: 8px; font-size: 22px; font-weight: 900; color: var(--hud-strong); }
-.fg-acct__sub { margin-top: 2px; font: 600 12px/1.4 var(--font-mono); color: var(--hud-muted); }
-.fg-acct__row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px dashed var(--hud-line-dash); font-size: 14px; color: var(--hud-muted); }
-.fg-acct__row dd { margin: 0; font: 800 18px/1.2 var(--font-mono); color: var(--hud-strong); font-variant-numeric: tabular-nums; }
-.fg-acct__track { position: relative; height: 6px; margin-top: 10px; background: var(--hud-track); overflow: hidden; }
-/* a meter is not clickable: the second highlight */
-.fg-acct__fill { display: block; height: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, var(--hl2), var(--hl2-light)); }
-.fg-acct__badges { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
-.fg-acct__badges li { padding: 3px 9px; font: 800 12px/1.4 var(--font-mono); color: var(--gold); border: 1px solid var(--gold-line); background: var(--gold-wash); }
-.fg-acct__src { margin-top: 10px; font-size: 12px; color: var(--hud-muted); }
 
-/* tablet: the tabs stay in a top row (the 190px list column starts at 1068px), so the copy gets the full width */
-@media (min-width: 734px) {
-  .fg__list { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-  .fg__title { font-size: 40px; }
-  .fg--art .fg__stage { min-height: 520px; } /* the art's own 520px: no empty band under the copy (fix 2 item 8) */
-  .fg--art .fg__scene { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "copy chr" "acct chr"; }
-  .fg__chr { height: 100%; min-height: 520px; margin: 0; }
-  .fg--no-art .fg__stage { min-height: 260px; }
-  .fg--no-art .fg__copy {
-    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 32px; align-items: start;
-    grid-template-areas: "title facts" "sub facts" "why facts";
-  }
-  .fg--no-art .fg__title { grid-area: title; }
-  .fg--no-art .fg__sub { grid-area: sub; }
-  .fg--no-art .fg__why { grid-area: why; }
-  .fg--no-art .fg__meta { grid-area: facts; margin-top: 4px; }
-}
-/* A-03 G-020: landscape phones put the copy beside the art (it used to sit under a 420px art band, below the fold),
-   the art band and the stage capped by the short viewport. Nine games (the brief had two; six until 2026-10-09): the
-   tabs take three to a row, one line each, so the title under the three rows still starts on a 375px-tall screen. */
-@media (max-width: 733.98px) and (orientation: landscape) {
-  .fg__list { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-  /* one line per tab: the English caption under each Korean title is dropped on this short screen */
-  .fg__tab small:lang(en) { display: none; }
-  .fg--art .fg__stage, .fg--art .fg__stage:lang(en) { min-height: min(520px, 80svh); }
-  .fg--art .fg__scene { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "copy chr" "acct chr"; }
-  .fg__chr { height: auto; min-height: min(420px, 80svh); margin: 0; }
-}
-/* Tablet and landscape phones: the chr cell sits mid-card, so fade left/right/top (and keep the bottom fade) instead of
-   hard cuts. */
-@media (min-width: 734px) and (max-width: 1067.98px), (max-width: 733.98px) and (orientation: landscape) {
-  .fg__chr {
-    --inset-t: 2px; --inset-r: 2px; --inset-b: 2px; --inset-l: 2px;
-    /* Keep the designed box = frame width (100% alone would resolve against the inset clip). */
-    --W: calc(100% + var(--inset-l) + var(--inset-r));
-    /* 14%/88% horizontal + bottom/top fades; 4px fully-transparent tips keep the 2px-inset clip edges clear. */
-    -webkit-mask-image:
-      linear-gradient(90deg, transparent 0, transparent 4px, var(--hud-bg) 14%, var(--hud-bg) 88%, transparent calc(100% - 4px), transparent 100%),
-      linear-gradient(0deg, transparent 0, var(--hud-bg) 16%, var(--hud-bg) calc(100% - 40px), transparent calc(100% - 4px), transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(90deg, transparent 0, transparent 4px, var(--hud-bg) 14%, var(--hud-bg) 88%, transparent calc(100% - 4px), transparent 100%),
-      linear-gradient(0deg, transparent 0, var(--hud-bg) 16%, var(--hud-bg) calc(100% - 40px), transparent calc(100% - 4px), transparent 100%);
-    mask-composite: intersect;
-  }
-}
-@media (min-width: 1068px) {
-  .fg__list { display: flex; flex-direction: column; }
-  .fg__title { font-size: 46px; }
-  .fg--art { height: 600px; }
-  .fg--art .fg__layout { display: block; height: 100%; padding: 0; }
-  .fg--art .fg__top { position: absolute; left: 32px; top: 24px; z-index: 6; }
-  .fg--art .fg__list { position: absolute; left: 32px; top: 64px; width: 190px; z-index: 6; gap: 8px; }
-  /* nine games (owner 2026-10-09: Dungeon & Fighter and Cyphers; 2026-10-10: Football Manager): the column's nine
-     two-line Korean tabs end above the credit of the 600px card, so the column tabs are tighter than the row's */
-  .fg--art:not(.fg--tabs-row) .fg__list { gap: 5px; }
-  .fg--art:not(.fg--tabs-row) .fg__tab { padding-block: 5px; }
-  .fg--art:not(.fg--tabs-row) .fg__tab b { line-height: 1.25; }
-  .fg--art:not(.fg--tabs-row) .fg__tab small { line-height: 1.3; }
-  .fg--art .fg__stage, .fg--art .fg__scene { position: absolute; inset: 0; display: block; min-height: 0; }
-  .fg__streak { width: 600px; }
-  .fg--art .fg__copy { position: absolute; left: 252px; top: 70px; width: 380px; }
-  /* a game without art inside an art showcase: its copy takes the art's place instead of leaving it empty */
-  .fg--art .fg__scene[data-art="off"] .fg__copy { width: min(620px, calc(100% - 300px)); }
-  .fg__chr {
-    --overhang: 70px;
-    --W: min(760px, 58cqw);
-    --inset-t: 0px; --inset-r: 0px; --inset-l: 2px; --inset-b: 2px;
-    position: absolute; top: 0; bottom: 0; left: auto; height: auto; min-height: 0; margin: 0;
-    right: calc(-1 * var(--oh));
-    width: calc(var(--W) - var(--overhang) + var(--oh));
-    -webkit-mask-image:
-      linear-gradient(90deg, transparent 0, transparent calc(0.18 * var(--W)), var(--hud-bg) calc(0.42 * var(--W))),
-      linear-gradient(0deg, transparent 0, var(--hud-bg) 12%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(90deg, transparent 0, transparent calc(0.18 * var(--W)), var(--hud-bg) calc(0.42 * var(--W))),
-      linear-gradient(0deg, transparent 0, var(--hud-bg) 12%);
-    mask-composite: intersect;
-  }
-  .fg--art .fg-acct { position: absolute; right: 36px; bottom: 34px; width: 330px; }
-  /* two or three games (D-13, fix 2 item 8): the tabs in a row above the copy, a 520px panel (the English copy
-     with its two rows of facts still ends ~50px above the credit) */
-  .fg--art.fg--tabs-row { height: 520px; }
-  .fg--art.fg--tabs-row .fg__list { flex-direction: row; top: 60px; width: auto; }
-  .fg--art.fg--tabs-row .fg__tab { width: 200px; }
-  .fg--art.fg--tabs-row .fg__copy { left: 32px; top: 146px; width: 480px; }
-  .fg--art.fg--tabs-row .fg__scene[data-art="off"] .fg__copy { width: min(620px, calc(100% - 64px)); }
-  .fg--art .fg__credit { position: absolute; left: 32px; bottom: 14px; z-index: 6; }
-  /* no art: the 190px list column beside a flowing stage (copy | facts panel), no fixed height */
-  .fg--no-art .fg__layout {
-    grid-template-columns: 190px minmax(0, 1fr); grid-template-areas: "top top" "list stage" "credit credit";
-    column-gap: 40px; row-gap: 20px; padding: 24px 32px 32px;
-  }
-  .fg--no-art .fg__list { align-self: start; }
-  .fg--no-art .fg__stage { min-height: 240px; }
-  .fg--no-art .fg__copy { column-gap: 48px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-}
-/* No JS (final fix 2 item 17): no tabs, no art, every game's text in the page flow; the art layout's fixed height and
-   absolute positions would clip or stack it. */
-html:not(.js) .fg--art { height: auto; }
-html:not(.js) .fg .fg__layout { display: grid; height: auto; }
-html:not(.js) .fg .fg__top,
-html:not(.js) .fg .fg__stage,
-html:not(.js) .fg .fg__credit { position: static; inset: auto; }
-html:not(.js) .fg .fg__stage { min-height: 0; }
-html:not(.js) .fg .fg__scene { display: none; } /* A-03 F-051: the server-rendered first scene; the <noscript> copy stands in */
-.fg .fg__stage .fg__copy--static { position: static; width: auto; max-width: 42em; }
-.fg__copy--static + .fg__copy--static { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--hud-divider); }
-@media (min-width: 1068px) {
-  html:not(.js) .fg--art .fg__layout { padding: 24px 32px 20px; }
-}
-:root[data-motion="reduce"] .fg__tint { transition-duration: var(--dur-fade); }
-:root[data-motion="reduce"] .fg__tab:active {
-  transform: none;
-  border-color: var(--accent);
-  color: var(--hud-text);
+@media (forced-colors: active) {
+  .fg__tab[aria-selected="true"], .fg__who[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

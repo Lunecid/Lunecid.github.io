@@ -1,7 +1,7 @@
-// LINKED ACCOUNTS row under the membership card (account-link spec §3.1–§3.7, §4.1).
+// The linked accounts beside the membership card (account-link spec §3.1–§3.7, §4.1).
 // Server and first client render: one <details class="acct-tile"> per shown tile, its summary the tile and its body
-// the whole card as static HTML (the numbers are in the page without JavaScript). No shown tile → a zero-height empty
-// frame and no caption, so the dark release looks exactly as before.
+// the whole card as static HTML (the numbers are in the page without JavaScript). No shown tile → an empty element
+// without a box and no caption: the member card then takes the whole width.
 // After mount the tiles become buttons that open one native <dialog> (spec §3.2): the shell comes from
 // src/lib/use-hud-dialog.ts (ImageViewer's pattern); ←/→ and ‹ › switch accounts inside the one dialog, an
 // off-screen role="status" announces each switch, and closing returns focus to the account shown last.
@@ -55,6 +55,8 @@ export interface AccountLinksProps {
   /** Every enabled tile with its state (owner mode needs them all); visitors see only the shown ones. */
   tiles: AccountTile[];
   labels: AccountLinksLabels;
+  /** The line under the title: a card can be pressed. */
+  hint: string;
   /** Relay origin (null until the owner deploys the Worker); owner mode only. */
   relay: string | null;
   /** Whether the Steam sign-in button image ships; owner mode only. */
@@ -148,8 +150,8 @@ function scrollBodyTo(body: HTMLElement, el: Element, align: 'top' | 'nearest'):
 }
 
 type Box = { left: number; top: number; width: number; height: number };
-/** The ghost frame (spec §3.6): the line is sized to `base` and moved by translate+scale; the four corner brackets
- *  move by translate only (they never stretch). `ms`/`delay` = 0 places it without a transition. */
+/** The ghost frame (spec §3.6): a line sized to `base` and moved by translate+scale. `ms`/`delay` = 0 places it without a
+ *  transition. */
 type Ghost = { base: Box; at: Box; ms: number; delay: number };
 
 const boxOf = (el: Element | null | undefined): Box | null => {
@@ -167,23 +169,12 @@ function GhostFrame({ ghost }: { ghost: Ghost }): JSX.Element {
   const transition = ghost.ms > 0 ? `transform ${ghost.ms}ms var(--ease-out) ${ghost.delay}ms` : 'none';
   const sx = at.width / Math.max(base.width, 1);
   const sy = at.height / Math.max(base.height, 1);
-  const right = `calc(${at.left + at.width}px - var(--bracket-sm))`;
-  const bottom = `calc(${at.top + at.height}px - var(--bracket-sm))`;
-  const corners: [string, string, string][] = [
-    ['tl', `${at.left}px`, `${at.top}px`],
-    ['tr', right, `${at.top}px`],
-    ['bl', `${at.left}px`, bottom],
-    ['br', right, bottom],
-  ];
   return (
     <div className="acct-dlg__ghost" aria-hidden="true">
       <span
         className="acct-dlg__ghost-line"
         style={{ width: `${base.width}px`, height: `${base.height}px`, transform: `translate(${at.left}px, ${at.top}px) scale(${sx}, ${sy})`, transition }}
       />
-      {corners.map(([corner, x, y]) => (
-        <span key={corner} className={`acct-dlg__ghost-corner acct-dlg__ghost-corner--${corner}`} style={{ transform: `translate(${x}, ${y})`, transition }} />
-      ))}
     </div>
   );
 }
@@ -214,10 +205,10 @@ function TileArt({ image }: { image: IslandImage }): JSX.Element {
 
 /**
  * The tile's face, the same inside the SSR <summary> and the mounted <button>: a small character card. The frame (the
- * art window, aria-hidden) holds the art under the corner brackets with the glyph as a corner label, or without art the
- * glyph alone, as before; the skin layer (data-skin, per game, AccountLinks.css) is decoration only. The visible name
- * and the teaser name the tile. An owner-mode status tile (not on the visitors' row) shows its state word, a visible
- * part of the button's name, where a shown tile has its teaser.
+ * art window, aria-hidden) holds the art with the glyph as a corner label, or without art the glyph alone; the skin
+ * layer (data-skin, per game, AccountLinks.css) is decoration only. The visible name and the teaser name the tile. An
+ * owner-mode status tile (not on the visitors' row) shows its state word, a visible part of the button's name, where a
+ * shown tile has its teaser.
  */
 function TileFace({ tile, state }: { tile: AccountTile; state?: string | null }): JSX.Element {
   return (
@@ -228,7 +219,6 @@ function TileFace({ tile, state }: { tile: AccountTile; state?: string | null })
         <span className={tile.art !== undefined ? 'acct-tile__glyph acct-tile__glyph--corner' : 'acct-tile__glyph'} lang="en">
           {tile.glyph}
         </span>
-        <span className="acct-tile__corners" />
       </span>
       <span className="acct-tile__text">
         <span className="acct-tile__name">{tile.name}</span>
@@ -260,7 +250,7 @@ function Tile({ tile, labels, lang }: { tile: AccountTile; labels: AccountLinksL
 const fill = (template: string, values: Record<string, string | number>): string =>
   template.replace(/\{(\w+)\}/g, (whole, name: string) => (Object.hasOwn(values, name) ? String(values[name]) : whole));
 
-export default function AccountLinks({ lang, tiles, labels, relay, steamButton }: AccountLinksProps): JSX.Element {
+export default function AccountLinks({ lang, tiles, labels, hint, relay, steamButton }: AccountLinksProps): JSX.Element {
   const shown = tiles.filter((tile) => tile.state === 'shown' && tile.card !== undefined);
   // owner mode: set once after mount, never in render (the server and the first client render are the visitor's)
   const [owner, setOwner] = useState<Owner | null>(null);
@@ -276,7 +266,7 @@ export default function AccountLinks({ lang, tiles, labels, relay, steamButton }
   visibleRef.current = visible;
   const total = visible.length;
   const rowRef = useRef<HTMLUListElement>(null);
-  const capRef = useRef<HTMLParagraphElement>(null);
+  const capRef = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const regionRef = useRef<HTMLDivElement>(null);
@@ -681,7 +671,7 @@ export default function AccountLinks({ lang, tiles, labels, relay, steamButton }
   // ?manage inside another page: this line and nothing else (spec §4.1; the panel chunk is never requested)
   if (owner?.kind === 'framed') {
     return (
-      <div className="acct-links">
+      <div className="acct-links board board--right">
         <p className="acct-links__framed">{labels.manage.framed}</p>
       </div>
     );
@@ -699,13 +689,11 @@ export default function AccountLinks({ lang, tiles, labels, relay, steamButton }
   const describedBy = card !== undefined && (card.riot !== undefined || card.fetchedAtText !== undefined) ? descId : undefined;
 
   return (
-    <div className="acct-links">
-      <p className="acct-links__cap hud-label" tabIndex={-1} ref={capRef}>
-        {lang === 'ko' && <span className="hud-label__ko">{labels.caption}</span>}
-        <span className="hud-label__en" lang="en">
-          {labels.captionEn}
-        </span>
-      </p>
+    <div className="acct-links board board--right">
+      <h2 className="acct-links__cap" tabIndex={-1} ref={capRef}>
+        {labels.caption}
+      </h2>
+      <p className="acct-links__hint">{hint}</p>
       <ul className="acct-row" role="list" ref={rowRef}>
         {(live ? visible : shown).map((t, i) => (
           <li key={t.key} className="acct-row__item">
@@ -793,7 +781,7 @@ export default function AccountLinks({ lang, tiles, labels, relay, steamButton }
                   </button>
                 </div>
               )}
-              {/* the head's bracket line (spec §3.6 "머리 괄호 선": scaleX 0→1 from the left) */}
+              {/* the head's accent line (spec §3.6: scaleX 0→1 from the left) */}
               <span className="acct-dlg__rule" aria-hidden="true" style={{ animationDelay: `${TL.rule[0]}ms`, animationDuration: `${TL.rule[1] - TL.rule[0]}ms` }} />
             </div>
             {/* a keyboard-focusable scroller (WCAG 2.1.1): a card without a link can still be scrolled from the keyboard */}

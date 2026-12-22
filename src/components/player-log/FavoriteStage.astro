@@ -1,0 +1,124 @@
+---
+// 좋아하는 게임: the owner's games as a library on one stage of the street. The list and the picked game are the island's;
+// this part gives it the words from favorites.yaml, the same nine icons the home shows (src/assets/favorites/sources.json
+// says whose they are), the art of the characters, and the light they stand in.
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import street from '../../assets/scene/street-band.webp';
+import one from '../../assets/favorites/tile-1.webp';
+import two from '../../assets/favorites/tile-2.webp';
+import three from '../../assets/favorites/tile-3.webp';
+import four from '../../assets/favorites/tile-4.webp';
+import five from '../../assets/favorites/tile-5.svg?url';
+import six from '../../assets/favorites/tile-6.svg?url';
+import seven from '../../assets/favorites/tile-7.svg?url';
+import eight from '../../assets/favorites/tile-8.svg?url';
+import nine from '../../assets/favorites/tile-9.svg?url';
+import swords from '../../assets/favorites/tile-5.svg?raw';
+import bolt from '../../assets/favorites/tile-6.svg?raw';
+import clock from '../../assets/favorites/tile-7.svg?raw';
+import pitch from '../../assets/favorites/tile-9.svg?raw';
+import type { FavoriteGameData } from '../../content/schemas';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import FavoriteGames, { type FavoriteCharacter, type FavoriteGame } from '../../islands/FavoriteGames';
+import { SHOWCASE_ART, SHOWCASE_ONLY, SHOWCASE_WIDTHS, characters } from '../../lib/characters';
+import { islandImage } from '../../lib/island-image.server';
+import type { GameId } from '../../types';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  games: readonly FavoriteGameData[];
+  credit: string | null;
+}
+const { lang, title, games, credit } = Astro.props;
+
+const TILES: Partial<Record<GameId, ImageMetadata | string>> = {
+  zzz: one, genshin: two, lol: three, tft: four, dnf: five, cyphers: six, 'eternal-return': seven, hearthstone: eight, 'football-manager': nine,
+};
+/** Our own neon signs as they hang on the stage: the tube with room for all of its glow, without the square of night the
+ *  small tile lies on. The one official mark among the drawn tiles stays the file its holder published. */
+const hung = (svg: string): string =>
+  `data:image/svg+xml,${encodeURIComponent(svg.replace(/<rect width="100" height="100"[^>]*>/, '').replace('0 0 100 100', '-4 -4 108 108'))}`;
+const SIGNS: Partial<Record<GameId, string>> = { dnf: hung(swords), cyphers: hung(bolt), 'eternal-return': hung(clock), 'football-manager': hung(pitch) };
+/** The art is as high as the stage and painted at its own proportions: 1.26 (the penguin) to 1.87 (the wings). A phone
+ *  takes the file its small pictures already use (FACE_SIZES in the island), so picking a character loads nothing new. */
+const ART_SIZES = '(min-width: 70rem) 90rem, (min-width: 48rem) 60rem, 30rem';
+
+const library: FavoriteGame[] = await Promise.all(
+  games.map(async (game) => {
+    const tile = TILES[game.id];
+    if (!tile) throw new Error(`FavoriteStage: ${game.id} has no tile`);
+    const drawn = typeof tile === 'string';
+    const icon = drawn ? null : await getImage({ src: tile, width: 64, densities: [1, 2, 3], format: 'webp', quality: 86 });
+    const cast: FavoriteCharacter[] = [];
+    for (const character of game.characters) {
+      const art = characters.art(character.id);
+      if (!art) continue;
+      cast.push({
+        id: character.id,
+        name: character.name[lang],
+        art: await islandImage(art, SHOWCASE_ART[character.id]?.widths ?? SHOWCASE_WIDTHS, ART_SIZES),
+        favorite: !SHOWCASE_ONLY.includes(character.id),
+      });
+    }
+    // the row of characters names them, so a fact that only lists the same names stays out
+    const named = cast.filter((character) => character.favorite).map((character) => character.name).join(' · ');
+    return {
+      id: game.id,
+      name: game.title[lang],
+      from: lang === 'ko' ? `${game.title.en} · ${game.studio}` : game.studio,
+      why: game.why?.[lang] ?? null,
+      facts: game.meta.map((fact) => ({ label: fact.label[lang], value: fact.value[lang] })).filter((fact) => fact.value !== named),
+      icon: icon ? { src: icon.src, srcSet: icon.srcSet.attribute } : { src: tile as string },
+      characters: cast,
+      sign: drawn ? (SIGNS[game.id] ?? tile) : null,
+    };
+  }),
+);
+---
+<section id="favorite-games" class="sec favstage" aria-labelledby="fg-title">
+  <Image class="favstage__street" src={street} alt="" widths={[1000, 1500, 2000]} sizes="max(100vw, 60rem)" format="webp" quality={78} loading="lazy" />
+  <h2 id="fg-title" class="sec__t wrap">{title}</h2>
+  <FavoriteGames client:visible games={library} labels={{ list: t(lang, 'favorites.tablist'), characters: t(lang, 'favorites.tiles') }} credit={credit} />
+</section>
+
+<style>
+  .favstage { position: relative; isolation: isolate; overflow: clip; padding-bottom: 2.5rem; }
+  .favstage h2 { position: relative; margin-bottom: clamp(1.5rem, 1rem + 1vw, 2rem); }
+  /* The doorway between the two tubes stands behind the character; beside the words the lights are full only past them
+     (--words: FavoriteGames.css). */
+  .favstage__street {
+    --rise: linear-gradient(transparent, black 25%, black 58%, transparent 94%);
+    position: absolute;
+    z-index: -1;
+    inset: 11.5rem 0 auto;
+    width: 100%;
+    height: 31rem;
+    object-fit: cover;
+    object-position: 69% 50%;
+    -webkit-mask-image: var(--rise);
+    mask-image: var(--rise);
+  }
+  @media (min-width: 48rem) {
+    .favstage__street {
+      --rise: linear-gradient(transparent, black 25%, black 75%, transparent);
+      --side: linear-gradient(90deg, color-mix(in srgb, black 40%, transparent) var(--words), black calc(var(--words) + 8rem));
+      inset: auto 0 0;
+      height: 70%;
+      object-position: 62% 100%;
+      -webkit-mask-image: var(--side), var(--rise);
+      mask-image: var(--side), var(--rise);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+    }
+  }
+  @media (min-width: 70rem) {
+    .favstage__street { height: 80%; object-position: 48% 100%; }
+  }
+  /* without JavaScript every game's words stand here, so they need a plain ground */
+  :global(html:not(.js)) .favstage__street { display: none; }
+  @media (forced-colors: active) { .favstage__street { display: none; } }
+  @media print { .favstage { padding-bottom: 0; } .favstage__street { display: none; } }
+</style>

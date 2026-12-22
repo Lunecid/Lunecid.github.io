@@ -1,65 +1,44 @@
 ---
 /**
- * A medal for a site achievement or a game record: inline SVG in 32 × 32 user units, decorative (aria-hidden; the
- * row's text carries the name and the state). An octagonal disc (the site's 45° cut) with a rim, hung from a ribbon,
- * carries the achievement's emblem; a hidden achievement shows "?" instead until it is unlocked. data-state picks the
- * paint through classes and tokens; a client script switches it on an unlock and sets data-pop for the mint pop.
+ * A site achievement's medal as a small neon sign: inline SVG in the emblems' user units, decorative (aria-hidden; the
+ * row's text carries the name and the state). A ring on a ribbon holds the achievement's emblem; a hidden one shows "?"
+ * instead until it is unlocked. data-state picks the paint, unlit tubes or lit ones; a client script switches it on an
+ * unlock and sets data-pop, which lets the sign flicker on.
  */
 import { MEDAL_EMBLEMS, MEDAL_QUESTION, type MedalState } from '../../lib/medals';
 
 interface Props {
   id: string;
   state: MedalState;
-  size: 'list' | 'meter' | 'record';
 }
-const { id, state, size } = Astro.props;
+const { id, state } = Astro.props;
 const emblem = MEDAL_EMBLEMS[id];
 if (!emblem) throw new Error(`Medal: no emblem for "${id}"`);
-// Two ribbon straps, open at the bottom so an outlined medal draws no second line on the disc's top edge.
-const RIBBON = 'M11.5 7 8.5 0H14L17 7 M15 7 18 0H23.5L20.5 7';
-const DISC = 'M11 7H21L28 14V24L21 31H11L4 24V14Z';
-// The rim is the band between the disc's edge and an inner octagon: a hole under evenodd, whichever way it is wound.
-const RIM = `${DISC} M11.83 9L6 14.83V23.17L11.83 29H20.17L26 23.17V14.83L20.17 9Z`;
 ---
-<span class={`medal medal--${size}`} data-medal={id} data-state={state} aria-hidden="true">
-  <svg viewBox="0 0 32 32" focusable="false">
-    <g class="medal__base">
-      <path class="medal__ribbon" d={RIBBON} />
-      <path class="medal__disc" d={DISC} />
-      <path class="medal__rim" d={RIM} />
-    </g>
+<span class="medal" data-medal={id} data-state={state} aria-hidden="true">
+  <svg viewBox="3 0 26 32" focusable="false">
+    <path class="medal__ribbon" d="M12.4 7.1 9 .7h4.6L16 5.6 18.4.7H23l-3.4 6.4" />
+    <path class="medal__ring" d="M28.4 19a12.4 12.4 0 1 1-24.8 0 12.4 12.4 0 1 1 24.8 0z" />
     <path class="medal__emblem" d={emblem} />
     <path class="medal__q" d={MEDAL_QUESTION} />
   </svg>
 </span>
 
 <style>
-  /* Locked and hidden medals are outlines in currentColor: --read-line-strong on the light bands (the list, the game
-     records), --hud-line on the dark meter. An unlocked medal is gold: a --gold disc in an --ach-rim rim (= --gold-deep,
-     5.42:1 on --read-bg, so its edge shows on the light band; on the game palette a darker cyan than the cyan disc) hung
-     from an --ach-rim ribbon, the emblem in --gold-ink. */
-  .medal { display: block; aspect-ratio: 1; color: var(--read-line-strong); }
-  .medal--list { width: 32px; } /* SiteAchievementList's 32px icon track */
-  .medal--meter { width: 100%; color: var(--hud-line); }
-  .medal--record { width: 48px; }
-  .medal svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  .medal path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
-  .medal .medal__disc { stroke: none; } /* outlined, the rim draws the disc's edge */
-  .medal .medal__emblem { stroke-width: 1.25; stroke-linecap: round; }
-  .medal .medal__q { stroke-width: 1.6; stroke-linecap: round; }
+  .medal { display: block; width: 3.9rem; aspect-ratio: 26 / 32; color: var(--hud-line); }
+  .medal svg { width: 100%; height: 100%; overflow: visible; }
+  .medal path { fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
   .medal[data-state="hidden"] .medal__emblem,
   .medal:not([data-state="hidden"]) .medal__q { display: none; }
-  .medal[data-state="unlocked"] .medal__ribbon { fill: var(--ach-rim); stroke: var(--ach-rim); }
-  .medal[data-state="unlocked"] .medal__disc { fill: var(--gold); }
-  .medal[data-state="unlocked"] .medal__rim { fill: var(--ach-rim); fill-rule: evenodd; stroke: none; }
-  .medal[data-state="unlocked"] .medal__emblem { stroke: var(--gold-ink); }
+  /* lit as the tubes on the boards are: a pale core in its own light */
+  .medal[data-state="unlocked"] { color: color-mix(in srgb, var(--hl2) 34%, white); }
+  .medal[data-state="unlocked"] svg { filter: drop-shadow(0 0 .2rem var(--hl2)) drop-shadow(0 0 .9rem var(--hl2)); }
 
-  /* The mint pop plays only under [data-pop], which the client sets on a live unlock, never on a page load. */
-  .medal[data-pop] { animation: medal-mint var(--dur-medal) var(--ease-out) both; }
-  @keyframes medal-mint {
-    from { transform: scale(.6) rotate(-12deg); opacity: 0; }
-    60% { transform: scale(1.08); opacity: 1; }
-    to { transform: none; }
+  /* The sign flickers on only under [data-pop], which the client sets on a live unlock, never on a page load. */
+  .medal[data-pop] { animation: medal-on var(--dur-medal) linear both; }
+  @keyframes medal-on {
+    from, 30%, 60% { opacity: .15; }
+    15%, 45%, to { opacity: 1; }
   }
   /* Reduced motion, through both paths (the site's switch and the OS setting without JS): a fade instead. */
   @keyframes medal-fade { from { opacity: 0; } }
@@ -70,12 +49,12 @@ const RIM = `${DISC} M11.83 9L6 14.83V23.17L11.83 29H20.17L26 23.17V14.83L20.17 
   /* !important: on paper this must also beat the more specific :root[data-motion="reduce"] rule. */
   @media print {
     .medal[data-pop] { animation: none !important; }
+    .medal[data-state="unlocked"] { color: var(--hud-strong); }
+    .medal[data-state="unlocked"] svg { filter: none; }
   }
-  /* Forced colours do not repaint SVG paint: every part becomes a CanvasText outline, an unlocked medal too. These
-     selectors are at least as specific as the state rules above and come after them. */
+  /* Forced colours do not repaint SVG paint. */
   @media (forced-colors: active) {
-    .medal[data-state] .medal__base path,
-    .medal[data-state] .medal__emblem,
-    .medal[data-state] .medal__q { fill: none; stroke: CanvasText; }
+    .medal[data-state] path { stroke: CanvasText; }
+    .medal[data-state] svg { filter: none; }
   }
 </style>

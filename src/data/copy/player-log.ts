@@ -2,6 +2,7 @@ import type { Localized } from '../../i18n/utils';
 
 interface PlayerLogCopy {
   membership: { name: { label: string; value: string }; favorite: { label: string; value: string }; sticker: string; memberSince: string };
+  accounts: { hint: string };
 }
 
 export const playerLogCopy: Localized<PlayerLogCopy> = {
@@ -12,6 +13,7 @@ export const playerLogCopy: Localized<PlayerLogCopy> = {
       sticker: '{pub.cog-2026-engagement.venueAbbr} ORAL',
       memberSince: 'MEMBER SINCE {edu.ms-pnu.startYear}',
     },
+    accounts: { hint: '카드를 누르면 계정 정보를 볼 수 있습니다.' },
   },
   en: {
     membership: {
@@ -20,10 +22,11 @@ export const playerLogCopy: Localized<PlayerLogCopy> = {
       sticker: '{pub.cog-2026-engagement.venueAbbr} ORAL',
       memberSince: 'MEMBER SINCE {edu.ms-pnu.startYear}',
     },
+    accounts: { hint: 'Press a card to see the account.' },
   },
 };
 
-/** The membership card's fields in their order: NAME, CLASS (the version headline, contract §1.6), FAVORITE. */
+/** The membership card's fields in their order: NAME, CLASS (the version's headline), FAVORITE. */
 export function membershipCard(
   copy: PlayerLogCopy['membership'],
   classLine: string,

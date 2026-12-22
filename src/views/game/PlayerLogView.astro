@@ -1,0 +1,85 @@
+---
+// The play log of the game version: the owner as a player. The member card with the linked accounts, the favourite games
+// on their stage with the favourite characters, the records the owner reached in two of them, and the achievements a
+// visitor can collect on this site.
+import { getCollection } from 'astro:content';
+import recordsYaml from '../../data/game-records.yaml?raw';
+import { parseYamlList } from '../../content/yaml-loader';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ViewerMount from '../../components/common/ViewerMount.astro';
+import PageHead from '../../components/game/PageHead.astro';
+import FavoriteStage from '../../components/player-log/FavoriteStage.astro';
+import GameAchievements from '../../components/player-log/GameAchievements.astro';
+import MembershipRow from '../../components/player-log/MembershipRow.astro';
+import SiteAchievementList from '../../components/player-log/SiteAchievementList.astro';
+import { membershipCard, playerLogCopy } from '../../data/copy/player-log';
+import { ui, type Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import AccountLinks from '../../islands/AccountLinks';
+import { TILE_SOURCES, accountLinksLabels, accountStatus, accountStatusJson, buildAccountView } from '../../lib/account-view';
+import { availableAchievements } from '../../lib/achievements';
+import { characterCredit, characters } from '../../lib/characters';
+import { relayOrigin } from '../../lib/csp';
+import { resolveDeep } from '../../lib/facts';
+import { recordViews } from '../../lib/game-records';
+import { evidence } from '../../lib/game-records.server';
+import { generated } from '../../lib/generated';
+import { getFactSource } from '../../lib/portfolio';
+import { soundAvailability, steamButtonAvailable } from '../../lib/public-assets';
+import { ACHIEVEMENT_TRIGGERS, GAME_IDS, NOTICE_KEYS, type NoticeKey } from '../../types';
+import { getVariant, pageMetaFor, resolveIdentity } from '../../variants';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const facts = await getFactSource();
+const identity = resolveIdentity(getVariant('game'), lang, facts);
+const meta = pageMetaFor('player-log', lang, 'game', facts);
+const copy = resolveDeep(playerLogCopy[lang], lang, facts);
+
+// Collections do not promise insertion order: games and achievements go by the shared id lists, records by their file.
+const games = (await getCollection('favorites')).map((entry) => entry.data).sort((a, b) => GAME_IDS.indexOf(a.id) - GAME_IDS.indexOf(b.id));
+const defs = (await getCollection('achievements'))
+  .map((entry) => entry.data)
+  .sort((a, b) => ACHIEVEMENT_TRIGGERS.indexOf(a.trigger) - ACHIEVEMENT_TRIGGERS.indexOf(b.trigger));
+const recordOrder = parseYamlList(recordsYaml, 'records').map((record) => record.id);
+const recordData = (await getCollection('gameRecords')).map((entry) => entry.data).sort((a, b) => recordOrder.indexOf(a.id) - recordOrder.indexOf(b.id));
+const records = await Promise.all(
+  recordViews(recordData, games, lang, { tier: ui[lang]['gameRecords.tier'], rank: ui[lang]['gameRecords.rank'] }).map(async (view, i) => ({
+    ...view,
+    evidence: await evidence.build(recordData[i]),
+  })),
+);
+
+// An account shows only with both switches on: the committed one in favorites.yaml and an ok, fresh feed. With any switch
+// on the island always renders, even with no account to show: the owner manages the accounts through it.
+const accountFeeds = generated.accounts();
+const riotLinks = generated.links();
+const accountTiles = await buildAccountView(games, accountFeeds, riotLinks, generated.accountImages(), lang);
+const anyAccountEnabled = games.some((game) => game.integration.enabled && Object.hasOwn(TILE_SOURCES, game.id));
+const acctStatus = accountStatusJson(accountStatus(games, accountFeeds, riotLinks));
+
+const art = ['remielle', 'eula', 'mona', 'ezreal', 'pengu'] as const;
+const shown = new Set<NoticeKey>([
+  ...(['cognosphere', 'zzz-fan-guide', 'fan-content', 'riot-assets', 'blizzard'] as const), // the games' icons, as on the home
+  ...characters.notices(art),
+  ...(accountTiles.some((tile) => tile.key === 'steam' && tile.state === 'shown') ? (['valve'] as const) : []),
+  ...records.flatMap((record) => record.notices),
+]);
+---
+
+<BaseLayout lang={lang} variant="game" title={meta.title} description={meta.description} page="player-log" section="player-log" sectionIndex notices={NOTICE_KEYS.filter((key) => shown.has(key))}>
+  <PageHead title={t(lang, 'playerLog.title')} lead={t(lang, 'playerLog.intro')} tube="pink" />
+  <MembershipRow lang={lang} card={membershipCard(copy.membership, identity.headline)}>
+    {anyAccountEnabled && (
+      <AccountLinks slot="accounts" client:idle lang={lang} tiles={accountTiles} labels={accountLinksLabels(lang)} hint={copy.accounts.hint} relay={relayOrigin(process.env)} steamButton={steamButtonAvailable()} />
+    )}
+  </MembershipRow>
+  <script is:inline type="application/json" id="acct-status" set:html={acctStatus} />
+  {/* Steam (locked) has no page here until its account shows */}
+  <FavoriteStage lang={lang} title={t(lang, 'section.favoriteGames.title')} games={games.filter((game) => !game.locked)} credit={characterCredit(art, lang)} />
+  <GameAchievements lang={lang} records={records} />
+  <SiteAchievementList lang={lang} defs={availableAchievements(defs, soundAvailability())} />
+  <ViewerMount lang={lang} />
+</BaseLayout>

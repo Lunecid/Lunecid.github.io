@@ -1,5 +1,6 @@
 ---
-import SectionHead from '../hud/SectionHead.astro';
+// 사이트 업적: what a visitor can collect on this site. One cell counts them, the others show each achievement as a small
+// neon sign: unlit with the way to reach it, lit once the visitor's browser has it stored. A secret one keeps its name.
 import Medal from './Medal.astro';
 import { ui, type Lang } from '../../i18n/ui';
 import { hangulRuns, t } from '../../i18n/utils';
@@ -11,39 +12,38 @@ interface Props {
   defs: AchievementDef[];
 }
 const { lang, defs } = Astro.props;
-// Final review fix 1 item 20: Hangul inside English copy (e.g. the "한국어" menu label in a hint) gets lang="ko";
-// the template renders these runs (a Hangul run as <span lang="ko">).
+// Hangul inside English copy (the "한국어" menu label in a hint) gets lang="ko".
 const runs = (text: string) => hangulRuns(text, lang);
-// Raw template ('{n} / {total} 달성'): the client script fills it; t() renders the SSR value only.
-const progressTemplate = ui[lang]['achievement.progress'];
 ---
-<section id="site-achievements" class="site-ach read read-sec" aria-labelledby="site-ach-title" data-site-ach>
-  <div class="container">
-    <SectionHead variant="game" id="site-ach-title" caption={t(lang, 'section.siteAchievements')} title={t(lang, 'section.siteAchievements.title')} />
-    <p class="site-ach__progress tnum" data-ach-progress data-template={progressTemplate}>{t(lang, 'achievement.progress', { n: 0, total: defs.length })}</p>
-    {/* light HUD rows (P1-9): the achievement's medal (gold once unlocked; a secret one shows ? until then), title and text, the state as a square tag */}
+<section id="site-achievements" class="wrap sec site-ach" aria-labelledby="site-ach-title" data-site-ach>
+  <h2 id="site-ach-title" class="sec__t">{t(lang, 'section.siteAchievements.title')}</h2>
+  <div class="site-ach__grid">
+    <div class="site-ach__sum">
+      {/* the raw template ('{n} / {total} 달성') is filled again by the script */}
+      <p class="site-ach__progress tnum" data-ach-progress data-template={ui[lang]['achievement.progress']}>{t(lang, 'achievement.progress', { n: 0, total: defs.length })}</p>
+      <p class="site-ach__bar" aria-hidden="true"><span data-ach-bar></span></p>
+      {/* without JavaScript nothing is recorded: base.css hides the count, the hints and the note, and shows this line */}
+      <p class="site-ach__nojs">{t(lang, 'achievement.noJs')}</p>
+      <p class="site-ach__note" data-ach-note data-blocked-text={t(lang, 'achievement.storageBlocked')}>{t(lang, 'achievement.storageNote')}</p>
+    </div>
     <ol class="site-ach__list" role="list">
       {defs.map((d) => (
         <li class="site-ach__item" data-ach-id={d.id} data-unlocked="false" data-secret={d.hidden ? '' : undefined}>
-          <Medal id={d.id} state={medalState(d, false)} size="list" />
+          <Medal id={d.id} state={medalState(d, false)} />
           <div class="site-ach__body">
-            {/* P-02 (F-087): a hidden title reads as the sr-only sentence, not as a heading named '???'; reveal() replaces both spans. */}
+            {/* a hidden title reads as the sr-only sentence, not as a heading named '???'; reveal() replaces both spans */}
             <h3 class="site-ach__title" data-ach-slot="title">{d.hidden ? <Fragment><span aria-hidden="true">{t(lang, 'achievement.hiddenTitle')}</span><span class="sr-only">{t(lang, 'achievement.hiddenTitleSr')}</span></Fragment> : d.title[lang]}</h3>
             <p class:list={['site-ach__desc', { 'site-ach__desc--hint': d.hidden }]} data-ach-slot="desc">{runs(d.hidden ? d.hint[lang] : d.description[lang]).map((r) => (r.ko ? <span lang="ko">{r.text}</span> : r.text))}</p>
             {!d.hidden && <p class="site-ach__hint">{runs(d.hint[lang]).map((r) => (r.ko ? <span lang="ko">{r.text}</span> : r.text))}</p>}
             {d.hidden && <template data-ach-real><span data-ach-title>{d.title[lang]}</span><span data-ach-desc>{d.description[lang]}</span></template>}
+            <p class="site-ach__state">
+              <span class="sr-only" data-ach-state="locked">{t(lang, 'achievement.locked')}</span>
+              <span class="ach" data-ach-state="unlocked" hidden>{t(lang, 'achievement.unlocked')}</span>
+            </p>
           </div>
-          <p class="site-ach__state">
-            {d.hidden && <span class="site-ach__tag lh-tag">{t(lang, 'achievement.hidden')}</span>}
-            <span class="site-ach__state-tag lh-tag" data-ach-state="locked">{t(lang, 'achievement.locked')}</span>
-            <span class="site-ach__state-tag site-ach__state-tag--on lh-tag" data-ach-state="unlocked" hidden>{t(lang, 'achievement.unlocked')}</span>
-          </p>
         </li>
       ))}
     </ol>
-    {/* P-02 (F-091): without JS nothing is recorded, so base.css hides the progress, hints and note and shows this line instead. */}
-    <p class="site-ach__nojs">{t(lang, 'achievement.noJs')}</p>
-    <p class="site-ach__note" data-ach-note data-blocked-text={t(lang, 'achievement.storageBlocked')}>{t(lang, 'achievement.storageNote')}</p>
   </div>
 </section>
 
@@ -54,9 +54,10 @@ const progressTemplate = ui[lang]['achievement.progress'];
   if (root) {
     const progress = root.querySelector<HTMLElement>('[data-ach-progress]');
     const template = progress?.dataset.template ?? '';
+    const bar = root.querySelector<HTMLElement>('[data-ach-bar]');
     const items = Array.from(root.querySelectorAll<HTMLLIElement>('[data-ach-id]'));
 
-    // pop: only a live unlock on this page mints the medal; a stored unlock found at load turns it gold silently.
+    // pop: only a live unlock on this page makes the sign flicker on; a stored one found at load is lit at once.
     const reveal = (li: HTMLLIElement, pop: boolean) => {
       li.dataset.unlocked = 'true';
       const medal = li.querySelector<HTMLElement>('[data-medal]');
@@ -92,9 +93,10 @@ const progressTemplate = ui[lang]['achievement.progress'];
         if (li.dataset.unlocked !== 'true') reveal(li, live);
       }
       if (progress && template) progress.textContent = template.replace('{n}', String(n)).replace('{total}', String(items.length));
+      bar?.style.setProperty('--ach-p', String(n / items.length));
     };
 
-    // P-02 (F-091): once a write to the shared store threw, say that progress lasts only on this page.
+    // once a write to the shared store threw, say that progress lasts only on this page
     const note = root.querySelector<HTMLElement>('[data-ach-note]');
     const showBlocked = () => {
       const text = note?.dataset.blockedText;
@@ -109,27 +111,44 @@ const progressTemplate = ui[lang]['achievement.progress'];
 </script>
 
 <style>
-  .site-ach__progress { margin-top: 16px; font: 700 15px/1.4 var(--font-mono); color: var(--read-text); }
-  .site-ach__progress:lang(ko) { font-family: var(--font-sans); } /* "0 / 7 달성" */
-  /* Shared list packing: align-content:start so state tags stay 24px (F-055); game lists reuse the same idea. */
-  .site-ach__list { margin-top: 16px; padding: 0; list-style: none; border-top: 1px solid var(--read-line-strong); }
-  @media (min-width: 734px) {
-    .site-ach__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; align-content: start; }
+  .site-ach__grid { display: grid; gap: 1px; margin-top: clamp(1.5rem, 1rem + 1vw, 2rem); border: 1px solid var(--hud-divider); background: var(--hud-divider); }
+  .site-ach__list { display: contents; }
+  .site-ach__sum, .site-ach__item { padding: 1.35rem 1.25rem 1.5rem; background: var(--gp-k1); }
+
+  .site-ach__progress { font-size: var(--fs-h2); font-weight: 800; line-height: 1.2; letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  .site-ach__bar { height: .35rem; margin-top: 1rem; background: var(--bar-ground); }
+  :global(html:not(.js)) .site-ach__bar { display: none; }
+  .site-ach__bar span { display: block; height: 100%; background: var(--bar-on); transform: scaleX(var(--ach-p, 0)); transform-origin: 0 50%; transition: transform var(--dur-enter) var(--ease-out); }
+  .site-ach__note, .site-ach__nojs { margin-top: 1rem; font-size: var(--fs-meta); line-height: 1.6; color: var(--hud-muted); }
+
+  .site-ach__item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1.25rem; align-items: center; }
+  .site-ach__item > :global(.medal) { width: 3.1rem; }
+  .site-ach__title { font-size: var(--fs-sub); font-weight: 800; line-height: 1.4; color: var(--hud-strong); }
+  .site-ach__desc, .site-ach__hint { margin-top: .2rem; font-size: var(--fs-small); line-height: 1.55; color: var(--hud-muted); }
+  /* one sentence at a time: the way there while it is locked, what was done once it is not */
+  :global(html.js) .site-ach__item[data-unlocked="false"] .site-ach__desc:not(.site-ach__desc--hint) { display: none; }
+  .site-ach__state { font-size: var(--fs-meta); font-weight: 700; }
+  .site-ach__item[data-unlocked="true"] { background: radial-gradient(14rem 11rem at 3.6rem 4rem, var(--gp-cy-wash), transparent), var(--gp-k1); }
+
+  @media (min-width: 40rem) {
+    .site-ach__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .site-ach__item { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.1rem; }
+    .site-ach__item > :global(.medal) { width: 3.9rem; }
   }
-  .site-ach__item {
-    display: grid; grid-template-columns: 32px minmax(0, 1fr); grid-template-areas: "icon body" "icon state"; gap: 4px 14px;
-    align-content: start;
-    padding-block: 16px; border-bottom: 1px solid var(--read-line);
+  @media (min-width: 64rem) {
+    .site-ach__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .site-ach__sum, .site-ach__item { padding: 1.75rem 1.5rem 2rem; }
+    /* the longer English word stays on the count's line in the narrow cell */
+    .site-ach__progress:lang(en) { font-size: var(--fs-h3); line-height: 1.5; }
   }
-  .site-ach__item > :global(.medal) { grid-area: icon; align-self: start; }
-  .site-ach__body { grid-area: body; min-width: 0; }
-  .site-ach__title { font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; color: var(--read-text); }
-  .site-ach__desc { margin-top: 2px; font-size: 15px; color: var(--read-text); }
-  .site-ach__hint { margin-top: 2px; font-size: 14px; color: var(--read-muted); }
-  .site-ach__state { grid-area: state; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-top: 4px; }
-  /* F-055 height + flex align, but not on [hidden] — author display would beat the UA [hidden] { display: none }. */
-  .site-ach__state-tag:not([hidden]) { height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; }
-  .site-ach__state-tag[hidden] { display: none; }
-  .site-ach__state-tag--on { color: var(--gold-ink); background: var(--gold); border-color: var(--gold); }
-  .site-ach__note, .site-ach__nojs { margin-top: 14px; font-size: 14px; color: var(--read-muted); }
+  /* the lines between the cells are the grid's ground: without the cells' own ground it would print as a grey block */
+  @media print {
+    .site-ach__grid { gap: 1.25rem 2rem; border: 0; background: none; }
+    .site-ach__sum, .site-ach__item, .site-ach__item[data-unlocked="true"] { padding: 0; background: none; }
+    .site-ach__item { break-inside: avoid; }
+    .site-ach__bar { display: none; }
+  }
+  @media (forced-colors: active) { .site-ach__bar { border: 1px solid CanvasText; } .site-ach__bar span { forced-color-adjust: none; background: Highlight; } }
+  @media (prefers-reduced-motion: reduce) { .site-ach__bar span { transition: none; } }
+  :global(:root[data-motion="reduce"]) .site-ach__bar span { transition: none; }
 </style>
