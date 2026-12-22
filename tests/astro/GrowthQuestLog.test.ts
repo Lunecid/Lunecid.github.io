@@ -39,6 +39,10 @@ describe('GrowthQuestLog.astro (game version)', () => {
       expect(n[0]).toMatch(/aria-label="[^"]+"/);
       expect(n[1]).toMatch(/class="gq-tip"[^>]*aria-hidden="true"/);
     }
+    // a star whose next star stands higher opens its tooltip downwards, off that star
+    const down = nodes.map((n) => /gq-node--down/.test(n[0]));
+    expect(down).toEqual([...model.ko.steps.map((s, i) => (model.ko.steps[i + 1]?.role.level ?? 0) > s.role.level), false]);
+    expect(down).toContain(true);
   });
 
   it('a card shows the role badge and level pips, the party, my part and the team’s part, and the achievement', async () => {

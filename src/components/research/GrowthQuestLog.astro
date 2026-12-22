@@ -43,6 +43,8 @@ const xOf = (i: number): number => {
 };
 const yOf = (level: number): number => Y_BOT - ((level - 1) * (Y_BOT - Y_TOP)) / (GROWTH_LEVELS.length - 1);
 const pts = Array.from({ length: total }, (_, i) => ({ x: xOf(i), y: yOf((steps[i] ?? steps.at(-1)!).role.level) }));
+// A star whose next star stands higher opens its tooltip downwards: opened upwards it would lie over that star.
+const tipDown = (i: number): boolean => (steps[i + 1]?.role.level ?? 0) > steps[i]!.role.level;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const them = (s: GrowthStep) => s.teamNote ? { label: s.teamNote.label, text: s.teamPart ? `${s.teamNote.text} (${s.teamPart.text})` : s.teamNote.text } : s.teamPart;
 // Constellation look (owner request 2026-10-07): a faint star field behind the path (desktop band), a glow on every lit
@@ -105,7 +107,7 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
 
       {steps.map((s, i) => (
         <Fragment>
-          <a class:list={['gq-node', { 'gq-node--ach': s.award !== null }]} href={`#gr-q-${s.id}`} data-gr-path data-gr-i={i} style={`--x: ${r1(pts[i]!.x)}; --y: ${r1(pts[i]!.y)}; --tw: ${twinkle(i)}s`}
+          <a class:list={['gq-node', { 'gq-node--ach': s.award !== null, 'gq-node--down': tipDown(i) }]} href={`#gr-q-${s.id}`} data-gr-path data-gr-i={i} style={`--x: ${r1(pts[i]!.x)}; --y: ${r1(pts[i]!.y)}; --tw: ${twinkle(i)}s`}
             aria-label={`${no(i)} ${s.title}, ${s.period}${s.award ? `, ${s.award.name}` : ''}`}>
             <span class="gq-node__pop" aria-hidden="true"><b class="gq-glow"></b>{s.award && <b class="gq-glint"></b>}<i></i></span>
             <span class="gq-tip" aria-hidden="true"><b>{no(i)} · {s.title}</b>{s.period} · Lv.{s.role.level} {s.role.name}</span>

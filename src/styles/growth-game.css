@@ -174,8 +174,13 @@
     visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--dur-fade) var(--ease-out);
   }
   :root[data-variant="game"] .gq-tip b { display: block; font-weight: 800; }
-  :root[data-variant="game"] .gq-node:nth-of-type(n + 6) .gq-tip { left: auto; right: 0; }
-  /* the active star rises over the later ones: its tooltip can reach a neighbour on a higher level */
+  :root[data-variant="game"] .gq-node--down .gq-tip { top: calc(100% + 4px); bottom: auto; }
+  :root[data-variant="game"] .gq-node:nth-of-type(n + 7) .gq-tip { left: auto; right: 0; }
+  /* on narrow maps the next star but one stands closer than 260px */
+  @media (max-width: 1179.98px) {
+    :root[data-variant="game"] .gq-tip { max-width: 210px; }
+  }
+  /* the active star rises over the later ones: its tooltip can reach into a neighbour's glow */
   :root[data-variant="game"] .gq-node:focus-visible { z-index: 3; }
   :root[data-variant="game"] .gq-node:focus-visible .gq-tip { visibility: visible; opacity: 1; }
   @media (hover: hover) {
