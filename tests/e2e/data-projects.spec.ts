@@ -113,6 +113,16 @@ test.describe('general projects page (P2-6)', () => {
     }
   });
 
+  test('the validation bars of a case page are long enough to compare: at least 40px, across the row below 1200px', async ({ page }) => {
+    await page.goto(dataPath('/projects/school-zone-blindspots/'), { waitUntil: 'networkidle' });
+    for (const [width, least] of [[375, 40], [768, 200], [1068, 200], [1199, 200], [1200, 40], [1440, 40]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      const bars = await page.locator('.ed-metric__bar').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+      expect(bars).toHaveLength(3);
+      expect(Math.min(...bars), `${width}px`).toBeGreaterThanOrEqual(least - 0.5);
+    }
+  });
+
   test('without JavaScript every item is listed and the filter is hidden', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();

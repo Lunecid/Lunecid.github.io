@@ -711,9 +711,12 @@
   :root[data-variant="data"] .ed-pnext > .ed-pnext__p { grid-column: 4 / -1; }
 }
 @media (min-width: 1068px) {
+  :root[data-variant="data"] article.ed-prose--case h2::before { right: calc(100% + 64px); }
+}
+/* beside the figures the metric's bars are 40px at most, and 8px in a narrower band: there it takes its own row */
+@media (min-width: 1200px) {
   :root[data-variant="data"] .ed-band__grid > .ed-stats { grid-column: 4 / 10; }
   :root[data-variant="data"] .ed-band__grid > .ed-metric { grid-column: 10 / -1; align-self: stretch; }
-  :root[data-variant="data"] article.ed-prose--case h2::before { right: calc(100% + 64px); }
 }
 @media print {
   :root[data-variant="data"] .ed-spread__sq { display: none !important; }
