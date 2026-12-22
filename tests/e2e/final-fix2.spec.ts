@@ -1106,6 +1106,19 @@ test('item 3: the English hero controls stay inside the gutters on a phone, and 
   }
 });
 
+test('the replay button never stands on the character: on a row of its own it keeps to the left gutter', async ({ page }) => {
+  test.skip(!HERO_ART, 'needs both hero characters');
+  for (const [route, widths] of [['/game/', [320, 360, 390]], ['/en/game/', [320, 360, 390, 430, 480, 500]]] as const) {
+    for (const width of widths) {
+      await open(page, route, width, 844);
+      const [stage, swap, replay] = await Promise.all(['.char-stage--hero', '.char-stage--hero .char-stage__swap', '.char-stage--hero .char-stage__replay'].map((sel) => box(page.locator(sel))));
+      const ownRow = replay!.y >= swap!.y + swap!.height;
+      if (ownRow) expect(replay!.x, `${route} ${width}px: at the left`).toBeCloseTo(stage!.x + 16, 0);
+      else expect(replay!.x + replay!.width, `${route} ${width}px: last in the row`).toBeCloseTo(stage!.x + stage!.width - 16, 0);
+    }
+  }
+});
+
 test('the hero buttons keep to the art\'s column at tablet widths: no button row runs across the lettering or the name', async ({ page }) => {
   test.skip(!HERO_ART, 'needs both hero characters');
   for (const route of ['/game/', '/en/game/']) {

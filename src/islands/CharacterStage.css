@@ -106,6 +106,10 @@ astro-island[data-loading] .char-stage__streak { animation-play-state: paused; }
    row above (13px buttons are ~31px tall, so each hit area overhangs by ~7px). */
 .char-stage--hero .char-stage__controls { top: 12px; right: var(--gutter); left: var(--gutter); justify-content: flex-end; row-gap: 14px; }
 .char-stage--hero .char-stage__swap { flex-wrap: wrap; justify-content: flex-end; row-gap: 14px; }
+/* Narrower than this the replay button has a row of its own: it stands at the left there, because at the right it covered
+   the character's head. */
+@container (max-width: 475px) { .char-stage--hero .char-stage__replay:lang(en) { margin-right: auto; } }
+@container (max-width: 331px) { .char-stage--hero .char-stage__replay { margin-right: auto; } }
 .char-stage--hero .char-stage__streak { width: 80%; }
 @media (min-width: 734px) {
   .char-stage--hero { position: absolute; inset: 0; height: auto; margin: 0; }
