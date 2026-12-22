@@ -1,8 +1,9 @@
 // A figure with an animation (FigureVideo.astro). The still <picture> stays in the flow: the layout, the LCP image, the
-// alt text, print and every visit without JavaScript use it. The <video> lies over it once it plays and stops on its
-// last frame, which is the still. With motion on (<html data-motion="full"> and no OS reduce) it plays once, the first
-// time 40% of the figure is on screen; under reduced motion only the button starts it. It runs longer than 5 s, so it
-// keeps the native controls (WCAG 2.2.2: pause, replay). Switching to reduced motion pauses a playing video.
+// alt text, print and every visit without JavaScript use it. The <video> lies over it while it plays; its last frame is
+// the still, so at its end the still comes back with the button, and no control lies on the finished figure. With motion
+// on (<html data-motion="full"> and no OS reduce) it plays once, the first time 40% of the figure is on screen; under
+// reduced motion, and where the figure is a framed work (data-figvid="wait"), only the button starts it. It runs longer
+// than 5 s, so it keeps the native controls (WCAG 2.2.2: pause). Switching to reduced motion pauses a playing video.
 
 /** src/lib/motion-pref.ts MOTION_EVENT (not imported: that module pulls in React). */
 const MOTION_EVENT = 'sb:motion-change';
@@ -12,7 +13,7 @@ interface FigureVideoOptions {
   reduced?: () => boolean;
 }
 
-type State = 'still' | 'playing' | 'ended';
+type State = 'still' | 'playing';
 
 const reducedNow = (): boolean =>
   document.documentElement.dataset.motion === 'reduce' ||
@@ -42,12 +43,15 @@ export function initFigureVideos(root: ParentNode = document, opts: FigureVideoO
       video.focus({ preventScroll: true });
     });
     video.addEventListener('ended', () => {
-      box.dataset.figvidState = 'ended';
+      const focused = document.activeElement === video;
+      if (document.fullscreenElement === video) void document.exitFullscreen();
+      set('still');
+      if (focused) button.focus({ preventScroll: true });
     });
     window.addEventListener(MOTION_EVENT, () => {
       if (reduced() && !video.paused) video.pause();
     });
-    if (!IO || reduced()) continue;
+    if (!IO || reduced() || box.dataset.figvid === 'wait') continue;
     const io = new IO(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;

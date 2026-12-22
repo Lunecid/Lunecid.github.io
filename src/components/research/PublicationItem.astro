@@ -57,6 +57,8 @@ const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lan
   .pub__title a { color: inherit; text-decoration: none; }
   @media (hover: hover) { .pub__title a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; } }
   .pub__title a:active { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  /* a list of titles only: the line says which of them lead somewhere */
+  .pub--compact .pub__title a { text-decoration: underline 1px var(--link-line, currentcolor); text-underline-offset: .25em; }
   .pub__lang { font-size: var(--fs-meta); font-weight: 400; color: var(--hud-muted); white-space: nowrap; }
   .pub__gloss { margin-top: .25rem; }
   .pub__gloss, .pub__authors, .pub__venue { font-size: var(--fs-meta); line-height: 1.55; color: var(--hud-muted); }

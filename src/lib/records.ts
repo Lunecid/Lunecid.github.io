@@ -15,9 +15,9 @@ export function recordJumps(lang: Lang): { href: string; label: string }[] {
     { href: '#publications', label: lang === 'ko' ? '논문' : 'Publications' },
     { href: '#projects', label: t(lang, 'records.projects') },
     { href: '#awards', label: t(lang, 'records.awards') },
-    { href: '#inventory', label: lang === 'ko' ? '활동·자격·어학' : 'Credentials' },
+    { href: '#inventory', label: lang === 'ko' ? '활동·자격·교육' : 'Credentials' },
     { href: '#skills', label: t(lang, 'records.skills') },
-    { href: '#documents', label: 'PDF' },
+    { href: '#documents', label: lang === 'ko' ? '이력서' : 'Résumés' },
   ];
 }
 
@@ -49,6 +49,7 @@ export interface ProjectSummaryItem {
   org: string;
   team: string;
   summary: string;
+  role: string;
 }
 
 /**
@@ -58,7 +59,7 @@ export interface ProjectSummaryItem {
  */
 export function projectSummaryItems(
   refs: readonly { ref: string }[],
-  projects: readonly { id: string; data: Pick<ProjectFrontmatter, 'title' | 'summary' | 'period' | 'org' | 'team' | 'status'> }[],
+  projects: readonly { id: string; data: Pick<ProjectFrontmatter, 'title' | 'summary' | 'period' | 'org' | 'team' | 'role' | 'status'> }[],
   ctx: HrefContext,
 ): ProjectSummaryItem[] {
   const lang = ctx.lang;
@@ -73,6 +74,7 @@ export function projectSummaryItems(
       org: data.org,
       team: data.team,
       summary: data.summary,
+      role: data.role,
     };
   });
 }

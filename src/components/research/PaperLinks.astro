@@ -30,10 +30,10 @@ const bibtexId = `${paper.id}-bibtex`;
   <button type="button" class="pub__btn go" aria-expanded="false" aria-controls={bibtexId} data-disclosure>
     {t(lang, 'research.bibtex')}
   </button>
-  {paper.pdf && <a class="pub__btn go" href={paper.pdf} type="application/pdf">{t(lang, 'research.pdf')}<span class="sr-only"> {t(lang, 'research.pdfWhat')}</span></a>}
-  {paper.doi && <a class="pub__btn go" href={`https://doi.org/${paper.doi}`}>{t(lang, 'research.doi')}</a>}
+  {paper.pdf && <a class="pub__btn go" href={paper.pdf} type="application/pdf"><span>{t(lang, 'research.pdf')}<span class="sr-only"> {t(lang, 'research.pdfWhat')}</span>&nbsp;<span aria-hidden="true">↗</span></span></a>}
+  {paper.doi && <a class="pub__btn go" href={`https://doi.org/${paper.doi}`}><span>{t(lang, 'research.doi')}&nbsp;<span aria-hidden="true">↗</span></span></a>}
   {paper.code && (
-    <a class="pub__btn go" href={paper.code}>{t(lang, 'research.code')}<span class="sr-only"> ({paper.venueShort})</span> <span aria-hidden="true">↗</span></a>
+    <a class="pub__btn go" href={paper.code}><span>{t(lang, 'research.code')}<span class="sr-only"> ({paper.venueShort})</span>&nbsp;<span aria-hidden="true">↗</span></span></a>
   )}
   {/* the status note comes last, so a wrapped row starts its next line with it and not with a lone link */}
   {pending && <span class="pub__pending">{pending}</span>}
@@ -47,7 +47,7 @@ const bibtexId = `${paper.id}-bibtex`;
 </div>
 <div id={bibtexId} class="pub__panel">
   <p class="pub__panel-label">{t(lang, 'research.bibtex')}</p>
-  <BibtexBlock lang={lang} bibtex={paper.bibtex} id={`${paper.id}-bib`} heading={false} />
+  <BibtexBlock lang={lang} bibtex={paper.bibtex} id={`${paper.id}-bib`} />
 </div>
 
 <script>
@@ -57,14 +57,14 @@ const bibtexId = `${paper.id}-bibtex`;
 <style>
   .pub__links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.4rem; margin-top: .4rem; }
   .pub__btn, .pub__pending { font-size: var(--fs-small); line-height: 1.4; }
-  .pub__btn { min-width: var(--tap); } /* "PDF" and "DOI" are three letters wide */
   .pub__pending { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--hud-muted); }
   /* a button that unfolds says so with a plus, a minus once it is open */
   .pub__btn[data-disclosure] { display: none; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
   :global(html.js) .pub__btn[data-disclosure] { display: inline-flex; }
-  .pub__btn[data-disclosure]::after { content: "+" / ""; width: 1ch; margin-left: .35em; text-align: center; }
-  .pub__btn[aria-expanded="true"]::after { content: "−" / ""; }
+  .pub__btn[data-disclosure]::after { content: "\a0+" / ""; white-space: pre; }
+  .pub__btn[aria-expanded="true"]::after { content: "\a0−" / ""; }
   .pub__panel { margin-top: .5rem; }
+  .pub__panel + .pub__panel { margin-top: 1.25rem; } /* clear of the sheet that lies behind the abstract */
   :global(html.js) .pub__panel:not([data-open]) { display: none; }
   .pub__panel-label { margin-bottom: .4rem; font-size: var(--fs-meta); font-weight: 700; color: var(--hud-muted); }
   :global(html.js) .pub__panel-label { display: none; }

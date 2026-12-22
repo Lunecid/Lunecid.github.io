@@ -84,9 +84,9 @@ const schools = educationSteps(resume, lang);
 <DataLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="home" jsonLd={personJsonLd(lang, { jobTitle: identity.headline, url: canonicalUrl(homeHref(lang, variant)) }, resume.researchIds)}>
   <section class="room" aria-labelledby="home-name">
     <FirstRoom works={hung} copy={copy.hung} />
+    <span class="room__edge" data-bar-end aria-hidden="true"></span>
     <div class="room__words">
       <Image class="room__oil" src={oil} alt="DATA" width={766} format="webp" quality={90} loading="eager" />
-      <span data-bar-end aria-hidden="true"></span>
       <h1 id="home-name">{person.name[lang]}</h1>
       <p class="room__role" data-serif>{identity.headline}</p>
       <p class="room__line">{identity.tagline}</p>
@@ -116,7 +116,6 @@ const schools = educationSteps(resume, lang);
       <a class="go" href={pageHref(BASE_PATH.research, ctx)}>{counted(copy.research.more, publications.length)}&nbsp;<span aria-hidden="true">→</span></a>
     </header>
     <div class="study">
-      <div class="study__chart"><AucCells rows={overallAuc} /></div>
       <div class="study__say">
         <h3 class="t3">{paper.data.shortTitle?.[lang] ?? paper.data.title}</h3>
         <p class="study__talk">{copy.research.talk}</p>
@@ -125,6 +124,7 @@ const schools = educationSteps(resume, lang);
         <p class="study__note">{counted(copy.research.cells.replace('%q', String(CHANCE_AUC)), AUC_CELL)}</p>
         <a class="go" href={pageHref(paper.data.caseStudy ?? BASE_PATH.research, ctx)}>{copy.research.read}&nbsp;<span aria-hidden="true">→</span></a>
       </div>
+      <div class="study__chart"><AucCells rows={overallAuc} /></div>
     </div>
   </section>
 
@@ -174,6 +174,8 @@ const schools = educationSteps(resume, lang);
   /* ── the first room: the wall with the frame (FirstRoom) and, left of it, who this is ── */
   /* as tall as the window, and never lower than the picture under the bar needs (its size follows the window's width) */
   .room { --h: clamp(42rem, max(min(100svh, 62.5vw), 47.9vw + 5.75rem), 110rem); position: relative; height: var(--h); overflow: hidden; }
+  /* just under the bar: the bar has its ground before the picture and the lettering run under its words */
+  .room__edge { position: absolute; top: calc(var(--nav-h) + 1.5rem); left: 0; }
   .room__words { position: absolute; left: var(--edge); top: 47%; width: min(44rem, 46vw); transform: translateY(-50%); }
   .room__words :global(.room__oil) { display: block; width: clamp(15rem, 27vw, 33rem); height: auto; margin: 0 0 clamp(1.25rem, 2.4vw, 2.75rem) -.3rem; }
   .room h1 { font-size: clamp(2.75rem, 4.7vw, 5.75rem); line-height: 1.12; }
@@ -185,14 +187,17 @@ const schools = educationSteps(resume, lang);
   /* ── the featured works share one centre line, their labels one top line ── */
   .line { display: grid; gap: 3rem; }
   @media (min-width: 48rem) {
-    .line { grid-template: auto auto / 1fr 1fr; gap: 3rem clamp(2rem, 4.6vw, 4.5rem); }
+    .line { grid-template: none / 1fr 1fr; gap: 3rem clamp(2rem, 4.6vw, 4.5rem); }
+    .line > :global(*) { grid-row: span 2; grid-template-rows: subgrid; row-gap: 1.6rem; }
     .line > :global(:first-child) { grid-column: 1 / -1; }
   }
   @media (min-width: 60rem) {
     .line { grid-template: auto auto / 1.62fr 1.06fr .94fr; row-gap: 0; }
-    .line > :global(*) { grid-row: span 2; grid-template-rows: subgrid; row-gap: 1.6rem; }
     .line > :global(:first-child) { grid-column: auto; }
   }
+
+  /* a label's second line says what the work is */
+  .line :global(.label p:nth-of-type(2)) { color: var(--ed-ink); }
 
   /* ── the chart and what it says ── */
   .study { display: grid; gap: 2.5rem; }
@@ -200,7 +205,7 @@ const schools = educationSteps(resume, lang);
   .study__say > .study__talk { margin-top: .25rem; font-weight: 700; }
   .study__say > .study__note { font-size: var(--fs-meta); line-height: 1.65; color: var(--ed-ink-2); }
   .study__say .go { margin-top: .75rem; }
-  @media (min-width: 60rem) { .study { grid-template-columns: minmax(0, 7fr) minmax(0, 4.4fr); gap: clamp(3rem, 6vw, 6.5rem); align-items: center; } }
+  @media (min-width: 60rem) { .study { grid-template-columns: minmax(0, 7fr) minmax(0, 4.4fr); gap: clamp(3rem, 6vw, 6.5rem); align-items: center; } .study__chart { order: -1; } }
 
   /* ── the way to each room ── */
   .doors { display: grid; gap: 2.25rem; }

@@ -1,14 +1,17 @@
 ---
 // Every project in one row: its period, its name (a link where it has a page), whose it was and the size of the team
-// (never the members' names), and one sentence.
+// (never the members' names), what it is, and my part in it.
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
 import type { ProjectSummaryItem } from '../../lib/records';
 import { keepMarks } from '../../lib/records';
 import RecordRow from './RecordRow.astro';
 
 interface Props {
+  lang: Lang;
   items: ProjectSummaryItem[];
 }
-const { items } = Astro.props;
+const { lang, items } = Astro.props;
 ---
 <ol class="rows" role="list">
   {items.map((item) => (
@@ -16,6 +19,7 @@ const { items } = Astro.props;
       <h3>{item.href ? <a href={item.href}>{item.title}</a> : item.title}</h3>
       <p class="soft">{keepMarks(item.org)}&nbsp;· <span>{item.team}</span></p>
       <p>{keepMarks(item.summary)}</p>
+      <p class="soft">{t(lang, 'project.role')}: {keepMarks(item.role)}</p>
     </RecordRow>
   ))}
 </ol>
@@ -23,8 +27,6 @@ const { items } = Astro.props;
 <style>
   span { white-space: nowrap; }
   /* the name is what you press; its area is taller than its letters and lies over the line below */
-  h3 a:not([class]) { position: relative; display: inline-block; margin: -.65rem; padding: .65rem; color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  h3 a:not([class]) { position: relative; display: inline-block; margin: -.65rem; padding: .65rem; color: inherit; text-decoration-color: var(--link-line, currentcolor); }
   h3 a:not([class]):focus-visible { outline-offset: calc(1px - .65rem); } /* the ring keeps to the letters, off the lines above and below */
-  @media (hover: hover) { h3 a:not([class]):hover { color: var(--accent-deep); } }
-  h3 a:not([class]):active { color: var(--accent-deep); }
 </style>

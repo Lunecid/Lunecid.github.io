@@ -38,7 +38,7 @@ const groups = [
   .tools dt { font-weight: 700; color: var(--hud-strong); }
   .tools ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
   .tools :is(dt, li) { line-height: 1.6; }
-  .tools a:not([class]) { display: inline-block; padding-block: .65rem; color: inherit; text-decoration-color: var(--accent); }
+  .tools a:not([class]) { display: inline-block; padding-block: .65rem; color: inherit; text-decoration-color: var(--link-line, currentcolor); }
   .tools[data-group='familiar'] :is(h3, dt) { font-weight: 600; color: var(--hud-text); }
   @media screen and (max-width: 47.99rem) { .tools dl > div { padding-block: .9rem .35rem; } .tools dl > div + div { border-top: 1px solid var(--hud-divider); } }
   @media (min-width: 48rem), print {

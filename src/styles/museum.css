@@ -30,10 +30,9 @@
 .wrap { padding-inline: var(--edge); }
 .sec { padding-block: var(--section-pad-y) 0; }
 .sec__hd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 2rem; margin-bottom: clamp(1.75rem, 1rem + 2vw, 3rem); }
-.sec__sub { max-width: var(--measure); color: var(--ed-ink-2); }
 
 /* ── headings: the museum's serif, only here and on [data-serif] (the build puts exactly their characters in the file) ── */
-:root:is([data-variant="data"], [data-variant="neutral"]) :is(h1, h2, h3, h4, [data-serif]) { font-family: var(--font-serif); font-weight: 700; letter-spacing: var(--ls-serif); }
+:root:is([data-variant="data"], [data-variant="neutral"]) :is(h1, h2, h3, h4, [data-serif]):where(:not(.cs *)) { font-family: var(--font-serif); font-weight: 700; letter-spacing: var(--ls-serif); }
 .sec__t { font-size: var(--fs-h2); line-height: var(--lh-h2); }
 .t3 { font-size: var(--fs-h3); line-height: var(--lh-sub); }
 .t4 { font-size: var(--fs-sub); line-height: var(--lh-sub); }
@@ -42,6 +41,7 @@
 /* an award: a red square before the words, as the red squares of the years picture are awards */
 .ach { padding-left: 1.2em; font-weight: 700; text-indent: -1.2em; color: var(--ed-ink); }
 .ach::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .5em; background: var(--ed-red); print-color-adjust: exact; }
+.ach.pub__talk::before { background: var(--ed-blue); } /* a talk is blue, as in that picture */
 .ach svg { display: none; }
 
 /* ── what you can press ── */
@@ -80,7 +80,6 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
 /* ── the works: a light oak frame with a white mount, or a bare canvas ── */
 .frame { display: block; padding: clamp(.75rem, 1.6vw, 1.5rem); border: .5rem solid; border-color: var(--ed-oak-1) var(--ed-oak-2) var(--ed-oak-3) var(--ed-oak-4); background: var(--ed-mat); box-shadow: var(--ed-shadow); }
 .frame :is(img, video, svg) { width: 100%; height: auto; }
-.canvas { display: block; box-shadow: var(--ed-shadow-canvas); }
 /* a lamp on the wall behind a work */
 .lamp { background: radial-gradient(ellipse 78% 70% at 50% 46%, var(--ed-lamp), var(--ed-lamp-0) 72%); }
 /* the label beside a work: title, then what it is made of, who made it, what it won */
@@ -131,9 +130,6 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
 .rows > :last-child { border-bottom: 1px solid var(--ed-rule); }
 
 /* ── small marks ── */
-.chips { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
-.chip { display: inline-flex; align-items: center; min-height: 2rem; font-size: var(--fs-meta); font-weight: 600; line-height: 1.35; color: var(--ed-ink-2); text-decoration: none; }
-.badge { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--fs-meta); font-weight: 700; line-height: 1.45; color: var(--ed-red-deep); }
 
 /* a label's lines share their words out evenly, as a title's do (base.css) */
 .label p { text-wrap: balance; }
@@ -159,7 +155,6 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
   .panel, .lit, .lamp { background: none; box-shadow: none; }
   .sect:last-child { padding-bottom: 0; }
   .frame { padding: 0; border: 0; box-shadow: none; }
-  .canvas { box-shadow: none; }
   :is(.fig, .ww):target figcaption b { box-shadow: none; }
   .floor { display: none; }
   .sec { padding-top: 1.5rem; }

@@ -79,6 +79,7 @@
 .grow-sizes__ticks { position: absolute; inset: 0; z-index: 1; font-size: var(--fs-meta); line-height: 1.4; color: var(--ed-ink-2); }
 .grow-sizes__ticks li { position: absolute; inset-block: 0; left: var(--at); display: flex; align-items: flex-end; justify-content: center; width: 0; white-space: nowrap; }
 .grow-sizes__ticks li:not(:first-child)::before { content: ""; position: absolute; inset: 0 auto 1.9rem -.125rem; width: .25rem; background: var(--ed-bg); }
+@media (max-width: 59.99rem) { .grow-sizes__ticks li:first-child { justify-content: flex-start; } } /* the first field begins at the text's edge */
 @media (min-width: 60rem) {
   .grow-sizes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 0 clamp(2.5rem, 5vw, 5.5rem); }
   .grow-sizes__chart { --unit: 3.25rem; --value: 6.5rem; margin-top: .4rem; }
@@ -100,7 +101,7 @@
 .grow-stage > ol { display: grid; align-content: start; gap: 2rem; margin-top: 1.5rem; }
 .grow-part { font-size: var(--fs-small); line-height: 1.6; }
 .grow-part h5 { margin: 0; font-size: var(--fs-body); font-weight: 700; line-height: 1.45; }
-.grow-part h5 a:not([class]) { position: relative; display: inline-block; margin: -.65rem; padding: .65rem; text-decoration-color: var(--ed-rule-strong); }
+.grow-part h5 a:not([class]) { position: relative; display: inline-block; margin: -.65rem; padding: .65rem; }
 .grow-part h5 a:not([class]):focus-visible { outline-offset: calc(1px - .65rem); } /* the ring keeps to the letters, off the lines above and below */
 /* the one a plane has led to: yellow is where you are */
 .grow-part:target :is(h5, h5 a:not([class])) { text-decoration: underline .3rem var(--ed-yellow); text-underline-offset: .25em; }
@@ -117,7 +118,7 @@
 
 /* ── the planes are hung one after another in the order of time, once; the pale steps and all words are there from the start ── */
 @media screen and (prefers-reduced-motion: no-preference) {
-  :root.js[data-motion="full"] .grow-work__plane { transition: transform var(--dur-enter) var(--ease-out) calc(var(--i) * var(--dur-rise)); }
+  :root.js[data-motion="full"] .grow-work__plane { transition: transform var(--dur-enter) var(--ease-out) calc(var(--i) * var(--dur-rise) / 3); }
   :root.js[data-motion="full"] .grow-years:not([data-lit]) .grow-work__plane { transform: scaleX(0); }
   @media (max-width: 67.99rem) { :root.js[data-motion="full"] .grow-years:not([data-lit]) .grow-work__plane { transform: scaleY(0); } }
 }

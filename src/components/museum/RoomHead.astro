@@ -21,5 +21,6 @@ const { room, title, lead } = Astro.props;
 <style>
   .rhead { display: grid; gap: 1.5rem clamp(2.5rem, 6vw, 6.5rem); align-items: end; padding-top: clamp(2.5rem, 5vw, 5.5rem); }
   .rhead__say { max-width: 42rem; font-size: var(--fs-lead); line-height: 1.7; }
-  @media (min-width: 60rem) { .rhead { grid-template-columns: minmax(20rem, 1fr) minmax(0, 1.75fr); } }
+  /* the name stands at one height in every room, however long the text beside it is */
+  @media (min-width: 60rem) { .rhead { grid-template-columns: minmax(20rem, 1fr) minmax(0, 1.75fr); align-items: first baseline; } }
 </style>

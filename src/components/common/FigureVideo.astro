@@ -17,13 +17,15 @@ interface Props {
   number?: number;
   width: number;
   height: number;
+  /** Only the button starts it: the still is a work on a wall, and the film begins on an empty sheet. */
+  wait?: boolean;
 }
 
-const { src, lang, number, width, height } = Astro.props;
+const { src, lang, number, width, height, wait = false } = Astro.props;
 const label = number !== undefined ? t(lang, 'figure.video', { n: number }) : t(lang, 'figure.play');
 ---
 
-<div class="figvid" data-figvid>
+<div class="figvid" data-figvid={wait ? 'wait' : ''}>
   <slot />
   <video class="figvid__video" data-figvid-video width={width} height={height} muted playsinline preload="none" controls hidden tabindex="0" aria-label={label}>
     <source src={`${src}.webm`} type="video/webm" />

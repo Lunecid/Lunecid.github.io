@@ -41,8 +41,9 @@ export function initHungWorks(root: ParentNode = document): void {
   let inView = false;
 
   async function show(next: number): Promise<void> {
-    if (next === current) return;
     const mine = ++turn;
+    set!.dataset.hung = ''; // a change under way is called off: the work that hangs comes back until the next one is there
+    if (next === current) return;
     try {
       await Promise.all([ready(canvas), ready(pictures[next])]);
     } catch {
@@ -68,7 +69,13 @@ export function initHungWorks(root: ParentNode = document): void {
     stop!.setAttribute('aria-label', (value ? stop!.dataset.labelGo : stop!.dataset.labelStop) ?? '');
   }
 
-  const held = (): boolean => stopped || !inView || document.hidden || still() || plate.matches(':hover') || plate.contains(document.activeElement);
+  // a finger leaves its last place "under the pointer"; the go button keeps the focus after its press, and must not hold
+  // back what it has just set going
+  const canHover = typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover)').matches;
+  const held = (): boolean => {
+    const focus = document.activeElement;
+    return stopped || !inView || document.hidden || still() || (canHover && plate.matches(':hover')) || (focus !== stop && plate.contains(focus));
+  };
   let hung = 0;
   window.setInterval(() => {
     if (held()) { hung = 0; return; }
@@ -81,6 +88,10 @@ export function initHungWorks(root: ParentNode = document): void {
   marks.forEach((mark, i) => mark.addEventListener('click', () => { setStopped(true); void show(i); }));
   stop.addEventListener('click', () => setStopped(!stopped));
   if (typeof IntersectionObserver === 'function') new IntersectionObserver((entries) => { inView = entries.at(-1)?.isIntersecting ?? false; }, { threshold: 0.35 }).observe(set);
-  stop.hidden = still();
+  // the footer's motion switch can start and end the turns; the event's name is written out because src/lib/motion-pref.ts
+  // would bring React into this script
+  const offerStop = (): void => { stop.hidden = still(); };
+  offerStop();
+  window.addEventListener('sb:motion-change', offerStop);
   turns.dataset.ready = '';
 }

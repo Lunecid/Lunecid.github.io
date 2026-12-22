@@ -14,6 +14,7 @@ import ProjectSummaryList from '../../components/records/ProjectSummaryList.astr
 import RecordRow from '../../components/records/RecordRow.astro';
 import SkillList from '../../components/records/SkillList.astro';
 import PublicationItem from '../../components/research/PublicationItem.astro';
+import Unbroken from '../../components/research/Unbroken.astro';
 import photo from '../../assets/photo/photo-id.webp';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
@@ -37,12 +38,13 @@ const { person } = page;
       <p class="sitter__role" data-serif>{person.headline}</p>
       <p class="sitter__now">{person.status.join(' · ')}</p>
       <p>{person.tagline}</p>
+      <p class="sitter__about"><Unbroken text={person.about} /></p>
       <DocButtons documents={person.documents} lead quiet />
       <ContactLinks contacts={person.contacts} />
     </div>
   </section>
   <nav class="wrap index" aria-label={t(lang, 'records.jump')} data-section-jump data-screen-only>
-    <ol role="list">{page.jumps.map((jump) => <li><a href={jump.href}>{jump.label} <span data-serif>{jump.count}</span></a></li>)}</ol>
+    <ol role="list">{page.jumps.map((jump) => <li><a href={jump.href}><span>{jump.label}</span> <b data-serif>{jump.count}</b></a></li>)}</ol>
   </nav>
   <div class="wrap archive">
     <section id="education" class="sect" aria-labelledby="education-title">
@@ -57,7 +59,7 @@ const { person } = page;
     </section>
     <section id="projects" class="sect" aria-labelledby="projects-title">
       <h2 id="projects-title">{t(lang, 'records.projects')}</h2>
-      <div class="sect__in"><ProjectSummaryList items={page.projects} /></div>
+      <div class="sect__in"><ProjectSummaryList lang={lang} items={page.projects} /></div>
     </section>
     <section id="awards" class="sect" aria-labelledby="awards-title">
       <h2 id="awards-title">{t(lang, 'records.awards')}</h2>
@@ -90,6 +92,7 @@ const { person } = page;
   .sitter h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); }
   .sitter__role { font-size: var(--fs-lead); line-height: 1.5; color: var(--ed-ink); }
   .sitter__now { margin-top: 1rem; font-weight: 600; color: var(--ed-ink); }
+  .sitter__about { max-width: 44rem; margin-top: 1rem; line-height: 1.75; color: var(--ed-ink); text-wrap: pretty; }
   .sitter :global(.actions) { gap: 0 1.75rem; margin-top: .25rem; }
   .sitter :global(.docs) { margin-top: 1.5rem; }
   /* where a row is too short for all of its links the first stands alone, so that none is left over */
@@ -100,8 +103,9 @@ const { person } = page;
   /* the archive's index: how much there is of what, each number a way to it */
   .index { margin-top: clamp(2.5rem, 5vw, 5rem); }
   .index a { display: flex; align-items: baseline; gap: .4rem; min-height: var(--tap); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; text-decoration: none; }
-  @media (hover: hover) { .index a:hover { text-decoration: underline; } }
-  .index a:active { text-decoration: underline; }
+  .index span { text-decoration: underline 1px; text-underline-offset: .3em; }
+  @media (hover: hover) { .index a:hover span { text-decoration-thickness: 2px; } }
+  .index a:active span { text-decoration-thickness: 2px; }
 
   .archive { --when: 10rem; }
   .sect { padding-block: clamp(2.75rem, 4.5vw, 4.25rem); }
@@ -120,7 +124,7 @@ const { person } = page;
     .sect > h2 { position: sticky; top: calc(var(--nav-h) + 2rem); align-self: start; margin-top: -.25rem; }
     .index ol { display: grid; grid-template-columns: repeat(7, auto); justify-content: space-between; border-block: 1px solid var(--ed-rule); }
     .index a { flex-direction: column-reverse; gap: 0; padding-block: 1rem; }
-    .index a span { font-size: var(--fs-h2); line-height: 1.2; }
+    .index b { font-size: var(--fs-h2); line-height: 1.2; }
   }
   /* one axis for the whole page, the one of the room's head */
   .sitter, .archive { --axis: minmax(20rem, 1fr) minmax(0, 1.75fr); }

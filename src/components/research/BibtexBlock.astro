@@ -1,5 +1,7 @@
 ---
-// BibTeX of one paper in a monospace box with a copy button.
+// BibTeX of one paper in a monospace box with a copy button. The part it stands in says BibTeX above it (a fold's button,
+// a heading), so it has no heading of its own; the copy button carries the word for screen readers in each of its states,
+// after what it shows.
 // - Lines wrap with a hanging indent instead of scrolling: nothing to scroll sideways on a phone and nothing
 //   clipped in print. Each source line is one block <span>, so a manual selection still copies line breaks.
 // - The button exists only with JS (html.js is set before first paint, so it never shifts the layout in). Its
@@ -11,37 +13,21 @@ import { t } from '../../i18n/utils';
 interface Props {
   lang: Lang;
   bibtex: string;
-  id?: string;
-  /**
-   * false inside a fold whose button already says BibTeX (PaperLinks): no heading and no landmark of its own. The copy
-   * button then carries "BibTeX" for screen readers in each of its states, so its name always starts with what it shows.
-   */
-  heading?: boolean;
+  id: string;
 }
 
-const { lang, bibtex, id = 'bibtex', heading = true } = Astro.props;
+const { lang, bibtex, id } = Astro.props;
 const lines = bibtex.trimEnd().split('\n');
-const titleId = `${id}-title`;
-const Wrapper = heading ? 'section' : 'div';
 ---
-<Wrapper id={id} class="bib" aria-labelledby={heading ? titleId : undefined} data-bib>
-  <div class="bib__head">
-    {heading && <h2 id={titleId} class="bib__title" lang="en">BibTeX</h2>}
-    <button
-      type="button"
-      class="bib__copy btn btn--line"
-      data-bib-copy
-      data-state="idle"
-      aria-describedby={heading ? titleId : undefined}
-    >
-      <span data-label="idle">{t(lang, 'action.copy')}{!heading && <span class="sr-only" lang="en"> BibTeX</span>}</span>
-      <span data-label="done">{t(lang, 'action.copied')}{!heading && <span class="sr-only" lang="en"> BibTeX</span>}</span>
-      <span data-label="fail">{t(lang, 'action.copyFailed')}{!heading && <span class="sr-only" lang="en"> BibTeX</span>}</span>
-    </button>
-  </div>
+<div id={id} class="bib" data-bib>
+  <button type="button" class="bib__copy btn btn--line" data-bib-copy data-state="idle">
+    <span data-label="idle">{t(lang, 'action.copy')}<span class="sr-only" lang="en"> BibTeX</span></span>
+    <span data-label="done">{t(lang, 'action.copied')}<span class="sr-only" lang="en"> BibTeX</span></span>
+    <span data-label="fail">{t(lang, 'action.copyFailed')}<span class="sr-only" lang="en"> BibTeX</span></span>
+  </button>
   <pre class="bib__code" lang="en" translate="no"><code>{lines.map((line) => <span class="bib__line">{line}</span>)}</code></pre>
   <p class="sr-only" role="status" data-bib-status data-done={t(lang, 'paper.bibtexCopied')} data-fail={t(lang, 'paper.bibtexCopyFailed')}></p>
-</Wrapper>
+</div>
 
 <script>
   /** Selects the whole BibTeX box so it can be copied by hand (the Clipboard API is missing or refused). */
@@ -93,10 +79,8 @@ const Wrapper = heading ? 'section' : 'div';
 </script>
 
 <style>
-  .bib__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .bib__head:has(> :only-child) { justify-content: flex-end; }
-  .bib__title { font-size: var(--fs-sub); font-weight: 800; line-height: 1.5; color: var(--hud-strong); }
-  .bib__copy { display: none; grid-template-areas: "label"; min-height: var(--tap); padding: .25rem 1rem; }
+  .bib { display: grid; gap: .6rem; }
+  .bib__copy { display: none; grid-template-areas: "label"; justify-self: end; min-height: var(--tap); padding: .25rem 1rem; }
   :global(html.js) .bib__copy { display: inline-grid; }
   .bib__copy > span { grid-area: label; visibility: hidden; }
   .bib__copy[data-state="idle"] > [data-label="idle"],
@@ -104,7 +88,7 @@ const Wrapper = heading ? 'section' : 'div';
   .bib__copy[data-state="fail"] > [data-label="fail"] { visibility: visible; }
   .bib__code {
     --hang: 4ch;
-    margin-top: .6rem; padding: 1rem 1.25rem; background: var(--code-block-bg); color: var(--code-block-ink);
+    min-width: 0; padding: 1rem 1.25rem; background: var(--code-block-bg); color: var(--code-block-ink);
     font: 500 var(--fs-caption)/1.65 var(--font-mono); white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; text-align: start; hyphens: none;
   }
   .bib__code code { font: inherit; }

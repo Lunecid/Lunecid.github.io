@@ -55,7 +55,7 @@ const MARK_H = 44;
   .edu { --air: .6rem; }
   .edu :is(dt, dd) { padding-block: var(--air); text-wrap: pretty; }
   .edu dt { color: var(--hud-muted); }
-  .edu dd a:not([class]) { display: inline-block; margin-block: calc(-1 * var(--air)); padding-block: var(--air); color: inherit; text-decoration-color: var(--accent); }
+  .edu dd a:not([class]) { display: inline-block; margin-block: calc(-1 * var(--air)); padding-block: var(--air); color: inherit; text-decoration-color: var(--link-line, currentcolor); }
   /* the professor's name moves to the next line as a whole */
   .edu dd a span { display: inline-block; text-decoration: inherit; }
   @media (max-width: 47.99rem) { .edu li { --plate: 3.25rem; --gap: 1rem; } .edu__mark img { width: auto; height: 2.25rem; } .edu dl > div { grid-template-columns: 3.75rem minmax(0, 1fr); } }

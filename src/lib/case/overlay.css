@@ -408,6 +408,9 @@
   .cs__sheet { border-left: 2px solid CanvasText; }
   .cs-badge--real, .cs-stages button[aria-pressed="true"] { forced-color-adjust: none; }
   .cs-stages button[aria-pressed="true"] { outline: 2px solid CanvasText; }
+  /* a clear line is painted like every other line there: only the step you are on keeps one */
+  .cs-steps button { border-bottom-color: Canvas; }
+  .cs-steps button[aria-current="step"] { border-bottom-color: Highlight; }
 }
 @media (forced-colors: active) and (max-width: 733px) {
   .cs__sheet { border-top: 2px solid CanvasText; }

@@ -1,5 +1,6 @@
 ---
-// Every fact of the growth picture as one table, folded, and under it how the levels were read. One markup for both
+// Every fact of the growth picture as one table, folded with the meaning of the levels only it shows, and under it how
+// the levels of the picture were read. One markup for both
 // versions: the colours are the names each version points at its own ground.
 import { GROWTH_LEVELS } from '../../data/growth';
 import type { GrowthModel } from '../../lib/growth';
@@ -48,8 +49,9 @@ const levels = (names: Record<(typeof GROWTH_LEVELS)[number], string>): string =
         </tbody>
       </table>
     </div>
+    <p>{copy.foot.method}: {levels(copy.method)}.</p>
   </details>
-  <p>{copy.foot.role}: {levels(copy.role)}. {copy.foot.method}: {levels(copy.method)}. {copy.legend.levels}.{steps.some((step) => step.team === null) && ` ${copy.foot.blank}`}</p>
+  <p>{copy.foot.role}: {levels(copy.role)}. {copy.legend.levels}.{steps.some((step) => step.team === null) && ` ${copy.foot.blank}`}</p>
 </div>
 
 <style>

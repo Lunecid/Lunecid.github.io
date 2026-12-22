@@ -1,7 +1,8 @@
 ---
 // A paper's abstract as sheets lying on each other, read one at a time: a press on the button at their foot turns the
-// upper one away round its left edge, the next press lays it back (src/scripts/page-turn.ts). Both are as tall as the
-// longer one, so a turn moves nothing else on the page; the foot stays at the window's lower edge while they are read.
+// upper one away round its left edge, the next press lays it back (src/scripts/page-turn.ts). From 48rem on both are as
+// tall as the longer one, so a turn moves nothing else on the page; on a phone, where the shorter one would leave half a
+// window empty, each has its own height. The foot stays at the window's lower edge while they are read.
 // The button stands before the sheets in the markup, as a tab does before its panel: what follows it is what it turned to.
 // Without JavaScript and on paper the sheets follow each other. The slot holds one element a sheet, marked data-sheet; each
 // brings its own ground (--turn-ground is the same colour) and leaves --foot free at its end.
@@ -43,7 +44,7 @@ const names = sheets.map((sheet) => t(lang, sheet.lang === 'en' ? 'paper.abstrac
   @media screen {
     :global(html.js) .turn {
       --foot: 4.25rem;
-      display: grid; grid-template-columns: minmax(0, 1fr);
+      position: relative; display: grid; grid-template-columns: minmax(0, 1fr);
       perspective: 150rem; perspective-origin: 50% var(--eye, 50%); /* the eye is over the part of the sheet in the window */
     }
     :global(html.js) .turn > :global(*), :global(html.js) .turn::before { grid-area: 1 / 1; position: relative; }
@@ -59,6 +60,12 @@ const names = sheets.map((sheet) => t(lang, sheet.lang === 'en' ? 'paper.abstrac
     :global(html.js) .turn[data-at="1"]:not([data-turning]) > :global([data-sheet]:last-child),
     :global(html.js) .turn[data-at="2"]:not([data-turning]) > :global([data-sheet]:nth-child(2)) { visibility: hidden; }
     :global(html.js) .turn[data-at="2"] > :global([data-sheet]:nth-child(2)) { transform: rotateY(-90deg); }
+
+    @media (max-width: 47.99rem) {
+      :global(html.js) .turn { z-index: 1; } /* the longer sheet turns away over what follows the shorter one */
+      :global(html.js) .turn[data-at="1"] > :global([data-sheet]:last-child),
+      :global(html.js) .turn[data-at="2"] > :global([data-sheet]:nth-child(2)) { position: absolute; inset: 0 0 auto; }
+    }
 
     /* the light: the lifted sheet falls into shade, and so does the one below it until the other is gone */
     :global(html.js) .turn > :global([data-sheet])::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity var(--dur-turn) var(--ease-turn); }

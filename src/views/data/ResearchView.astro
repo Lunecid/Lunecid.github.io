@@ -1,6 +1,6 @@
 ---
-// The research room of the general version: its painted name with what is studied here, the growth chart, three prints
-// with their labels, then the papers a row a year and, as the last row, what is still being written.
+// The research room of the general version: its painted name with what is studied here, the papers a row a year
+// and what is still being written, three prints with their labels, and last how the work has grown.
 import DataLayout from '../../layouts/DataLayout.astro';
 import ViewerMount from '../../components/common/ViewerMount.astro';
 import AucCells from '../../components/museum/AucCells.astro';
@@ -39,8 +39,6 @@ const ongoing = resolveLocalizedDeep(researchPage.ongoing, facts).map((item) => 
   <RoomHead room="research" title={t(lang, 'research.title')} lead={lead}>
     <p class="actions research-cv"><a class="go" href={DOCUMENTS[getVariant(variant).documents.academic]} download>{t(lang, 'nav.cvAcademic')}&nbsp;<span aria-hidden="true">↓</span></a></p>
   </RoomHead>
-  <Growth lang={lang} />
-  <InterestCards lang={lang} interests={resolveLocalizedDeep(researchPage.interests, facts)}><div class="chart"><AucCells rows={overallAuc} /><p>{copy.colours}</p></div></InterestCards>
   <div class="wrap sec">
     <section id="publications" aria-labelledby="publications-title">
       <header class="sec__hd">
@@ -51,6 +49,8 @@ const ongoing = resolveLocalizedDeep(researchPage.ongoing, facts).map((item) => 
     </section>
     <InProgressList lang={lang} items={ongoing} />
   </div>
+  <InterestCards lang={lang} interests={resolveLocalizedDeep(researchPage.interests, facts)}><div class="chart"><AucCells rows={overallAuc} /><p>{copy.colours}</p></div></InterestCards>
+  <Growth lang={lang} />
   <ViewerMount lang={lang} />
 </DataLayout>
 

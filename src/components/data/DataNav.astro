@@ -42,7 +42,7 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
     <div class="data-nav__tools">
       {altLangHref !== null && <p class="data-nav__lang data-nav__lang--bar"><a href={altLangHref} hreflang={other} lang={other}>{languages[other]}</a></p>}
       <VariantSwitch lang={lang} variant="data" base={base} placement="bar" />
-      <a class="data-nav__cv" href={cvHref} title={cvLabel} download><span>{cvLead && <span class="sr-narrow">{cvLead}</span>}{cvName}</span><span class="sr-only"> (PDF)</span></a>
+      <a class="data-nav__cv" href={cvHref} title={cvLabel} download><span>{cvLead && <span class="sr-only">{cvLead}</span>}{cvName}</span><span class="sr-only"> (PDF)</span></a>
       <button
         class="data-nav__toggle"
         type="button"
@@ -72,7 +72,7 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
     background: var(--page-bg);
     box-shadow: 0 1px var(--page-rule);
   }
-  /* On the version's home the bar lies on the first picture until the text in it reaches the bar (nav-menu.ts). */
+  /* On the version's home the bar lies on the wall of the first room until the page is scrolled (nav-menu.ts). */
   .data-nav[data-over] { margin-bottom: calc(-1 * var(--nav-h)); }
   :global(html.js) .data-nav[data-over]:not([data-ground="true"], [data-open="true"]) { background: none; box-shadow: none; }
   .data-nav__bar {
@@ -105,7 +105,7 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
     padding-inline: .85rem;
   }
   .data-nav__tools { display: flex; align-items: center; gap: .125rem; margin-left: .75rem; padding-left: .75rem; border-left: 1px solid var(--page-rule); font-size: var(--fs-meta); }
-  .data-nav__tools a { color: var(--page-muted); }
+  .data-nav__tools a, .data-nav__tools :global(.variant-switch) { color: var(--page-muted); }
   .data-nav__list a[aria-current] { background: linear-gradient(var(--ed-yellow), var(--ed-yellow)) 50% calc(100% - .35rem) / calc(100% - 1.7rem) .3rem no-repeat; }
   @media (max-width: 59.98rem) { .data-nav__list a[aria-current] { background-position: 0 calc(100% - .35rem); background-size: 3rem .3rem; } }
   .data-nav__toggle {
@@ -130,6 +130,8 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
     .data-nav__list a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; }
   }
   @media (min-width: 60rem) {
+    /* as wide as the longest of its names, so the menu stands at the same place on every page; its letters end where the page does */
+    .data-nav__cv { min-width: 5.5rem; justify-content: flex-end; margin-right: -.85rem; }
     .data-nav__toggle, .data-nav__lang--panel, .data-nav__switch--panel { display: none; }
   }
 
@@ -141,7 +143,7 @@ const [, cvLead, cvName] = cvLabel.match(/^(Academic )?(.*?)(?: \(PDF\))?$/)!;
     .data-nav__lang--bar { display: none; }
     .data-nav__panel { order: 3; flex: 1 0 100%; padding-block: .25rem .75rem; }
     .data-nav__list { flex-direction: column; }
-    .data-nav__panel a { width: 100%; min-height: 3rem; justify-content: flex-start; padding-inline: 0; border-bottom: 1px solid var(--page-rule); font-size: var(--fs-body); }
+    .data-nav__panel a, .data-nav__panel :global(.variant-switch) { width: 100%; min-height: 3rem; justify-content: flex-start; padding-inline: 0; border-bottom: 1px solid var(--page-rule); font-size: var(--fs-body); }
     :global(html.js) .data-nav__panel {
       position: absolute;
       left: 0;

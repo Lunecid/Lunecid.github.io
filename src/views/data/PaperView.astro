@@ -88,7 +88,7 @@ const koreanSerif = sheets.length > 1 ? fontFaceCss(['serifKo']) : null;
       </section>
       <section id="bibtex" class="sect bibtex" aria-labelledby="bibtex-title">
         <h2 id="bibtex-title" lang="en">{t(lang, 'research.bibtex')}</h2>
-        <div class="sect__in code"><BibtexBlock lang={lang} bibtex={paper.bibtex} id="bibtex-code" heading={false} /></div>
+        <div class="sect__in code"><BibtexBlock lang={lang} bibtex={paper.bibtex} id="bibtex-code" /></div>
       </section>
     </div>
     <PaperEnd />
@@ -111,9 +111,9 @@ const koreanSerif = sheets.length > 1 ? fontFaceCss(['serifKo']) : null;
   .print { padding-bottom: 1.5rem; }
   /* the code starts where every other text starts; its copy button is beside the first lines, on a phone beside the title */
   .bibtex { position: relative; }
-  .code :global(.bib__code) { margin-top: 0; padding: 0; background: none; }
-  @media (min-width: 48rem) { .code :global(.bib__head) { float: right; margin-left: 2rem; } }
-  @media (max-width: 47.99rem) { .code :global(.bib__head) { position: absolute; top: 2rem; right: 0; } }
+  .code :global(.bib__code) { padding: 0; background: none; }
+  @media (min-width: 48rem) { .code :global(.bib) { display: block; } .code :global(.bib__copy) { float: right; margin-left: 2rem; } }
+  @media (min-width: 20rem) and (max-width: 47.99rem) { .code :global(.bib__copy) { position: absolute; top: 2rem; right: 0; } }
   @media print {
     .case { display: none; }
     .actions, .actions .go { display: block; min-height: 0; }

@@ -37,13 +37,13 @@ const { lang, id, sheets } = Astro.props;
             </ul>
           )}
         </header>
-        <section class="paper__block" aria-labelledby={`abstract-${sheet.lang}`}>
+        <div class="paper__block">
           <h4 id={`abstract-${sheet.lang}`} class="paper__runin">{sheet.label}<span aria-hidden="true">—</span></h4><p class="paper__text"><Unbroken text={sheet.text[0]!} /></p>{sheet.text.slice(1).map((text) => <p class="paper__text paper__text--more"><Unbroken text={text} /></p>)}
-        </section>
+        </div>
         {sheet.terms && (
-          <section class="paper__block paper__block--terms" aria-labelledby={`terms-${sheet.lang}`}>
+          <div class="paper__block paper__block--terms">
             <h4 id={`terms-${sheet.lang}`} class="paper__runin">{sheet.terms.label}<span aria-hidden="true">—</span></h4><p class="paper__text"><Unbroken text={sheet.terms.items.join(', ')} /></p>
-          </section>
+          </div>
         )}
       </div>
     ))}
