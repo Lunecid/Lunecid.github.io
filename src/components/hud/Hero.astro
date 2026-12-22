@@ -188,10 +188,15 @@ const metaParts = creditParts(meta);
     color: var(--hud-strong);
     text-wrap: balance;
   }
-  /* F-029: keep the first slogan unit (e.g. '멈추지 않고,') unbroken; '·' stays at the end of meta pieces. */
-  .hero__slogan-lead,
-  .hero__meta-part {
+  /* F-029: keep the first slogan unit (e.g. '멈추지 않고,') unbroken. */
+  .hero__slogan-lead {
     white-space: nowrap;
+  }
+  /* F-029: a meta piece keeps to one line, its '·' at the end; one longer than the line (English on phones) wraps in its
+     own box instead of running off the screen. */
+  .hero__meta-part {
+    display: inline-block;
+    text-wrap: balance;
   }
   .hero__br {
     display: none;

@@ -215,9 +215,11 @@ const { lang, items, hint, side } = Astro.props;
   .mm__cap:lang(ko) {
     font-family: var(--font-sans);
   }
-  /* F-029: middot units stay unbroken so a line never starts with '·'. */
+  /* F-029: middot units keep to one line so a line never starts with '·'; one longer than the line (English on phones)
+     wraps in its own box instead of running off the screen. */
   .mm__cap-part {
-    white-space: nowrap;
+    display: inline-block;
+    text-wrap: balance;
   }
   /* Hangul letter-spacing stays 0 (Global Constraints); only the English hint is tracked out like v4 */
   .mm__hint {

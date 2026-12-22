@@ -241,6 +241,34 @@ export async function horizontalOverflow(page: Page): Promise<{ scrollWidth: num
   });
 }
 
+/**
+ * Text that runs off the right edge of the screen. The page clips there, so nothing scrolls to it and scrollWidth does not
+ * see it. Text inside a sideways scroller can be reached, and an ellipsis says that it is cut: both are left out.
+ */
+export async function textOffScreen(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const found: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim();
+      const el = node.parentElement;
+      if (!text || !el || el.closest('script, style, noscript, template, .sr-only') || getComputedStyle(el).visibility === 'hidden') continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const right = Math.max(...Array.from(range.getClientRects(), (r) => (r.width > 0 && r.left < width ? r.right : 0)));
+      if (right <= width + 1) continue;
+      let reachable = false;
+      for (let p: Element | null = el; p && p !== document.body && !reachable; p = p.parentElement) {
+        const { overflowX, textOverflow } = getComputedStyle(p);
+        reachable = overflowX === 'auto' || overflowX === 'scroll' || (overflowX !== 'visible' && textOverflow === 'ellipsis');
+      }
+      if (!reachable) found.push(`<${el.tagName.toLowerCase()} class="${el.className}"> ${Math.round(right - width)}px off: "${text.slice(0, 40)}"`);
+    }
+    return found;
+  });
+}
+
 /** Visible text rendered below 12px: HTML text by its computed size, SVG text by its size times the SVG's scale. */
 export async function textBelow12px(page: Page): Promise<string[]> {
   return page.evaluate(() => {

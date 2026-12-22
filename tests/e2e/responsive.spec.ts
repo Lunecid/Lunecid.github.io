@@ -1,15 +1,16 @@
-import { test, expect, basePathOf, builtRoutes, dataPath, horizontalOverflow, settle, textBelow12px } from './helpers';
+import { test, expect, basePathOf, builtRoutes, dataPath, horizontalOverflow, settle, textBelow12px, textOffScreen } from './helpers';
 import { DOCUMENTS } from '../../src/config';
 import { getVariant } from '../../src/variants';
 
-// Both checks read the same loaded page, so each route is navigated once; the first is soft so a route that fails both reports both.
-test.describe('every route: no horizontal overflow, no rendered text below 12px', () => {
+// The checks read the same loaded page, so each route is navigated once; all but the last are soft so a route reports every failure.
+test.describe('every route: no horizontal overflow, no text off the screen, no rendered text below 12px', () => {
   for (const route of builtRoutes()) {
     test(route, async ({ page }) => {
       await page.goto(route, { waitUntil: 'networkidle' });
       await settle(page);
       const result = await horizontalOverflow(page);
       expect.soft(result.scrollWidth, `${route} scrolls sideways; widest elements: ${result.offenders.join(', ')}`).toBeLessThanOrEqual(result.width);
+      expect.soft(await textOffScreen(page), `${route}: text cut off at the edge of the screen`).toEqual([]);
       expect(await textBelow12px(page), `${route}: text rendered below 12px`).toEqual([]);
     });
   }
