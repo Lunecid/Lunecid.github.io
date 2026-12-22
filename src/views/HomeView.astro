@@ -59,10 +59,8 @@ const home = resolveDeep(homeCopy[lang], lang, facts);
 const person = await getPerson();
 const editorial = v.theme === 'editorial';
 const dataHome = resolveDeep(dataHomeCopy[lang], lang, facts);
-// B-12: the general hero shows the school-zone risk heatmap, which is that project's cover (the common frame).
-const heroCover = editorial ? (await getProject('school-zone-blindspots', lang)).data.cover : undefined;
+// B-12: the general hero shows the school-zone project's risk map; its title names the link beside it.
 const heroTitle = editorial ? (await getProject('school-zone-blindspots', lang)).data.title : '';
-if (editorial && !heroCover) throw new Error('HomeView: school-zone-blindspots has no cover (the B-12 hero figure)');
 
 // Character art is optional (Task 2): every call below returns [] / null / [] when it is missing.
 const heroChars = on('characterArt') ? await getStageCharacters(['remielle', 'eula'], 'hero', lang) : [];
@@ -120,7 +118,7 @@ const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.e
   {leadChar && !leadChar.image.avifSrcSet && (
     <link slot="head" rel="preload" as="image" imagesrcset={leadChar.image.srcSet} imagesizes={HERO_SIZES} fetchpriority="high" />
   )}
-  {editorial && heroCover ? (
+  {editorial ? (
     <DataHero
       lang={lang}
       caption={captionFor(v, 'heroLabel', lang)}
@@ -132,7 +130,7 @@ const location = lang === 'ko' ? `${profile.location.ko} · ${profile.location.e
       guide={guide}
       projects={{ label: dataHome.cta.projects.label, href: pageHref(dataHome.cta.projects.href, ctx) }}
       cv={{ label: dataHome.cta.cv.label, href: DOCUMENTS[v.documents.resume[lang]], docLabel: t(lang, 'nav.cvResume') }}
-      figure={{ src: heroCover.src, alt: heroCover.alt, caption: dataHome.heroFigure.caption, href: pageHref(dataHome.heroFigure.href, ctx), linkLabel: t(lang, 'action.viewProject'), projectTitle: heroTitle }}
+      figure={{ map: dataHome.heroFigure.map, caption: dataHome.heroFigure.caption, href: pageHref(dataHome.heroFigure.href, ctx), linkLabel: t(lang, 'action.viewProject'), projectTitle: heroTitle }}
     />
   ) : (
     <Hero

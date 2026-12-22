@@ -85,7 +85,7 @@ So the question had two steps: which roads in Busan do children actually get hur
 - **Area features**: floating population aged 0–14 (Busan Data Open Lab), zoning (V-World), contour lines and existing school zones (National Geographic Information Institute)
 - **Accidents**: locations of child-pedestrian accidents from 2020 to 2024, copied point by point from the TAAS map. Accidents that did not touch a road, such as those inside apartment complexes or parking lots, were removed.
 
-Sixteen public datasets in total. Placing a point every 30 m along road centerlines gave about 240,000 points across Busan. Raw data stay out of the public repository under each provider's terms.
+Sixteen public datasets in total. Placing a point every 30 m along road centerlines gave about 240,000 points across Busan. Raw data stay out of the public repository under each provider's terms. The base map in the map figures is [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Method
 

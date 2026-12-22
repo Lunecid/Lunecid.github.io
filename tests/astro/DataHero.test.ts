@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import DataHero from '../../src/components/data/DataHero.astro';
-import heatmap from '../../src/assets/projects/school-zone-blindspots/risk-heatmap.webp';
+import { dataHomeCopy } from '../../src/data/copy/data/home';
 import { renderAstro } from './helpers';
 
 // DS-4 (v5, rewrite of the P2-7 file; named): the hero is a label block + the painted DATA / ANALYST words + the
@@ -20,7 +20,7 @@ const props = {
   guide: ['2023 — 2026', '작업 7점 · 수상 3회', '마지막 업데이트 2026.11.28'],
   projects: { label: '프로젝트 보기', href: '/data/projects/' },
   cv: { label: '이력서 PDF', href: '/cv/seongeun-baek-resume-data-ko.pdf', docLabel: '이력서 (PDF)' },
-  figure: { src: heatmap, alt: '히트맵', caption: '사각지대를 예측하다 — 지도입니다.', href: '/data/projects/school-zone-blindspots/', linkLabel: '프로젝트 보기', projectTitle: '사각지대를 예측하다' },
+  figure: { map: dataHomeCopy.ko.heroFigure.map, caption: '사각지대를 예측하다 — 지도입니다.', href: '/data/projects/school-zone-blindspots/', linkLabel: '프로젝트 보기', projectTitle: '사각지대를 예측하다' },
 };
 const en = {
   ...props,
@@ -37,7 +37,7 @@ const en = {
   guide: ['2023 — 2026', 'Works 7 · Awards 3', 'Last updated Nov 28, 2026'],
   projects: { label: 'See projects', href: '/en/data/projects/' },
   cv: { label: 'Résumé PDF', href: '/cv/seongeun-baek-resume-data-en.pdf', docLabel: 'Résumé (PDF)' },
-  figure: { ...props.figure, alt: 'heatmap', caption: 'Predicting the Blind Spots — a map.', href: '/en/data/projects/school-zone-blindspots/', linkLabel: 'View project', projectTitle: 'Predicting the Blind Spots' },
+  figure: { ...props.figure, map: dataHomeCopy.en.heroFigure.map, caption: 'Predicting the Blind Spots — a map.', href: '/en/data/projects/school-zone-blindspots/', linkLabel: 'View project', projectTitle: 'Predicting the Blind Spots' },
 };
 const heroPart = (html: string): string => html.slice(0, html.indexOf('<figure'));
 
@@ -80,7 +80,8 @@ describe('DataHero.astro (DS-4, v5)', () => {
     expect(html).toMatch(/<span class="ed-chip ed-spread__tab" aria-hidden="true"[^>]*>그림 1<\/span>/);
     expect(html).toMatch(/<span class="ed-figcap__num"[^>]*>그림 1 —<\/span> 사각지대를 예측하다 — 지도입니다\./);
     expect(html).toMatch(/<a class="ed-link dhero__figlink" href="\/data\/projects\/school-zone-blindspots\/"[^>]*>프로젝트 보기<span class="sr-only"[^>]*> — 사각지대를 예측하다<\/span>/);
-    expect(html).toMatch(/<img[^>]*alt="히트맵"[^>]*fetchpriority="high"|<img[^>]*fetchpriority="high"[^>]*alt="히트맵"/);
+    // owner 2026-12-22 (named change; was the project cover's <picture>): the map in the site's inks, inside the frame
+    expect(html).toMatch(/<div class="ed-spread__img"[^>]*>\s*<div class="ed-map__key"[\s\S]*<div class="ed-map"[^>]*>\s*<img[^>]*fetchpriority="high"/);
     expect(html).not.toMatch(/(?<![\w-])hero__|PLAYER|STATUS|player-card|char-stage/);
   });
 

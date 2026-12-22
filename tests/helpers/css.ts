@@ -1,4 +1,4 @@
-// Minimal CSS reader for token/stylesheet tests: top-level and @media rules with their declarations.
+// Minimal CSS reader for token/stylesheet tests: top-level, @media and @container rules with their declarations.
 export type CssRule = { media: string | null; selector: string; decls: Map<string, string> };
 
 export function parseRules(css: string): CssRule[] {
@@ -17,7 +17,7 @@ export function parseRules(css: string): CssRule[] {
         if (text[j] === '}') depth--;
       }
       const body = text.slice(open + 1, j - 1);
-      if (prelude.startsWith('@media')) walk(body, prelude.replace(/\s+/g, ' '));
+      if (/^@(media|container)\b/.test(prelude)) walk(body, prelude.replace(/\s+/g, ' '));
       else {
         const decls = new Map<string, string>();
         for (const part of body.split(';')) {

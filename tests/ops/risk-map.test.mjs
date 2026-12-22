@@ -1,0 +1,50 @@
+// The general home's map (src/assets/projects/school-zone-blindspots/risk-map.svg) is what scripts/assets/risk-map.mjs
+// draws from the project's own picture, and nothing but shapes.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
+import { OUT, SOURCE, drawRiskMap } from '../../scripts/assets/risk-map.mjs';
+import { RISK_STEPS } from '../../src/data/risk-map.ts';
+
+const W = 1600;
+const pixels = (input) => sharp(input).resize(W, 784).flatten({ background: '#fff' }).removeAlpha().raw().toBuffer();
+const committed = await readFile(OUT, 'utf8');
+
+test('the committed map holds shapes only (no text, script, style, link or picture inside), light enough for the first screen', () => {
+  assert.match(committed, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1600 784"/);
+  assert.deepEqual([...new Set([...committed.matchAll(/<([a-z]+)/gi)].map((m) => m[1]))].sort(), ['circle', 'g', 'path', 'svg']);
+  assert.doesNotMatch(committed, /href|url\(|style=| on[a-z]+=/i);
+  assert.ok(Buffer.byteLength(committed) < 48 * 1024, `${Buffer.byteLength(committed)} bytes`);
+});
+
+test('the script draws the committed map (compared as pictures: path numbers may round differently on another machine)', async () => {
+  const { svg, dots } = await drawRiskMap();
+  assert.equal(dots, committed.match(/<circle /g).length);
+  const [a, b] = await Promise.all([pixels(Buffer.from(svg)), pixels(Buffer.from(committed))]);
+  let far = 0;
+  for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) far++;
+  assert.ok(far / (a.length / 3) < 0.001, `${far} pixels differ`);
+});
+
+test('a step stands where the picture has that part of its colour scale: teal and yellow never drawn dark, black never drawn light', async () => {
+  const [source, map] = await Promise.all([pixels(SOURCE), pixels(Buffer.from(committed))]);
+  const ink = RISK_STEPS.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+  const stepAt = (i) => ink.findIndex((c) => Math.hypot(...c.map((v, k) => v - map[i + k])) < 24) + 1; // 0 = no step
+  // the dots have a black outline of their own: nothing within 3 px of a dot is read
+  const dot = Float32Array.from({ length: source.length / 3 }, (_, p) => (source[p * 3] > 190 && source[p * 3 + 1] < 60 && source[p * 3 + 2] < 60 ? 1 : 0));
+  const nearDot = (p) => [-3, -2, -1, 0, 1, 2, 3].some((dy) => [-3, -2, -1, 0, 1, 2, 3].some((dx) => dot[p + dy * W + dx]));
+  const seen = { teal: [0, 0], yellow: [0, 0], black: [0, 0] }; // [pixels, drawn far from their step]
+  for (let i = 0; i < source.length; i += 3) {
+    const [r, g, b] = source.subarray(i, i + 3);
+    if (nearDot(i / 3)) continue;
+    const step = stepAt(i);
+    if (r < 120 && g > 235 && b > 120 && b < 200) { seen.teal[0]++; if (step > 2) seen.teal[1]++; }
+    if (r > 235 && g > 225 && b < 60) { seen.yellow[0]++; if (step === 0 || step > 3) seen.yellow[1]++; }
+    if (r < 70 && r > 2 * g + 8 && g < 10 && b < 10) { seen.black[0]++; if (step < 4) seen.black[1]++; }
+  }
+  for (const [name, [n, wrong]] of Object.entries(seen)) {
+    assert.ok(n > 200, `${name}: ${n} pixels read`);
+    assert.ok(wrong / n < 0.05, `${name}: ${wrong} of ${n} drawn in another part of the scale`);
+  }
+});

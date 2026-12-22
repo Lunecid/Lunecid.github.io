@@ -18,6 +18,17 @@ describe('general home copy (P2-7, spec §10.2, R-4)', () => {
       expect(dataHomeCopy[lang].heroFigure.href).toBe('/projects/school-zone-blindspots/');
     }
   });
+  it('the map note is the project\'s own Figure 4 caption, and the alt says what the key and the note show', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const lang of ['ko', 'en'] as const) {
+      const { alt, key, note } = dataHomeCopy[lang].heroFigure.map;
+      const project = readFileSync(`src/content/projects/${lang}/school-zone-blindspots.md`, 'utf8').toLowerCase();
+      expect(project, lang).toContain(`caption: '${note.place}: ${note.text}.`.toLowerCase());
+      expect(alt.toLowerCase(), lang).toContain(key.title.toLowerCase());
+      expect(alt.toLowerCase(), lang).toContain(key.accidents.toLowerCase());
+      for (const words of [note.place, note.text]) expect(alt.toLowerCase(), lang).toContain(words.toLowerCase());
+    }
+  });
   it('the research sentence tells the paper as it is (§10.2) and uses no game word beyond the fact', () => {
     expect(dataHomeCopy.ko.researchSentence).toBe('공개 경기 기록으로 교전 결과를 예측한 연구입니다.');
     expect(dataHomeCopy.en.researchSentence).toBe('A study that predicts engagement outcomes from public match records.');

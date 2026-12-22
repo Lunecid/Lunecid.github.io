@@ -1,0 +1,31 @@
+---
+/**
+ * The general home's Figure 1: the school-zone project's own risk map in the site's inks (risk-map.svg, drawn by
+ * scripts/assets/risk-map.mjs) with its key, place names and one note as real text in the page's language. The alt says
+ * what they say, so they are hidden from screen readers. The key is a row above the map; on desktop it stands in the tint
+ * block left of it. The base map's credit links to its licence from the map's corner (on phones, from under the map). No
+ * scoped <style>: editorial.css styles .ed-map beside the spread it sits in.
+ */
+import map from '../../assets/projects/school-zone-blindspots/risk-map.svg?url';
+import type { RiskMapCopy } from '../../data/copy/data/home';
+import { RISK_STEPS } from '../../data/risk-map';
+
+interface Props {
+  copy: RiskMapCopy;
+}
+const { alt, key, places, note, credit } = Astro.props.copy;
+---
+<div class="ed-map__key" aria-hidden="true">
+  <p class="ed-map__key-title">{key.title}</p>
+  <p class="ed-map__scale"><span>{key.low}</span><span class="ed-map__steps">{RISK_STEPS.map((ink) => <i style={`background: ${ink}`}></i>)}</span><span>{key.high}</span></p>
+  <p class="ed-map__dot">{key.accidents}</p>
+</div>
+<div class="ed-map">
+  <img src={map} alt={alt} width="1600" height="784" decoding="sync" fetchpriority="high" />
+  <div class="ed-map__over" aria-hidden="true">
+    {Object.entries(places).map(([place, name]) => <span class={`ed-map__place ed-map__place--${place}`}>{name}</span>)}
+    <svg class="ed-map__lead" viewBox="0 0 1600 784"><circle cx="736" cy="358" r="18" /><path d="M753 365 1000 464" /></svg>
+    <p class="ed-map__note"><b>{note.place}</b> {note.text}</p>
+  </div>
+  <a class="ed-map__credit" href="https://www.openstreetmap.org/copyright">{credit}</a>
+</div>
