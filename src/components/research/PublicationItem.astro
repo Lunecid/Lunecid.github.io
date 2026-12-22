@@ -30,7 +30,7 @@ const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lan
   {/* decorative: the figure's own alt text is on the paper's page */}
   {!compact && <div class="pub__media"><Image src={paper.thumb} alt="" widths={[240, 480, 720]} sizes="(min-width: 60rem) 15rem, (min-width: 48rem) 12rem, 90vw" /></div>}
   <div class="pub__body">
-    <Heading class="pub__title" lang={paper.titleLang ?? 'en'}>{paper.href ? <a href={paper.href} data-case={paper.caseId ?? undefined}>{paper.title}</a> : paper.title}{paper.inKorean && <span class="pub__lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</Heading>
+    <Heading class="pub__title" lang={paper.titleLang ?? 'en'}>{paper.href ? <a class="hit" href={paper.href} data-case={paper.caseId ?? undefined}>{paper.title}</a> : paper.title}{paper.inKorean && <span class="pub__lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</Heading>
     {gloss && <p class="pub__gloss">{paper.glossLang === 'en' ? <span lang="en">{gloss}</span> : gloss} <span class="pub__gloss-mark">({glossMark})</span></p>}
     <p class="pub__authors" lang={paper.authorsLang ?? 'en'}>
       {paper.authors.map((author, i) => (

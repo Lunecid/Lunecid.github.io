@@ -337,8 +337,7 @@ test('the museum subset is one static Gowun Batang file with its copyright and l
   assert.equal(tables.has('fvar'), false);
   const records = parseName(/** @type {Buffer} */ (tables.get('name')));
   assert.match(records.find((r) => r.nameID === 0)?.value ?? '', /Gowun Batang/);
-  assert.match(records.find((r) => r.nameID === 13)?.value ?? '', /SIL Open Font License/);
-  assert.match(records.find((r) => r.nameID === 14)?.value ?? '', /OFL|openfontlicense/i);
+  assert.match(records.find((r) => r.nameID === 14)?.value ?? '', /OFL|openfontlicense/i); // Gowun Batang names its licence by address only
 });
 
 test('the faces of the earlier design left the site: no page names them, dist ships no file of them', () => {

@@ -56,7 +56,7 @@ links.push({ href: chooserHref(lang, { choose: true }), label: t(lang, 'nav.choo
     <p class="site-footer__canonical" lang="en">{canonicalUrl}</p>
   </div>
   {/* the wet street: decoration, so the back-to-top button has a place of its own at the end */}
-  <div class="site-footer__ground"><BackToTop lang={lang} tone="game" /></div>
+  <div class="site-footer__ground"><BackToTop lang={lang} /></div>
 </footer>
 
 <script>
@@ -114,7 +114,6 @@ links.push({ href: chooserHref(lang, { choose: true }), label: t(lang, 'nav.choo
   }
   @media print {
     .site-footer { margin-top: 0; }
-    .site-footer__inner { padding-inline: 0; }
     .site-footer__inner::before, .site-footer__ground { display: none; }
     .site-footer__canonical { display: block; grid-column: 1 / -1; overflow-wrap: anywhere; }
   }

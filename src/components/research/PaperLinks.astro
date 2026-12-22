@@ -56,6 +56,7 @@ const bibtexId = `${paper.id}-bibtex`;
 <style>
   .pub__links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.4rem; margin-top: .4rem; }
   .pub__btn, .pub__pending { font-size: var(--fs-small); line-height: 1.4; }
+  .pub__btn { min-width: var(--tap); } /* "PDF" and "DOI" are three letters wide */
   .pub__pending { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--hud-muted); }
   /* a button that unfolds says so with a plus, a minus once it is open */
   .pub__btn[data-disclosure] { display: none; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }

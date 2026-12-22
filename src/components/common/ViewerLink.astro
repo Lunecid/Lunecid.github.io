@@ -8,7 +8,7 @@ import { sourceSize } from '../../lib/images';
 interface Props {
   src: ImageMetadata;
   alt: string;
-  /** What the viewer writes over the picture ("그림 2"); without a number the alt text. */
+  /** What the viewer writes over the picture ("그림 2"); a picture without a number has nothing over it. */
   label?: string | null;
   caption?: string | null;
   class?: string;
@@ -25,7 +25,7 @@ const full = await getImage({ src, width: Math.min(1600, sourceSize(src).width),
   data-viewer="figures"
   data-viewer-w={full.attributes.width}
   data-viewer-h={full.attributes.height}
-  data-viewer-label={label ?? alt}
+  data-viewer-label={label ?? undefined}
   data-viewer-caption={caption ?? undefined}
   data-viewer-alt={alt}
 ><slot /></a>

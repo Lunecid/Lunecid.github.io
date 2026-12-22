@@ -27,9 +27,7 @@ body {
 }
 h1, h2, h3, h4, p, ol, ul, dl, dd, figure, blockquote { margin: 0; }
 /* F-029: balance multi-line headings/titles so the last line is not a single orphan word. */
-h1, h2, h3, .cart__title, .pd__title, .pub__title, .psum__title, .award__title, .mcard__title, .mm__cap {
-  text-wrap: balance;
-}
+h1, h2, h3, .pub__title, .mcard__title { text-wrap: balance; }
 ol, ul { padding: 0; list-style: none; } /* styled lists carry role="list" (Safari/VoiceOver) */
 img, svg, video { display: block; max-width: 100%; height: auto; }
 button { font: inherit; color: inherit; }
@@ -70,30 +68,11 @@ html:not(.js) [data-motion-toggle],
 html:not(.js) .fg__list { display: none; }
 /* P-02 (F-091): without JS nothing is recorded, so the site-achievement hints, progress and storage note stay out and
    one line (.site-ach__nojs) says so instead; with JS that line is hidden. */
-html:not(.js) .site-ach__hint, html:not(.js) .site-ach__desc--hint, html:not(.js) .site-ach__progress, html:not(.js) .site-ach__note,
-html:not(.js) .ach-meter__count, html:not(.js) .ach-meter__note { display: none; }
+html:not(.js) .site-ach__hint, html:not(.js) .site-ach__desc--hint, html:not(.js) .site-ach__progress, html:not(.js) .site-ach__note { display: none; }
 html.js .site-ach__nojs { display: none; }
-
-/* No JS + OS reduced motion: stop the first-paint keyframe entrances (JS users get the per-component fades).
-   F-069: also twin the [data-motion=reduce] lift / press / slide rules — without JS that attribute is never set.
-   (Cart lift + shell wash live in ProjectCartridge.astro so the shell colour literal stays out of base.css.) */
-@media (prefers-reduced-motion: reduce) {
-  html:not(.js) .char-stage__img, html:not(.js) .char-stage__streak, html:not(.js) .hero__copy > * { animation: none !important; }
-  html:not(.js) .btn:active { transform: none; }
-  html:not(.js) .pn__ptr { transform: none; }
-}
 
 /* The general pages and the pages outside both versions are light pages. */
 :root[data-variant="data"], :root[data-variant="neutral"] { color-scheme: light; }
-
-/* Light-page heads (general and neutral pages, P2-4, spec §7–8): a small caption over the title under a heavy top rule;
-   no [ ■ ] mark, no mono label. Role tokens, so one set of rules serves both page kinds; the classes never appear on
-   game pages. */
-.ed-head { display: grid; gap: 6px; padding-top: 10px; border-top: var(--ed-rule-w-strong) solid var(--page-rule-strong); }
-.ed-head__title { font-size: var(--fs-h2); font-weight: 700; line-height: var(--lh-h2); color: var(--page-ink); }
-.ed-head__intro { max-width: var(--measure); color: var(--page-muted); }
-.ed-label { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--page-muted); }
-.ed-label:lang(en) { font-family: var(--font-ed-serif); font-style: italic; }
 
 /* Page transitions: every same-origin navigation fades through (old page out .09 s, then the new one in .16 s); the
    site's nav is named only during a transition (a permanent name would make it a backdrop root and drop its blur).
@@ -109,66 +88,35 @@ html.js .site-ach__nojs { display: none; }
 ::view-transition-new(root), ::view-transition-new(*.site-nav):only-child { animation: vt-in var(--dur-nav-in) var(--ease-out) var(--dur-nav-out) both; }
 ::view-transition-group(*.site-nav) { animation-duration: var(--dur-hover); }
 
-/* ── Print (P-12: G-023..G-026, G-028). Screen rendering is untouched: every rule sits inside @media print, and the
-   footers' canonical URL line is display:none on screen. The palette switch (G-023) is in tokens.css. The game rules
-   are keyed on :root[data-variant="game"]; the general pages keep their own print behaviour apart from the shared
-   page-break rules (G-025) and their footer's canonical line. ── */
+/* ── Paper. The screen is untouched: every rule sits inside @media print. The colours change in the token sheets (the
+   night prints black on white, the museum keeps its ink), and each part takes its own picture off the paper. ── */
 @media print {
-  /* G-023: white paper, black ink; no HUD grid; the filled buttons print as ink on paper with or without backgrounds. */
-  :root[data-variant="game"], :root[data-variant="game"] body { background: var(--hud-bg); color-scheme: light; }
-  :root[data-variant="game"] .hud-grid { background: none; }
-  :root[data-variant="game"] .btn--fill { color: var(--hud-text); --cut-fill: var(--hud-bg); }
-  :root[data-variant="game"] .tag-filter__btn[aria-pressed="true"] { background: none; color: var(--hud-text); }
+  :root[data-variant] { color-scheme: light; }
+  :root[data-variant], :root[data-variant] body { background: none; }
+  body { display: block; min-height: 0; }
 
-  /* G-024: only <main> and the footer's canonical line print; in-page controls that do nothing on paper stay out;
-     the paper disclosures print open. */
-  :root[data-variant="game"] body > :not(main, .site-footer) { display: none !important; }
-  :root[data-variant="game"] .site-footer { padding-block: 8px 0; border-top: 0; }
-  :root[data-variant="game"] .site-footer__inner > :not(.site-footer__canonical) { display: none !important; }
-  :root[data-variant="game"] [data-screen-only] { display: none !important; }
-  :root[data-variant="game"] .pub__panel[id$="-abstract"],
-  :root[data-variant="game"] .pub__panel[id$="-bibtex"] { display: block !important; }
-  :root[data-variant="game"] .pub__panel-label { display: block !important; }
-  dialog.image-viewer { display: none !important; }
-  dialog.acct-dlg { display: none !important; }
+  /* What can be read prints: <main> and, at its foot, the page's address. Bars, switches and dialogs stay out, and so
+     does every control that does nothing on paper; what a button unfolds prints open. */
+  body > :not(main, footer), [data-screen-only], [data-secret], dialog.image-viewer, dialog.acct-dlg { display: none !important; }
+  .site-footer__inner > :not(.site-footer__canonical), .data-footer__inner > :not(.data-footer__canonical) { display: none !important; }
+  .pub__panel, .pub__panel-label { display: block !important; }
 
-  /* G-025: page breaks. */
-  h2, h3, .sec-head, .audience__label { break-after: avoid; }
-  figure, .figure, .pd__fig, figure.chart, .interests__fig, .audience__block, .plinks, .pnext, .pub, .cart, .cart__body,
-  .ed-figure, .ed-item { break-inside: avoid; }
-  /* A paper card prints its abstract and BibTeX open (G-024), which makes it nearly a page tall: kept whole it strands
-     its section head on a page of its own, so it may break, between its panels rather than inside them. */
-  :root[data-variant="game"] .pub:has(.pub__panel) { break-inside: auto; }
-  .pub__panel { break-inside: avoid; }
+  /* A heading stays with its text and a picture with its caption. A paper with its abstract and BibTeX open is nearly a
+     page tall: kept whole it would leave its section's heading alone on the page before, so it breaks between the two. */
+  h2, h3, h4 { break-after: avoid; }
+  figure, tr, .pub, .pub__panel { break-inside: avoid; }
+  .pub:has(.pub__panel) { break-inside: auto; }
   figcaption { break-before: avoid; }
   p, li { orphans: 3; widows: 3; }
-  :root[data-variant] .pd__fig img, :root[data-variant] .figure img { max-height: 120mm; width: auto; }
-  /* The project cover prints on page 1 under the details table: the section's top padding goes and the cover is
-     capped a little lower (100mm) so the cover and its caption fit below the table on A4 with 10mm margins. */
-  :root[data-variant="game"] .pd-sec { padding-top: 0; }
-  :root[data-variant] .pd__fig img { max-height: 100mm; }
 
-  /* G-026: printed link targets. External links print their URL (not the BibTeX block, and not a link whose text is
-     already its URL: .paper__link); a site-relative PDF prints its full address. The ::after of a cut-corner button
-     or a .hit target is a positioned decoration layer on screen, so here it is reset to plain inline text. */
-  :root[data-variant="game"] main a[href^="http"]:not(.bib a, .paper__link)::after,
-  :root[data-variant="game"] main a[href$=".pdf"]:not([href^="http"])::after {
+  /* A link prints the address it leads to: the external ones (not those of the BibTeX block, nor one whose words already
+     are its address) and the site's own PDFs, with the site's address before them. On screen the ::after of a .hit link
+     is its press area, so it is put back to plain text here. */
+  main a:is([href^="http"], [href$=".pdf"]):not(.bib a, .paper__link)::after {
     content: " (" attr(href) ")";
     position: static; inset: auto; z-index: auto; width: auto; height: auto;
     transform: none; clip-path: none; background: none;
     font-weight: 400; overflow-wrap: anywhere;
   }
-  :root[data-variant="game"] main a[href$=".pdf"]:not([href^="http"])::after { content: " (" var(--print-origin) attr(href) ")"; }
-  /* A link chip (.lh-chip) is a flex row, so its printed address is one more flex item: in a narrow cell it wrapped
-     beside the label and broke after a hyphen ("lol-engagement-" / "cog2026"), where a reader cannot tell whether the
-     hyphen belongs to the address. It drops to a line of its own instead. (Found 2026-11-28 when the job-fit table
-     left: its copy of the code link had kept the PDF-text test green over the skills table's chips.) */
-  :root[data-variant="game"] main a.lh-chip:is([href^="http"], [href$=".pdf"]) { flex-wrap: wrap; }
-
-  /* G-028: no menu, a capped hero artifact, no secret achievements, brackets as thin black frames. */
-  :root[data-variant="game"] nav.mm, :root[data-variant="game"] .mm-sec { display: none !important; }
-  :root[data-variant="game"] .hero__artifact { max-height: 70mm; overflow: hidden; }
-  :root[data-variant="game"] [data-secret] { display: none !important; }
-  :root[data-variant="game"] .bracket { border: .5pt solid var(--hud-text); }
-  :root[data-variant="game"] .bracket::before, :root[data-variant="game"] .bracket::after { display: none; }
+  main a[href$=".pdf"]:not([href^="http"])::after { content: " (" var(--print-origin) attr(href) ")"; }
 }

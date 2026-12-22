@@ -54,7 +54,7 @@ links.push({ href: chooserHref(lang, { choose: true }), label: t(lang, 'nav.choo
     <p class="data-footer__canonical" lang="en">{canonicalUrl}</p>
   </div>
   {/* skirting and floor: decoration, so the back-to-top button has a place of its own at the end */}
-  <div class="data-footer__ground"><BackToTop lang={lang} tone="data" /></div>
+  <div class="data-footer__ground"><BackToTop lang={lang} /></div>
 </footer>
 
 <script>
@@ -110,7 +110,6 @@ links.push({ href: chooserHref(lang, { choose: true }), label: t(lang, 'nav.choo
   }
   @media print {
     .data-footer { margin-top: 0; }
-    .data-footer__inner { padding-inline: 0; }
     .data-footer__inner::before, .data-footer__ground { display: none; }
     .data-footer__canonical { display: block; grid-column: 1 / -1; overflow-wrap: anywhere; }
   }
