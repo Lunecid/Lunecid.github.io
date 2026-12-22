@@ -171,6 +171,21 @@ test.describe('growth infographic (GR)', () => {
     });
   }
 
+  test('constellation: nothing of it shows while the page is still arriving (its cards would push the band down)', async ({ page }) => {
+    await openAt(page, gamePath('/research/'), 1280);
+    const seen = await page.evaluate(() => {
+      const map = document.querySelector('.gq-map')!;
+      const next = document.querySelector('.gq-plog')!; // the parser reaches it once the map is complete
+      const visibility = () => getComputedStyle(map).visibility;
+      const whole = visibility();
+      next.remove();
+      const partial = visibility();
+      map.after(next);
+      return { whole, partial, again: visibility() };
+    });
+    expect(seen).toEqual({ whole: 'visible', partial: 'hidden', again: 'visible' });
+  });
+
   test('constellation: below 1000px the rail draws no path and no level lines', async ({ page }) => {
     await openAt(page, gamePath('/research/'), 999, 900, { reducedMotion: true });
     await expect(page.locator('#growth .gq-axis')).toBeHidden();

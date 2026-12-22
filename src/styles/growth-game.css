@@ -133,6 +133,9 @@
     grid-template-columns: repeat(var(--gq-cols, 8), minmax(0, 1fr)); grid-template-rows: auto var(--gq-band) auto auto auto 1fr;
     column-gap: 0; row-gap: 0;
   }
+  /* The band hangs under the tallest card of the top row, so a map painted while its cards still arrive (a slow line or
+     device) jumped down with each taller one: it shows once the section after it is there. */
+  :root[data-variant="game"] .gq-map:not(:has(~ .gq-plog)) { visibility: hidden; }
   :root[data-variant="game"] .gq-q { margin-right: 16px; }
   :root[data-variant="game"] .gq-q::before { display: none; }
   :root[data-variant="game"] .gq-q--top { grid-row: 1; grid-column: var(--c) / span 2; align-self: end; }
