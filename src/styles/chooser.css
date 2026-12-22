@@ -54,9 +54,12 @@
 .fork:has(.road--game :focus-visible) .road--data::after { opacity: .22; }
 .fork:has(.road--data :focus-visible) .road--game::after { opacity: .32; }
 @media (hover: hover) {
-  .road:hover .road__pic { transform: scale(1.045); }
   .fork:has(.road--game:hover) .road--data::after { opacity: .22; }
   .fork:has(.road--data:hover) .road--game::after { opacity: .32; }
+}
+/* :where: the walk below, one step later in this sheet, still wins under the pointer */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(:root:not([data-motion="reduce"])) .road:hover .road__pic { transform: scale(1.045); }
 }
 
 .road__shade { position: absolute; z-index: 0; inset: auto 0 0; height: 34%; pointer-events: none; transition: opacity var(--dur-fade) linear; }
@@ -143,10 +146,8 @@
 .road[data-walking]::after { position: fixed; z-index: 4; inset: -2px; opacity: 1; transition: opacity var(--dur-arrive) linear var(--dur-arrive-wait); }
 
 :root[data-motion="reduce"] :is(.road__pic, .road::after, .fork::before, .fork__name, .fork__sign, .road__txt, .road__shade) { transition: none; }
-:root[data-motion="reduce"] .road:hover .road__pic { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .road__pic, .road::after, .fork::before, .fork__name, .fork__sign, .road__txt, .road__shade { transition: none; }
-  .road:hover .road__pic { transform: none; }
 }
 
 /* ── forced colours: words on the system's ground, no pictures behind them ── */

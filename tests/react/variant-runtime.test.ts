@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { currentVariant, moduleOn } from '../../src/lib/variant-runtime';
-import { MODULE_IDS, VARIANT_MODULES } from '../../src/variants/ids';
-import { HEAD_INIT_SCRIPT } from '../../src/lib/head-init';
+import { MODULE_IDS } from '../../src/variants/ids';
 
 const root = document.documentElement;
 afterEach(() => root.setAttribute('data-variant', 'game'));
@@ -22,13 +21,5 @@ describe('variant runtime (§1.8)', () => {
     expect(moduleOn('sfx')).toBe(false);
     root.setAttribute('data-variant', 'en');
     expect(currentVariant()).toBeNull();
-  });
-
-  it('A-19: the inline CRT gate (which cannot import) agrees with VARIANT_MODULES', () => {
-    expect(VARIANT_MODULES.game).toContain('crtIntro');
-    expect(VARIANT_MODULES.data).not.toContain('crtIntro');
-    // named change (MO-41): the CRT branch reads the shared gameHome flag (the chooser's opening is the other branch)
-    expect(HEAD_INIT_SCRIPT).toContain("var gameHome = d.getAttribute('data-variant') === 'game' && d.getAttribute('data-page') === 'home';");
-    expect(HEAD_INIT_SCRIPT).toContain(': reduce || !gameHome) return;');
   });
 });

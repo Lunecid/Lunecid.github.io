@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { chooserCopy } from '../../src/data/copy/chooser';
+import { MUSEUM_FAMILY, SANS_FAMILY } from '../../src/lib/fonts';
+import { getVariant } from '../../src/variants';
 import ChooserView from '../../src/views/ChooserView.astro';
-import { COVER_BANNER_FAMILY, COVER_DISPLAY_FAMILY, COVER_MONO_FAMILY, DISPLAY_FAMILY, MONO_FAMILY } from '../../src/lib/fonts';
-import { coverCopy } from '../../src/data/copy/chooser-covers';
-import { readSource } from './helpers';
 import { renderAstro } from './helpers';
 
 // vitest has no content collections: the view's two readers get the committed resume.yaml and fact source instead.
@@ -20,111 +20,55 @@ vi.mock('../../src/lib/portfolio', async (importOriginal) => {
   };
 });
 
-describe('ChooserView.astro (MO-23: the v6.4 desk; P2-10 header)', () => {
-  it('MO-23: no visible name or line — a visually hidden h1 holds the name; the caption stays; desk with the game file first then the data file (owner 2026-11-28, named: side by side), each with its version link and its résumé link', async () => {
-    const html = await renderAstro(ChooserView, { props: { lang: 'ko' }, url: '/' });
-    expect(html).toMatch(/<h1 id="chooser-name" class="sr-only"[^>]*>백성은<\/h1>/);
+const text = (html: string): string => html.replace(/<[^>]*>/g, '').replace(/&#38;|&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+describe.each([
+  { lang: 'ko', url: '/', name: '백성은', base: '', other: '/en/?choose', cv: ['/cv/seongeun-baek-resume-ko.pdf', '/cv/seongeun-baek-resume-data-ko.pdf'] },
+  { lang: 'en', url: '/en/', name: 'Seongeun Baek', base: '/en', other: '/?choose', cv: ['/cv/seongeun-baek-resume-en.pdf', '/cv/seongeun-baek-resume-data-en.pdf'] },
+] as const)('the opening ($lang)', ({ lang, url, name, base, other, cv }) => {
+  let html = '';
+  let roads: string[] = [];
+  beforeAll(async () => {
+    html = await renderAstro(ChooserView, { props: { lang }, url });
+    roads = html.match(/<section class="road[\s\S]*?<\/section>/g) ?? [];
+  });
+
+  it('one h1 with the name, then two roads: the arcade first, the museum second', () => {
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    const main = html.match(/<main\b[\s\S]*<\/main>/)?.[0] ?? '';
-    expect(main).not.toContain('데이터로 사람의 행동을 읽는 분석가입니다'); // the page's meta description keeps the line
-    expect(main).not.toContain('보고 싶은 포트폴리오를 고르세요');
-    expect(html).not.toMatch(/chooser__line/);
-    expect(html).toMatch(/<p class="chooser__cap" lang="en"[^>]*><span class="chooser__mark" aria-hidden="true"[^>]*>\[<i class="chooser__sq"[^>]*><\/i>\]<\/span><span[^>]*>PORTFOLIO ARCHIVE<\/span><span[^>]*>FILES · 02<\/span><\/p>/);
-    const desk = html.match(/<div class="desk"[^>]*data-chooser[^>]*data-desk[\s\S]*<\/article>\s*<\/div>/)?.[0] ?? '';
-    expect(desk).not.toBe('');
-    const files = [...desk.matchAll(/<article class="file file--(data|game)"/g)].map((m) => m[1]);
-    expect(files).toEqual(['game', 'data']);
-    const links = [...desk.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*data-choose-variant="(game|data)"/g)].map((m) => [m[2], m[1]]);
-    expect(links).toEqual([['game', '/game/'], ['data', '/data/']]);
-    // each file: its résumé link (a download, before the version link: the row's end reads résumé · version) and its link
-    const cvs = [...desk.matchAll(/<a class="(cv__cv|pr__cv)" href="([^"]+)" download/g)].map((m) => [m[1], m[2]]);
-    expect(cvs).toEqual([['cv__cv', '/cv/seongeun-baek-resume-ko.pdf'], ['pr__cv', '/cv/seongeun-baek-resume-data-ko.pdf']]);
-    for (const part of desk.split(/<article\b/).slice(1)) {
-      expect(part.match(/<a\b/g)).toHaveLength(2);
-      expect(part).toMatch(/<a class="(cv__cv|pr__cv)"[\s\S]*<a class="cta /);
-    }
-    expect(html).not.toContain('desk__hint'); // the touch hint went with the slide-aside
+    expect(text(/<h1\b[\s\S]*?<\/h1>/.exec(html)![0])).toBe(name);
+    expect(roads.map((r) => /road--(\w+)/.exec(r)![1])).toEqual(['game', 'data']);
+    expect(html.indexOf('<h1')).toBeLessThan(html.indexOf('<section'));
   });
 
-  it('MO-23: declares the cover mono and display faces (subsets) with swap, preloads neither; no heading serif under the default; the styles are one external sheet', async () => {
-    const html = await renderAstro(ChooserView, { props: { lang: 'ko' }, url: '/' });
-    expect(html).toMatch(new RegExp(`font-family:"${COVER_MONO_FAMILY}";[^}]*font-weight:600;font-display:swap`));
-    expect(html).toMatch(new RegExp(`font-family:"${COVER_DISPLAY_FAMILY}";[^}]*font-display:swap`));
-    expect(html).not.toContain(`font-family:"${MONO_FAMILY}"`);
-    expect(html).not.toMatch(/--font-anton/);
-    expect(html).toMatch(/<link rel="stylesheet" href/); // vitest resolves the ?url import to an empty href; the build hashes it
-    expect(readSource('src/views/ChooserView.astro')).toContain("from '../styles/chooser.css?url'");
-    expect(html).not.toMatch(/<style[^>]*>[^<]*(\.file--data|--tex-rh|\.desk)/);
-    expect(html).not.toContain('SB Serif KR Head');
-    // MO-29: the printout's banner takes the general version's display face as its chooser subset (wdth 112), declared
-    // with swap and never preloaded; the full display face is not declared on the chooser
-    expect(html).toMatch(new RegExp(`font-family:"${COVER_BANNER_FAMILY}";[^}]*font-stretch:112%;font-display:swap`));
-    expect(html).not.toContain(`font-family:"${DISPLAY_FAMILY}"`);
-    expect(html).not.toContain('data-serif');
-    const preloads = [...html.matchAll(/<link rel="preload"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-    expect(preloads.length).toBeGreaterThan(0);
-    for (const href of preloads) expect(href).toMatch(/sb-sans/);
+  it('each road is a region named by its title, with that version\'s own line, its link and its résumé, in that order', () => {
+    roads.forEach((road, i) => {
+      const id = (['game', 'data'] as const)[i]!;
+      expect(road).toContain(`aria-labelledby="road-${id}"`);
+      expect(text(/<h2[^>]*id="road-\w+"[\s\S]*?<\/h2>/.exec(road)![0])).toBe(chooserCopy[lang][id].role.join(' '));
+      expect(text(road)).toContain(getVariant(id).identity.tagline[lang]);
+      const links = [...road.matchAll(/<a\b[^>]*href="([^"]+)"([^>]*)>/g)].map((m) => [m[1], /data-choose-variant="(\w+)"/.exec(m[2]!)?.[1] ?? (/\sdownload/.test(m[2]!) ? 'download' : '')]);
+      expect(links).toEqual([[`${base}/${id}/`, id], [cv[i], 'download']]);
+    });
   });
 
-  it('MO-23: no img/picture; every framing string comes from coverCopy', async () => {
-    const html = await renderAstro(ChooserView, { props: { lang: 'ko' }, url: '/' });
-    expect(html).not.toMatch(/<img\b|<picture\b/);
-    for (const value of [coverCopy.ko.game.file, coverCopy.ko.data.file, coverCopy.ko.game.rail.serial, coverCopy.ko.data.stamp, coverCopy.ko.game.stamp]) expect(html).toContain(value);
-    // no component or the view spells a framing string itself
-    const sources = ['src/views/ChooserView.astro', 'src/components/neutral/GameCover.astro', 'src/components/neutral/PrintoutCover.astro'].map((f) => readSource(f)).join('\n');
-    for (const literal of ['PORTFOLIO ARCHIVE', 'GAME_ANALYST', 'DATA_ANALYST', 'PDL-26', '검토 완료', '기밀 해제', 'ANALYST', 'FILES']) expect(sources, literal).not.toContain(literal);
-    expect(html).not.toMatch(/evidence|chooser__chart|최우수상|AUC/);
+  it('the pictures are decoration: each side is said in words, so every image has an empty alt', () => {
+    const images = html.match(/<img\b[^>]*>/g) ?? [];
+    expect(images).toHaveLength(3); // two roads and the signpost
+    for (const img of images) expect(img).toMatch(/\salt(="")?(?=[\s>])/);
+    expect(roads.every((r) => /loading="eager"/.test(r) && /fetchpriority="high"/.test(r)), 'both roads are the first thing you see').toBe(true);
   });
 
-  it('MO-23: en links to /en/…', async () => {
-    const html = await renderAstro(ChooserView, { props: { lang: 'en' }, url: '/en/' });
-    expect(html).toMatch(/href="\/en\/game\/"[^>]*data-choose-variant="game"/);
-    expect(html).toMatch(/href="\/en\/data\/"[^>]*data-choose-variant="data"/);
-    expect(html).toMatch(/<h1 id="chooser-name" class="sr-only"[^>]*>Seongeun Baek<\/h1>/);
-    const desk = html.match(/<div class="desk"[\s\S]*<\/main>/)?.[0] ?? '';
-    expect(desk).toContain('View general version');
-    expect(desk).not.toMatch(/[\uAC00-\uD7A3]/);
+  it('the museum\'s side is set in its typeface, the arcade\'s in the site\'s', () => {
+    expect(roads.map((r) => /<h2[^>]*\sdata-serif/.test(r))).toEqual([false, true]);
+    for (const family of [SANS_FAMILY, MUSEUM_FAMILY]) expect(html).toContain(`font-family:"${family}"`);
   });
 
-  it('the header language switch keeps ?choose (spec §5.5); the hreflang links stay canonical', async () => {
-    const ko = await renderAstro(ChooserView, { props: { lang: 'ko' }, url: '/' });
-    expect(ko).toMatch(/<a href="\/en\/\?choose" hreflang="en" lang="en" data-nt-lang/);
-    expect([...ko.matchAll(/<link rel="alternate" hreflang="[^"]+" href="([^"]+)"/g)].map((m) => m[1]).some((href) => href.includes('?'))).toBe(false);
-    const en = await renderAstro(ChooserView, { props: { lang: 'en' }, url: '/en/' });
-    expect(en).toMatch(/<a href="\/\?choose" hreflang="ko" lang="ko" data-nt-lang/);
+  it('the language link keeps you at the crossing; the search engines get the plain address', () => {
+    expect(html).toContain(`href="${other}"`);
+    expect([...html.matchAll(/<link rel="alternate" hreflang="[^"]+" href="([^"]+)"/g)].map((m) => m[1]).filter((href) => href!.includes('?'))).toEqual([]);
   });
 
-  it('the header shows the language switch only (brand false, lang-only); no file carries a description any more (no evidence line, MO-23)', async () => {
-    const ko = await renderAstro(ChooserView, { props: { lang: 'ko' }, url: '/' });
-    expect(ko).not.toContain('data-nt-brand');
-    expect(ko).toContain('nt-header__bar--lang-only');
-    expect(ko).not.toMatch(/aria-describedby/);
-  });
-
-  it('MO-35: one .props layer, aria-hidden, before the files; .mat inside it; no img', async () => {
-    const html = await renderAstro(ChooserView, { props: { lang: 'ko' }, url: '/' });
-    const desk = html.match(/<div class="desk"[^>]*>([\s\S]*)/)?.[1] ?? '';
-    expect(html.match(/<div class="props"/g)).toHaveLength(1);
-    expect(desk.indexOf('<div class="props"')).toBeGreaterThanOrEqual(0);
-    expect(desk.indexOf('<div class="props"')).toBeLessThan(desk.indexOf('<article'));
-    expect(html).toMatch(/<div class="props" aria-hidden="true"[^>]*>\s*<i class="mat"[^>]*><\/i>/);
-    expect(html).not.toMatch(/<img\b|<picture\b/);
-  });
-
-  it('MO-40: the mute button is a <button type=button> with aria-pressed, hidden in the server HTML', async () => {
-    const html = await renderAstro(ChooserView, { props: { lang: 'ko' }, url: '/' });
-    const b = /<button\b[^>]*data-sound-toggle[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
-    expect(b).toMatch(/type="button"/);
-    expect(b).toMatch(/aria-pressed="true"/);
-    expect(b).toMatch(/\shidden(?=[\s>])/);
-    expect(b).toContain(coverCopy.ko.sound.label);
-    expect(b).toContain(coverCopy.ko.sound.on);
-    expect(b).toMatch(new RegExp(`data-off="${coverCopy.ko.sound.off}"`));
-    // beside the archive caption, inside the mast row
-    expect(html.indexOf('chooser__cap')).toBeLessThan(html.indexOf('data-sound-toggle'));
-    expect(html.indexOf('data-sound-toggle')).toBeLessThan(html.indexOf('class="desk"'));
-    const en = await renderAstro(ChooserView, { props: { lang: 'en' }, url: '/en/' });
-    expect(/<button\b[^>]*data-sound-toggle[^>]*>[\s\S]*?<\/button>/.exec(en)?.[0]).toContain('Sound');
+  it('nothing here moves by itself or has to be dismissed first', () => {
+    expect(html).not.toMatch(/data-intro|<video|autoplay|<dialog/);
   });
 });
-
