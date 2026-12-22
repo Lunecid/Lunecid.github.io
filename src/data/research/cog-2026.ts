@@ -5,6 +5,8 @@
 // All AUCs: held-out test on patch 15.16, mean of three seeds (paper/result.tex).
 
 export const CHANCE_AUC = 0.5;
+/** The general version draws an AUC as a row of cells counted from chance; one cell is this much. */
+export const AUC_CELL = 0.025;
 
 type L = { ko: string; en: string };
 

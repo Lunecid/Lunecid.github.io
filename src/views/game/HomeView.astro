@@ -31,6 +31,7 @@ import { educationSteps } from '../../lib/records';
 import { canonicalUrl, personJsonLd } from '../../lib/seo';
 import { GAME_IDS } from '../../types';
 import { getVariant, pageMetaFor, resolveIdentity } from '../../variants';
+import { BASE_PATH } from '../../variants/ids';
 
 interface Props {
   lang: Lang;
@@ -85,7 +86,7 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
 
   <Feats title={copy.feats.title} alt={copy.feats.alt} ranks={ranks} items={copy.feats.items.map((item) => ({ ...item, title: item.icon === 'card' ? middotLine(item.title.split(' · ').map(glue)) : item.title, note: middotLine(sentence(counted(item.note, certified)).split(' · ')) }))} />
 
-  <Favorites title={copy.favorites.title} more={{ href: pageHref('/player-log/#favorite-games', ctx), label: copy.favorites.more }} games={games.map((game) => ({ id: game.id, title: game.title[lang] }))} />
+  <Favorites title={copy.favorites.title} more={{ href: pageHref(`${BASE_PATH.playerLog}#favorite-games`, ctx), label: copy.favorites.more }} games={games.map((game) => ({ id: game.id, title: game.title[lang] }))} />
 
   <div class="wrap sec duo">
     <PatchNotes title={copy.notes} notes={toPatchNotes(await getNews(), ctx, 4)} />

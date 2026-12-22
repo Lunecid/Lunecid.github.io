@@ -60,7 +60,6 @@ export const gameVariant: Variant = {
     },
   },
   orders: {
-    homeFeatured: ['pub:cog-2026-engagement', 'project:school-zone-blindspots', 'project:kickick-park'],
     // The library's shelf: every paper and every project. The two papers at conferences and the two prize-winning
     // projects come first, the work without a page of its own last.
     projectsOrder: [

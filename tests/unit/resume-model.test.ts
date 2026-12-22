@@ -230,11 +230,11 @@ describe('buildResumeModel', () => {
 
   it('data résumés: data headline and tagline (B-12), data order, case-study links stay in the data version', () => {
     const ko = buildResumeModel(inputs('resume-data-ko'));
-    expect(ko.header.headline).toBe('데이터 분석가');
+    expect(ko.header.headline).toBe('데이터 사이언티스트 & 분석가');
     expect(ko.tagline).toBe('질문을 데이터로 바꾸고, 결과를 결정으로 잇습니다.');
     expect(ko.projects[0]?.title).toBe(projects.find((p) => p.slug === 'school-zone-blindspots' && p.lang === 'ko')?.data.title);
     const en = buildResumeModel(inputs('resume-data-en'));
-    expect(en.header.headline).toBe('Data Analyst');
+    expect(en.header.headline).toBe('Data Scientist & Analyst');
     for (const p of en.projects) if (p.caseStudyHref) expect(p.caseStudyHref, p.title).toMatch(new RegExp(`^${SITE.url}/en/data/`));
     const academic = buildResumeModel(inputs('cv-academic'));
     expect(academic.header.headline).toBe('Researcher · Data Analyst'); // B-11

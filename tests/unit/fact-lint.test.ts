@@ -7,9 +7,10 @@ import { describe, expect, it } from 'vitest';
 import { awardSchema } from '../../src/content/schemas';
 import { parseYamlList } from '../../src/content/yaml-loader';
 import { AWARD_LEVEL_NAME } from '../../src/data/award-levels';
-import { chooserCopy } from '../../src/data/copy/chooser';
+import { dataHomeCopy } from '../../src/data/copy/data/home';
+import { homeCopy } from '../../src/data/copy/home';
 import type { Lang } from '../../src/i18n/ui';
-import { FACT_TOKEN, resolveDeep, resolveFacts, tokensIn } from '../../src/lib/facts';
+import { FACT_TOKEN, resolveFacts, tokensIn } from '../../src/lib/facts';
 import { dataVariant } from '../../src/variants/data';
 import { gameVariant } from '../../src/variants/game';
 import { resolveIdentity } from '../../src/variants';
@@ -20,14 +21,10 @@ import { walk } from '../helpers/fs';
 const ROOT = process.cwd();
 const facts = loadFactSource();
 
-/** Contract §3.3 skipped keys, plus the structural Variant fields that hold ids, not copy, plus `serial` (the chooser
- *  covers' file serials: label numbers like `num`). owner 2026-11-28: `frequency`, `asOf` and `jobfit` left with the
- *  job-fit table. */
-const SKIP_KEYS = new Set(['href', 'num', 'serial', 'id', 'figure', 'kind', 'orders', 'modules', 'prefix', 'layout', 'theme', 'documents', 'nav']);
-/** Label-number values (`num`, `serial`): letters, digits and label punctuation only, never a fact. */
-const LABEL_NUMBER = /^[A-Z0-9 ./%-]*$/;
-/** Placeholders the chooser covers fill in code (file count, build year, site host), not fact tokens. */
-const CODE_FILLED = { where: 'src/data/copy/chooser-covers.ts coverCopy.', pattern: /\{(?:n|year|host|count)\}/g };
+/** Contract §3.3 skipped keys, plus the structural Variant fields that hold ids, not copy. */
+const SKIP_KEYS = new Set(['href', 'num', 'id', 'figure', 'kind', 'orders', 'modules', 'prefix', 'layout', 'theme', 'documents', 'nav']);
+/** Label-number values (`num`: the title menu's lines): digits only, never a fact. */
+const LABEL_NUMBER = /^\d{2}$/;
 /** CA-9: literals that are not common-frame facts; each must match exactly once. (None since the job-fit table, the
  *  only holder of one, left the site: owner 2026-11-28.) */
 const FACT_LINT_EXCEPTIONS: { where: string; literal: string; why: string }[] = [];
@@ -76,7 +73,7 @@ describe('fact lint (R-4)', () => {
     const used = new Map<string, number>();
     const problems: string[] = [];
     for (const leaf of scanned()) {
-      const text = leaf.where.startsWith(CODE_FILLED.where) ? leaf.text.replace(CODE_FILLED.pattern, '') : leaf.text;
+      const { text } = leaf;
       let rest = text.replace(FACT_TOKEN, '');
       for (const term of TERMS) rest = rest.split(term.literal).join('');
       for (const ex of FACT_LINT_EXCEPTIONS) {
@@ -101,11 +98,11 @@ describe('fact lint (R-4)', () => {
     for (const ex of FACT_LINT_EXCEPTIONS) expect(used.get(ex.where), `exception ${ex.where} must match exactly once`).toBe(1);
   });
 
-  it('serial and num values are label numbers only', () => {
+  it('num values are label numbers only', () => {
     const found: string[] = [];
     const visit = (value: unknown, where: string, key: string | null): void => {
       if (typeof value === 'string') {
-        if (key === 'num' || key === 'serial') {
+        if (key === 'num') {
           found.push(where);
           expect(value, where).toMatch(LABEL_NUMBER);
         }
@@ -115,9 +112,9 @@ describe('fact lint (R-4)', () => {
       }
     };
     for (const [file, exports] of Object.entries(modules)) for (const [name, value] of Object.entries(exports)) visit(value, `${file.replace(/^(\.\.\/)+/, '')} ${name}`, null);
-    // not vacuous: the chooser's file number, both covers' serials, the rail serial and the opening's node and percentage
-    expect(found).toEqual(expect.arrayContaining(['src/data/copy/chooser.ts chooserCopy.ko.game.num', 'src/data/copy/chooser-covers.ts coverCopy.ko.game.serial', 'src/data/copy/chooser-covers.ts coverCopy.en.data.serial', 'src/data/copy/chooser-covers.ts coverCopy.ko.game.rail.serial', 'src/data/copy/chooser-covers.ts coverCopy.en.opening.node.num', 'src/data/copy/chooser-covers.ts coverCopy.ko.opening.pct.num']));
-    expect('[ MODE 01 ]').not.toMatch(LABEL_NUMBER);
+    // not vacuous: the four lines of the title menu in both languages
+    expect(found.filter((where) => where.startsWith('src/data/copy/home.ts homeCopy.'))).toHaveLength(8);
+    expect('01 / 04').not.toMatch(LABEL_NUMBER);
   });
 
   it('components, views and layouts never spell CoG 2026, IEEE or an award name (comments aside)', () => {
@@ -159,19 +156,19 @@ describe('fact lint (R-4)', () => {
 
 /**
  * [raw, rendered] pairs of one version's copy in one language: the identity strings next to what resolveIdentity (the
- * views' only path) makes of them, then the version's chooser lines (chooserCopy) as ChooserView renders them (P1-11).
+ * views' only path) makes of them, then every line of the version's home as its view renders it.
  */
 function versionCopy(variant: Variant, lang: Lang): (readonly [string, string])[] {
   const { identity } = variant;
   const shown = resolveIdentity(variant, lang, facts);
-  const chooser = resolveDeep(chooserCopy[lang], lang, facts)[variant.id];
+  const home: Leaf[] = [];
+  leaves((variant.id === 'game' ? homeCopy : dataHomeCopy)[lang], 'home', lang, home);
   return [
     [identity.headline[lang], shown.headline],
     [identity.siteTitle[lang], shown.siteTitle],
     [identity.tagline[lang], shown.tagline],
     [identity.status[lang], shown.status],
     [identity.about[lang], shown.about],
-    [chooserCopy[lang][variant.id].title, chooser.title],
-    [chooserCopy[lang][variant.id].evidence, chooser.evidence],
+    ...home.map(({ text }) => [text, resolveFacts(text, lang, facts)] as const),
   ];
 }

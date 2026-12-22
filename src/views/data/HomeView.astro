@@ -17,7 +17,7 @@ import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import { DOCUMENTS, SITE } from '../../config';
 import { dataHomeCopy } from '../../data/copy/data/home';
-import { overallAuc } from '../../data/research/cog-2026';
+import { AUC_CELL, CHANCE_AUC, overallAuc } from '../../data/research/cog-2026';
 import { resolveDeep } from '../../lib/facts';
 import { homeHref, pageHref } from '../../lib/links';
 import { toPatchNotes } from '../../lib/news';
@@ -51,7 +51,7 @@ const hung = await Promise.all(copy.hung.works.map(async ({ slug, ...label }) =>
 }));
 const works = await resolveOrder(v.orders.projectsOrder, lang);
 const projectCount = works.filter((work) => work.kind === 'project').length;
-const featured = (await resolveOrder(v.orders.homeFeatured, lang)).flatMap((item) => {
+const featured = (await resolveOrder(v.orders.homeFeatured ?? [], lang)).flatMap((item) => {
   if (item.kind !== 'project') return [];
   const { data } = item.entry;
   const label = copy.works[item.slug];
@@ -97,7 +97,7 @@ const schools = educationSteps(resume, lang);
     </div>
   </section>
 
-  <section class="wrap sec" aria-labelledby="featured-title">
+  <section id="featured-projects" class="wrap sec" aria-labelledby="featured-title">
     <header class="sec__hd">
       <h2 id="featured-title" class="sec__t">{copy.featured.title}</h2>
       <a class="go" href={pageHref(BASE_PATH.projects, ctx)}>{counted(copy.featured.more, projectCount)}&nbsp;<span aria-hidden="true">→</span></a>
@@ -109,7 +109,7 @@ const schools = educationSteps(resume, lang);
     </div>
   </section>
 
-  <section class="wrap sec" aria-labelledby="research-title">
+  <section id="research-highlight" class="wrap sec" aria-labelledby="research-title">
     <header class="sec__hd">
       <h2 id="research-title" class="sec__t">{copy.research.title}</h2>
       <a class="go" href={pageHref(BASE_PATH.research, ctx)}>{counted(copy.research.more, publications.length)}&nbsp;<span aria-hidden="true">→</span></a>
@@ -121,7 +121,7 @@ const schools = educationSteps(resume, lang);
         <p class="study__talk">{copy.research.talk}</p>
         <p>{copy.research.text}</p>
         <p class="study__note">{copy.research.data}</p>
-        <p class="study__note">{copy.research.cells}</p>
+        <p class="study__note">{counted(copy.research.cells.replace('%q', String(CHANCE_AUC)), AUC_CELL)}</p>
         <a class="go" href={pageHref(paper.data.caseStudy ?? BASE_PATH.research, ctx)}>{copy.research.read}&nbsp;<span aria-hidden="true">→</span></a>
       </div>
     </div>
@@ -141,7 +141,7 @@ const schools = educationSteps(resume, lang);
 
   <div class="wrap sec about">
     <div class="about__photo"><Picture src={photo} alt={t(lang, 'card.photoAlt')} formats={['avif', 'webp']} fallbackFormat="webp" widths={[240, 360]} sizes="(min-width: 72rem) 15rem, (min-width: 48rem) 11rem, 9rem" loading="lazy" /></div>
-    <section aria-labelledby="news-title">
+    <section id="patch-notes" aria-labelledby="news-title">
       <h2 id="news-title" class="sec__t">{copy.news}</h2>
       <ol class="rows" role="list">
         {news.map((item) => (
@@ -155,7 +155,7 @@ const schools = educationSteps(resume, lang);
         ))}
       </ol>
     </section>
-    <section aria-labelledby="schools-title">
+    <section id="hello" aria-labelledby="schools-title">
       <h2 id="schools-title" class="sec__t">{copy.education}</h2>
       <ol class="rows" role="list">
         {schools.map((step) => <li><h3 class="news__t">{step.school}</h3><p>{step.degree}</p><p>{step.period}</p></li>)}

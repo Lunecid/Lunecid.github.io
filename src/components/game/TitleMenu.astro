@@ -7,7 +7,7 @@ interface Props {
 }
 const { label, items } = Astro.props;
 ---
-<nav class="menu" aria-label={label} data-title-menu>
+<nav id="main-menu" class="menu" aria-label={label} data-title-menu>
   <ol role="list">
     {items.map((item, i) => (
       <li data-selected={i === 0 ? '' : undefined}>

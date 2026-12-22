@@ -1,6 +1,6 @@
 // src/data/copy/data/home.ts — the general version's home copy: the first room, the featured works' labels, the research
-// chart and the three rooms. Facts appear only as fact tokens (resolveDeep in the view), %n is a number the view counts;
-// hrefs are base form (pageHref).
+// chart and the three rooms. Facts appear only as fact tokens (resolveDeep in the view); %n, and %q beside it, are
+// numbers the view fills in; hrefs are base form (pageHref).
 import type { ProjectSlug } from '../../../lib/routes';
 import type { Localized } from '../../../i18n/utils';
 
@@ -80,7 +80,7 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
       talk: '{pub.cog-2026-engagement.venueShort} {pub.cog-2026-engagement.format}',
       text: '교전 직전 {pub.cog-2026-engagement.fact.window}의 공개 경기 기록만으로 교전 뒤 어느 팀이 이득을 볼지 예측했습니다. 직접 설계한 표 형식 입력에 LightGBM을 쓴 조합이 신경망 일곱 개보다 높은 AUC를 냈습니다.',
       data: '한국 서버 마스터 이상 솔로 랭크 {pub.cog-2026-engagement.fact.matches}경기 · 테스트 AUC, 세 시드 평균',
-      cells: '한 칸은 AUC 0.025이고, 왼쪽 끝은 무작위 수준인 0.5입니다. 노랑은 같은 표 입력을 쓴 MLP, 파랑은 나머지 신경망 여섯 개입니다.',
+      cells: '한 칸은 AUC %n이고, 왼쪽 끝은 무작위 수준인 %q입니다. 노랑은 같은 표 입력을 쓴 MLP, 파랑은 나머지 신경망 여섯 개입니다.',
       read: '논문 읽기',
     },
     rooms: {
@@ -144,7 +144,7 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
       talk: '{pub.cog-2026-engagement.venueShort}, {pub.cog-2026-engagement.format}',
       text: 'I predicted which team gains from a fight using only the {pub.cog-2026-engagement.fact.window} of public match records before it. LightGBM on engineered tabular input reached a higher AUC than all seven neural networks.',
       data: '{pub.cog-2026-engagement.fact.matches} Korean Master+ ranked solo/duo matches · test AUC, mean of three seeds',
-      cells: 'One cell is 0.025 AUC, and the left edge is chance (0.5). Yellow is the MLP on the same tabular input; blue are the other six neural networks.',
+      cells: 'One cell is %n AUC, and the left edge is chance (%q). Yellow is the MLP on the same tabular input; blue are the other six neural networks.',
       read: 'Read the paper',
     },
     rooms: {

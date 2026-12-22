@@ -75,7 +75,7 @@ describe('publication', () => {
     expect(data.abstract).toContain('level; cross-entropy does. With inputs, network, and horizon matched, cross-entropy’s advantage over Cox is 0.008 AUC larger');
     expect(data.caseStudy).toBe('/research/sac-2027-evaluation-units/');
     expect(isKnownInternalHref(data.caseStudy ?? '', 'game')).toBe(true);
-    expect(data.facts).toEqual({ matches: { ko: '13,948', en: '13,948' }, samples: { ko: '817,766', en: '817,766' }, cohorts: { ko: '12', en: '12' }, primaryCohorts: { ko: '11', en: '11' } });
+    expect(data.facts).toEqual({ matches: { ko: '13,948', en: '13,948' }, samples: { ko: '817,766', en: '817,766' }, cohorts: { ko: '12', en: '12' }, primaryCohorts: { ko: '11', en: '11' }, lossGain: { ko: '0.003', en: '0.003' } });
   });
 
   // owner 2026-12-20: the Database Research paper, from the final version (accepted, volume and issue to come; "PDF는
@@ -323,30 +323,6 @@ describe('final review fix 1 item 6: the public source never talks about PUBG_La
 });
 
 describe('final review fix 1: one wording per research fact across pages', () => {
-  const langs = ['ko', 'en'] as const;
-
-  it('item 13: the home NOW PLAYING line gives each ongoing item the status the research page gives it', () => {
-    // "준비 중: a · b / 진행 중: c" → one status per group; statuses come from researchPage.ongoing (the research page's wording).
-    // owner 2026-12-20 (named change): the M.S. thesis was approved and left the ongoing list and the home line
-    const match: Record<string, RegExp> = { 'cog-journal': /저널|journal/i };
-    for (const lang of langs) expect(homeCopy[lang].researchNowPlaying, lang).not.toMatch(/석사|M\.S\./);
-    // owner 2026-12-10 (named change): the planned PUBG group became the accepted ACM SAC 2027 paper's upcoming talk
-    expect(homeCopy.ko.researchNowPlaying).toMatch(/ \/ 발표 예정: \{pub\.sac-2027-evaluation-units\.venueShort\} 정규 논문$/);
-    expect(homeCopy.en.researchNowPlaying).toMatch(/ \/ Upcoming talk: \{pub\.sac-2027-evaluation-units\.venueShort\} regular paper$/);
-    for (const lang of langs) expect(homeCopy[lang].researchNowPlaying, lang).not.toMatch(/PUBG|예정: PUBG|Planned/);
-    for (const lang of langs) {
-      const groups = homeCopy[lang].researchNowPlaying.split(' / ').map((group) => {
-        const at = group.indexOf(': ');
-        return { status: group.slice(0, at), items: group.slice(at + 2).split(' · ') };
-      });
-      for (const item of researchPage.ongoing) {
-        const group = groups.find((g) => g.items.some((text) => match[item.id].test(text)));
-        expect(group, `${lang}: ${item.id} is on the home line`).toBeDefined();
-        expect(group?.status, `${lang}: ${item.id}`).toBe(item.status[lang].split(' · ')[0]);
-      }
-    }
-  });
-
   // owner 2026-12-20 (named change): the thesis was approved and left the ongoing list, so the education line on /records/
   // and in the Academic CV carries the titles the final thesis prints (its publication entry), not the ongoing item's
   it('item 17: the M.S. thesis line on /records/ and in the Academic CV carries the titles of the thesis entry', () => {

@@ -108,7 +108,7 @@ describe('project case-study files', () => {
       for (const lang of LANGS) {
         const d = data(lang, slug);
         expect(readBody(fileOf(lang, slug)).trim(), `${lang}/${slug} body`).toBe('');
-        for (const v of VARIANT_IDS) expect(getVariant(v).orders.homeFeatured, `${v} ${slug}`).not.toContain(`project:${slug}`);
+        for (const v of VARIANT_IDS) expect(getVariant(v).orders.homeFeatured ?? [], `${v} ${slug}`).not.toContain(`project:${slug}`);
         expect(d.award, `${lang}/${slug}`).toBeUndefined();
         expect(d.figures, `${lang}/${slug}`).toEqual([]);
         expect(d.links, `${lang}/${slug}`).toEqual({});
@@ -167,9 +167,9 @@ describe('project case-study files', () => {
     expect(withVideo.sort()).toEqual(['en/resort-menu-demand', 'ko/resort-menu-demand']); // owner 2026-10-08: the Manim pipeline
   });
 
-  it('D-3: the game home row is CoG + school-zone-blindspots + kickick-park, both projects published', () => {
-    expect(getVariant('game').orders.homeFeatured).toEqual(['pub:cog-2026-engagement', 'project:school-zone-blindspots', 'project:kickick-park']);
-    for (const slug of ['school-zone-blindspots', 'kickick-park'] as const) expect(data('ko', slug).status, slug).toBe('published');
+  it('the general home hangs three projects, each published', () => {
+    expect(getVariant('data').orders.homeFeatured).toEqual(['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park']);
+    for (const slug of ['school-zone-blindspots', 'youth-startup-location', 'kickick-park'] as const) expect(data('ko', slug).status, slug).toBe('published');
   });
 
   it('no body contains a phone number or e-mail address', () => {

@@ -21,7 +21,7 @@ cover:
   label: 'RISK HEATMAP'
   # P-07 F-042: the alt's first sentence and the legend of the marks this picture shows (no new fact).
   caption:
-    ko: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점.'
+    ko: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점 · 배경 지도 © OpenStreetMap 기여자.'
     en: 'Heatmap of predicted child-pedestrian accident probability across Busan road points. Colour: predicted accident probability (teal low → red/black high) · red dots: recorded accidents · base map © OpenStreetMap contributors.'
 figures:
   - src: '../../../assets/projects/school-zone-blindspots/spatial-cv-blocks.webp'

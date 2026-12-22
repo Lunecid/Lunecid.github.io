@@ -32,15 +32,18 @@ describe('version order lists', () => {
   it('the values fixed by spec §4.2 and contract §1.7', () => {
     const game = getVariant('game').orders;
     const data = getVariant('data').orders;
-    expect(game.homeFeatured).toEqual(['pub:cog-2026-engagement', 'project:school-zone-blindspots', 'project:kickick-park']);
+    expect(game.homeFeatured, 'the game home shows the whole library, not a selection').toBeUndefined();
     expect(data.homeFeatured).toEqual(['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park']);
-    // P2 Task 6 (P-07 F-062, owner decision 13, audit 2026-09-29): the page-less card comes before youth-startup-location,
-    // so a linked case study closes the grid. owner 2026-10-08: resort-menu-demand (LG Aimers) before the course projects.
-    // owner 2026-12-10 (named change): the ACM SAC 2027 paper card right after the CoG one in both versions. In the game
-    // grid the two papers share the first row and the last two project cards span two columns at four columns, so the
-    // page-less card moves before kbo-attendance: both double-width project slots hold a linked case study (F-062).
-    expect(game.projectsOrder).toEqual(['pub:cog-2026-engagement', 'pub:sac-2027-evaluation-units', 'project:school-zone-blindspots', 'project:kickick-park', 'project:resort-menu-demand', 'project:seoul-apartment-automl', 'project:kbo-attendance', 'project:youth-startup-location']);
-    expect(data.projectsOrder).toEqual(['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'pub:cog-2026-engagement', 'pub:sac-2027-evaluation-units', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl']);
+    // the game version's library holds every paper and every project, papers first where they are the newest work; the
+    // general version's gallery holds the projects only (its papers hang in the research room). In both the one work
+    // without a page of its own closes the list.
+    expect(game.projectsOrder).toEqual([
+      'pub:cog-2026-engagement', 'pub:sac-2027-evaluation-units', 'project:school-zone-blindspots', 'project:kickick-park',
+      'pub:ms-thesis-engagement-value', 'project:resort-menu-demand', 'project:youth-startup-location', 'project:kbo-attendance',
+      'pub:dbr-counseling-keywords', 'project:seoul-apartment-automl',
+    ]);
+    expect(data.projectsOrder).toEqual(['project:school-zone-blindspots', 'project:youth-startup-location', 'project:kickick-park', 'project:resort-menu-demand', 'project:kbo-attendance', 'project:seoul-apartment-automl']);
+    for (const order of [game.projectsOrder, data.projectsOrder]) expect(order.filter((item) => !hasPage(item))).toEqual([order.at(-1)]);
     expect(game.recordsProjectsOrder).toEqual(PROJECT_SLUGS.map((slug) => `project:${slug}`));
     expect(data.recordsProjectsOrder).toEqual(data.projectsOrder.filter((item) => item.startsWith('project:'))); // A-18
     expect(game.pdfProjectOrder).toEqual(['pub:cog-2026-engagement', 'project:youth-startup-location', 'project:school-zone-blindspots', 'project:kickick-park']);
@@ -51,11 +54,13 @@ describe('version order lists', () => {
     it(`${id}: every list is valid (contract §1.6)`, () => {
       const o = getVariant(id).orders;
       const unique = (list: readonly string[]) => expect(new Set(list).size, `${id} duplicates`).toBe(list.length);
-      for (const list of [o.homeFeatured, o.projectsOrder, o.recordsProjectsOrder, o.pdfProjectOrder]) unique(list);
-      expect(o.homeFeatured).toHaveLength(3);
-      expect(o.homeFeatured.every(hasPage), 'homeFeatured: all with a page').toBe(true);
-      const cards = publications.filter((p) => p.data.card).map((p) => `pub:${p.id}`);
-      expect([...o.projectsOrder].sort()).toEqual([...PROJECT_SLUGS.map((slug) => `project:${slug}`), ...cards].sort());
+      for (const list of [o.homeFeatured ?? [], o.projectsOrder, o.recordsProjectsOrder, o.pdfProjectOrder]) unique(list);
+      if (o.homeFeatured) {
+        expect(o.homeFeatured).toHaveLength(3);
+        expect(o.homeFeatured.every(hasPage), 'homeFeatured: all with a page').toBe(true);
+      }
+      const papers = id === 'game' ? publications.map((p) => `pub:${p.id}`) : [];
+      expect([...o.projectsOrder].sort()).toEqual([...PROJECT_SLUGS.map((slug) => `project:${slug}`), ...papers].sort());
       expect([...o.recordsProjectsOrder].sort()).toEqual(PROJECT_SLUGS.map((slug) => `project:${slug}`).sort());
       const flagged = (pdf: { ko: boolean; en: boolean; academic: boolean }) => FLAGS_USED[id].some((flag) => pdf[flag]);
       const expectedPdf = [

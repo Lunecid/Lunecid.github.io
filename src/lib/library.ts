@@ -7,7 +7,7 @@ import { libraryCopy, type LibraryCopy } from '../data/copy/library';
 import type { Lang } from '../i18n/ui';
 import { getVariant } from '../variants';
 import { resolveDeep, talkPhrase } from './facts';
-import { pageHref, type HrefContext } from './links';
+import { pageHref, projectBase, type HrefContext } from './links';
 import { getFactSource, resolveOrder, type OrderedItem } from './portfolio';
 import { awardStickerText, glue, hasProjectPage, middotLine, unbrokenDots, yearSpan } from './projects';
 
@@ -91,7 +91,7 @@ function toWork(item: OrderedItem, copy: LibraryCopy, ctx: HrefContext): Library
     line: d.summary,
     picture: d.cover ? { src: d.cover.src, alt: d.cover.alt, fit: d.cover.fit === 'contain' ? 'contain' : 'cover' } : null,
     part: copy.parts[item.slug] ? middotLine([glue(d.team), copy.parts[item.slug]!]) : null,
-    href: hasProjectPage(d) ? pageHref(`/projects/${item.slug}/`, ctx) : null,
+    href: hasProjectPage(d) ? pageHref(projectBase(item.slug), ctx) : null,
     tagKeys: d.tags.map((label) => tagKey(label)),
     tags: [...d.tags],
     feat: feat ? { text: feat, icon: 'cup' } : null,

@@ -21,9 +21,10 @@ const tabs = [
   { kind: 'project', label: copy.tabs.project, n: works.filter((work) => work.kind === 'project').length },
 ];
 ---
-<section class="library" aria-labelledby="library-title" data-library>
+<section id="featured-projects" class="library" aria-labelledby="library-title" data-library>
   <h2 id="library-title" class="sec__t wrap">{copy.title}</h2>
-  <div class="pick">
+  {/* the screen opens on the paper, the research highlight of the old home */}
+  <div id="research-highlight" class="pick">
     <div class="pick__set"><Screen picture={first.picture} title={first.title} part={first.part} sizes={SIZES} /></div>
     <div class="pick__info" data-pick-info><WorkInfo work={first} copy={copy} /></div>
     <p class="sr-only" role="status" data-pick-status></p>
