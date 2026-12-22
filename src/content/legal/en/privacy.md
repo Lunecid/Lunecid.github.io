@@ -1,7 +1,7 @@
 ---
 title: Privacy Policy
 lang: en
-updated: '2026-10-07'
+updated: '2026-12-23'
 ---
 
 This site (https://lunecid.github.io) is a static website that Seongeun Baek runs as a personal portfolio. It has no sign-up, login, or comments, and there is nowhere for visitors to enter a name or contact details.
@@ -66,4 +66,4 @@ todtjddms104204@pusan.ac.kr
 
 When this policy changes, the last-updated date on this page is changed as well. You can see what changed in the GitHub repository's history.
 
-Last updated: October 7, 2026
+Last updated: December 23, 2026

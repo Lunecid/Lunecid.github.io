@@ -140,7 +140,7 @@ publicationProject:
   pdf: { ko: true, en: true, academic: false }
   resume:
     ko:
-      - Riot API 공개 경기 기록에서 한국 서버 마스터 이상 20만 6,442경기를 수집해, 연속된 세 패치에 걸친 약 100만 개의 교전 데이터를 구성함.
+      - Riot API 공개 경기 기록의 한국 서버 마스터 이상 206,442경기로, 연속된 세 패치에 걸친 약 100만 개의 교전 데이터를 구성함.
       - 패치 단위 시간순 홀드아웃 평가에서 LightGBM이 AUC 0.675로 신경망 기준선(AUC 0.569–0.581)을 앞섬.
       - 제1저자로 IEEE CoG 2026(스페인 마드리드)에서 구두 발표함.
     en:
@@ -169,7 +169,7 @@ projects:
     # first bullet now states the team's project as the page states it; the owner's own part stays in bullet two.
     resume:
       ko:
-        - 5인 팀이 반납 사진 기반 주차 판정 모델과 사진 업로드·누적 점수 랭킹 웹 서비스를 기획함.
+        - 5인 팀이 반납 사진 기반 주차 판정 모델을 학습하고, 사진 업로드·누적 점수 랭킹 웹 서비스를 만듦.
         - 입지 분석의 자치구별 데이터를 Tableau로 시각화하고 Django로 웹사이트를 구축함. 최우수상 수상.
       en:
         - A 5-person team built a return-photo parking-judgment model and a photo-upload ranking web service.
@@ -178,7 +178,7 @@ projects:
     pdf: { ko: true, en: true, academic: true }
     resume:
       ko:
-        - 4인 팀이 부산 행정동 상권을 네 유형으로 나누고 음식점 매출을 예측해, 조건보다 매출 여유가 남은 동네를 찾음.
+        - 4인 팀이 부산 행정동 상권을 네 유형으로 나누고 음식점 매출을 예측해, 조건에 비해 아직 덜 버는 동네를 찾음.
         - 생활인구·소비매출·음식점 데이터의 탐색과 데이터 엔지니어링을 맡음.
       en:
         - A four-person team segmented Busan districts into four commercial types and predicted restaurant sales.
@@ -241,7 +241,7 @@ certifications:
     name:
       ko: CDS빅데이터 자격인증 2급
       en: CDS Big Data Certification, Level 2
-    short: { ko: CDS 빅데이터 2급, en: CDS Big Data Level 2 }
+    short: { ko: CDS빅데이터 2급, en: CDS Big Data Level 2 }
     issuer:
       ko: ㈜에스에스엠아이
       en: SSMI Co., Ltd.

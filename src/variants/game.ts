@@ -12,7 +12,7 @@ export const gameVariant: Variant = {
   theme: 'hud',
   identity: {
     headline: { ko: '게임 데이터 분석가 · 연구자', en: 'Game Data Analyst · Researcher' },
-    siteTitle: { ko: '백성은 · 게임 데이터 분석가·연구자', en: 'Seongeun Baek · Game Data Analyst & Researcher' },
+    siteTitle: { ko: '백성은 · 게이머 & 게임 데이터 분석가', en: 'Seongeun Baek · Gamer & Game Data Analyst' },
     tagline: { ko: '플레이어를 예측하는 데서 멈추지 않고, 이해하는 데이터를 만듭니다.', en: 'Beyond predicting players: building data that explains them.' },
     // owner 2026-12-10: the Ph.D. is decided (GIST, Department of AI, from March 2027), so the line that prepared for
     // both a job and a Ph.D. gives way to the admission (resume.yaml admission; {person.admission})
@@ -48,8 +48,8 @@ export const gameVariant: Variant = {
   ],
   pageMeta: {
     home: {
-      ko: { title: '백성은 · 게임 데이터 분석가·연구자', description: '게임 데이터 분석가·연구자 백성은의 포트폴리오. 연구, 프로젝트, 이력서, 플레이 로그.' },
-      en: { title: 'Seongeun Baek · Game Data Analyst & Researcher', description: 'Portfolio of Seongeun Baek, game data analyst and researcher. Research, projects, résumé, and player log.' },
+      ko: { title: '백성은 · 게이머 & 게임 데이터 분석가', description: '게이머이자 게임 데이터 분석가인 백성은의 포트폴리오. 연구, 프로젝트, 이력서, 플레이 로그.' },
+      en: { title: 'Seongeun Baek · Gamer & Game Data Analyst', description: 'Portfolio of Seongeun Baek, gamer and game data analyst. Research, projects, résumé, and player log.' },
     },
     records: {
       // owner 2026-11-28: the job-fit table left the page, so the description no longer names it

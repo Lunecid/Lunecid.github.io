@@ -42,7 +42,7 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
         {
           slug: 'youth-startup-location',
           alt: '상권 유형별 지표 히트맵을 색면으로 그린 그림. 세로 네 줄이 상권 유형, 가로 일곱 줄이 지표이고, 붉을수록 평균보다 높고 푸를수록 낮습니다.',
-          shows: '세로는 상권 유형, 가로는 지표입니다. 붉을수록 평균보다 높고, 푸를수록 낮습니다.',
+          shows: '세로줄은 상권 유형, 가로줄은 지표입니다. 붉을수록 평균보다 높고, 푸를수록 낮습니다.',
         },
         {
           slug: 'kickick-park',
@@ -80,7 +80,7 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
       talk: '{pub.cog-2026-engagement.venueShort} {pub.cog-2026-engagement.format}',
       text: '교전 직전 {pub.cog-2026-engagement.fact.window}의 공개 경기 기록만으로 교전 뒤 어느 팀이 이득을 볼지 예측했습니다. 직접 설계한 표 형식 입력에 LightGBM을 쓴 조합이 신경망 일곱 개보다 높은 AUC를 냈습니다.',
       data: '한국 서버 마스터 이상 솔로 랭크 {pub.cog-2026-engagement.fact.matches}경기 · 테스트 AUC, 세 시드 평균',
-      cells: '한 칸은 AUC %n이고, 왼쪽 끝은 무작위 수준인 %q입니다. 노랑은 같은 표 입력을 쓴 MLP, 파랑은 나머지 신경망 여섯 개입니다.',
+      cells: '한 칸은 AUC %n이고, 왼쪽 끝은 우연 수준인 %q입니다. 빨강은 LightGBM, 노랑은 같은 표 입력을 쓴 MLP, 파랑은 나머지 신경망 여섯 개입니다.',
       read: '논문 읽기',
     },
     rooms: {
@@ -100,12 +100,12 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
         {
           slug: 'school-zone-blindspots',
           alt: 'A map of Busan painted like an oil painting: the predicted probability of a child-pedestrian accident at each road point. The redder and darker, the higher; dark dots are recorded accidents.',
-          shows: 'Predicted accident risk: redder is higher, dots are real accidents.',
+          shows: 'Predicted risk of child-pedestrian accidents: redder is higher, dots are real accidents.',
           credit: 'Map © OpenStreetMap',
         },
         {
           slug: 'youth-startup-location',
-          alt: 'A heatmap painted in planes of colour: four columns are types of commercial district, seven rows are indicators. Redder is above the average, bluer is below it.',
+          alt: 'A heatmap painted in planes of color: four columns are types of commercial district, seven rows are indicators. Redder is above the average, bluer is below it.',
           shows: 'Columns are district types, rows are indicators: red is above average, blue below.',
         },
         {
@@ -115,8 +115,8 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
         },
         {
           slug: 'resort-menu-demand',
-          alt: 'The menu-demand forecast painted in small planes of colour. A row is a week: four grey rows are past sales, blue and ochre are the two models’ forecasts, navy is the final one.',
-          shows: 'From four weeks of sales (grey), two models (blue, ochre) forecast the next week (navy).',
+          alt: 'The menu-demand forecast painted in small planes of color. A row is a week: four gray rows are past sales, blue and ochre are the two models’ forecasts, navy is the final one.',
+          shows: 'From four weeks of sales (gray), two models (blue, ochre) forecast the next week (navy).',
         },
         {
           slug: 'kbo-attendance',
@@ -125,8 +125,8 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
         },
       ],
       choose: 'Choose the work in the frame',
-      stop: 'Stop changing the work',
-      go: 'Start changing the work again',
+      stop: 'Pause the changing works',
+      go: 'Resume the changing works',
     },
     featured: { title: 'Selected projects', more: 'See all %n works' },
     works: {
@@ -144,7 +144,7 @@ export const dataHomeCopy: Localized<DataHomeCopy> = {
       talk: '{pub.cog-2026-engagement.venueShort}, {pub.cog-2026-engagement.format}',
       text: 'I predicted which team gains from a fight using only the {pub.cog-2026-engagement.fact.window} of public match records before it. LightGBM on engineered tabular input reached a higher AUC than all seven neural networks.',
       data: '{pub.cog-2026-engagement.fact.matches} Korean Master+ ranked solo/duo matches · test AUC, mean of three seeds',
-      cells: 'One cell is %n AUC, and the left edge is chance (%q). Yellow is the MLP on the same tabular input; blue are the other six neural networks.',
+      cells: 'One cell is %n AUC, and the left edge is chance (%q). Red is LightGBM, yellow the MLP on the same tabular input, blue the other six neural networks.',
       read: 'Read the paper',
     },
     rooms: {

@@ -1,6 +1,6 @@
 ---
 title: 'KickKick Park'
-summary: 'Five-person capstone: the team trained a parking-judgment model for return photos; I did the topic, preprocessing, district (gu) Tableau visuals and website.'
+summary: 'A web service that gives points for photos of returned kick scooters. The team also trained a model that judges the parking from the photo.'
 period:
   start: '2024-01'
   end: '2024-03'
@@ -110,6 +110,8 @@ In a team of five, I:
 - **Topic and preprocessing**: handled the project's topic selection and the data preprocessing.
 - **Exploratory visualization**: visualized in Tableau the data used to rank Seoul's districts (gu) in the location analysis.
 - **Web development**: built the screens and features of the Django service.
+
+The parking judgment model and the scoring rule were the team's work.
 
 ## What I learned
 

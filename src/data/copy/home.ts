@@ -29,7 +29,7 @@ export const homeCopy: Localized<GameHomeCopy> = {
     menu: {
       label: '사이트 메뉴',
       items: [
-        { num: '01', href: '/research/', title: t('ko', 'nav.research'), caption: 'LoL 교전 · 배틀그라운드 탈락 예측' },
+        { num: '01', href: '/research/', title: t('ko', 'nav.research'), caption: 'LoL 교전 · PUBG 탈락 예측' },
         { num: '02', href: '/projects/', title: t('ko', 'nav.projects'), caption: '{awards.name:top} {awards.count:top}회' },
         { num: '03', href: '/records/', title: t('ko', 'nav.records'), caption: '학력 · 수상 · 이력서' },
         { num: '04', href: '/player-log/', title: t('ko', 'nav.playerLog'), caption: '좋아하는 게임 %n개' },
@@ -37,7 +37,7 @@ export const homeCopy: Localized<GameHomeCopy> = {
     },
     feats: {
       title: '업적',
-      alt: '네온으로 만든 왕관과 별',
+      alt: '네온으로 만든 왕관과, 숫자 293을 두른 월계관',
       best: '%q 최고 %n위',
       items: [
         { icon: 'mic', title: '{pub.cog-2026-engagement.venueShort}', note: '{pub.cog-2026-engagement.format} · 스페인 마드리드' },
@@ -58,7 +58,7 @@ export const homeCopy: Localized<GameHomeCopy> = {
     menu: {
       label: 'Site menu',
       items: [
-        { num: '01', href: '/research/', title: t('en', 'nav.research'), caption: 'Predicting LoL and PUBG' },
+        { num: '01', href: '/research/', title: t('en', 'nav.research'), caption: 'LoL fights · PUBG eliminations' },
         { num: '02', href: '/projects/', title: t('en', 'nav.projects'), caption: '{awards.name:top} ×{awards.count:top}' },
         { num: '03', href: '/records/', title: t('en', 'nav.records'), caption: 'Education · awards · CV' },
         { num: '04', href: '/player-log/', title: t('en', 'nav.playerLog'), caption: '%n favorite games' },
@@ -66,7 +66,7 @@ export const homeCopy: Localized<GameHomeCopy> = {
     },
     feats: {
       title: 'Achievements',
-      alt: 'A crown and a star in neon tubes',
+      alt: 'A crown, and a laurel wreath around the number 293, in neon tubes',
       best: '%q, best rank %n',
       items: [
         { icon: 'mic', title: '{pub.cog-2026-engagement.venueShort}', note: '{pub.cog-2026-engagement.format} · Madrid, Spain' },

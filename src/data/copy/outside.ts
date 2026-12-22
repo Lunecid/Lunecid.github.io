@@ -3,5 +3,5 @@ import type { Localized } from '../../i18n/utils';
 
 export const statsCopy: Localized<{ lead: string; most: string }> = {
   ko: { lead: '이 사이트의 방문을 쿠키 없이 GoatCounter로 세어 공개합니다.', most: '하루 최대 %n' },
-  en: { lead: 'Visits to this site, counted by GoatCounter without cookies and open to everyone.', most: '%n on the busiest day' },
+  en: { lead: 'Visits to this site, counted by GoatCounter without cookies. The numbers are public.', most: '%n on the busiest day' },
 };

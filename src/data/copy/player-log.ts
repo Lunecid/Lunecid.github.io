@@ -1,35 +1,27 @@
+// src/data/copy/player-log.ts — the play log's own words. The status window takes its title, its labels and the role from
+// the home's (home.ts), so the two windows say the same.
 import type { Localized } from '../../i18n/utils';
 
 interface PlayerLogCopy {
-  membership: { name: { label: string; value: string }; favorite: { label: string; value: string }; sticker: string; memberSince: string };
+  status: { name: string; favorite: { label: string; value: string }; talk: string };
   accounts: { hint: string };
 }
 
 export const playerLogCopy: Localized<PlayerLogCopy> = {
   ko: {
-    membership: {
-      name: { label: 'NAME', value: '백성은 · Lunecid' },
-      favorite: { label: 'FAVORITE', value: '레미엘 · 유라 · 모나' },
-      sticker: '{pub.cog-2026-engagement.venueAbbr} ORAL',
-      memberSince: 'MEMBER SINCE {edu.ms-pnu.startYear}',
+    status: {
+      name: '백성은 · Lunecid',
+      favorite: { label: '최애 캐릭터', value: '레미엘 · 유라 · 모나' },
+      talk: '{pub.cog-2026-engagement.venueShort} {pub.cog-2026-engagement.format}',
     },
     accounts: { hint: '카드를 누르면 계정 정보를 볼 수 있습니다.' },
   },
   en: {
-    membership: {
-      name: { label: 'NAME', value: 'Seongeun Baek · Lunecid' },
-      favorite: { label: 'FAVORITE', value: 'Remielle · Eula · Mona' },
-      sticker: '{pub.cog-2026-engagement.venueAbbr} ORAL',
-      memberSince: 'MEMBER SINCE {edu.ms-pnu.startYear}',
+    status: {
+      name: 'Seongeun Baek · Lunecid',
+      favorite: { label: 'Favorite characters', value: 'Remielle · Eula · Mona' },
+      talk: '{pub.cog-2026-engagement.venueShort} {pub.cog-2026-engagement.format}',
     },
     accounts: { hint: 'Press a card to see the account.' },
   },
 };
-
-/** The membership card's fields in their order: NAME, CLASS (the version's headline), FAVORITE. */
-export function membershipCard(
-  copy: PlayerLogCopy['membership'],
-  classLine: string,
-): { fields: { label: string; value: string }[]; sticker: string; memberSince: string } {
-  return { fields: [copy.name, { label: 'CLASS', value: classLine }, copy.favorite], sticker: copy.sticker, memberSince: copy.memberSince };
-}

@@ -1,11 +1,11 @@
 ---
 title: '청년 창업가를 위한 부산 상권 입지 제안'
-summary: '4인 팀이 부산 행정동 상권을 네 유형으로 나누고 음식점 매출과 점포 3년 생존을 예측한 프로젝트로, 저는 데이터 탐색과 엔지니어링을 맡았습니다.'
+summary: '부산 행정동 상권을 네 유형으로 나누고, 음식점 매출과 점포의 3년 생존을 예측한 팀 프로젝트입니다.'
 period:
   start: '2025-05' # earliest file: the plan of 2025-05-22 (drive survey 2.7); owner-confirmed 2026-09-28
   end: '2025-11'
 org: '부산대학교 데이터사이언스전문대학원 · DatoryLab'
-type: '데이토리 랩 과제' # owner 2026-09-30: a task requested in the Datory Lab programme (Busan City · Busan Technopark, 2025)
+type: '과제' # owner 2026-09-30: a task requested in the Datory Lab programme (Busan City · Busan Technopark, 2025)
 team: '4인 팀'
 role: '생활인구·소비매출·음식점 데이터의 탐색과 데이터 엔지니어링을 맡았습니다.'
 tools: ['Python']

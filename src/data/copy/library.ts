@@ -25,6 +25,10 @@ export interface LibraryCopy {
   pdf: string;
   code: string;
   shelf: string;
+  /** What a screen reader hears after a cover was pressed (%t is the work's title); a work with a page of its own adds the
+   *  second sentence. */
+  shown: string;
+  again: string;
   /** On a work's page: the way to the next one. */
   next: string;
   papers: Record<string, PaperShelfCopy>;
@@ -43,6 +47,8 @@ export const libraryCopy: Localized<LibraryCopy> = {
     pdf: '논문 PDF',
     code: '코드',
     shelf: '작업 고르기',
+    shown: '%t: 큰 화면에 보입니다.',
+    again: '한 번 더 누르면 페이지가 열립니다.',
     next: '다음 작업',
     papers: {
       'cog-2026-engagement': {
@@ -51,7 +57,7 @@ export const libraryCopy: Localized<LibraryCopy> = {
       },
       'sac-2027-evaluation-units': {
         line: '같은 경기 안에서 AUC를 재면 손실 함수와 팀 간 어텐션의 이득은 {pub.sac-2027-evaluation-units.fact.lossGain} 이하로 줄고, 자기장·이동·경쟁 입력의 이득은 그대로 남았습니다.',
-        scale: '{pub.sac-2027-evaluation-units.fact.matches}경기 · 팀-단계 샘플 {pub.sac-2027-evaluation-units.fact.samples}개',
+        scale: '{pub.sac-2027-evaluation-units.fact.matches}경기 · 팀-단계 표본 {pub.sac-2027-evaluation-units.fact.samples}개',
         feat: '{pub.sac-2027-evaluation-units.venueShort} 정규 논문 채택',
       },
       'ms-thesis-engagement-value': {
@@ -77,11 +83,13 @@ export const libraryCopy: Localized<LibraryCopy> = {
   en: {
     title: 'Library',
     tabs: { label: 'Works to show', all: 'All', research: 'Research', project: 'Projects' },
-    terms: { genre: 'Genre', tools: 'Tools', method: 'Methods', scale: 'Scale', team: 'Team', role: 'My part', feat: 'Feat', period: 'Period' },
+    terms: { genre: 'Genre', tools: 'Tools', method: 'Methods', scale: 'Scale', team: 'Team', role: 'My part', feat: 'Achievement', period: 'Period' },
     open: 'Open',
     pdf: 'Paper PDF',
     code: 'Code',
     shelf: 'Pick a work',
+    shown: '%t is on the big screen.',
+    again: 'Press again to open its page.',
     next: 'Next work',
     papers: {
       'cog-2026-engagement': {

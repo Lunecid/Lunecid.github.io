@@ -6,6 +6,9 @@ import type { ProjectSlug } from '../../lib/routes';
 import type { WorkLabel } from './data/home';
 
 export interface WorksCopy {
+  /** The library's page: its name (the menu says 프로젝트), the name of its list, its lead. */
+  title: string;
+  list: string;
   library: string;
   room: string;
   labels: Partial<Record<ProjectSlug, WorkLabel>>;
@@ -13,6 +16,8 @@ export interface WorksCopy {
 
 export const worksCopy: Localized<WorksCopy> = {
   ko: {
+    title: '프로젝트 라이브러리',
+    list: '작업 목록',
     library: '논문 %papers편과 석사 학위논문, 프로젝트 %works개입니다.',
     room: '%from년부터 %to년까지 만든 작품 %works점입니다.',
     labels: {
@@ -22,6 +27,8 @@ export const worksCopy: Localized<WorksCopy> = {
     },
   },
   en: {
+    title: 'Project library',
+    list: 'Work list',
     library: '%papers papers, the M.S. thesis and %works projects.',
     room: '%works works made between %from and %to.',
     labels: {

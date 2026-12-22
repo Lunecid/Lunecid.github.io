@@ -75,7 +75,7 @@ export const growthSteps: readonly GrowthStepDef[] = [
     role: 2,
     method: 1,
     methodText: { ko: 'Tableau 시각화', en: 'Tableau visualization' },
-    // summary: "4인 팀이 AutoML로 … 모델을 골랐고"; role: "모델링을 제외한 전 과정"
+    // summary: "AutoML로 … 모델을 고른 부트캠프 팀 프로젝트"; role: "모델링을 제외한 전 과정"
     teamNote: { ko: 'AutoML 모델 선택', en: 'Model selection with AutoML' },
   },
   {
@@ -83,17 +83,17 @@ export const growthSteps: readonly GrowthStepDef[] = [
     source: { kind: 'project', slug: 'kickick-park' },
     role: 2,
     method: null,
-    // summary: "5인 팀이 반납 사진 주차 판정 모델을 학습했고"; teamTools YOLOv8, PyTorch
-    teamNote: { ko: '주차 판정 모델', en: 'The parking-judgement model' },
+    // summary: "팀은 반납 사진으로 주차 상태를 판정하는 모델도 학습했습니다"; teamTools YOLOv8, PyTorch
+    teamNote: { ko: '주차 판정 모델', en: 'The parking-judgment model' },
     // audience.research: "공공데이터로 자치구·행정동의 입지 우선순위를 매긴 뒤"
-    data: { ko: '공공데이터(입지 탐색)', en: 'Public data (site search)' },
+    data: { ko: '공공데이터(입지 탐색)', en: 'Public data (location analysis)' },
   },
   {
     id: 'kbo-attendance',
     source: { kind: 'project', slug: 'kbo-attendance' },
     role: 1,
     method: null,
-    // summary: "5인 팀이 부진할 때 홈 관중이 줄어드는지 검정한"
+    // summary: "구단이 부진하면 홈 관중이 줄어드는지 검정한 수업 팀 프로젝트"
     teamNote: { ko: '구단 성적과 관중 수의 통계 검정', en: 'Statistical tests of team performance and attendance' },
     teamNoteBy: 'teamWork',
     data: { ko: '웹 크롤링 수집', en: 'Web crawling' },
@@ -115,7 +115,7 @@ export const growthSteps: readonly GrowthStepDef[] = [
     source: { kind: 'project', slug: 'youth-startup-location' },
     role: 1,
     method: null,
-    // summary: "4인 팀이 … 음식점 매출을 예측한 프로젝트로, 저는 데이터 탐색과 엔지니어링을"; teamTools
+    // summary: "… 음식점 매출과 점포의 3년 생존을 예측한 팀 프로젝트"; role: "탐색과 데이터 엔지니어링을 맡았습니다"; teamTools
     // owner 2026-10-08: the DatoryLab final poster adds the team's three-year store-survival model
     teamNote: { ko: '군집 분석·매출 예측·점포 생존 예측 모델링', en: 'Clustering, sales-forecast and store-survival modeling' },
     data: { ko: '생활인구·소비매출·음식점 데이터', en: 'Floating-population, spending and restaurant data' },
@@ -160,10 +160,10 @@ export const growthSteps: readonly GrowthStepDef[] = [
     roleText: {
       // the paper: §3.1 (public matches, telemetry from the PUBG API [8]), §3.2 (split by game version), Table 1 (totals)
       ko: `공개 경기 기록(PUBG API) {pub.${SAC}.fact.matches}경기에서 팀-단계 표본 {pub.${SAC}.fact.samples}개를 만들고, 같은 모델을 경기 안 AUC와 단계 안 AUC로 평가해 설계 결론을 비교했습니다.`,
-      en: `Built {pub.${SAC}.fact.samples} team–phase samples from {pub.${SAC}.fact.matches} public matches (PUBG API) and compared design conclusions under an AUC within matches and an AUC within phases.`,
+      en: `Built {pub.${SAC}.fact.samples} team-phase samples from {pub.${SAC}.fact.matches} public matches (PUBG API) and compared design conclusions under an AUC within matches and an AUC within phases.`,
     },
     method: 4,
-    methodText: { ko: '평가 단위(경기 안·단계 안) AUC 비교 · 게임 버전 시간순 분할', en: 'AUC by evaluation unit (within matches, within phases) · chronological split by game version' },
+    methodText: { ko: '평가 단위(경기 안·단계 안) AUC 비교 · 패치 시간순 분할', en: 'AUC by evaluation unit (within matches, within phases) · chronological split by game patch' },
     data: { ko: '공개 경기 기록(PUBG API)', en: 'Public match records (PUBG API)' },
     scale: [
       { token: `{pub.${SAC}.fact.matches}`, unit: { ko: '경기', en: 'matches' } },
@@ -187,11 +187,11 @@ export const growthCopy = {
   lede: {
     // owner ruling 2026-10-06: the first role is the chart's level 2 ("모델링을 제외한 전 과정"), never "one part"
     // owner 2026-12-11: the SAC study was done alone (the advisor co-authored it)
-    ko: `팀 파이프라인에서 모델링을 뺀 단계들을 맡는 일로 시작했습니다. 공모전에서는 팀의 문제 정의와 분석 방향을 이끌었고, 지금은 {pub.${COG}.venueShort}과 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
+    ko: `팀 파이프라인에서 모델링을 뺀 단계들을 맡는 일로 시작했습니다. 경진대회에서는 팀의 문제 정의와 분석 방향을 이끌었고, 지금은 {pub.${COG}.venueShort}과 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
     en: `I started with every stage of a team pipeline except the modeling. In a competition I led the team’s problem framing and analysis direction, and now I am the first author of an {pub.${COG}.venueShort} paper and of an {pub.${SAC}.venueShort} paper.`,
   },
   ledeData: {
-    ko: `팀 파이프라인의 여러 단계를 맡는 데서 시작해 공모전에서 팀의 문제 정의와 분석 방향을 이끌었고, 지금은 {pub.${COG}.venueShort}과 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
+    ko: `팀 파이프라인의 여러 단계를 맡는 데서 시작해 경진대회에서 팀의 문제 정의와 분석 방향을 이끌었고, 지금은 {pub.${COG}.venueShort}과 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
     en: `From several stages of a team pipeline I went on to lead a team’s problem framing and analysis direction in a competition. Now I am the first author of an {pub.${COG}.venueShort} paper and of an {pub.${SAC}.venueShort} paper.`,
   },
   role: {
@@ -203,7 +203,7 @@ export const growthCopy = {
   method: {
     1: { ko: '시각화 중심', en: 'Visualization-led' },
     2: { ko: '모델 학습 + 공간 교차검증', en: 'Model training + spatial cross-validation' },
-    3: { ko: '수요 예측 해커톤', en: 'Demand-forecasting hackathon' },
+    3: { ko: '수요 예측 모델 앙상블', en: 'Demand-forecasting ensemble' },
     4: { ko: '모델·표현 조합 비교', en: 'Model–representation pairings' },
   },
   legend: {
@@ -216,7 +216,7 @@ export const growthCopy = {
   },
   mine: { ko: '내 담당', en: 'My part' },
   teamPart: { ko: '팀원 담당', en: 'Team’s part' },
-  teamWork: { ko: '팀 작업', en: 'Team work' },
+  teamWork: { ko: '팀 작업', en: 'Team’s work' },
   coAuthor: { ko: '공저자', en: 'Co-author' },
   roleLabel: { ko: '역할', en: 'Role' },
   methodLabel: { ko: '방법', en: 'Method' },
@@ -229,14 +229,14 @@ export const growthCopy = {
   },
   size: {
     title: { ko: '데이터 규모', en: 'Size of the data' },
-    note: { ko: '칸이 바뀔 때마다 열 배입니다. 규모가 사이트에 있는 작업만 실었습니다.', en: 'Each field is ten times the one before. Only work whose size is on the site is shown.' },
+    note: { ko: '칸이 바뀔 때마다 열 배입니다.', en: 'Each field is ten times the one before.' },
   },
   collab: {
     title: { ko: '협업 속에서 맡은 일', en: 'My part within the team' },
     // owner 2026-12-11: the SAC study was solo, so "every project" no longer holds
     lede: {
-      ko: `혼자 수행한 {pub.${SAC}.venueShort} 논문을 빼면 모두 팀 작업이었습니다. 내가 맡은 부분과 팀원이 맡은 부분을 나눠 적었습니다.`,
-      en: `Every project but the {pub.${SAC}.venueShort} paper, which I carried out alone, was team work. My part and the team’s part are listed separately.`,
+      ko: `여기 실은 작업은 혼자 수행한 {pub.${SAC}.venueShort} 논문을 빼면 모두 팀 작업이었습니다. 제가 맡은 부분과 팀원이 맡은 부분을 나눠 적었습니다.`,
+      en: `Every project listed here but the {pub.${SAC}.venueShort} paper, which I carried out alone, was teamwork. My part and the team’s part are listed separately.`,
     },
   },
   stages: {
@@ -251,7 +251,7 @@ export const growthCopy = {
     caption: { ko: '프로젝트별 역할·방법·데이터·협업. 역할·방법 단계는 서열이며 점수가 아닙니다.', en: 'Role, method, data and collaboration per project. Role and method levels are an order, not a score.' },
     period: { ko: '기간', en: 'Period' },
     project: { ko: '프로젝트', en: 'Project' },
-    org: { ko: '기관', en: 'Organisation' },
+    org: { ko: '기관', en: 'Organization' },
     team: { ko: '팀', en: 'Team' },
     role: { ko: '역할 단계', en: 'Role level' },
     mine: { ko: '내 담당', en: 'My part' },

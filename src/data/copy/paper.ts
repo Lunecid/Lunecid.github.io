@@ -70,7 +70,7 @@ export const paperCopy: Localized<PaperCopy> = {
     },
   },
   en: {
-    did: 'What I did',
+    did: 'What the paper does',
     about: 'About the paper',
     rows: {
       title: 'Paper',
@@ -92,11 +92,11 @@ export const paperCopy: Localized<PaperCopy> = {
       },
       'sac-2027-evaluation-units': {
         caption: 'Raising every score of one match by the same amount keeps the order within the match, but breaks the order against teams of another match.',
-        say: 'Shows that design conclusions change when a metric compares other pairs than the decision it serves.',
+        say: 'Shows that design conclusions change when the metric and the decision compare different pairs.',
       },
       'ms-thesis-engagement-value': {
         caption: 'The research questions and the analysis steps by chapter (labels in Korean).',
-        say: 'Values an event whose outcome the records do not state by the change in win probability, and predicts its direction.',
+        say: 'Measures the value of an event with no recorded outcome as the change in win probability, and predicts its direction.',
       },
       'dbr-counseling-keywords': {
         caption: 'Keywords are selected for each group of counseling records and linked to a correspondence analysis of the full vocabulary, to read them word by word (labels in Korean).',

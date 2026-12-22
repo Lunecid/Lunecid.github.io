@@ -17,28 +17,28 @@ award:
   certificate: 'busan-mayor-award'
 cover:
   src: '../../../assets/projects/school-zone-blindspots/risk-heatmap.webp'
-  alt: 'Heatmap of predicted child-pedestrian accident probability across Busan road points. Colour: predicted accident probability (teal low → red/black high); red dots: recorded accidents.'
+  alt: 'Heatmap of predicted child-pedestrian accident probability across Busan road points. Color: predicted accident probability (teal low → red/black high); red dots: recorded accidents.'
   label: 'RISK HEATMAP'
   # P-07 F-042: the alt's first sentence and the legend of the marks this picture shows (no new fact).
   caption:
     ko: '부산 전역 도로 지점의 어린이 보행자 사고 예측 확률 히트맵. 색: 예측 사고 확률(청록 낮음 → 빨강·검정 높음) · 빨간 점: 실제 사고 지점 · 배경 지도 © OpenStreetMap 기여자.'
-    en: 'Heatmap of predicted child-pedestrian accident probability across Busan road points. Colour: predicted accident probability (teal low → red/black high) · red dots: recorded accidents · base map © OpenStreetMap contributors.'
+    en: 'Heatmap of predicted child-pedestrian accident probability across Busan road points. Color: predicted accident probability (teal low → red/black high) · red dots: recorded accidents · base map © OpenStreetMap contributors.'
 figures:
   - src: '../../../assets/projects/school-zone-blindspots/spatial-cv-blocks.webp'
-    alt: 'Scatter plot of all analysis points in Busan, colored into 10 geographic blocks ordered by projected X (EPSG:5186, metres). Axes are metres, not latitude/longitude.'
-    caption: 'The 10 geographic blocks used for spatial cross-validation. Points in the same block go only to training or only to validation. Axes are projected metres (EPSG:5186), not lat/long.'
+    alt: 'Scatter plot of all analysis points in Busan, colored into 10 geographic blocks ordered by projected X (EPSG:5186, meters). Axes are meters, not latitude/longitude.'
+    caption: 'The 10 geographic blocks used for spatial cross-validation. Points in the same block go only to training or only to validation. Axes are projected meters (EPSG:5186), not lat/long.'
     inlineAfter: 'Figure 1'
   - src: '../../../assets/projects/school-zone-blindspots/false-positive-areas.webp'
-    alt: 'Busan-wide false-positive heatmap. Colour: predicted accident probability (teal low → red/black high). Red dots: recorded accidents. Areas with no recorded accident that the model rated high-risk appear red.'
-    caption: 'Areas with no recorded accident that the model rated high-risk. Colour: predicted accident probability (teal low → red/black high) · red dots: recorded accidents · base map © OpenStreetMap contributors.'
+    alt: 'Busan-wide false-positive heatmap. Color: predicted accident probability (teal low → red/black high). Red dots: recorded accidents. Areas with no recorded accident that the model rated high-risk appear red.'
+    caption: 'Areas with no recorded accident that the model rated high-risk. Color: predicted accident probability (teal low → red/black high) · red dots: recorded accidents · base map © OpenStreetMap contributors.'
     inlineAfter: 'Figure 2'
   - src: '../../../assets/projects/school-zone-blindspots/gupo-existing-zone.webp'
-    alt: 'Heatmap around Gupo-dong. Colour: predicted accident probability (teal low → red/black high). Pink lines: existing school zones overlapping the high-risk area.'
-    caption: 'Gupo-dong: the model also rates an existing school zone as high-risk. Colour: predicted accident probability (teal low → red/black high) · pink lines: existing school zones · base map © OpenStreetMap contributors.'
+    alt: 'Heatmap around Gupo-dong. Color: predicted accident probability (teal low → red/black high). Pink lines: existing school zones overlapping the high-risk area.'
+    caption: 'Gupo-dong: the model also rates an existing school zone as high-risk. Color: predicted accident probability (teal low → red/black high) · pink lines: existing school zones · base map © OpenStreetMap contributors.'
     inlineAfter: 'Figure 3'
   - src: '../../../assets/projects/school-zone-blindspots/yeonsan-unprotected.webp'
-    alt: 'Heatmap around Yeonsan-dong. Colour: predicted accident probability (teal low → red/black high). Almost no pink school-zone lines.'
-    caption: 'Yeonsan-dong: high risk but almost no school zone. Colour: predicted accident probability (teal low → red/black high) · pink lines: existing school zones · base map © OpenStreetMap contributors.'
+    alt: 'Heatmap around Yeonsan-dong. Color: predicted accident probability (teal low → red/black high). Almost no pink school-zone lines.'
+    caption: 'Yeonsan-dong: high risk but almost no school zone. Color: predicted accident probability (teal low → red/black high) · pink lines: existing school zones · base map © OpenStreetMap contributors.'
     inlineAfter: 'Figure 4'
 links:
   github: 'https://github.com/Lunecid/busan-school-zone-blindspots'
@@ -62,7 +62,7 @@ keyFigures:
   - { value: '{fact.points}', unit: 'points', label: '{fact.positives} carried an accident label', bar: [positives, points] }
   - { value: '{fact.sources}', label: 'public datasets' }
   - { value: '{fact.features}', label: 'features' }
-  - { value: '{fact.blocks}', label: 'geographic blocks' }
+  - { value: '{fact.blocks}', label: 'spatial blocks' }
 metrics:
   title: 'Spatial block cross-validation'
   label: 'The model found most of the areas where accidents actually happened: under spatial block cross-validation, recall on accident areas was 0.87, with precision 0.62 and F1 0.72.'
@@ -97,7 +97,7 @@ Sixteen public datasets in total. Placing a point every 30 m along road centerli
 
 ## Result
 
-The model found most of the areas where accidents actually happened: under spatial block cross-validation, recall on accident areas was 0.87, with precision 0.62 and F1 0.72. Because I favored fewer misses, the number of points predicted as risky but without a recorded accident also grew (Figure 2). On the heatmaps, colour is predicted accident probability (teal low → red/black high). On the maps of the whole city, red dots are recorded accidents; on those of Gupo-dong and Yeonsan-dong, pink lines are existing school zones.
+The model found most of the areas where accidents actually happened: under spatial block cross-validation, recall on accident areas was 0.87, with precision 0.62 and F1 0.72. Because I favored fewer misses, the number of points predicted as risky but without a recorded accident also grew (Figure 2). On the heatmaps, color is predicted accident probability (teal low → red/black high). On the maps of the whole city, red dots are recorded accidents; on those of Gupo-dong and Yeonsan-dong, pink lines are existing school zones.
 
 Instead of discarding these false positives, I split them in two.
 

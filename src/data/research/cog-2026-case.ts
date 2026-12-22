@@ -173,7 +173,7 @@ export function caseTokens(): Record<string, Localized> {
     span: n(2 * f.snapshotSec),
     // the snapshot interval in minutes, as Korean and English phrase it (1분마다 / once a minute, 1분 / minute)
     'snapshot-every': loc(`${formatNumber(minutes, 'ko')}분마다`, minutes === 1 ? 'once a minute' : `every ${formatNumber(minutes, 'en')} minutes`),
-    'snapshot-adj': loc(`${formatNumber(minutes, 'ko')}분`, minutes === 1 ? 'minute' : `${formatNumber(minutes, 'en')}-minute`),
+    'snapshot-adj': loc(`${formatNumber(minutes, 'ko')}분`, minutes === 1 ? 'one-minute' : `${formatNumber(minutes, 'en')}-minute`),
     'sub-snapshot': loc(`${formatNumber(minutes, 'ko')}분 미만의`, minutes === 1 ? 'sub-minute' : `sub-${formatNumber(minutes, 'en')}-minute`),
     window: n(f.windowSec),
     bins: n(f.bins),

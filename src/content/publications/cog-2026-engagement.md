@@ -77,7 +77,7 @@ abstractKo: >-
   0.569–0.581에 모였고, 같은 입력을 쓴 MLP는 AUC 0.626에 이르러, 설계한 표현과 트리 기반
   학습기가 모두 격차에 기여함을 보여 준다. 경기 후반과 자원이 한쪽으로 기운 상태에서는
   성능이 오르지만, 팽팽한 상태의 교전은 여전히 어렵다. 이 결과를 공개 텔레메트리의 정보량을
-  잰 것으로 해석한다. 거친 스냅샷은 전략적 우세를 드러내지만, 세밀한 교전 수행은 대부분
+  측정한 것으로 해석한다. 거친 스냅샷은 전략적 우세를 드러내지만, 세밀한 교전 수행은 대부분
   관측되지 않는다.
 # paper/abstract.tex의 IEEEkeywords 블록 그대로(논문 페이지의 "Index Terms—").
 keywords: ["League of Legends", "esports analytics", "engagement-outcome prediction", "public game telemetry"]

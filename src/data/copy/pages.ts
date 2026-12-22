@@ -42,7 +42,7 @@ export const PAPER_META = {
     en: {
       title: 'Evaluation Units in Elimination Prediction Paper · Seongeun Baek',
       // short enough for four lines on the OG card, like the CoG description (the title names the task)
-      description: 'Abstract and BibTeX of an {pub.sac-2027-evaluation-units.venueShort} oral paper (to appear) showing that the team pairs an AUC compares change design conclusions.',
+      description: 'Abstract and BibTeX of an {pub.sac-2027-evaluation-units.venueShort} oral paper (to appear) showing that design conclusions change with the pairs of teams an AUC compares.',
     },
   },
   // owner 2026-12-20: the Database Research paper (accepted, issue to come; written in Korean) and the M.S. thesis
@@ -77,7 +77,7 @@ export type PaperMetaId = keyof typeof PAPER_META;
 export const PAPER_META_DATA: Partial<Record<PaperMetaId, Localized<{ description: string }>>> = {
   'sac-2027-evaluation-units': {
     ko: { description: '평가 지표가 비교하는 쌍이 결정이 비교하는 쌍과 다르면 모델 설계의 결론이 바뀐다는 것을 보인 {pub.sac-2027-evaluation-units.venueShort} 논문(구두 발표 예정)의 초록과 BibTeX.' },
-    en: { description: 'Abstract and BibTeX of an {pub.sac-2027-evaluation-units.venueShort} oral paper (to appear) showing that design conclusions change when a metric compares other pairs than the decision does.' },
+    en: { description: 'Abstract and BibTeX of an {pub.sac-2027-evaluation-units.venueShort} oral paper (to appear) showing that design conclusions change when the metric and the decision compare different pairs.' },
   },
   // owner 2026-12-20: the thesis read by its general implication (its tldrData)
   'ms-thesis-engagement-value': {
@@ -94,7 +94,7 @@ export const STATS_META: Record<'offline' | 'collecting', Localized<{ title: str
       description: '방문 통계는 GoatCounter를 연결한 뒤 이 페이지에 공개합니다. 아직 방문 기록을 모으지 않습니다.',
     },
     en: {
-      title: 'Visitor Stats · Seongeun Baek',
+      title: 'Visitor stats · Seongeun Baek',
       description: 'Visitor statistics will be published here once GoatCounter is connected. No visits are recorded yet.',
     },
   },
@@ -104,7 +104,7 @@ export const STATS_META: Record<'offline' | 'collecting', Localized<{ title: str
       description: '쿠키 없이 모은 이 사이트의 방문 수, 인기 페이지, 유입 경로.',
     },
     en: {
-      title: 'Visitor Stats · Seongeun Baek',
+      title: 'Visitor stats · Seongeun Baek',
       description: 'Visits, top pages, and referrers for this site, collected without cookies.',
     },
   },
@@ -123,7 +123,7 @@ export const PAGE_META: Record<CommonPageKey, Localized<{ title: string; descrip
   // CA-19: the chooser (spec §6). The description is the owner-approved B-13 sentence.
   chooser: {
     ko: { title: '백성은 · 포트폴리오', description: '데이터로 사람의 행동을 읽는 분석가입니다. 보고 싶은 포트폴리오를 고르세요.' },
-    en: { title: 'Seongeun Baek · Portfolio', description: 'I read human behaviour from data. Choose the portfolio you want to see.' },
+    en: { title: 'Seongeun Baek · Portfolio', description: 'I read human behavior from data. Choose the portfolio you want to see.' },
   },
   research: {
     ko: {
@@ -140,21 +140,21 @@ export const PAGE_META: Record<CommonPageKey, Localized<{ title: string; descrip
   projects: {
     ko: {
       title: '프로젝트 · 백성은',
-      description: '게임 로그 연구와 공공데이터 경진대회에서 한 데이터 분석 사례 연구입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.',
+      description: '논문과 석사 학위논문, 프로젝트를 모두 모은 라이브러리입니다. 질문·데이터·방법·결과와 제 역할을 적었습니다.',
     },
     en: {
       title: 'Projects · Seongeun Baek',
-      description: 'Data analysis case studies from game log research and public-data competitions, with the question, data, method, results and my role in each.',
+      description: 'Every paper and project in one library, with the question, data, method, results and my role in each.',
     },
   },
   'player-log': {
     ko: {
       title: '플레이 로그 · 백성은',
-      description: '회원 카드, 좋아하는 게임과 캐릭터, 이 사이트에서 모을 수 있는 업적.',
+      description: '좋아하는 게임과 캐릭터, 게임에서 세운 기록, 이 사이트에서 모을 수 있는 업적.',
     },
     en: {
       title: 'Player Log · Seongeun Baek',
-      description: 'A membership card, the games and characters I like, and the achievements you can collect on this site.',
+      description: 'The games and characters I like, the ranks I reached, and the achievements you can collect on this site.',
     },
   },
   // P2-33: the description follows GOATCOUNTER.code (see STATS_META below), like the page itself.

@@ -66,7 +66,6 @@ export const ui = {
     'section.github.title': 'GitHub 활동',
     'section.siteAchievements.title': '사이트 업적',
     'section.favoriteGames.title': '좋아하는 게임',
-    'section.membershipCard.title': '회원 카드',
 
     // 프로필
     'card.photoAlt': '백성은 증명사진',
@@ -81,8 +80,8 @@ export const ui = {
     'research.pdf': 'PDF',
     'research.pdfWhat': '(논문 저자 최종본)', // owner 2026-11-28: the paper's [PDF] button names its file (F-058: /records/ has a "PDF" jump)
     'research.doi': 'DOI',
-    'research.code': 'Code',
-    'research.aucSource': '논문에 보고된 값',
+    'research.code': '코드',
+    'research.aucSource': '논문에 보고된 값입니다.',
     'research.aucTable': '모델별 AUC',
     'research.gloss': '국문 제목',
     // owner 2026-12-20: 한국어로 쓴 논문(데이타베이스연구 논문, 석사 학위논문)은 국문 제목을 앞세우고 영문 제목을 보조로 단다
@@ -109,7 +108,7 @@ export const ui = {
     'projects.count': '{n}개',
     'projects.countOne': '{n}개', // Korean has no singular/plural distinction
     'project.period': '기간',
-    'project.org': '소속',
+    'project.org': '구분',
     'project.role': '내 역할',
     'project.teamTools': '팀이 쓴 도구',
     'project.result': '결과',
@@ -143,7 +142,6 @@ export const ui = {
     'records.skills': '기술',
     'records.skillsPrimary': '주력',
     'records.skillsFamiliar': '사용해 본 기술',
-    'records.evidence': '근거',
     'records.daconRecord': 'DACON 기록',
     'records.paperCode': '{venue} 논문 코드',
     'records.resumes': '이력서 PDF',
@@ -164,7 +162,7 @@ export const ui = {
 
     // 플레이 로그
     'playerLog.title': '플레이 로그',
-    'playerLog.intro': '회원 카드와 좋아하는 게임·캐릭터, 이 사이트에서 모을 수 있는 업적을 모았습니다.',
+    'playerLog.intro': '좋아하는 게임과 캐릭터, 게임에서 세운 기록, 이 사이트의 업적을 모았습니다.',
     'playerLog.gameAchievements': '내 게임 업적',
     // 게임 기록(game-records.yaml) 카드의 문구. 자리표시 문구는 PLAYER_LOG_COPY_STATUS가 추적한다.
     'gameRecords.tier': '{tier} 달성',
@@ -173,8 +171,8 @@ export const ui = {
     'gameRecords.alt': '부계정',
     'gameRecords.dateCapture': '스크린샷 날짜',
     'gameRecords.dateSaved': '스크린샷 저장일',
-    'gameRecords.evidence': '증빙 보기',
-    'gameRecords.viewerLabel': '기록 증빙',
+    'gameRecords.evidence': '스크린샷 보기',
+    'gameRecords.viewerLabel': '기록 스크린샷',
     'favorites.characterCredit': '캐릭터 이미지 © COGNOSPHERE · 팬 콘텐츠, 공식 제휴 아님',
     'favorites.tablist': '좋아하는 게임 목록',
     'favorites.tiles': '최애 캐릭터',
@@ -350,8 +348,7 @@ export const ui = {
     // Section titles
     'section.github.title': 'GitHub activity',
     'section.siteAchievements.title': 'Site achievements',
-    'section.favoriteGames.title': 'Games I play',
-    'section.membershipCard.title': 'Membership card',
+    'section.favoriteGames.title': 'Favorite games',
 
     // Profile
     'card.photoAlt': 'ID photo of Seongeun Baek',
@@ -367,7 +364,7 @@ export const ui = {
     'research.pdfWhat': '(paper, accepted manuscript)',
     'research.doi': 'DOI',
     'research.code': 'Code',
-    'research.aucSource': 'Values as reported in the paper',
+    'research.aucSource': 'Values as reported in the paper.',
     'research.aucTable': 'AUC by model',
     'research.gloss': 'Korean title',
     // owner 2026-12-20: a paper written in Korean is marked so after its English title on English pages
@@ -394,7 +391,7 @@ export const ui = {
     'projects.count': '{n} works', // the game library counts papers too
     'projects.countOne': '{n} work', // P2-8: proper singular ("1 work", not "1 works")
     'project.period': 'Period',
-    'project.org': 'Affiliation',
+    'project.org': 'Context',
     'project.role': 'My role',
     'project.teamTools': 'Team tools',
     'project.result': 'Results',
@@ -428,7 +425,6 @@ export const ui = {
     'records.skills': 'Skills',
     'records.skillsPrimary': 'Primary',
     'records.skillsFamiliar': 'Also used',
-    'records.evidence': 'Evidence',
     'records.daconRecord': 'DACON record',
     'records.paperCode': '{venue} paper code',
     'records.resumes': 'Résumé PDFs',
@@ -449,7 +445,7 @@ export const ui = {
 
     // Player Log
     'playerLog.title': 'Player Log',
-    'playerLog.intro': 'A membership card, the games and characters I like, and the achievements you can collect on this site.',
+    'playerLog.intro': 'The games and characters I like, the ranks I reached, and the achievements you can collect on this site.',
     'playerLog.gameAchievements': 'My game achievements',
     'gameRecords.tier': 'Reached {tier}',
     'gameRecords.rank': '{queue} {tier} · best rank {rank}',
@@ -458,7 +454,7 @@ export const ui = {
     'gameRecords.dateCapture': 'Screenshot date',
     'gameRecords.dateSaved': 'Screenshot saved',
     'gameRecords.evidence': 'View screenshot',
-    'gameRecords.viewerLabel': 'Record evidence',
+    'gameRecords.viewerLabel': 'Record screenshot',
     'favorites.characterCredit': 'Character art © COGNOSPHERE · Fan content, not officially affiliated',
     'favorites.tablist': 'Favorite games',
     'favorites.tiles': 'Favorite characters',

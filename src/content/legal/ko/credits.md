@@ -1,7 +1,7 @@
 ---
 title: 출처·고지
 lang: ko
-updated: '2026-12-22'
+updated: '2026-12-23'
 ---
 
 이 사이트에 쓴 이미지, 데이터, 음악, 글꼴의 출처와 권리 고지입니다. 게임 관련 이미지는 팬 콘텐츠로 사용하며, 각 게임사와 공식 제휴 관계가 없습니다.
@@ -49,11 +49,10 @@ updated: '2026-12-22'
 
 ## 게임 데이터
 
-플레이 로그의 계정 카드는 아래 출처에서 받은 데이터로 만듭니다. 아래 고지는 이 페이지와 플레이 로그에 함께 표시합니다.
+플레이 로그의 계정 카드는 아래 출처에서 받은 데이터로 만들고, 카드를 보여 줄 때는 그 카드의 고지를 플레이 로그에도 표시합니다.
 
 | 플랫폼 | 고지 | 상태 |
 |---|---|---|
-| 네오플 | 네오플 오픈 API 서비스를 이용한 데이터입니다. | 연동 시 표시 |
 | 라이엇 게임즈 | <span lang="en">Seongeun Baek's portfolio isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</span> | 외부 링크만 사용(API 미사용, 에셋은 위 '라이엇 게임즈 에셋') |
 | Valve(Steam) | <span lang="en">Powered by Steam.</span> Steam 데이터는 Steam Web API에서 받아 있는 그대로(<span lang="en">as is</span>) 보여 주며 정확성을 보증하지 않습니다. 이 사이트는 Valve와 제휴하거나 Valve의 보증을 받지 않았습니다. <span lang="en">Valve, Steam, the Valve logo and the Steam logo are registered trademarks of Valve Corporation.</span> Steam 카드에는 본인의 Steam 아바타를 보여 줍니다. | 플레이 로그 계정 카드 |
 | Enka.Network | 원신·젠레스 존 제로 계정 정보는 Enka.Network(<https://enka.network>)에서 받습니다. | 플레이 로그 계정 카드 |
@@ -77,8 +76,11 @@ CC0 자료는 출처 표기 의무가 없지만 만든 분을 밝혀 둡니다.
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | <span lang="en">The JetBrains Mono Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |
 | [Noto Serif KR](https://github.com/notofonts/noto-cjk) | <span lang="en">Adobe, Google</span> | <span lang="en">SIL Open Font License 1.1</span> |
 | [Gowun Batang](https://github.com/yangheeryu/Gowun-Batang) | <span lang="en">The Gowun Batang Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |
+| [Lora](https://github.com/cyrealtype/Lora-Cyrillic) | <span lang="en">The Lora Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |
+| [Playfair Display](https://github.com/clauseggers/Playfair-Display) | <span lang="en">The Playfair Display Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |
+| [Open Sans](https://github.com/googlefonts/opensans) | <span lang="en">The Open Sans Project Authors</span> | <span lang="en">SIL Open Font License 1.1</span> |
 
-본문 글꼴 “SB Sans”는 이 사이트를 위해 Pretendard(<span lang="en">SIL Open Font License 1.1</span>)에서 사이트에 쓰는 글자만 추려 만든 서브셋입니다. “Pretendard”는 예약 글꼴 이름(<span lang="en">Reserved Font Name</span>)이라 서브셋에는 다른 이름을 붙였고, 원본의 저작권·라이선스 고지는 글꼴 파일 안에 그대로 두었습니다. 논문 페이지의 한글에 쓰는 Noto Serif KR도 같은 방식으로 필요한 글자만 추려 씁니다. 일반 버전의 제목에 쓰는 “SB Museum”은 이 사이트를 위해 Gowun Batang(<span lang="en">SIL Open Font License 1.1</span>)에서 제목에 나오는 글자만 추려 만든 서브셋이며, 원본의 저작권·라이선스 기록은 글꼴 파일 안에 그대로 두었습니다.
+본문 글꼴 “SB Sans”는 이 사이트를 위해 Pretendard(<span lang="en">SIL Open Font License 1.1</span>)에서 사이트에 쓰는 글자만 추려 만든 서브셋입니다. “Pretendard”는 예약 글꼴 이름(<span lang="en">Reserved Font Name</span>)이라 서브셋에는 다른 이름을 붙였고, 원본의 저작권·라이선스 고지는 글꼴 파일 안에 그대로 두었습니다. 논문 페이지의 한글에 쓰는 Noto Serif KR도 같은 방식으로 필요한 글자만 추려 씁니다. 일반 버전의 제목에 쓰는 “SB Museum”은 이 사이트를 위해 Gowun Batang(<span lang="en">SIL Open Font License 1.1</span>)에서 제목에 나오는 글자만 추려 만든 서브셋이며, 원본의 저작권·라이선스 기록은 글꼴 파일 안에 그대로 두었습니다. 논문의 ‘분석 케이스 보기’ 창은 <span lang="en">Lora, Playfair Display, Open Sans</span>에서 필요한 글자만 추려 쓰며, 예약 글꼴 이름이 있는 <span lang="en">Lora</span>와 <span lang="en">Playfair Display</span>의 서브셋에는 다른 이름을 붙였습니다.
 
 ## 사진·그림·상장
 
@@ -101,4 +103,4 @@ CC0 자료는 출처 표기 의무가 없지만 만든 분을 밝혀 둡니다.
 
 권리 관련 문의: todtjddms104204@pusan.ac.kr
 
-최종 수정일: 2026년 12월 22일
+최종 수정일: 2026년 12월 23일

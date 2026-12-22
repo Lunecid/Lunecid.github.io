@@ -1,6 +1,6 @@
 ---
 title: 'KBO Team Performance and Attendance'
-summary: 'A five-person course project that tested whether home attendance drops when a team slumps; I crawled and cleaned the KBO regular-season data.'
+summary: 'A team course project that tested whether home attendance drops when a KBO club slumps.'
 period:
   start: '2025-03'
   end: '2025-06'

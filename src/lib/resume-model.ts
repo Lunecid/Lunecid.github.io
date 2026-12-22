@@ -33,6 +33,7 @@ const FORMAT_LABEL: Record<Lang, Record<PublicationFrontmatter['format'], string
   ko: { Oral: '구두 발표', Poster: '포스터 발표', Journal: '학술지 논문', Workshop: '워크숍 논문', Thesis: '학위논문' },
   en: { Oral: 'Oral presentation', Poster: 'Poster', Journal: 'Journal article', Workshop: 'Workshop paper', Thesis: 'Thesis' },
 };
+const UPCOMING_TALK: Record<Lang, string> = { ko: '구두 발표 예정', en: 'Oral presentation (upcoming)' };
 
 /**
  * Final review fix 1 item 11: the '↗ …' link label names what the linked page is. The CoG page is the paper (abstract)
@@ -213,7 +214,8 @@ export function buildResumeModel(input: ResumeInputs): ResumeModel {
     publications: pubs.map((d) => ({
       citation: citationOf(d, lang),
       // The status note ("to appear") only while the paper has neither a PDF nor a DOI: the web's rule (publications.ts).
-      note: [FORMAT_LABEL[lang][d.format], d.pdf === null && d.doi === null ? d.statusNote?.[lang] : undefined]
+      // An accepted paper's talk is still ahead (owner 2026-12-10: ACM SAC 2027, April 2027): say so, not "presented".
+      note: [d.format === 'Oral' && d.status === 'accepted' ? UPCOMING_TALK[lang] : FORMAT_LABEL[lang][d.format], d.pdf === null && d.doi === null ? d.statusNote?.[lang] : undefined]
         .filter((x): x is string => Boolean(x))
         .join(' · '),
       doi: d.doi,
@@ -227,8 +229,7 @@ export function buildResumeModel(input: ResumeInputs): ResumeModel {
             .map((d) => ({
               title: d.title,
               venue: d.venue,
-              // an accepted paper's talk is still ahead (owner 2026-12-10: ACM SAC 2027, April 2027): say so, not "presented"
-              format: d.status === 'accepted' ? `${FORMAT_LABEL.en.Oral} (upcoming)` : FORMAT_LABEL.en.Oral,
+              format: d.status === 'accepted' ? UPCOMING_TALK.en : FORMAT_LABEL.en.Oral,
               // One formatter for every CV date (P2-32): the venue name plus formatDateSpan, not a bare string. The date keeps
               // its words together (no-break spaces), so a wrapped line never leaves "Apr" behind its days.
               presentedAt: d.presentedAt ? `${d.presentedAt.venue} · ${formatDateSpan(d.presentedAt.start, d.presentedAt.end, 'en').replace(/ /g, '\u00a0')}` : '',
