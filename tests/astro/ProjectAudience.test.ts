@@ -38,6 +38,11 @@ describe('ProjectAudience.astro (P1-8)', () => {
     expect(src).toMatch(/@media \(min-width: 1068px\) \{[\s\S]*?\.audience__grid\s*\{[\s\S]*?align-items:\s*start/);
   });
 
+  it('the cards sit on the page’s own ground (no lighter box around them), with the section padding under them', () => {
+    const src = readSource('src/components/projects/ProjectAudience.astro');
+    expect(src).toMatch(/\.audience \{ padding-block: 0 var\(--section-pad-y\); background: none; \}/);
+  });
+
   // DS-6 (named rewrite): each block is a v5 section — the rail opener (number + chip) and the title, the text in the
   // main column; SB Sans (no data-serif).
   it('general version (DS-6): sections with the rail opener, sans titles, no bracket panels', async () => {

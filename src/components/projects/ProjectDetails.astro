@@ -258,7 +258,7 @@ const backNum = String(getVariant(variant).nav.findIndex((item) => item.key === 
     .pd__back:hover { color: var(--hud-text); }
   }
   .pd__back:active { color: var(--hud-text); }
-  .pd__title { margin-top: 8px; font-size: var(--fs-h2); font-weight: 900; line-height: var(--lh-h2); color: var(--hud-strong); }
+  .pd__title { margin-top: 8px; font-size: var(--fs-case-title); font-weight: 900; line-height: var(--lh-display); color: var(--hud-strong); }
   .pd__lead { margin-top: 12px; display: grid; gap: 8px; max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--hud-text); }
   .pd__table { grid-area: table; width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
   .pd__table th, .pd__table td { padding: 10px 0; border-bottom: 1px dashed var(--hud-line-dash); vertical-align: top; text-align: left; }
@@ -267,10 +267,17 @@ const backNum = String(getVariant(variant).nav.findIndex((item) => item.key === 
   /* F-065 (P-06): a cited cover (#figure-N) lands with its top below the sticky nav. */
   .pd__fig { grid-area: fig; margin: 0; scroll-margin-top: calc(var(--nav-h) + 16px); }
   .pd__fig :global(img) { display: block; width: 100%; height: auto; background: var(--read-card); }
+  /* stacked, a page without an award has no award row: left empty, its gap would count twice above the figure */
+  @media (max-width: 1067.98px) {
+    .pd:not(:has(.pd__award)) { grid-template-areas: "head" "table" "fig"; }
+  }
   /* F-006: on tablet widths the stacked cover was taller than a viewport; keep the phone full-bleed and the ≥1068 side-by-side layout. */
   @media (min-width: 734px) and (max-width: 1067.98px) {
     .pd__fig { max-width: 600px; margin-inline: auto; }
-    /* Cap below 60vh when needed so the first body h2 stays within ~1100px at 1024 (award + table + cover). */
+    /* Closer rows and a cap below 60vh when needed, so the first body h2 stays within ~1100px at 1024 (a two-line title
+       + award + table + cover). */
+    .pd { row-gap: 16px; }
+    .pd__table th, .pd__table td { padding-block: 8px; }
     .pd__fig :global(img) { max-height: min(60vh, 300px); object-fit: contain; }
   }
   .pd__figcap {
@@ -285,8 +292,10 @@ const backNum = String(getVariant(variant).nav.findIndex((item) => item.key === 
     .pd {
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 34px; row-gap: 0; align-items: start;
       grid-template-areas: "fig head" "fig table" "fig award";
+      grid-template-rows: auto auto 1fr; /* a taller figure stretches the last row, never the 16px between lead and table */
     }
     .pd-sec--nofig .pd { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "table" "award"; }
+    .pd__head { margin-bottom: 16px; }
     .pd__fig { align-self: center; }
     .pd__award { margin-top: 18px; }
   }

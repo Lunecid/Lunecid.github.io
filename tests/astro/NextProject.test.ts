@@ -25,6 +25,10 @@ describe('NextProject.astro (P-07 F-005)', () => {
     expect(CARTRIDGE_SIZES.single).toBe(`(min-width: ${column + 2 * 16}px) ${column - 28}px, calc(100vw - 60px)`);
   });
 
+  it('game: the section label keeps 40px from the section line above it, as the links section does', () => {
+    expect(readSource('src/components/projects/NextProject.astro')).toMatch(/\.pnext \{ padding-block: 40px 64px; \}/);
+  });
+
   it('general: one underlined "Next project →" link, no game word, the project named for screen readers', async () => {
     const html = await renderAstro(NextProject, { props: { lang: 'en', variant: 'data', next: { ...next, href: '/en/data/projects/kickick-park/', title: 'KickKick Park' } } });
     expect(html).toMatch(/<a class="ed-link" href="\/en\/data\/projects\/kickick-park\/"[^>]*>Next project <span aria-hidden="true"[^>]*>→<\/span><span class="sr-only"[^>]*> · KickKick Park<\/span><\/a>/);

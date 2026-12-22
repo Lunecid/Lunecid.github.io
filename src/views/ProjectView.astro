@@ -110,9 +110,10 @@ const band = editorial ? resolveKeyFigures(data, lang) : null;
     <p>{data.summary}</p>
     {band && <KeyFigures slot="band" figures={band} />}
   </ProjectDetails>
-  {/* .prose.read (read.css) is a full-width light band with the centred reading column; .ed-prose (editorial.css) is
-      the general version's reading column on white — DS-6: in the main column of the grid, its h2s numbered (a CSS
-      counter continuing into the section rails after it) instead of the serif heading face */}
+  {/* .prose.read is the centred reading column on a full-width light band (read.css; from 1068px a sheet, game.css);
+      .ed-prose (editorial.css) is the general version's reading column on white — DS-6: in the main column of the
+      grid, its h2s numbered (a CSS counter continuing into the section rails after it) instead of the serif heading
+      face */}
   {editorial ? (
     <Fragment>
       <div class="container"><Folio /></div>

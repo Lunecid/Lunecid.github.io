@@ -1,7 +1,7 @@
 ---
 // "게임 팀에게 | 연구 기여" / "For game teams | Research contribution" after a case-study body (spec §3 case-study
 // order, §6 audience{game, research}; P1-8). Two light-HUD panels (square, corner marks, "[ ■ ] CAPTION" over the
-// title, P1-9) on the light reading band, in the same centred text column as the body above.
+// title, P1-9) on the page's own ground, in the same centred text column as the body above.
 // P2-6: the general version draws plain blocks (the for-game-teams block never reaches a general page, P1-9); DS-6
 // (v5): each block opens with the section rail (number + chip) like every general section.
 import SectionLabel from '../hud/SectionLabel.astro';
@@ -50,7 +50,7 @@ const blocks = [
 
 <style>
   /* The centred reading column comes from .read-column (read.css), shared with the body above. */
-  .audience { padding-block: 0 var(--section-pad-y); }
+  .audience { padding-block: 0 var(--section-pad-y); background: none; }
   .audience__grid { display: grid; gap: 12px; }
   .audience__block { min-width: 0; }
   .audience__label { margin-top: 6px; font-size: var(--fs-sub); font-weight: 800; line-height: var(--lh-sub); color: var(--read-text); }

@@ -88,7 +88,8 @@ a.lh-chip::after { content: ""; position: absolute; left: 0; right: 0; top: 50%;
 
 /* ── Markdown body. Line length ≈38 Korean / 66 English characters (spec §4, P2-37): --measure (tokens.css). ── */
 .prose { max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--read-text); }
-/* On a full-width light band (article.prose.read) the band spans the page and the text column stays centred.
+/* On a full-width light band (article.prose.read) the band spans the page and the text column stays centred (from
+   1068px game.css narrows the band to a sheet around the same column).
    Site-wide rule (batch 5, item 11): section chrome (labels, headings, tables, rows) sits on the container's left
    edge; long-form prose is this centred reading column, and its figures, audience blocks and links share it. */
 .prose.read, .read-column { max-width: none; padding-inline: max(var(--gutter), calc(50% - var(--measure) / 2)); }

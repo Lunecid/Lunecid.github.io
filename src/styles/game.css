@@ -103,7 +103,7 @@
      .skills__table        records: skills × evidence
      .pub__list            research: the publication list
      .paper-view__sheet    research paper page: the sheet (stays light)
-     article.prose.read    case studies: the prose band (full width, measure unchanged)
+     article.prose.read    case studies: the story (a full-width band, a sheet from 1068 px; measure unchanged)
      .pd__table            case studies: the details table
    Re-pointing the read, accent-deep, gold-deep, HUD and paper names inside the panel re-skins every child. On white,
    yellow and cyan never carry text (1.13 / 1.37:1): links are ink with an underline and a thin yellow highlighter
@@ -122,16 +122,27 @@
   background-color: var(--gp-w-panel);
   border-top: 3px solid var(--accent);
 }
-/* the boxed panels: a 16 px chamfer top right and room inside (the prose band keeps its centred column; the paper sheet
-   keeps its own margins and its shadow, which a clip-path would cut) */
+/* the boxed panels: a 16 px chamfer top right and room inside (the story keeps its centred column, below; the paper
+   sheet keeps its own margins and its shadow, which a clip-path would cut) */
 :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .pd__table) {
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
   padding: 14px 20px 18px;
 }
 :root[data-variant="game"] .rh .paper { border-right: 0; border-bottom: 0; border-left: 0; padding: 22px 24px; }
 :root[data-variant="game"] .paper-view__sheet { background-color: var(--gp-w-card); }
-/* the case-study prose band draws its yellow edge inside its box, so the story starts where it did */
-:root[data-variant="game"] article.prose.read { border-top: 0; box-shadow: inset 0 3px 0 var(--accent); }
+/* the case-study story draws its yellow edge inside its box, so the edge adds no height above the first heading; the
+   page's ground shows under it before the next block */
+:root[data-variant="game"] article.prose.read { margin-bottom: var(--section-pad-y); border-top: 0; box-shadow: inset 0 3px 0 var(--accent); }
+:root[data-variant="game"] article.prose.read h2 { font-size: var(--fs-case-h2); }
+/* from 1068 px it is a sheet as wide as the HUD container's content, chamfered like the boxed panels; the reading column
+   stays where read.css centres it (forced colours and print, below, win at the same specificity) */
+@media (min-width: 1068px) {
+  :root[data-variant="game"] article.prose.read {
+    --sheet: calc(min(100%, var(--container-hud)) - 2 * var(--gutter));
+    width: var(--sheet); margin-inline: auto; padding-inline: calc((var(--sheet) - var(--measure)) / 2);
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  }
+}
 /* the details table sits above the story: its edge is drawn inside and its rows keep their own vertical padding, so
    the panel adds no height and the first heading stays where it was (the repeated class outranks the panel list) */
 :root[data-variant="game"] table.pd__table.pd__table.pd__table { padding: 0 12px; border-top: 0; box-shadow: inset 0 3px 0 var(--accent); }

@@ -1,4 +1,4 @@
-import { test, expect, settle } from './helpers';
+import { test, expect, gamePath, openAt, settle } from './helpers';
 
 interface Rect {
   left: number;
@@ -631,6 +631,81 @@ test.describe('N15: case-study layout (F-006, F-041, F-080, F-040)', () => {
     expect(report.cards.length).toBe(2);
     expect(report.minEm, JSON.stringify(report)).toBeGreaterThanOrEqual(34);
   });
+});
+
+// The case study page: one leading title, the story as a sheet on the page's ground, the closing blocks with air.
+test.describe('case study page: title, story sheet, page end', () => {
+  const pages = (['ko', 'en'] as const).flatMap((lang) => ['school-zone-blindspots', 'kickick-park', 'youth-startup-location'].map((slug) => gamePath(`/projects/${slug}/`, lang)));
+  /** Title and story h2 in px, per width: the title leads and the h2s follow. */
+  const SIZES = [[390, 32, 22], [1024, 40, 24], [1440, 44, 26], [1920, 48, 28]] as const;
+
+  for (const [width, title, h2] of SIZES) {
+    test(`at ${width}px the title is ${title}px over ${h2}px story headings; from 1068px the lead keeps 16px from the table`, async ({ page }) => {
+      for (const route of pages) {
+        await openAt(page, route, width);
+        const look = await page.evaluate(() => {
+          const size = (sel: string) => getComputedStyle(document.querySelector(sel)!).fontSize;
+          const gap = document.querySelector('.pd__table')!.getBoundingClientRect().top - document.querySelector('.pd__lead')!.getBoundingClientRect().bottom;
+          return { title: size('.pd__title'), h2: size('article.prose.read h2'), gap };
+        });
+        expect(look.title, route).toBe(`${title}px`);
+        expect(look.h2, route).toBe(`${h2}px`);
+        if (width >= 1068) expect(look.gap, `${route}: lead to table`).toBeCloseTo(16, 0);
+      }
+    });
+  }
+
+  for (const width of [1067, 1068, 1440, 1920]) {
+    test(`at ${width}px the story is ${width < 1068 ? 'a full-width band' : 'a chamfered sheet as wide as the container’s content'}; the cards after it sit on the page's ground`, async ({ page }) => {
+      for (const route of pages.filter((r) => r.includes('school-zone'))) {
+        await openAt(page, route, width);
+        const look = await page.evaluate(() => {
+          const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+          const pd = document.querySelector('.pd')!;
+          const story = rect('article.prose.read');
+          const text = rect('article.prose.read > p');
+          const px = (value: string) => parseFloat(value);
+          const style = getComputedStyle(document.querySelector('article.prose.read')!);
+          return {
+            page: [rect('main').left, rect('main').right],
+            content: [pd.getBoundingClientRect().left + px(getComputedStyle(pd).paddingLeft), pd.getBoundingClientRect().right - px(getComputedStyle(pd).paddingRight)],
+            story: [story.left, story.right],
+            offCentre: (text.left + text.right) / 2 - (story.left + story.right) / 2,
+            clip: style.clipPath,
+            under: rect('.audience__grid').top - story.bottom,
+            air: px(getComputedStyle(document.documentElement).getPropertyValue('--section-pad-y')),
+            cards: getComputedStyle(document.querySelector('.audience')!).backgroundColor,
+            // a clipped sheet must not cut the focus ring (2px, 2px off, 5px halo) of anything inside it
+            tight: Array.from(document.querySelectorAll('article.prose.read :is(a, button, summary, [tabindex])')).filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && (r.left - story.left < 9 || story.right - r.right < 9 || r.top - story.top < 9 || story.bottom - r.bottom < 9);
+            }).length,
+          };
+        });
+        const [left, right] = width < 1068 ? look.page : look.content;
+        expect(look.story[0], `${route}: left edge`).toBeCloseTo(left!, 0);
+        expect(look.story[1], `${route}: right edge`).toBeCloseTo(right!, 0);
+        expect(Math.abs(look.offCentre), `${route}: the reading column stays centred`).toBeLessThanOrEqual(0.6);
+        if (width < 1068) expect(look.clip).toBe('none');
+        else expect(look.clip, `${route}: chamfer`).toContain('calc(100% - 16px) 0px, 100% 16px');
+        expect(look.under, `${route}: ground between the story and the cards`).toBeCloseTo(look.air, 0);
+        expect(look.cards, `${route}: no lighter box around the cards`).toBe('rgba(0, 0, 0, 0)');
+        expect(look.tight, `${route}: focusable parts against the sheet's edge`).toBe(0);
+      }
+    });
+  }
+
+  for (const width of [390, 1440]) {
+    test(`at ${width}px the links and the next project keep 40px between the section line and their label`, async ({ page }) => {
+      for (const route of pages) {
+        await openAt(page, route, width);
+        for (const section of ['#links', '.pnext']) {
+          const air = await page.locator(section).evaluate((el) => el.querySelector('.hud-label')!.getBoundingClientRect().top - el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).borderTopWidth));
+          expect(air, `${route} ${section}`).toBeCloseTo(40, 0);
+        }
+      }
+    });
+  }
 });
 
 // Audit P-08 (P2-8): F-046, F-058, F-059, F-063, F-071 in both versions of /records/ and the game home band.

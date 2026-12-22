@@ -98,6 +98,19 @@ describe('ProjectDetails.astro', () => {
     expect(desktop).toMatch(/\.pd__fig\s*\{\s*align-self:\s*center;/);
   });
 
+  it('the title leads the page: the case title size at the display line height; from 1068px the lead keeps 16px from the table', () => {
+    const src = readSource('src/components/projects/ProjectDetails.astro');
+    expect(src).toMatch(/\.pd__title \{[^}]*font-size: var\(--fs-case-title\);[^}]*line-height: var\(--lh-display\)/);
+    const desktop = /@media \(min-width: 1068px\) \{([\s\S]*?)\n {2}\}\n/.exec(src)?.[1] ?? '';
+    expect(desktop).toMatch(/\.pd \{[^}]*row-gap: 0;[^}]*grid-template-rows: auto auto 1fr;/);
+    expect(desktop).toMatch(/\.pd__head \{ margin-bottom: 16px; \}/);
+  });
+
+  it('stacked (below 1068px), a page without an award has no empty award row (its gap would count twice)', () => {
+    const src = readSource('src/components/projects/ProjectDetails.astro');
+    expect(src).toMatch(/@media \(max-width: 1067\.98px\) \{\s*\.pd:not\(:has\(\.pd__award\)\) \{ grid-template-areas: "head" "table" "fig"; \}/);
+  });
+
   it('default slot renders inside the head', async () => {
     const html = await renderAstro(ProjectDetails, {
       props: { variant: 'game', lang: 'ko', title: '사각지대를 예측하다', rows },

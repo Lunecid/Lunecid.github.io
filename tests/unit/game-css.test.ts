@@ -92,6 +92,51 @@ describe('game.css (GP-2)', () => {
   });
 });
 
+describe('case studies: the story sheet and the sizes of its headings', () => {
+  const STORY = ':root[data-variant="game"] article.prose.read';
+  const DESKTOP = '@media (min-width: 1068px)';
+  const ruleIndex = (test: (r: Rule) => boolean) => rulesOf(css()).findIndex(test);
+
+  it('from 1068px the story is a chamfered sheet as wide as the HUD container’s content, its column where the band had it; below, a full-width band', () => {
+    const rules = rulesOf(css());
+    const [band, ...others] = rules.filter((r) => r.selector === STORY);
+    expect(others.map((r) => r.at)).toEqual([[DESKTOP]]);
+    expect(band!.at).toEqual([]);
+    // the edge is drawn inside the box and the page's ground shows under the story, at every width
+    expect(Object.fromEntries(band!.decls)).toEqual({ 'margin-bottom': 'var(--section-pad-y)', 'border-top': '0', 'box-shadow': 'inset 0 3px 0 var(--accent)' });
+    const chamfer = rules.find((r) => r.at.length === 0 && r.selector.includes('.rec__pubs') && r.decls.has('clip-path'))!.decls.get('clip-path');
+    expect(Object.fromEntries(others[0]!.decls)).toEqual({
+      '--sheet': 'calc(min(100%, var(--container-hud)) - 2 * var(--gutter))',
+      width: 'var(--sheet)',
+      'margin-inline': 'auto',
+      'padding-inline': 'calc((var(--sheet) - var(--measure)) / 2)',
+      'clip-path': chamfer,
+    });
+  });
+
+  it('the panel list’s forced-colours frame and print reset follow the sheet rule, so they win at the same specificity', () => {
+    const sheet = ruleIndex((r) => r.selector === STORY && r.at.includes(DESKTOP));
+    const forced = ruleIndex((r) => r.at.includes('@media (forced-colors: active)') && r.selector.includes('article.prose.read') && r.decls.get('border') === '1px solid CanvasText');
+    const print = ruleIndex((r) => r.at.includes('@media print') && r.selector.includes('article.prose.read') && r.decls.get('clip-path') === 'none');
+    expect(sheet).toBeGreaterThan(-1);
+    expect(forced).toBeGreaterThan(sheet);
+    expect(print).toBeGreaterThan(sheet);
+    expect(rulesOf(css())[print]!.decls.get('box-shadow')).toBe('none');
+  });
+
+  it('one leading title: the page title and the story’s h2s step at 734, 1068 and 1600px, on case pages only', () => {
+    const root = rulesOf(read('src/styles/game-tokens.css')).filter((r) => r.selector === ':root');
+    const steps = (name: string) => root.filter((r) => r.decls.has(name)).map((r) => [r.at.join(' '), r.decls.get(name)]);
+    const media = ['', '@media (min-width: 734px)', DESKTOP, '@media (min-width: 1600px)'];
+    expect(steps('--fs-case-title')).toEqual(['2rem', '2.5rem', '2.75rem', '3rem'].map((v, i) => [media[i], v]));
+    expect(steps('--fs-case-h2')).toEqual(['1.375rem', '1.5rem', '1.625rem', '1.75rem'].map((v, i) => [media[i], v]));
+    const h2 = rulesOf(css()).filter((r) => r.selector === `${STORY} h2`);
+    expect(h2.map((r) => [r.at, Object.fromEntries(r.decls)])).toEqual([[[], { 'font-size': 'var(--fs-case-h2)' }]]);
+    // every other reading page keeps the site's h2
+    expect(read('src/styles/read.css')).toMatch(/\.prose h2 \{[^}]*font-size: var\(--fs-h2\)/);
+  });
+});
+
 describe('achievements in the game palette (GP-4)', () => {
   it('GP-4: meters fill with --hl2, never --accent', () => {
     const meter = read('src/components/player-log/AchievementMeter.astro');

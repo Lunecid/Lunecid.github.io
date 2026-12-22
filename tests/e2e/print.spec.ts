@@ -255,6 +255,17 @@ test.describe('print (P-12)', () => {
       expect(squash(printed.firstPage), 'the cover caption on page 1').toContain(caption);
     });
 
+    test('a case study prints the links and the next project with their label, never a label alone at the foot of a page', async ({ page }) => {
+      for (const route of ['/game/projects/kickick-park/', '/game/projects/youth-startup-location/', '/game/projects/school-zone-blindspots/', '/en/game/projects/school-zone-blindspots/', '/en/game/projects/kbo-attendance/']) {
+        await open(page, route);
+        const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, ''); // the label's brackets and arrow print as text too
+        const labels = (await page.locator('.plinks :is(.hud-label, h2), .pnext .hud-label').allInnerTexts()).map(letters);
+        expect(labels, route).toContain('NEXTPROJECT');
+        const feet = (await printPdf(page)).text.split('\f').map((text) => letters(text.trim().split('\n').at(-1) ?? ''));
+        expect(feet.filter((foot) => labels.includes(foot)), `${route}: labels that end a page`).toEqual([]);
+      }
+    });
+
     test('the paper page still prints on 2 pages', async ({ page }) => {
       for (const route of PAPER_PAGES) {
         await open(page, route);

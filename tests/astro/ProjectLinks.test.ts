@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ProjectLinks from '../../src/components/projects/ProjectLinks.astro';
-import { renderAstro } from './helpers';
+import { readSource, renderAstro } from './helpers';
 
 const links = {
   github: 'https://github.com/Lunecid/busan-school-zone-blindspots',
@@ -30,6 +30,10 @@ describe('ProjectLinks.astro', () => {
     expect(en.match(/<li\b/g) ?? []).toHaveLength(1);
     const enEmpty = await renderAstro(ProjectLinks, { props: { variant: 'game', lang: 'en', links: {} } });
     expect(enEmpty).toContain('Private repository');
+  });
+
+  it('the section label (or the private note) keeps 40px from the section line above it', () => {
+    expect(readSource('src/components/projects/ProjectLinks.astro')).toMatch(/\.plinks \{ padding-block: 40px 64px; \}/);
   });
 
   // DS-6 (named): #links is a v5 section (rail opener) with the links as rows over an ink rule.

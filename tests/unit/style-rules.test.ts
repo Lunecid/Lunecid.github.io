@@ -74,8 +74,8 @@ function splitTop(value: string, sep: ',' | ' '): string[] {
 }
 
 let tokenCache: Map<string, string[]> | null = null;
-/** Token sheets: the site's (inlined everywhere) and the case overlay's scoped scale (lazy, src/lib/case/overlay.css). */
-const TOKEN_SHEETS = ['src/styles/tokens.css', 'src/styles/case-tokens.css'];
+/** Token sheets: the site's (inlined everywhere), the game version's and the case overlay's scoped scale (lazy, src/lib/case/overlay.css). */
+const TOKEN_SHEETS = ['src/styles/tokens.css', 'src/styles/game-tokens.css', 'src/styles/case-tokens.css'];
 /** Every custom property defined in the token sheets (all breakpoints) → its values. */
 function tokens(): Map<string, string[]> {
   if (tokenCache) return tokenCache;
