@@ -1,5 +1,6 @@
 ---
-// The player card: the photo, where the owner is, the schools from the newest down, and the ways to get in touch.
+// The player card: the photo, where the owner is, the schools from the newest down, and the ways to get in touch. It is
+// the second board beside the patch notes: their tube is on the left, this one's on the right, as at the library's screen.
 import { Image } from 'astro:assets';
 import photo from '../../assets/photo/photo-id.webp';
 import type { Lang } from '../../i18n/ui';
@@ -37,7 +38,11 @@ const { lang, title, name, place, schools, cv, github, mail } = Astro.props;
 </section>
 
 <style>
-  .card { padding: clamp(1.25rem, 2.4vw, 2.25rem); background: var(--gp-k1); border: 1px solid var(--hud-divider); }
+  .card {
+    position: relative; padding: clamp(1.35rem, 2.6vw, 2.5rem); border: 1px solid var(--hud-divider); border-right: 0;
+    background: radial-gradient(85% 60% at 100% 14%, color-mix(in srgb, var(--gp-cy) 17%, transparent), transparent 72%), var(--gp-k1);
+  }
+  .card::after { content: ""; position: absolute; inset: 0 0 0 auto; width: .25rem; background: color-mix(in srgb, var(--gp-cy) 40%, white); box-shadow: 0 0 .4rem var(--gp-cy), 0 0 1.4rem var(--gp-cy), 0 0 3.5rem color-mix(in srgb, var(--gp-cy) 45%, transparent); }
   .card__who { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1.25rem; align-items: center; }
   .card__who :global(img) { width: 6.5rem; aspect-ratio: 3 / 4; object-fit: cover; }
   .card__t { font-size: var(--fs-h3); font-weight: 800; line-height: var(--lh-sub); letter-spacing: var(--ls-title); color: var(--hud-strong); }
@@ -46,4 +51,5 @@ const { lang, title, name, place, schools, cv, github, mail } = Astro.props;
   .card__schools b { font-weight: 700; color: var(--hud-strong); }
   .card__schools span { font-size: var(--fs-meta); color: var(--hud-muted); }
   .card__do { margin-top: 1.5rem; }
+  @media print { .card { padding: 0; border: 0; background: none; } .card::after { display: none; } }
 </style>

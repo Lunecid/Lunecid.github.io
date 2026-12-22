@@ -100,6 +100,7 @@ const cvShort = cvLabel.replace(/\s*\(PDF\)$/, '');
     align-items: center;
     min-width: var(--tap);
     min-height: var(--tap);
+    flex: none;
     margin-right: auto;
     font-weight: 800;
     font-size: 1.125rem;
@@ -139,6 +140,12 @@ const cvShort = cvLabel.replace(/\s*\(PDF\)$/, '');
     .hud-nav__toggle, .hud-nav__lang--panel, .hud-nav__switch--panel { display: none; }
     /* the title screen's menu is in view: the bar does not repeat it */
     :global(html.js) .hud-nav[data-over]:not([data-ground="true"]) .hud-nav__list { visibility: hidden; }
+  }
+
+  /* between the phone bar and a full desktop one, English fills the line: the links stand closer */
+  @media (min-width: 60rem) and (max-width: 73.99rem) {
+    .hud-nav:lang(en) :is(.hud-nav__list a, .hud-nav__lang a, .hud-nav__cv) { padding-inline: .5rem; }
+    .hud-nav:lang(en) .hud-nav__tools { margin-left: .4rem; padding-left: .4rem; }
   }
 
   /* below 60rem the bar holds the name, the CV and 메뉴; without JavaScript the panel lies in the page under the bar */

@@ -1,6 +1,7 @@
 ---
-// The latest news on a lit panel, the way a game posts its patch notes: the date, the short title (the row's link) and one
-// sentence.
+// The latest news as a game posts its update notes, on a dark board lit by a neon tube: the version at the top (the site's
+// own, counted from the news dates), then one row a note: when and what kind, the short title (the row's link) and one
+// sentence. The newest note is the largest; an arm of the tube marks every row.
 import type { PatchNoteItem } from '../../lib/news';
 
 interface Props {
@@ -9,12 +10,15 @@ interface Props {
 }
 const { title, notes } = Astro.props;
 ---
-<section id="patch-notes" class="notes lit" aria-labelledby="notes-title">
-  <h2 id="notes-title" class="notes__t">{title}</h2>
+<section id="patch-notes" class="notes" aria-labelledby="notes-title">
+  <header>
+    <h2 id="notes-title">{title}</h2>
+    <p class="num notes__v">{notes[0]?.version}</p>
+  </header>
   <ol role="list">
     {notes.map((note) => (
       <li>
-        <time class="num" datetime={note.dateIso}>{note.dateLabel}</time>
+        <p class="notes__when"><time class="num" datetime={note.dateIso}>{note.dateLabel}</time> <span>{note.kindLabel}</span></p>
         <div>
           <h3>{note.href ? <a href={note.href}>{note.short ?? note.text}</a> : (note.short ?? note.text)}</h3>
           {note.short && <p>{note.text}</p>}
@@ -25,13 +29,33 @@ const { title, notes } = Astro.props;
 </section>
 
 <style>
-  .notes { padding: clamp(1.25rem, 2.6vw, 2.5rem); }
-  .notes__t { font-size: var(--fs-h2); font-weight: 800; line-height: var(--lh-h2); letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  .notes {
+    --pad: clamp(1.35rem, 2.8vw, 2.75rem);
+    position: relative; padding: var(--pad); border: 1px solid var(--hud-divider); border-left: 0;
+    background: radial-gradient(85% 70% at 0 12%, color-mix(in srgb, var(--gp-mg) 24%, transparent), transparent 72%), radial-gradient(60% 60% at 100% 100%, color-mix(in srgb, var(--gp-cy) 9%, transparent), transparent 70%), var(--gp-k1);
+  }
+  /* the tube and its arms: a pale core inside its own colour */
+  .notes::before,
+  li::before { content: ""; position: absolute; background: color-mix(in srgb, var(--gp-mg) 32%, white); box-shadow: 0 0 .4rem var(--gp-mg), 0 0 1.4rem var(--gp-mg), 0 0 3.5rem color-mix(in srgb, var(--gp-mg) 55%, transparent); }
+  .notes::before { inset: 0 auto 0 0; width: .25rem; }
+  li::before { top: 2.05rem; left: calc(-1 * var(--pad)); width: calc(var(--pad) * .5); height: .15rem; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1.5rem; }
+  h2 { font-size: var(--fs-h2); font-weight: 800; line-height: var(--lh-h2); letter-spacing: var(--ls-title); color: var(--hud-strong); }
+  .notes__v { font-size: var(--fs-small); font-weight: 600; color: var(--hl2); }
   ol { margin-top: 1.25rem; }
-  li { display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); gap: 0 1.25rem; padding-block: 1.1rem; border-top: 1px solid var(--read-line); }
+  li { position: relative; display: grid; grid-template-columns: 8.25rem minmax(0, 1fr); gap: 0 1.25rem; padding-block: 1.25rem; border-top: 1px solid var(--hud-divider); }
   li:last-child { padding-bottom: 0; }
-  time { padding-top: .15rem; font-size: var(--fs-label); font-weight: 500; line-height: 1.7; color: var(--read-muted); }
-  h3 { font-size: var(--fs-lead); font-weight: 700; line-height: 1.5; color: var(--read-text); }
-  li p { margin-top: .15rem; color: var(--read-muted); line-height: 1.7; }
-  @media (max-width: 47.99rem) { li { grid-template-columns: minmax(0, 1fr); } }
+  .notes__when { padding-top: .1rem; font-size: var(--fs-meta); line-height: 1.7; color: var(--hud-muted); }
+  .notes__when time { display: block; font-weight: 600; color: var(--hl2); }
+  h3 { font-size: var(--fs-lead); font-weight: 700; line-height: 1.5; color: var(--hud-strong); }
+  li:first-child h3 { font-size: var(--fs-h3); font-weight: 800; line-height: var(--lh-sub); letter-spacing: var(--ls-title); }
+  /* the title is what you press: white letters on a yellow line */
+  h3 a:not([class]) { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  @media (hover: hover) { h3 a:not([class]):hover { color: var(--accent-deep); } }
+  li div p { margin-top: .3rem; color: var(--hud-muted); line-height: 1.7; }
+  @media (max-width: 47.99rem) {
+    li { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+    .notes__when { display: flex; gap: .75rem; }
+  }
+  @media print { .notes { padding: 0; border: 0; background: none; } .notes::before, li::before { display: none; } }
 </style>
