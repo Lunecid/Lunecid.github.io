@@ -13,9 +13,6 @@
 //   museum  Gowun Batang Bold (fontsource, ~120 slices as Noto Serif KR) → "SB Museum": the characters of the headings
 //           and [data-serif] elements of the pages that declare it (glyphs.mjs museumText), Latin included, one shared
 //           file. OFL 1.1 without a Reserved Font Name (its LICENSE and name ID 0 name none).
-//   display Archivo (fontsource latin wdth file) → "SB Display": printable ASCII + ALWAYS_SYMBOLS, width pinned at
-//           112 %, weight 700–900, for the general version's Latin display words and numerals (DS-1). OFL 1.1 without
-//           a Reserved Font Name, so the name table is kept as is (copyright 0 and license URL 14; the source has no 13).
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -36,7 +33,6 @@ import {
   museumText,
   paperHangul,
   paperSheetHtml,
-  DISPLAY_CHARACTERS,
   sansCharacters,
   scriptText,
   setText,
@@ -53,30 +49,11 @@ export const SOURCES = {
   mono: require.resolve('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2'),
   serifKoDir: dirname(require.resolve('@fontsource-variable/noto-serif-kr/files/noto-serif-kr-0-wght-normal.woff2')),
   museumDir: dirname(require.resolve('@fontsource/gowun-batang/files/gowun-batang-0-700-normal.woff2')),
-  display: require.resolve('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2'),
-  coverDisplay: require.resolve('@fontsource/anton/files/anton-latin-400-normal.woff2'),
   caseSerif: require.resolve('@fontsource-variable/lora/files/lora-latin-wght-normal.woff2'),
   caseSerifItalic: require.resolve('@fontsource-variable/lora/files/lora-latin-wght-italic.woff2'),
   caseDisplay: require.resolve('@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2'),
   caseUi: require.resolve('@fontsource-variable/open-sans/files/open-sans-latin-wght-normal.woff2'),
 };
-
-/**
- * The cover faces (MO-23; the display one also sets the game home's lettering): every printable ASCII character (the
- * owner may still change the Latin labels, and both the foot line and the lettering are uppercased by CSS) plus every
- * non-Hangul character the pages that declare the face show. The mono face is pinned to wght 600, the only weight the
- * covers set it in.
- * @param {'coverMono' | 'coverDisplay'} face @param {string[]} htmls
- */
-export async function subsetCover(face, htmls) {
-  const chars = new Set([...PRINTABLE_ASCII, ...charSet(htmls.map((h) => shownText(h)))].filter((ch) => {
-    const cp = /** @type {number} */ (ch.codePointAt(0));
-    return !isHangul(cp) && !isIgnorable(ch) && cp >= 0x20;
-  }));
-  const source = readFileSync(face === 'coverMono' ? SOURCES.mono : SOURCES.coverDisplay);
-  const data = await subsetFont(source, setText(chars), { targetFormat: 'woff2', ...(face === 'coverMono' ? { variationAxes: { wght: 600 } } : {}) });
-  return { data, chars: chars.size };
-}
 
 /** OpenType features the pages can trigger (kerning, ligatures, marks, tabular figures, Hangul jamo). */
 const SANS_FEATURES = ['kern', 'liga', 'calt', 'ccmp', 'locl', 'mark', 'mkmk', 'tnum', 'case', 'ljmo', 'vjmo', 'tjmo'];
@@ -128,40 +105,6 @@ export async function subsetSans(text) {
   ]);
   // A second harfbuzz pass that keeps every glyph only re-encodes the renamed font as WOFF2.
   return subsetFont(renamed, null, { keepAllGlyphs: true, targetFormat: 'woff2', preserveNameIds: SANS_NAME_IDS });
-}
-
-/** The chooser printout's banner face: uppercase Latin, digits, space and full stop (the banner words are Latin and
- *  uppercased by CSS; the contents numbers are digits). */
-export const COVER_BANNER_CHARACTERS = ' .0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-/**
- * The chooser printout's banner face (MO-29): Archivo as the display face, pinned to wdth 112 and wght 900 (the banner
- * is 900; the contents numbers ask for 800 and take the same file), over COVER_BANNER_CHARACTERS only.
- */
-export async function subsetCoverBanner() {
-  return subsetFont(readFileSync(SOURCES.display), COVER_BANNER_CHARACTERS, {
-    targetFormat: 'woff2',
-    variationAxes: { wdth: 112, wght: 900 },
-    keepFeatures: ['kern', 'tnum', 'lnum'],
-    preserveNameIds: [0, 1, 2, 3, 4, 5, 6, 13, 14],
-  });
-}
-
-/** Features the display words and numerals can trigger. */
-const DISPLAY_FEATURES = ['kern', 'liga', 'tnum', 'case', 'lnum'];
-
-/**
- * The display face: Archivo with the width axis pinned at 112 % and the weight axis cut to 700–900, over printable
- * ASCII and the symbol list (a fixed set: the display words are Latin, so the file does not depend on the pages).
- * @param {string} [text]
- */
-export async function subsetDisplay(text = DISPLAY_CHARACTERS) {
-  return subsetFont(readFileSync(SOURCES.display), text, {
-    targetFormat: 'woff2',
-    variationAxes: { wdth: 112, wght: { min: 700, max: 900 } },
-    keepFeatures: DISPLAY_FEATURES,
-    preserveNameIds: [0, 1, 2, 3, 4, 5, 6, 13, 14],
-  });
 }
 
 /** The families fontsource ships in unicode-range slices: where they lie, the numbered slices, and the latin one, which
@@ -322,13 +265,6 @@ const NON_HANGUL_RANGE = 'U+0-10FF,U+1200-312F,U+3190-A95F,U+A980-ABFF,U+D800-10
 /** @param {Buffer} data */
 const contentHash = (data) => createHash('sha256').update(data).digest('base64url').slice(0, 10).replace(/[-_]/g, 'x');
 
-/**
- * Korean pages that keep the shared Hangul file instead of one of their own: the chooser, whose HTML is within
- * ~100 B of its first-flight budget (B.3, chooser-budget.test.ts) — a page file's unicode-range would not fit — and
- * which measures 0.97 on mobile Lighthouse with the shared file.
- */
-const SHARED_HANGUL_ROUTES = new Set(['/']);
-
 /** "U+AC00-AC02,U+B098" for a set of characters, consecutive code points merged. @param {Set<string>} chars */
 export function codePointRange(chars) {
   const cps = [...chars].map((ch) => /** @type {number} */ (ch.codePointAt(0))).sort((a, b) => a - b);
@@ -363,7 +299,7 @@ const preloadTag = (url) => `<link rel="preload" href="${url}" as="font" type="f
  * needs the ko file. JetBrains Mono ships unmodified (fontsource latin file, hashed copy): subsetting it saved
  * 9 KB and measured no difference.
  *
- * Each Korean page (but the chooser, SHARED_HANGUL_ROUTES) also gets a Hangul file of its own (2026-10-10): the ko
+ * Each Korean page also gets a Hangul file of its own (2026-10-10; the opening too since 2026-12-22): the ko
  * Hangul its HTML can put on screen (text, attributes, island props, inline scripts), declared between the shared ko
  * rule and the core rule with exactly those code points as its unicode-range, and preloaded instead of the shared
  * ko file. The ko file holds every Hangul syllable of the site (the Player Log shows 302 of 708: 40 KB of 91 KB),
@@ -448,7 +384,7 @@ export async function buildFonts(distDir, { warn = (message) => console.warn(mes
     /** @type {Map<string, FontResult>} */
     const shared = new Map(); // a page file's characters → its result (pages with the same Hangul share the file)
     for (const page of pages) {
-      if (SHARED_HANGUL_ROUTES.has(page.route) || !/<html[^>]*\slang="ko"/.test(page.html) || !page.html.includes(fontFaceRule('sans'))) continue;
+      if (!/<html[^>]*\slang="ko"/.test(page.html) || !page.html.includes(fontFaceRule('sans'))) continue;
       const own = new Set([...htmlText(page.html)].filter((ch) => rest.has(ch)));
       if (own.size === 0) continue;
       const text = setText(own);
@@ -468,14 +404,6 @@ export async function buildFonts(distDir, { warn = (message) => console.warn(mes
   if (pages.some((p) => p.html.includes(FONT_URL.mono))) {
     const mono = await step('reading the JetBrains Mono file', () => readFileSync(SOURCES.mono));
     replace.set(FONT_URL.mono, write('mono', 'jetbrains-mono', mono, 0));
-  }
-
-  // ── the cover faces (MO-23): the chooser declares both, the game home the display one; never preloaded ──
-  for (const face of /** @type {const} */ (['coverMono', 'coverDisplay'])) {
-    const coverPages = pages.filter((p) => p.html.includes(FONT_URL[face]));
-    if (coverPages.length === 0) continue;
-    const { data, chars } = await step(`subsetting the cover face ${face}`, () => subsetCover(face, coverPages.map((p) => p.html)));
-    replace.set(FONT_URL[face], write(face, face === 'coverMono' ? 'sb-cover-mono' : 'sb-cover-display', data, chars));
   }
 
   // ── Korean serif ──
@@ -506,19 +434,6 @@ export async function buildFonts(distDir, { warn = (message) => console.warn(mes
     if (missing.length > 0) warnLacking('Gowun Batang Bold', new Set(missing), museumPages.map((p) => ({ label: p.route, text: museumText(p.html) })));
     if (!data) throw new Error('font-subsets: the museum face has no glyph to subset');
     replace.set(FONT_URL.museum, write('museum', 'sb-museum', data, shown.size - missing.length));
-  }
-
-  // ── the chooser printout's banner face (MO-29): one fixed subset, chooser pages only, never preloaded ──
-  if (pages.some((p) => p.html.includes(FONT_URL.coverBanner))) {
-    const banner = await step('subsetting Archivo (the chooser banner)', () => subsetCoverBanner());
-    replace.set(FONT_URL.coverBanner, write('coverBanner', 'sb-cover-banner', banner, COVER_BANNER_CHARACTERS.length));
-  }
-
-  // ── Latin display face (general version, DS-1): one fixed subset, written only when some page declares it; its
-  //    preload is rewritten with the URL below. ──
-  if (pages.some((p) => p.html.includes(FONT_URL.display))) {
-    const display = await step('subsetting Archivo (display)', () => subsetDisplay());
-    replace.set(FONT_URL.display, write('display', 'sb-display', display, DISPLAY_CHARACTERS.length));
   }
 
   // ── the case-study overlay's faces (CS-8): declared only in the lazy overlay stylesheet (dist/_astro/overlay.*.css),
@@ -595,12 +510,9 @@ function sourceHangul() {
  */
 export async function devFont(url) {
   if (url === FONT_URL.sans) return readFileSync(SOURCES.sans);
-  if (url === FONT_URL.mono || url === FONT_URL.coverMono) return readFileSync(SOURCES.mono);
-  if (url === FONT_URL.coverDisplay) return readFileSync(SOURCES.coverDisplay);
+  if (url === FONT_URL.mono) return readFileSync(SOURCES.mono);
   if (url === FONT_URL.serifKo) return (devSerif ??= subsetSerifKo(sourceHangul()).then((r) => r.data));
   if (url === FONT_URL.museum) return (devMuseum ??= subsetSerifKo(PRINTABLE_ASCII + ALWAYS_SYMBOLS + sourceHangul(), { family: 'museum', latin: true }).then((r) => r.data));
-  if (url === FONT_URL.display) return subsetDisplay();
-  if (url === FONT_URL.coverBanner) return subsetCoverBanner();
   for (const face of /** @type {const} */ (['caseSerif', 'caseSerifItalic', 'caseDisplay', 'caseUi'])) if (url === FONT_URL[face]) return readFileSync(SOURCES[face]);
   if (url === FONT_URL.caseSerifKo) return (devSerif ??= subsetSerifKo(sourceHangul()).then((r) => r.data));
   return null;
