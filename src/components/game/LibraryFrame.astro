@@ -91,5 +91,6 @@ const groups = (['research', 'project'] as const).map((kind) => ({ kind, label: 
     .lib__work { grid-template-columns: 4rem minmax(0, 1fr); gap: .85rem; align-items: center; min-height: 3.5rem; padding: .5rem 1.25rem; }
     .lib__t { font-size: var(--fs-meta); }
   }
-  @media print { .lib { display: block; } .lib__list { display: none; } }
+  @media (forced-colors: active) { .lib__work[aria-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+  @media print { .lib { display: block; } .lib .lib__list { display: none !important; } }
 </style>

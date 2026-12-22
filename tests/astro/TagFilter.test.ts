@@ -44,10 +44,10 @@ describe('TagFilter.astro', () => {
     expect(buttons.filter((button) => /data-tag="/.test(button))).toHaveLength(2);
     expect(html).toMatch(/data-controls="project-grid"/);
     expect(html).toMatch(/data-count-template="\{n\}개"/);
-    // a separate singular template: "1 project", not "1 projects" (Korean has no distinction)
+    // a separate singular template: "1 work", not "1 projects" (Korean has no distinction)
     expect(html).toMatch(/data-count-template-one="\{n\}개"/);
     const en = await renderAstro(TagFilter, { props: { lang: 'en', works: shown, controls: 'project-grid' } });
-    expect(en).toMatch(/data-count-template="\{n\} projects"/);
+    expect(en).toMatch(/data-count-template="\{n\} works"/);
     expect(en).toMatch(/data-count-template-one="\{n\} project"/);
     expect(html).toMatch(/<p[^>]*role="status"[^>]*data-tag-filter-status/);
     expect(html).toMatch(/<script\b[^>]*src="[^"]*TagFilter\.astro\?astro&(?:amp;)?type=script/);
@@ -109,7 +109,7 @@ describe('TagFilter.astro reflow', () => {
     expect(typeof (stub.calls[0] as { update: unknown }).update).toBe('function');
     // synchronous: the pressed state, the status line and the URL
     expect(button('ml').getAttribute('aria-pressed')).toBe('true');
-    expect(status()).toBe('2 projects');
+    expect(status()).toBe('2 works');
     expect(window.location.search).toBe('?tag=ml');
     // the cards change only inside the transition's update
     expect(hidden()).toEqual([false, false, false]);

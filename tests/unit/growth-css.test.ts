@@ -106,6 +106,7 @@ describe('the sheets of the growth picture', () => {
     expect(css).toMatch(/:is\(th, td\) \{[^}]*overflow-wrap: break-word;/);
     // the head of that column goes with the names, or a name would stand under the head of another column
     expect(css).toMatch(/ th:nth-child\(2\) \{ position: sticky; left: 0; background: var\(--page-bg\) padding-box; \}/);
-    expect(css).toMatch(/@media print \{ \[data-screen-only\] \{ display: none; \} \}/);
+    // the fold is a control: base.css keeps every [data-screen-only] off the paper
+    expect(css).toMatch(/<details data-screen-only>/);
   });
 });

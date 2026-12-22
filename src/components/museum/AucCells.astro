@@ -47,4 +47,6 @@ const hue = (row: (typeof rows)[number]): string => (row.highlight ? 'red' : row
     .cells__bar { grid-column: 1 / -1; grid-row: 2; height: 1.75rem; }
     .cells__auc { font-size: var(--fs-sub); }
   }
+  /* the system's ground may be as dark as the blue: every cell gets an edge */
+  @media (forced-colors: active) { .cells__bar rect { stroke: CanvasText; stroke-width: 1px; vector-effect: non-scaling-stroke; } }
 </style>

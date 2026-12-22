@@ -27,7 +27,8 @@ body {
 }
 h1, h2, h3, h4, p, ol, ul, dl, dd, figure, blockquote { margin: 0; }
 /* F-029: balance multi-line headings/titles so the last line is not a single orphan word. */
-h1, h2, h3, .pub__title, .mcard__title { text-wrap: balance; }
+h1, h2, h3, h4, figcaption, .mcard__title { text-wrap: balance; }
+main :is(p, li, dd) { text-wrap: pretty; }
 ol, ul { padding: 0; list-style: none; } /* styled lists carry role="list" (Safari/VoiceOver) */
 img, svg, video { display: block; max-width: 100%; height: auto; }
 button { font: inherit; color: inherit; }

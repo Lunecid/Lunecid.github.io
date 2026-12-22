@@ -29,7 +29,7 @@ const variant = 'game';
 const facts = await getFactSource();
 const meta = pageMetaFor('research', lang, variant, facts);
 /** What is studied here; no line ends between a bracket and the particle that belongs to it. */
-const lead = resolveFacts(researchPage.intro[lang], lang, facts).replace(/\)(?=[가-힣])/g, ')\u2060');
+const lead = resolveFacts(researchPage.intro[lang], lang, facts);
 const papers = (await getPublications()).map((entry) => toPaperCard(entry, { lang, variant }));
 const count = researchCopy[lang].count.replace('%n', String(papers.filter((paper) => !paper.thesis).length));
 const ongoing = resolveLocalizedDeep(researchPage.ongoing, facts).map((item) => ({ ...item, href: item.href && pageHref(item.href, { lang, variant }) }));

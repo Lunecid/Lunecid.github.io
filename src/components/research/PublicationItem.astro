@@ -9,6 +9,7 @@ import { t } from '../../i18n/utils';
 import Icon from '../game/Icon.astro';
 import PaperLinks from './PaperLinks.astro';
 import CaseTrigger from './CaseTrigger.astro';
+import Unbroken from './Unbroken.astro';
 
 interface Props {
   lang: Lang;
@@ -38,7 +39,7 @@ const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lan
       ))}
     </p>
     <p class="pub__venue"><span lang={paper.venueLang ?? 'en'}>{paper.venue}</span>{paper.talk && <span class="ach pub__talk"><Icon name="mic" />{paper.talk}</span>}</p>
-    <p class="pub__tldr">{paper.tldr}</p>
+    <p class="pub__tldr"><Unbroken text={paper.tldr} /></p>
     <PaperLinks lang={lang} paper={paper} />
   </div>
   {paper.caseId && paper.href && <CaseTrigger />}

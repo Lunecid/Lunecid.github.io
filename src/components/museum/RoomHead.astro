@@ -1,5 +1,6 @@
 ---
 // The entrance of a room: its painted name (RoomTitle) and, beside it, one short text on the wall. Buttons go in the slot.
+import Unbroken from '../research/Unbroken.astro';
 import RoomTitle from './RoomTitle.astro';
 
 interface Props {
@@ -12,7 +13,7 @@ const { room, title, lead } = Astro.props;
 <header class="wrap rhead">
   <RoomTitle room={room} as="h1">{title}</RoomTitle>
   <div class="rhead__say">
-    {lead && <p>{lead}</p>}
+    {lead && <p><Unbroken text={lead} /></p>}
     <slot />
   </div>
 </header>

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { publicationSchema } from '../../src/content/schemas';
 import { caseCopy } from '../../src/data/copy/case/cog-2026';
 import { CASE_FACTS, gapSteps, killGap, overallAuc, pairCounts, strataRows } from '../../src/data/research/cog-2026-case';
-import { caseSheetData, renderCaseSheet, type CaseSheetInput } from '../../src/lib/case/sheet';
+import { caseSheetData, type CaseSheetInput } from '../../src/lib/case/sheet';
 import { readFrontmatter } from '../content/helpers';
 import { loadFactSource } from '../helpers/fact-source';
 

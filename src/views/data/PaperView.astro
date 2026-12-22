@@ -115,13 +115,9 @@ const koreanSerif = paper.titleKo !== null || paper.abstractKo !== null ? fontFa
   @media (min-width: 48rem) { .code :global(.bib__head) { float: right; margin-left: 2rem; } }
   @media (max-width: 47.99rem) { .code :global(.bib__head) { position: absolute; top: 2rem; right: 0; } }
   @media print {
-    /* the paper alone: of the frame only the page's address, of the links what a reader can type */
-    :global(body > :not(main, .data-footer)), :global(.data-footer__inner > :not(.data-footer__canonical)), .case, .chart :global([data-screen-only]) { display: none !important; }
+    .case { display: none; }
     .actions, .actions .go { display: block; min-height: 0; }
-    .go::after { font-weight: 400; }
-    .go[href^="http"]::after { content: " (" attr(href) ")"; }
-    .go[href^="/"]::after { content: " (" var(--print-origin) attr(href) ")"; }
-    .go[data-address]::after { content: " (" attr(data-address) ")"; }
+    .go[data-address]::after { content: " (" attr(data-address) ")"; font-weight: 400; }
     .plate dl > div { break-inside: avoid; }
     .print { padding: 0; }
   }

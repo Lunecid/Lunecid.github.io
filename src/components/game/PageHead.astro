@@ -2,6 +2,7 @@
 // The head of an inner page of the game version: a neon sign over the street, seen out of focus from close by. The name is
 // the sign (white core, coloured glow), a tube runs under it. What the page offers first (buttons, links) goes in the slot.
 import { Image } from 'astro:assets';
+import Unbroken from '../research/Unbroken.astro';
 import street from '../../assets/scene/street-band.webp';
 
 interface Props {
@@ -16,7 +17,7 @@ const { title, lead, tube = 'pink' } = Astro.props;
   <Image class="phead__street" src={street} alt="" widths={[1000, 1500, 2000]} sizes="max(100vw, 60rem)" format="webp" quality={78} loading="eager" />
   <div class="wrap phead__in">
     <h1><span>{title}</span></h1>
-    {lead && <p class="phead__lead">{lead}</p>}
+    {lead && <p class="phead__lead"><Unbroken text={lead} /></p>}
     <slot />
   </div>
 </header>

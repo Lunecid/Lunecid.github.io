@@ -16,6 +16,7 @@ import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import { resolveDeep } from '../../lib/facts';
 import { generated } from '../../lib/generated';
+import { sourceSize } from '../../lib/images';
 import { pageHref } from '../../lib/links';
 import { getFactSource, resolveOrder } from '../../lib/portfolio';
 import { glue, hasProjectPage, middotLine, unbrokenDots, yearSpan } from '../../lib/projects';
@@ -70,7 +71,7 @@ const lead = copy.room.replace('%works', String(works.length)).replace('%from', 
           {picture && href && i === 0 ? (
             <MainWork href={href} title={title} picture={picture} lines={lines} award={award} sizes="(min-width: 96rem) 52rem, (min-width: 60rem) 54vw, 84vw" />
           ) : picture ? (
-            <Work href={href} title={title} picture={picture} lines={lines} award={award} sizes={widths(picture.src)} />
+            <Work href={href} title={title} picture={picture} lines={lines} award={award} sizes={widths(sourceSize(picture.src))} />
           ) : (
             <div class="label"><h3>{title}</h3><div>{lines.map((line) => <p>{line}</p>)}</div></div>
           )}

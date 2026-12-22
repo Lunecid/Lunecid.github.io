@@ -122,7 +122,6 @@ const termsTitle = paper.keywordsKo?.runIn ?? (lang === 'en' ? paper.keywordsRun
   /* under the title at every width, so the four papers read alike whether they offer one thing or four */
   .work__hd .actions { flex: 1 0 100%; }
   .work__hd div p, .work__lead, .names p, .work__more dd { text-wrap: balance; }
-  .facts dd, .prose p, :global(.stage__cap p) { text-wrap: pretty; }
   /* a button does nothing without a script; the paper itself is one press away */
   :global(html:not(.js)) .case { display: none; }
   .names { max-width: 46rem; }
@@ -138,11 +137,8 @@ const termsTitle = paper.keywordsKo?.runIn ?? (lang === 'en' ? paper.keywordsRun
   /* four facts beside each other or two and two, never three and one (the list of works takes its width from 70rem on) */
   @media (min-width: 30rem) and (max-width: 59.99rem), (min-width: 70rem) and (max-width: 79.99rem) { .facts { grid-template-columns: 1fr 1fr; } }
   @media print {
-    /* this paper alone, without the strip of the other works */
-    :global(.lib .lib__list) { display: none !important; }
     .case { display: none; }
     [data-address]::after { content: " (" attr(data-address) ")"; font-weight: 400; }
     .facts > div, .work__more > div { break-inside: avoid; }
-    .code { --code-block-ink: var(--hud-text); }
   }
 </style>

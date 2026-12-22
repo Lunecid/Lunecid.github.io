@@ -42,7 +42,7 @@ const blocks = paper.koreanFirst ? [...korean, ...english] : [...english, ...kor
 <article class="paper" aria-labelledby="paper-title" data-paper={paper.id}>
   <header class="paper__head">
     <p class="paper__running" lang={paper.venueLang ?? 'en'}>{paper.venueLine}</p>
-    <h2 id="paper-title" class="paper__title" lang={paper.titleLang ?? 'en'}>{paper.title}{paper.inKorean && <span class="paper__title-lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</h2>
+    <h3 id="paper-title" class="paper__title" lang={paper.titleLang ?? 'en'}>{paper.title}{paper.inKorean && <span class="paper__title-lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</h3>
     {paper.titleKo && (
       <p class="paper__gloss" lang="ko">{paper.titleKo} <span class="paper__mark">({t(lang, 'paper.titleKo')})</span></p>
     )}
@@ -61,7 +61,7 @@ const blocks = paper.koreanFirst ? [...korean, ...english] : [...english, ...kor
 
   {blocks.map((block) => (
     <section id={block.id} class:list={['paper__block', { 'paper__block--terms': block.terms }]} lang={block.lang} aria-labelledby={block.key}>
-      <h3 id={block.key} class="paper__runin">{block.label}<span aria-hidden="true">—</span></h3><p class="paper__text"><Unbroken text={block.text[0]!} /></p>{block.text.slice(1).map((text) => <p class="paper__text paper__text--more"><Unbroken text={text} /></p>)}
+      <h4 id={block.key} class="paper__runin">{block.label}<span aria-hidden="true">—</span></h4><p class="paper__text"><Unbroken text={block.text[0]!} /></p>{block.text.slice(1).map((text) => <p class="paper__text paper__text--more"><Unbroken text={text} /></p>)}
     </section>
   ))}
 </article>

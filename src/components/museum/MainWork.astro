@@ -29,7 +29,6 @@ const { href, title, picture, lines, award, sizes } = Astro.props;
   .mainwork { position: relative; display: grid; gap: 1.5rem clamp(2.5rem, 5vw, 5.5rem); }
   .mainwork h3 { margin-bottom: .5rem; font-size: var(--fs-h2); line-height: var(--lh-h2); }
   /* a second line of the award starts under its words, not under the red square */
-  .mainwork .ach { padding-left: 1.2em; text-indent: -1.2em; }
   .mainwork__link { color: inherit; text-decoration: none; }
   .mainwork__link::after { content: ""; position: absolute; inset: 0; }
   @media (hover: hover) { .mainwork:hover .mainwork__link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; } }

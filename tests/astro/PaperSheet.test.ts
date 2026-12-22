@@ -42,7 +42,7 @@ const ko: PaperPageData = {
 
 const render = (lang: 'ko' | 'en', paper: PaperPageData) => renderAstro(PaperSheet, { props: { lang, paper } });
 const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
-/** The sheet's headings in order: 'h2 …', 'h3 Abstract—'. */
+/** The sheet's headings in order: 'h3 …', 'h4 Abstract—'. */
 const headings = (html: string) => [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)].map((m) => `h${m[1]} ${text(m[2]!).trim()}`);
 
 describe('PaperSheet.astro', () => {
@@ -50,8 +50,8 @@ describe('PaperSheet.astro', () => {
     const html = await render('en', en);
     expect(html).toMatch(/<p class="paper__running"[^>]*lang="en"[^>]*>2026 IEEE Conference on Games \(CoG\)<\/p>/);
     expect(html).toMatch(/<article\b(?=[^>]*aria-labelledby="paper-title")(?=[^>]*data-paper="cog-2026-engagement")/);
-    expect(html).toMatch(new RegExp(`<h2(?=[^>]*id="paper-title")(?=[^>]*lang="en")[^>]*>${TITLE}</h2>`));
-    expect(headings(html)).toEqual([`h2 ${TITLE}`, 'h3 Abstract—', 'h3 Index Terms—']);
+    expect(html).toMatch(new RegExp(`<h3(?=[^>]*id="paper-title")(?=[^>]*lang="en")[^>]*>${TITLE}</h3>`));
+    expect(headings(html)).toEqual([`h3 ${TITLE}`, 'h4 Abstract—', 'h4 Index Terms—']);
     expect(html).toMatch(/<ul(?=[^>]*class="paper__authors")(?=[^>]*aria-label="Authors")[^>]*>/);
     expect(html.match(/class="paper__author-name"[^>]*>(Seongeun Baek|Joonho Kwon)</g)).toHaveLength(2);
     expect(html.match(/class="paper__affil"[^>]*>Pusan National University</g)).toHaveLength(2);
@@ -62,10 +62,10 @@ describe('PaperSheet.astro', () => {
   it('"Abstract—" and "Index Terms—" are headings run into the text of their labelled sections', async () => {
     const html = await render('en', en);
     expect(html).toMatch(
-      /<section(?=[^>]*id="abstract")(?=[^>]*lang="en")(?=[^>]*aria-labelledby="abstract-label")[^>]*>\s*<h3[^>]*id="abstract-label"[^>]*>Abstract<span aria-hidden="true"[^>]*>—<\/span><\/h3><p class="paper__text"[^>]*>We study/,
+      /<section(?=[^>]*id="abstract")(?=[^>]*lang="en")(?=[^>]*aria-labelledby="abstract-label")[^>]*>\s*<h4[^>]*id="abstract-label"[^>]*>Abstract<span aria-hidden="true"[^>]*>—<\/span><\/h4><p class="paper__text"[^>]*>We study/,
     );
     expect(html).toMatch(
-      /<section(?=[^>]*lang="en")(?=[^>]*aria-labelledby="index-terms-label")[^>]*>\s*<h3[^>]*id="index-terms-label"[^>]*>Index Terms<span aria-hidden="true"[^>]*>—<\/span><\/h3><p class="paper__text"[^>]*>League of Legends, esports analytics, engagement-outcome prediction, public game telemetry<\/p>/,
+      /<section(?=[^>]*lang="en")(?=[^>]*aria-labelledby="index-terms-label")[^>]*>\s*<h4[^>]*id="index-terms-label"[^>]*>Index Terms<span aria-hidden="true"[^>]*>—<\/span><\/h4><p class="paper__text"[^>]*>League of Legends, esports analytics, engagement-outcome prediction, public game telemetry<\/p>/,
     );
     expect(await render('en', { ...en, keywords: [] })).not.toContain('Index Terms');
   });
@@ -74,7 +74,7 @@ describe('PaperSheet.astro', () => {
     const html = await render('ko', ko);
     expect(html).toMatch(/<p class="paper__gloss"[^>]*lang="ko"[^>]*>1분 해상도[^<]*예측 <span class="paper__mark"[^>]*>\(국문 제목\)<\/span><\/p>/);
     expect(html).toMatch(/<ul(?=[^>]*class="paper__authors")(?=[^>]*aria-label="저자")[^>]*>/);
-    expect(headings(html)).toEqual([`h2 ${TITLE}`, 'h3 Abstract—', 'h3 Index Terms—', 'h3 국문 초록—']);
+    expect(headings(html)).toEqual([`h3 ${TITLE}`, 'h4 Abstract—', 'h4 Index Terms—', 'h4 국문 초록—']);
     expect(html).toMatch(/<section(?=[^>]*lang="ko")(?=[^>]*aria-labelledby="abstract-ko-label")[^>]*>[\s\S]*?<p class="paper__text"[^>]*>공개 Riot API/);
     // only the English abstract is an anchor, so the Korean and the English page have the same ones
     expect([...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1])).toEqual(['abstract']);
@@ -150,13 +150,13 @@ describe('PaperSheet.astro: a paper written in Korean', () => {
   it('ko: Korean title and names, the English title marked (영문 제목), the Korean parts before the English ones', async () => {
     const html = await render('ko', thesisKo);
     expect(html).toMatch(/<p class="paper__running"[^>]*lang="ko"[^>]*>부산대학교 데이터사이언스전문대학원 석사 학위논문<\/p>/);
-    expect(html).toMatch(new RegExp(`<h2(?=[^>]*id="paper-title")(?=[^>]*lang="ko")[^>]*>${TITLE_KO}</h2>`));
+    expect(html).toMatch(new RegExp(`<h3(?=[^>]*id="paper-title")(?=[^>]*lang="ko")[^>]*>${TITLE_KO}</h3>`));
     expect(html).toMatch(new RegExp(`<p class="paper__gloss"[^>]*lang="en"[^>]*>${TITLE_EN} <span class="paper__mark"[^>]*lang="ko"[^>]*>\\(영문 제목\\)</span></p>`));
     expect(html).toMatch(/<ul(?=[^>]*class="paper__authors")(?=[^>]*lang="ko")[^>]*>/);
     expect(html).toMatch(/class="paper__author-name"[^>]*>백성은</);
     expect(html).not.toMatch(/국문 제목|in Korean/);
-    expect(headings(html)).toEqual([`h2 ${TITLE_KO}`, 'h3 국문 초록—', 'h3 주요어—', 'h3 Abstract—', 'h3 Keywords—']);
-    expect(html).toMatch(/<h3 id="keywords-ko-label"[^>]*>주요어<span aria-hidden="true"[^>]*>—<\/span><\/h3><p class="paper__text"[^>]*>리그 오브 레전드, 교전 가치<\/p>/);
+    expect(headings(html)).toEqual([`h3 ${TITLE_KO}`, 'h4 국문 초록—', 'h4 주요어—', 'h4 Abstract—', 'h4 Keywords—']);
+    expect(html).toMatch(/<h4 id="keywords-ko-label"[^>]*>주요어<span aria-hidden="true"[^>]*>—<\/span><\/h4><p class="paper__text"[^>]*>리그 오브 레전드, 교전 가치<\/p>/);
     // three paragraphs a language: one runs in, two follow
     expect(html).toMatch(/<p class="paper__text"[^>]*>첫째 문단\.<\/p><p class="paper__text paper__text--more"[^>]*>둘째 문단\.<\/p><p class="paper__text paper__text--more"[^>]*>셋째 문단\.<\/p>/);
     expect(html.match(/class="paper__text paper__text--more"/g)).toHaveLength(4);
@@ -164,9 +164,9 @@ describe('PaperSheet.astro: a paper written in Korean', () => {
 
   it('en: the English title marked (in Korean) on its last word; no Korean block', async () => {
     const html = await render('en', thesisEn);
-    expect(html).toMatch(new RegExp(`<h2(?=[^>]*lang="en")[^>]*>${TITLE_EN}<span class="paper__title-lang"[^>]*>(?:&nbsp;|\u00A0)\\(in Korean\\)</span></h2>`));
+    expect(html).toMatch(new RegExp(`<h3(?=[^>]*lang="en")[^>]*>${TITLE_EN}<span class="paper__title-lang"[^>]*>(?:&nbsp;|\u00A0)\\(in Korean\\)</span></h3>`));
     expect(html).toMatch(/<p class="paper__running"[^>]*lang="en"[^>]*>M\.S\. thesis, Graduate School of Data Science, Pusan National University<\/p>/);
-    expect(headings(html).slice(1)).toEqual(['h3 Abstract—', 'h3 Keywords—']);
+    expect(headings(html).slice(1)).toEqual(['h4 Abstract—', 'h4 Keywords—']);
     expect(html).not.toMatch(/[가-힣]/);
     expect(html.match(/class="paper__text paper__text--more"/g)).toHaveLength(2);
   });

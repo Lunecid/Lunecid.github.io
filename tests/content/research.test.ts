@@ -4,7 +4,6 @@ import { z } from 'astro/zod';
 import { describe, expect, it } from 'vitest';
 import { newsSchema, publicationSchema, resumeSchema } from '../../src/content/schemas';
 import { parseYamlDocument } from '../../src/content/yaml-loader';
-import { homeCopy } from '../../src/data/copy/home';
 import { CHANCE_AUC, figureCopy, overallAuc } from '../../src/data/research/cog-2026';
 import { GITHUB_EXCLUDED, GITHUB_FIRST } from '../../src/data/github-repos';
 import { RESEARCH_STATUS, WORKING_TITLE, researchPage } from '../../src/data/research-page';

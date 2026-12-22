@@ -241,7 +241,8 @@ function words(input: OgInput): El {
 
 /** 1200 × 630 JPEG, every card under 300 KB. */
 export async function renderOg(input: OgInput): Promise<Buffer> {
-  const serifText = input.look === 'game' ? '' : [input.look === 'museum' ? input.title : input.data, '\u00a0'].flat().join('');
+  const serifWords = input.look === 'opening' ? input.data : input.look === 'museum' ? input.title : null;
+  const serifText = serifWords === null ? '' : [serifWords, '\u00a0'].flat().join('');
   const [sans, serif, layers] = await Promise.all([
     (sansFonts ??= Promise.all([pretendard('Regular', 400), pretendard('Bold', 700), pretendard('ExtraBold', 800)])),
     serifText === '' ? null : ogSerifFont(serifText),
