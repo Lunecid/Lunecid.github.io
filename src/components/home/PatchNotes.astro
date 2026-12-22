@@ -69,7 +69,7 @@ const { lang, variant, notes } = Astro.props;
     grid-area: tag; justify-self: start; padding: 1px 8px;
     border: 1px solid var(--hud-line); font-size: var(--fs-label); font-weight: 700; line-height: 1.5; color: var(--hud-text);
   }
-  .pn__tag:lang(en) { font-family: var(--font-mono); letter-spacing: .06em; }
+  .pn__tag:lang(en) { font-family: var(--font-mono); letter-spacing: .06em; white-space: nowrap; }
   .pn__body { grid-area: body; min-width: 0; }
   .pn__title { font-size: var(--fs-body); font-weight: 700; line-height: 1.45; color: var(--hud-strong); }
   .pn__link { color: var(--accent); text-decoration: none; text-underline-offset: .2em; transition: color var(--dur-hover) linear; }
@@ -78,6 +78,10 @@ const { lang, variant, notes } = Astro.props;
   }
   .pn__link:active { color: var(--accent-hover); text-decoration: underline; }
   .pn__text { margin-top: 2px; max-width: var(--measure); font-size: var(--fs-small); line-height: 1.6; color: var(--hud-muted); }
+  /* no room beside the date for "Education" on the narrowest phones: the tag takes the next line */
+  @media (max-width: 359.98px) {
+    .pn__item:lang(en) { grid-template-areas: "ver date date" "tag tag tag" "body body body"; }
+  }
   @media (min-width: 734px) {
     /* F-017: EN "Research" stays one line (nowrap on the tag). Every row is its own grid, so the columns are fixed, not
        max-content: the version column fits a sequence number ("v2026.09.1" wrapped in a 76px one) and the tag column the

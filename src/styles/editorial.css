@@ -831,6 +831,10 @@
   :root[data-variant="data"] .ed-side .ed-stat { padding-inline: 10px; } /* "(Encouragement" on one line, beside a scrollbar too */
   :root[data-variant="data"] .ed-side .ed-stat__v--words:lang(en) { font-size: var(--fs-small); }
 }
+/* the narrowest rail: rounded glyph widths fill it, so the paddings give a few px more */
+@media (min-width: 734px) and (max-width: 767.98px) {
+  :root[data-variant="data"] .ed-side { padding-inline: 6px; }
+}
 @media (max-width: 733.98px) {
   :root[data-variant="data"] .rhead-ed__grid > .rhead-ed__text { order: -1; }
 }
