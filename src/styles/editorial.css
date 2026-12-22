@@ -392,7 +392,7 @@
 :root[data-variant="data"] .ed-spread__cap .ed-link { white-space: nowrap; }
 /* the home's map (RiskMap.astro): the key is a row above it in the frame; place names, one note and the base map's credit
    stand on it, placed by the picture's own coordinates. A map under 540 px has no room for the note, and the credit
-   stands under it; the limit is in rem, because larger text runs out of room sooner. */
+   stands under it; the limit in rem is for larger text, which runs out of room sooner. */
 :root[data-variant="data"] .ed-map { position: relative; container-type: inline-size; }
 :root[data-variant="data"] .ed-map__over { position: absolute; inset: 0 0 auto; aspect-ratio: 1600 / 784; font-size: var(--fs-min); line-height: 1.35; color: var(--ed-ink-2); }
 :root[data-variant="data"] .ed-map__over > * { position: absolute; }
@@ -405,7 +405,7 @@
 :root[data-variant="data"] .ed-map__note { left: 63.2%; top: 58%; max-width: 14.5em; text-wrap: balance; }
 :root[data-variant="data"] .ed-map__note b { display: block; font-size: var(--fs-caption); color: var(--ed-ink); }
 :root[data-variant="data"] .ed-map .ed-map__credit { position: absolute; right: 0; bottom: 0; padding: 4px 6px; font-size: var(--fs-min); line-height: 1.35; color: var(--ed-link); }
-@container (max-width: 33.6875rem) {
+@container (max-width: 539px) or (max-width: 26rem) {
   :root[data-variant="data"] :is(.ed-map__lead, .ed-map__note) { display: none; }
   :root[data-variant="data"] .ed-map__place--gimhae { left: 13%; }
   :root[data-variant="data"] .ed-map__place--gijang { left: 58%; top: 15%; }

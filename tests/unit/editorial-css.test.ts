@@ -102,9 +102,9 @@ describe('src/styles/editorial.css (P2-1, spec §8)', () => {
   });
 
   // the browser's text size scales the words but not the map: the phone layout starts where the words stop fitting
-  it('the map\'s words and tab follow the text size: the phone layout is asked for in rem, the tab hangs from the map\'s edge', () => {
+  it('the map\'s words and tab follow the text size: the phone layout has a limit in rem too, the tab hangs from the map\'s edge', () => {
     const query = rules.find((r) => splitSelectors(r.selector).includes(`${SCOPE} .ed-map__place--gimhae`) && r.media !== null)?.media;
-    expect(query).toBe('@container (max-width: 33.6875rem)'); // 539px at the default size
+    expect(query).toBe('@container (max-width: 539px) or (max-width: 26rem)');
     expect(decl(`${SCOPE} .ed-spread__tab`, 'top')).toBe('calc(100% - 14px)');
     expect(decl(`${SCOPE} .ed-spread__tab`, 'bottom')).toBeUndefined();
     expect(decl(`${SCOPE} .ed-map .ed-map__credit`, 'color')).toBe('var(--ed-link)'); // a link outside a sentence: ink, 44 px (.hit)
