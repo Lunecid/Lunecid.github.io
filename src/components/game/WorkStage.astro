@@ -23,9 +23,10 @@ const size = picture ? sourceSize(picture.src) : null;
 ---
 <figure id={picture?.number ? `figure-${picture.number}` : undefined} class="stage">
   <div class="stage__street">
-    <Screen picture={picture} title={title} sizes="(min-width: 70rem) 44rem, (min-width: 48rem) 80vw, 96vw" eager>
-      {picture?.video && size && <FigureVideo src={picture.video} lang={lang} number={picture.number ?? undefined} width={size.width} height={size.height} />}
-    </Screen>
+    <Screen picture={picture} title={title} sizes="(min-width: 70rem) 44rem, (min-width: 48rem) 80vw, 96vw" eager />
+    {picture?.video && size && (
+      <div class="screen stage__over"><div class="screen__face"><FigureVideo src={picture.video} lang={lang} number={picture.number ?? undefined} width={size.width} height={size.height} /></div></div>
+    )}
   </div>
   {picture && (
     <figcaption class="stage__cap">
@@ -41,9 +42,12 @@ const size = picture ? sourceSize(picture.src) : null;
   .stage__street { position: relative; height: calc(var(--h) * .86); overflow: hidden; }
   .stage__street::after { content: ""; position: absolute; inset: auto 0 0; height: 32%; background: linear-gradient(transparent, var(--gp-k0)); }
   .stage__street :global(img) { cursor: zoom-in; }
-  /* an animation's button stands on the pavement under the screen, off the picture */
-  .stage__street :global(.figvid) { position: static; }
-  .stage__street :global(.figvid__play) { left: 50%; top: auto; bottom: 1.1rem; z-index: 1; transform: translateX(-50%); }
+  /* an animation plays in a second box over the screen, so its button can stand on the pavement under it, off the picture */
+  .stage__over { z-index: 1; pointer-events: none; }
+  .stage__over .screen__face { overflow: visible; background: none; }
+  .stage__over :global(:is(video, button)) { pointer-events: auto; }
+  .stage__over :global(.figvid) { position: static; }
+  .stage__over :global(.figvid__play) { left: 50%; top: calc(100% + .6rem); transform: translateX(-50%); }
   .stage__cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 0 2rem; padding-inline: var(--main-edge); font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--hud-muted); }
   .stage__cap p { max-width: 46rem; padding-block: .75rem; }
   .stage__cap b { color: var(--hud-text); }
@@ -51,5 +55,5 @@ const size = picture ? sourceSize(picture.src) : null;
   .stage__cap :global(.chart__table) { flex: 1; margin-top: 0; }
   @media (max-width: 69.99rem) { .stage { --h: clamp(17rem, 70vw, 34rem); } }
   @media (max-width: 47.99rem) { .stage { --h: 66vw; } }
-  @media print { .stage__street { height: auto; overflow: visible; } .stage__street::after, .stage__cap :global(.go) { display: none; } .stage__street :global(img) { max-height: 90mm; } }
+  @media print { .stage__street { height: auto; overflow: visible; } .stage__over, .stage__street::after, .stage__cap :global(.go) { display: none; } .stage__street :global(img) { max-height: 90mm; } }
 </style>

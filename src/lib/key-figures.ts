@@ -3,9 +3,16 @@
 // bar widths are computed from the parsed fact values, never typed. Pure module (vitest imports it).
 import type { Lang } from '../i18n/ui';
 import type { ProjectFrontmatter } from '../content/schemas';
-import type { StatDef } from '../data/copy/data/home';
 
-export type KeyFigureTile = StatDef & { bar?: number };
+export interface KeyFigureTile {
+  value: string;
+  label: string;
+  unit?: string;
+  /** The label stands before the number. */
+  labelFirst?: boolean;
+  /** This number's share of the whole, drawn as a bar. */
+  bar?: number;
+}
 export interface ResolvedKeyFigures {
   tiles: KeyFigureTile[];
   metrics: { title: string; label: string; rows: { key: string; value: string; share: number; highlight: boolean }[] } | null;

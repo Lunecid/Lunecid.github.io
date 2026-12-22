@@ -85,7 +85,7 @@ export function initAchievementHost(region: HTMLElement): () => void {
 
   const createToast = (def: ToastDef): HTMLDivElement => {
     const el = document.createElement('div');
-    el.className = 'ach-toast cut cut--line';
+    el.className = 'ach-toast';
     const mark = document.createElement('span');
     mark.className = 'ach-toast__mark';
     mark.setAttribute('aria-hidden', 'true');

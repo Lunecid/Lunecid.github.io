@@ -36,6 +36,9 @@ const hue = (row: (typeof rows)[number]): string => (row.highlight ? 'red' : row
   .cells__row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) calc(var(--fs-h3) * 2.9); gap: 0 1.25rem; align-items: center; }
   .cells__name { font-size: var(--fs-small); color: var(--ed-ink-2); }
   .cells__bar { display: block; width: 100%; height: clamp(1.75rem, 1.1rem + 1.5vw, 2.75rem); }
+  .c-red { fill: var(--ed-red); }
+  .c-yellow { fill: var(--ed-yellow); }
+  .c-blue { fill: var(--ed-blue); }
   .cells__auc { font-size: var(--fs-h3); line-height: 1; text-align: right; }
   .cells__row--top .cells__name { font-weight: 700; color: var(--ed-ink); }
   .cells__row--top .cells__auc { color: var(--ed-red-deep); }

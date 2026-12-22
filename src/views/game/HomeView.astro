@@ -54,8 +54,8 @@ const records = (await getCollection('gameRecords')).map((entry) => entry.data);
 // the best place of a record that names one ('정규전 최고 293위')
 const ranks = rankedTiers(records, games, lang, ui[lang]['gameRecords.tier']).map(({ label, value }) => {
   const game = games.find((g) => g.title[lang] === label);
-  const best = records.find((record) => record.game === game?.id && !record.alt && record.rank !== undefined);
-  return { value, note: middotLine([label, best?.rank ? counted(copy.feats.best.replace('%q', best.queue[lang]), best.rank) : '']) };
+  const best = records.filter((record) => record.kind === 'rank').find((record) => record.game === game?.id && !record.alt);
+  return { value, note: middotLine([label, best ? counted(copy.feats.best.replace('%q', best.queue[lang]), best.rank) : '']) };
 });
 const certified = Math.max(...resume.certifications.map((c) => Number(c.date.slice(0, 4))));
 const menu = copy.menu.items.map((item) => ({ ...item, href: pageHref(item.href, ctx), caption: counted(item.caption, games.length) }));

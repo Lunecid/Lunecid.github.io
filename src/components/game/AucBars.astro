@@ -1,0 +1,35 @@
+---
+// The paper's test AUC of eight models, a bar each. AUC has no zero to start from: every bar begins at chance (0.5), so its
+// length is what the model adds to guessing. The scale ends at 0.7. The list says the same in words.
+import { CHANCE_AUC, type overallAuc } from '../../data/research/cog-2026';
+
+interface Props {
+  rows: typeof overallAuc;
+}
+const { rows } = Astro.props;
+const END = 0.7;
+const share = (auc: number): string => `${(((auc - CHANCE_AUC) / (END - CHANCE_AUC)) * 100).toFixed(1)}%`;
+---
+<ol class="auc" role="list">
+  {rows.map((row) => (
+    <li data-top={row.highlight ? '' : undefined}>
+      <span lang="en">{row.model}</span>
+      <i aria-hidden="true"><i style={`--p: ${share(row.auc)}`}></i></i>
+      <b class="num">{row.auc.toFixed(3)}</b>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .auc { display: grid; gap: .3rem; }
+  .auc li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; align-items: center; gap: 0 1.25rem; min-height: 2rem; }
+  .auc span { font-size: var(--fs-small); font-weight: 600; color: var(--hud-muted); }
+  .auc i { display: block; height: .75rem; background: var(--bar-ground); print-color-adjust: exact; }
+  .auc i > i { width: var(--p); height: 100%; background: var(--bar-off); }
+  .auc b { font-weight: 700; }
+  /* the model the paper proposes, told apart by its weight as well as its light */
+  .auc [data-top] span { font-weight: 800; color: var(--hud-strong); }
+  .auc [data-top] i > i { background: var(--bar-on); }
+  .auc [data-top] b { color: var(--num-ink); }
+  @media (forced-colors: active) { .auc i { border: 1px solid CanvasText; } .auc i > i { border: 0; forced-color-adjust: none; background: CanvasText; } }
+</style>

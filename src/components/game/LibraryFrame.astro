@@ -52,6 +52,7 @@ const groups = (['research', 'project'] as const).map((kind) => ({ kind, label: 
 <style>
   /* the page beside the list keeps its own margins */
   .lib { --main-edge: var(--gutter); }
+  .lib__main { --edge: var(--main-edge); }
   .lib__list { background: var(--gp-list); }
   .lib__k { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--fs-label); font-weight: 700; color: var(--hud-muted); }
   .lib__work { display: grid; color: var(--hud-text); text-decoration: none; transition: background-color var(--dur-hover) linear; }
@@ -69,10 +70,11 @@ const groups = (['research', 'project'] as const).map((kind) => ({ kind, label: 
   :root[data-variant] .lib__work[aria-current]:focus-visible { outline-color: var(--accent-ink); }
 
   @media (max-width: 69.99rem) {
-    /* a strip of covers; its label stands above the first one of each group */
+    /* a strip of covers, each group under its label */
     .lib__list { display: flex; gap: 1.25rem; overflow-x: auto; padding: .85rem var(--gutter) 1rem; border-bottom: 1px solid var(--hud-divider); scrollbar-width: thin; scrollbar-color: var(--hud-line) transparent; }
     .lib__group { flex: none; }
-    .lib__k { justify-content: flex-start; gap: .5rem; margin-bottom: .4rem; }
+    /* stays in sight while its group passes */
+    .lib__k { position: sticky; left: 0; justify-content: flex-start; gap: .5rem; width: max-content; margin-bottom: .4rem; }
     .lib__group ul { display: flex; gap: .5rem; }
     .lib__group li { flex: 0 0 8.75rem; }
     .lib__work { height: 100%; align-content: start; outline: 1px solid var(--hud-divider); }

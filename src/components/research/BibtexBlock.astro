@@ -1,5 +1,5 @@
 ---
-// BibTeX of one paper in a monospace box with a copy button (paper page, D-15).
+// BibTeX of one paper in a monospace box with a copy button.
 // - Lines wrap with a hanging indent instead of scrolling: nothing to scroll sideways on a phone and nothing
 //   clipped in print. Each source line is one block <span>, so a manual selection still copies line breaks.
 // - The button exists only with JS (html.js is set before first paint, so it never shifts the layout in). Its
@@ -13,40 +13,23 @@ interface Props {
   bibtex: string;
   id?: string;
   /**
-   * false when embedded inside another element's own disclosure (e.g. PublicationItem's "BibTeX" toggle button
-   * already names it, fix round 1 item 7): skips the <h2>/<section aria-labelledby> so the heading order stays
-   * correct (no h2 nested under an h3/h4) and no extra "region" landmark appears per publication. Default true —
-   * the paper page's own standalone block (D-15) keeps its heading and landmark.
-   * Fix round 2 item 6: this used to also give the copy button a fixed aria-label ("BibTeX 복사"/"Copy BibTeX")
-   * when embedded, to compensate for having no heading to name it from — but the button's own visible text
-   * cycles idle/done/fail ("복사"/"복사됨"/"복사 실패"), which that fixed string only ever matched for the idle
-   * state (WCAG 2.5.3 Label in Name). Dropped: with no aria-label at all, the accessible name is computed from
-   * whichever span is currently visible (visibility:hidden siblings are excluded from name computation), exactly
-   * like the headed variant already does correctly — always in sync with the state by construction.
-   * Fix round 3 item 4: that left the embedded button's name as a bare "복사"/"Copy"/etc with no "BibTeX" context
-   * at all (the headed variant keeps its aria-describedby={titleId} pointing at the "BibTeX" heading; embedded has
-   * no heading to point to). Each state's own visible span now also carries a sr-only " BibTeX" suffix, so the
-   * name is e.g. "복사 BibTeX"/"Copy BibTeX" in the idle state — starting with the visible text (2.5.3 still
-   * holds) while restoring the context, and staying in sync with state since the suffix lives inside the same
-   * per-state span the visibility toggle already governs.
+   * false inside a fold whose button already says BibTeX (PaperLinks): no heading and no landmark of its own. The copy
+   * button then carries "BibTeX" for screen readers in each of its states, so its name always starts with what it shows.
    */
   heading?: boolean;
-  /** true to draw square corners (P1-9 light-HUD convention) instead of the paper page's own rounded look, for
-   * when this block sits inside a HUD reading band rather than the printed-paper page. Default false. */
-  square?: boolean;
 }
 
-const { lang, bibtex, id = 'bibtex', heading = true, square = false } = Astro.props;
+const { lang, bibtex, id = 'bibtex', heading = true } = Astro.props;
 const lines = bibtex.trimEnd().split('\n');
 const titleId = `${id}-title`;
 const Wrapper = heading ? 'section' : 'div';
 ---
-<Wrapper id={id} class:list={['bib', { 'bib--square': square }]} aria-labelledby={heading ? titleId : undefined} data-bib>
+<Wrapper id={id} class="bib" aria-labelledby={heading ? titleId : undefined} data-bib>
   <div class="bib__head">
     {heading && <h2 id={titleId} class="bib__title" lang="en">BibTeX</h2>}
     <button
       type="button"
-      class="bib__copy"
+      class="bib__copy btn btn--line"
       data-bib-copy
       data-state="idle"
       aria-describedby={heading ? titleId : undefined}
@@ -110,78 +93,24 @@ const Wrapper = heading ? 'section' : 'div';
 </script>
 
 <style>
-  .bib__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  /* IEEE section-heading voice: small caps, same serif as the sheet. */
-  .bib__title {
-    font-family: var(--font-paper);
-    font-size: var(--fs-small);
-    font-weight: 400;
-    line-height: 1.4;
-    font-variant-caps: small-caps;
-    letter-spacing: .06em;
-    color: var(--paper-ink);
-  }
-  .bib__copy {
-    display: none;
-    grid-template-areas: "label";
-    align-items: center;
-    justify-items: center;
-    min-height: var(--tap);
-    min-width: var(--tap);
-    padding: 0 14px;
-    border: 1px solid var(--paper-code-line);
-    border-radius: 4px;
-    background: var(--paper-bg);
-    color: var(--paper-ink);
-    font: 600 var(--fs-label)/1 var(--font-mono);
-    cursor: pointer;
-    transition: border-color var(--dur-hover) linear, color var(--dur-hover) linear;
-  }
+  .bib__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .bib__head:has(> :only-child) { justify-content: flex-end; }
+  .bib__title { font-size: var(--fs-sub); font-weight: 800; line-height: 1.5; color: var(--hud-strong); }
+  .bib__copy { display: none; grid-template-areas: "label"; min-height: var(--tap); padding: .25rem 1rem; }
   :global(html.js) .bib__copy { display: inline-grid; }
-  @media (hover: hover) {
-    .bib__copy:hover { border-color: var(--accent-deep); color: var(--accent-deep); }
-  }
-  .bib__copy:active { border-color: var(--accent-deep); color: var(--accent-deep); }
-  .bib__copy:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 3px; }
-  .bib__copy:lang(ko) { font-family: var(--font-sans); }
   .bib__copy > span { grid-area: label; visibility: hidden; }
   .bib__copy[data-state="idle"] > [data-label="idle"],
   .bib__copy[data-state="done"] > [data-label="done"],
   .bib__copy[data-state="fail"] > [data-label="fail"] { visibility: visible; }
-  .bib__copy[data-state="done"] { border-color: var(--accent-deep); color: var(--accent-deep); }
-
   .bib__code {
     --hang: 4ch;
-    margin: 10px 0 0;
-    padding: 14px 16px;
-    background: var(--paper-code-bg);
-    border: 1px solid var(--paper-code-line);
-    border-radius: 4px;
-    color: var(--paper-ink);
-    font: 500 var(--fs-caption)/1.6 var(--font-mono);
-    white-space: pre-wrap;
-    word-break: normal;
-    overflow-wrap: anywhere;
-    text-align: start;
-    hyphens: none;
+    margin-top: .6rem; padding: 1rem 1.25rem; background: var(--code-block-bg); color: var(--code-block-ink);
+    font: 500 var(--fs-caption)/1.65 var(--font-mono); white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; text-align: start; hyphens: none;
   }
   .bib__code code { font: inherit; }
-  /* P1-9: square corners when embedded in a light-HUD reading band, instead of the printed-paper page's rounding. */
-  .bib--square .bib__copy,
-  .bib--square .bib__code { border-radius: 0; }
-  /* Hanging indent: a wrapped field continues under its value, not under the field name. */
+  /* a wrapped field continues under its value, not under the field name */
   .bib__line { display: block; padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
   .bib__line:empty::before { content: " "; }
-  @media (min-width: 734px) {
-    .bib__code { --hang: 15ch; padding: 16px 20px; }
-  }
-  @media print {
-    .bib__copy { display: none !important; }
-    .bib__code { background: none; border-color: var(--paper-rule); }
-  }
+  @media (min-width: 48rem) { .bib__code { --hang: 15ch; } }
+  @media print { .bib__copy { display: none !important; } .bib__code { padding: .5rem 0; background: none; } }
 </style>

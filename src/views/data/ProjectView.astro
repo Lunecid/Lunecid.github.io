@@ -3,19 +3,16 @@
 // when, of what, by whom, what the owner did, the prize), then its numbers and the text, a row a section: the heading on
 // the left, the words and the figures (plain prints, no frame: one framed work a page) on the right. The way on is words.
 import type { CollectionEntry } from 'astro:content';
-import { Picture } from 'astro:assets';
 import CertificateLink from '../../components/common/CertificateLink.astro';
 import Figure from '../../components/common/Figure.astro';
-import FigureTable from '../../components/common/FigureTable.astro';
-import FigureVideo from '../../components/common/FigureVideo.astro';
 import KeyNumbers from '../../components/common/KeyNumbers.astro';
-import ViewerLink from '../../components/common/ViewerLink.astro';
 import ViewerMount from '../../components/common/ViewerMount.astro';
+import WallWork from '../../components/museum/WallWork.astro';
+import Ways from '../../components/museum/Ways.astro';
 import { workPageCopy } from '../../data/copy/data/work';
 import type { Lang } from '../../i18n/ui';
 import { formatPeriod, t } from '../../i18n/utils';
 import DataLayout from '../../layouts/DataLayout.astro';
-import { fitWidths, sourceSize } from '../../lib/images';
 import { resolveKeyFigures } from '../../lib/key-figures';
 import { pageHref } from '../../lib/links';
 import { getPerson, resolveOrder } from '../../lib/portfolio';
@@ -42,9 +39,6 @@ const plate = [
   { term: t(lang, 'project.role'), text: unbrokenDots(data.role) },
   { term: t(lang, 'project.org'), text: `${data.type} · ${data.org}` },
 ];
-const size = picture ? sourceSize(picture.src) : null;
-const label = picture?.number ? t(lang, 'project.figure', { n: picture.number }) : null;
-const full = t(lang, 'action.fullSize');
 
 // the works on this wall in the exhibition's order, end to start
 const hung = (await resolveOrder(getVariant('data').orders.projectsOrder, lang)).flatMap((item) => (item.kind === 'project' && hasProjectPage(item.entry.data) ? [item] : []));
@@ -53,8 +47,6 @@ const beside = (step: number) => {
   const { entry: { data: other }, slug } = hung[(at + step + hung.length) % hung.length]!;
   return { title: other.title, href: pageHref(`${BASE_PATH.projects}${slug}/`, ctx) };
 };
-const previous = beside(-1);
-const next = beside(1);
 
 /** The text column beside the headings. */
 const SIZES = '(min-width: 96rem) 60rem, (min-width: 60rem) calc(88vw - 16rem), 90vw';
@@ -62,22 +54,7 @@ const SIZES = '(min-width: 96rem) 60rem, (min-width: 60rem) calc(88vw - 16rem), 
 <DataLayout lang={lang} variant="data" title={meta.title} description={meta.description} page="project" section="projects">
   <article aria-labelledby="work-title">
     <div class="wall wrap">
-      <figure id={picture?.number ? `figure-${picture.number}` : undefined} class="wall__work lamp">
-        {picture && size && (
-          <div class="frame" style={`--r: ${(size.width / size.height).toFixed(4)}`}>
-            {picture.video ? (
-              <FigureVideo src={picture.video} lang={lang} number={picture.number ?? undefined} width={size.width} height={size.height}><Picture src={picture.src} alt={picture.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={fitWidths([480, 720, 960, 1280, 1664], size.width)} sizes="(min-width: 60rem) 56vw, 86vw" priority /></FigureVideo>
-            ) : <Picture src={picture.src} alt={picture.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={fitWidths([480, 720, 960, 1280, 1664], size.width)} sizes="(min-width: 60rem) 56vw, 86vw" priority />}
-          </div>
-        )}
-        {picture && (
-          <figcaption>
-            <p>{label && <b>{label}</b>} {picture.caption}</p>
-            <ViewerLink class="go" src={picture.src} alt={picture.alt} label={label} caption={picture.caption} aria-label={`${full} · ${label ?? picture.alt}`}>{full}</ViewerLink>
-          </figcaption>
-        )}
-        {picture?.table && <FigureTable lang={lang} table={picture.table} summaryId="work-table" caption={picture.caption ?? picture.alt} />}
-      </figure>
+      {picture ? <WallWork lang={lang} picture={picture} /> : <div></div>}
       <div class="plate">
         <h1 id="work-title">{data.title}</h1>
         <p class="plate__what">{data.summary}</p>
@@ -95,11 +72,11 @@ const SIZES = '(min-width: 96rem) 60rem, (min-width: 60rem) calc(88vw - 16rem), 
 
     {numbers && <div class="wrap numbers"><KeyNumbers figures={numbers} /></div>}
 
-    <div class="wrap text">
+    <div class="wrap sects">
       {sections.map((section) => (
-        <section class="text__row" aria-labelledby={section.id || undefined}>
+        <section class="sect" aria-labelledby={section.id || undefined}>
           <h2 id={section.id || undefined}>{section.title}</h2>
-          <div>
+          <div class="sect__in">
             {section.blocks.map((block) => block.kind === 'html'
               ? <div class="prose" set:html={block.html} />
               : <Figure lang={lang} src={block.figure.src} alt={block.figure.alt} caption={block.figure.caption} number={block.figure.number} table={block.figure.table} video={block.figure.video} sizes={SIZES} />)}
@@ -107,27 +84,21 @@ const SIZES = '(min-width: 96rem) 60rem, (min-width: 60rem) calc(88vw - 16rem), 
         </section>
       ))}
       {data.audience?.research && (
-        <section class="text__row" aria-labelledby="research-contribution">
+        <section class="sect" aria-labelledby="research-contribution">
           <h2 id="research-contribution">{t(lang, 'project.researchContribution')}</h2>
-          <div><p class="prose">{data.audience.research}</p></div>
+          <div class="sect__in"><p class="prose">{data.audience.research}</p></div>
         </section>
       )}
       {rest.length > 0 && (
-        <section class="text__row" aria-labelledby="figures">
+        <section class="sect" aria-labelledby="figures">
           <h2 id="figures">{t(lang, 'project.figures')}</h2>
-          <div>{rest.map((figure) => <Figure lang={lang} src={figure.src} alt={figure.alt} caption={figure.caption} number={figure.number} table={figure.table} video={figure.video} sizes={SIZES} />)}</div>
+          <div class="sect__in">{rest.map((figure) => <Figure lang={lang} src={figure.src} alt={figure.alt} caption={figure.caption} number={figure.number} table={figure.table} video={figure.video} sizes={SIZES} />)}</div>
         </section>
       )}
     </div>
   </article>
 
-  <div class="wrap">
-    <nav class="ways" aria-label={copy.ways}>
-      <a href={previous.href}><span>{copy.previous}</span><b data-serif>{previous.title}</b></a>
-      <a class="ways__all" href={pageHref(BASE_PATH.projects, ctx)}>{copy.all}</a>
-      <a href={next.href}><span>{copy.next}</span><b data-serif>{next.title}</b></a>
-    </nav>
-  </div>
+  <Ways copy={copy} all={pageHref(BASE_PATH.projects, ctx)} previous={beside(-1)} next={beside(1)} />
   {hasViewer && <ViewerMount lang={lang} />}
 </DataLayout>
 
@@ -136,57 +107,7 @@ const SIZES = '(min-width: 96rem) 60rem, (min-width: 60rem) calc(88vw - 16rem), 
 </script>
 
 <style>
-  /* ── the wall: the work and, beside it, its label ── */
-  .wall { display: grid; gap: 2rem clamp(2.5rem, 5vw, 5.5rem); padding-top: 1.5rem; }
-  .wall__work { scroll-margin-top: calc(var(--nav-h) + 1rem); }
-  /* as wide as the wall lets it be, never taller than --h: a square photo hangs smaller than a wide map */
-  .frame { --h: clamp(18rem, 62svh, 42rem); width: min(100%, calc(var(--h) * var(--r))); margin-inline: auto; cursor: zoom-in; }
-  .wall figcaption { display: flex; align-items: flex-start; justify-content: space-between; gap: 0 2rem; margin-top: 1.75rem; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--ed-ink-2); }
-  .wall figcaption p { max-width: 44rem; padding-block: .7rem; text-wrap: pretty; }
-  .wall figcaption b { color: var(--ed-ink); }
-  .wall figcaption :global(.go) { flex: none; }
-  .plate h1 { font-size: var(--fs-h1); line-height: 1.22; }
-  .plate__what { margin-top: 1rem; font-size: var(--fs-lead); line-height: 1.65; }
-  .plate dl { margin-top: 1.5rem; border-top: 1px solid var(--ed-rule); font-size: var(--fs-small); line-height: 1.6; }
-  .plate dl > div { display: grid; grid-template-columns: 5.75rem minmax(0, 1fr); gap: 0 1rem; padding-block: .55rem; border-bottom: 1px solid var(--ed-rule); }
-  .plate dt { color: var(--ed-ink-2); }
-  .plate .actions { margin-top: 1rem; gap: 0 1.5rem; }
-  @media (min-width: 60rem) {
-    .wall { grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr); padding-top: 2.5rem; }
-    .plate h1 { font-size: var(--fs-h2); }
-    .plate__what { font-size: var(--fs-body); }
-  }
-
   .numbers { margin-top: clamp(3rem, 5vw, 5rem); }
-
-  /* ── the text: a row a section ── */
-  .text { margin-top: clamp(2.5rem, 4vw, 4rem); }
-  .text__row { padding-block: 2.5rem; }
-  .text__row + .text__row { border-top: 1px solid var(--ed-rule); }
-  .text h2 { margin-bottom: .9rem; font-size: var(--fs-h3); line-height: 1.4; }
-  .text__row > div > :global(* + *) { margin-top: 1.75rem; }
-  .text__row > div > :global(figure) { margin-block: 2.5rem; }
-  .text__row > div > :global(figure:last-child) { margin-bottom: 0; }
-  .text :global(.fig__pic img) { box-shadow: var(--ed-shadow-canvas); }
   /* the question a work starts from is the text on the wall */
-  .text__row:first-child .prose { max-width: 48rem; font-size: var(--fs-lead); line-height: 1.75; }
-  @media (min-width: 60rem) {
-    .text__row { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 clamp(2rem, 4vw, 4rem); }
-    .text__row > div { max-width: 60rem; }
-  }
-
-  /* ── the way on ── */
-  .ways { display: grid; gap: 0 2rem; margin-top: clamp(2.5rem, 5vw, 5rem); }
-  .ways a { display: grid; align-content: center; gap: .1rem; min-height: 4.5rem; padding-block: .75rem; border-top: 1px solid var(--ed-rule); color: var(--ed-ink); text-decoration: none; }
-  .ways span { font-size: var(--fs-meta); color: var(--ed-ink-2); }
-  .ways b { font-size: var(--fs-sub); line-height: 1.4; }
-  .ways__all { font-weight: 600; font-size: var(--fs-small); }
-  @media (hover: hover) { .ways a:hover { text-decoration: underline; text-underline-offset: .3em; } .ways a:hover span { text-decoration: none; } }
-  .ways a:active { text-decoration: underline; text-underline-offset: .3em; }
-  @media (min-width: 48rem) {
-    .ways { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); border-top: 1px solid var(--ed-rule); }
-    .ways a { border: 0; }
-    .ways a:last-child { text-align: right; }
-  }
-  @media print { .ways, .wall figcaption :global(.go) { display: none; } .wall { display: block; } .frame { width: min(100%, calc(90mm * var(--r))); margin: 0; } .plate { margin-top: 1rem; } }
+  .sect:first-child .prose { max-width: 48rem; font-size: var(--fs-lead); line-height: 1.75; }
 </style>

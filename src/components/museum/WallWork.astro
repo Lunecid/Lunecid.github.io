@@ -1,0 +1,45 @@
+---
+// The one framed work of a page: its picture under the lamp, its caption, the way to the full-size view (a press on the
+// picture does the same: ImageViewer listens on the figure) and its data as a table. As wide as the wall lets it be, never
+// taller than the window allows: a square photo hangs smaller than a wide map.
+import { Picture } from 'astro:assets';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { fitWidths, sourceSize } from '../../lib/images';
+import type { PagePicture } from '../../lib/project-page';
+import FigureTable from '../common/FigureTable.astro';
+import FigureVideo from '../common/FigureVideo.astro';
+import ViewerLink from '../common/ViewerLink.astro';
+
+interface Props {
+  lang: Lang;
+  picture: PagePicture;
+}
+const { lang, picture } = Astro.props;
+const size = sourceSize(picture.src);
+const label = picture.number ? t(lang, 'project.figure', { n: picture.number }) : null;
+const full = t(lang, 'action.fullSize');
+const image = { src: picture.src, alt: picture.alt, formats: ['avif', 'webp'] as ('avif' | 'webp')[], fallbackFormat: 'webp' as const, widths: fitWidths([480, 720, 960, 1280, 1664], size.width), sizes: '(min-width: 60rem) 56vw, 86vw', priority: true };
+---
+<figure id={picture.number ? `figure-${picture.number}` : undefined} class="ww lamp">
+  <div class="frame" style={`--r: ${(size.width / size.height).toFixed(4)}`}>
+    {picture.video ? (
+      <FigureVideo src={picture.video} lang={lang} number={picture.number ?? undefined} width={size.width} height={size.height}><Picture {...image} /></FigureVideo>
+    ) : <Picture {...image} />}
+  </div>
+  <figcaption>
+    <p>{label && <b>{label}</b>} {picture.caption}</p>
+    <ViewerLink class="go" src={picture.src} alt={picture.alt} label={label} caption={picture.caption} aria-label={`${full} · ${label ?? picture.alt}`}>{full}</ViewerLink>
+  </figcaption>
+  {picture.table && <FigureTable lang={lang} table={picture.table} summaryId="work-table" caption={picture.caption ?? picture.alt} />}
+</figure>
+
+<style>
+  .ww { scroll-margin-top: calc(var(--nav-h) + 1rem); }
+  .frame { --h: clamp(18rem, 62svh, 42rem); width: min(100%, calc(var(--h) * var(--r))); margin-inline: auto; cursor: zoom-in; }
+  figcaption { display: flex; align-items: flex-start; justify-content: space-between; gap: 0 2rem; margin-top: 1.75rem; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--ed-ink-2); }
+  figcaption p { max-width: 44rem; padding-block: .7rem; text-wrap: pretty; }
+  figcaption b { color: var(--ed-ink); }
+  figcaption :global(.go) { flex: none; }
+  @media print { .frame { width: min(100%, calc(90mm * var(--r))); margin: 0; } figcaption :global(.go) { display: none; } }
+</style>

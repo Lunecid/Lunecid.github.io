@@ -1,0 +1,39 @@
+---
+// The head of an inner page of the game version: a neon sign over the street, seen out of focus from close by. The name is
+// the sign (white core, coloured glow), a tube runs under it. What the page offers first (buttons, links) goes in the slot.
+import { Image } from 'astro:assets';
+import street from '../../assets/scene/street-band.webp';
+
+interface Props {
+  title: string;
+  lead?: string;
+  /** The sign's light. */
+  tube?: 'pink' | 'cyan';
+}
+const { title, lead, tube = 'pink' } = Astro.props;
+---
+<header class="phead" data-tube={tube}>
+  <Image class="phead__street" src={street} alt="" widths={[1000, 1500, 2000]} sizes="max(100vw, 60rem)" format="webp" quality={78} loading="eager" />
+  <div class="wrap phead__in">
+    <h1><span>{title}</span></h1>
+    {lead && <p class="phead__lead">{lead}</p>}
+    <slot />
+  </div>
+</header>
+
+<style>
+  .phead { --tube: var(--gp-mg); position: relative; display: grid; align-items: end; min-height: clamp(17rem, 27vw, 24rem); overflow: hidden; }
+  .phead[data-tube="cyan"] { --tube: var(--gp-cy); }
+  .phead__street { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; }
+  /* the words stand on the dark wall; the picture's lower edge goes into the page */
+  .phead::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(transparent 45%, var(--gp-k0)), linear-gradient(90deg, var(--gp-veil-2), var(--gp-veil-1) 38%, var(--gp-veil-0) 72%); }
+  .phead__in { position: relative; z-index: 2; padding-block: clamp(3rem, 6vw, 5rem) 1.75rem; }
+  .phead h1 { font-size: clamp(2.75rem, 1.7rem + 3.4vw, 4.75rem); font-weight: 800; line-height: 1.15; letter-spacing: var(--ls-title); color: var(--gp-t0); }
+  .phead h1 span { text-shadow: 0 0 .06em var(--gp-t0), 0 0 .22em var(--tube), 0 0 .6em var(--tube), 0 0 1.4em color-mix(in srgb, var(--tube) 60%, transparent); }
+  .phead h1::after { content: ""; display: block; width: min(100%, 5.2em); height: .05em; margin-top: .2em; border-radius: 1em; background: color-mix(in srgb, var(--tube) 30%, white); box-shadow: 0 0 .12em var(--tube), 0 0 .4em var(--tube), 0 0 1em color-mix(in srgb, var(--tube) 55%, transparent); }
+  .phead__lead { max-width: 44rem; margin-top: 1.35rem; font-size: var(--fs-lead); line-height: 1.6; color: var(--hud-text); }
+  /* on a phone the words cross the whole picture: the dark goes all the way */
+  @media (max-width: 47.99rem) { .phead::before { background: linear-gradient(transparent 45%, var(--gp-k0)), linear-gradient(90deg, var(--gp-veil-2), var(--gp-veil-1)); } }
+  @media (forced-colors: active) { .phead__street, .phead::before { display: none; } .phead h1::after { background: CanvasText; } }
+  @media print { .phead { min-height: 0; } .phead__street, .phead::before { display: none; } .phead h1 span { text-shadow: none; } .phead h1::after { display: none; } .phead__in { padding-block: 0 1rem; } }
+</style>

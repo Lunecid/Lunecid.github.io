@@ -1,0 +1,37 @@
+---
+// The end of a work's page: the work before it, the room it hangs in, the work after it. Words only.
+interface Way {
+  href: string;
+  title: string;
+}
+interface Props {
+  copy: { ways: string; all: string; previous: string; next: string };
+  all: string;
+  previous: Way;
+  next: Way;
+}
+const { copy, all, previous, next } = Astro.props;
+---
+<div class="wrap">
+  <nav class="ways" aria-label={copy.ways}>
+    <a href={previous.href}><span>{copy.previous}</span><b data-serif>{previous.title}</b></a>
+    <a class="ways__all" href={all}>{copy.all}</a>
+    <a href={next.href}><span>{copy.next}</span><b data-serif>{next.title}</b></a>
+  </nav>
+</div>
+
+<style>
+  .ways { display: grid; gap: 0 2rem; margin-top: clamp(2.5rem, 5vw, 5rem); }
+  .ways a { display: grid; align-content: center; gap: .1rem; min-height: 4.5rem; padding-block: .75rem; border-top: 1px solid var(--ed-rule); color: var(--ed-ink); text-decoration: none; }
+  .ways span { font-size: var(--fs-meta); color: var(--ed-ink-2); }
+  .ways b { font-size: var(--fs-sub); line-height: 1.4; }
+  .ways__all { font-size: var(--fs-small); font-weight: 600; }
+  @media (hover: hover) { .ways a:hover { text-decoration: underline; text-underline-offset: .3em; } }
+  .ways a:active { text-decoration: underline; text-underline-offset: .3em; }
+  @media (min-width: 48rem) {
+    .ways { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); border-top: 1px solid var(--ed-rule); }
+    .ways a { border: 0; }
+    .ways a:last-child { text-align: right; }
+  }
+  @media print { .ways { display: none; } }
+</style>

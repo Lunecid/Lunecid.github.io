@@ -31,12 +31,12 @@ export const killGap = { n: 10_417_458, modes: [5.72, 62.73], valley: 13.72, ari
 export const figureCopy: Readonly<Record<'aucOverall' | 'killGap' | 'labelHorizon', { caption: L; alt: L }>> = {
   aucOverall: {
     caption: {
-      ko: '15.16 패치 테스트 AUC, 세 시드 평균. 세로선은 우연 수준(0.5)입니다.',
-      en: 'Test AUC on patch 15.16, mean of three seeds. The vertical line marks chance (0.5).',
+      ko: '15.16 패치 테스트 AUC, 세 시드 평균. 막대는 우연 수준인 0.5에서 시작합니다.',
+      en: 'Test AUC on patch 15.16, mean of three seeds. The bars start at chance (0.5).',
     },
     alt: {
-      ko: '모델별 AUC 점 그래프. LightGBM 0.675, 같은 입력의 MLP 0.626, Bi-GRU 0.581, 결합 모델 0.581, Transformer 0.576, 교차 어텐션 0.571, ST-GNN 0.569, GraphSAGE 0.569. 모두 우연 수준 0.5보다 높습니다.',
-      en: 'Dot plot of AUC by model: LightGBM 0.675, MLP on the same input 0.626, Bi-GRU 0.581, layered fusion 0.581, Transformer 0.576, cross-attention 0.571, ST-GNN 0.569, GraphSAGE 0.569. All are above chance at 0.5.',
+      ko: '모델별 AUC 막대그래프. LightGBM 0.675, 같은 입력의 MLP 0.626, Bi-GRU 0.581, 결합 모델 0.581, Transformer 0.576, 교차 어텐션 0.571, ST-GNN 0.569, GraphSAGE 0.569. 모두 우연 수준 0.5보다 높습니다.',
+      en: 'Bar chart of AUC by model: LightGBM 0.675, MLP on the same input 0.626, Bi-GRU 0.581, layered fusion 0.581, Transformer 0.576, cross-attention 0.571, ST-GNN 0.569, GraphSAGE 0.569. All are above chance at 0.5.',
     },
   },
   // kill-gap-kde.webp (follow-up work, not in the CoG paper): caption/alt from the removed case-study Markdown (D-15).

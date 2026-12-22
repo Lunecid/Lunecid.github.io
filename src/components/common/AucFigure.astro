@@ -1,0 +1,38 @@
+---
+// The AUC chart as a figure: the version's own bars in the slot (game/AucBars, museum/AucCells), under them what was
+// measured and where the bars start, the source, and the same numbers as a table with each model's input.
+import { figureCopy, overallAuc } from '../../data/research/cog-2026';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import FigureTable from './FigureTable.astro';
+
+interface Props {
+  lang: Lang;
+  /** Unique on the page. */
+  id: string;
+  /** The figure's number in a page that numbers its figures. */
+  number?: number;
+}
+const { lang, id, number } = Astro.props;
+const table = {
+  columns: [{ ko: '모델', en: 'Model' }, { ko: '입력 표현', en: 'Input view' }, { ko: 'AUC', en: 'AUC' }],
+  rows: overallAuc.map((row) => [row.model, row.view[lang], row.auc.toFixed(3)]),
+};
+---
+<figure id={id} class="aucf">
+  <slot />
+  <figcaption>{number && <><b>{t(lang, 'project.figure', { n: number })}</b> </>}{figureCopy.aucOverall.caption[lang]} <span>{t(lang, 'research.aucSource')}</span></figcaption>
+  <FigureTable lang={lang} table={table} summaryId={`${id}-table`} caption={t(lang, 'research.aucTable')} />
+</figure>
+
+<script>
+  import '../../scripts/table-scroll';
+</script>
+
+<style>
+  .aucf { margin: 0; }
+  figcaption { max-width: 44rem; margin-top: 1.1rem; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--hud-muted); }
+  figcaption b { color: var(--hud-text); }
+  /* the source keeps to one line of its own words */
+  figcaption span { white-space: nowrap; }
+</style>

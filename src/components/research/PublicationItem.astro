@@ -1,60 +1,43 @@
 ---
-// One al-folio style publication row (spec §5 연구 목록): thumbnail, English title (+ Korean gloss on ko pages),
-// authors with my name in bold, venue + ORAL badge (the only emphasized item), one-line summary, then the link row
-// and its [초록]/[BibTeX] disclosures, [PDF]/[DOI] links or the "to appear" note (spec §8), [Code ↗].
-// Final review fix 1 item 4: the link row and the two disclosures live in PaperLinks.astro, shared with the home
-// research highlight, so both places use the one P2-9 pattern (buttons on one row, panels below it, visible
-// without JS, collapsed before first paint with JS) and the one trigger script (disclosure-trigger.ts).
+// One paper in a list (research page, records page): its figure, the title with its gloss, the authors with my name in
+// bold, the venue and the talk, one line on what it found, then the link row with the abstract and the BibTeX folded under
+// it (PaperLinks). One markup for both versions: the colours and faces come from the names each version's sheet sets.
 import { Image } from 'astro:assets';
 import type { PaperCardData } from '../../lib/publications';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
+import Icon from '../game/Icon.astro';
 import PaperLinks from './PaperLinks.astro';
 import CaseTrigger from './CaseTrigger.astro';
-import type { VariantId } from '../../variants/ids';
 
 interface Props {
-  /** P2-8: 'data' renders a plain list row (no panel, no corner marks, the oral talk as words). */
-  variant: VariantId;
   lang: Lang;
   paper: PaperCardData;
   headingLevel?: 2 | 3 | 4;
+  /** Without its figure (the records page lists the papers as text). */
   compact?: boolean;
 }
 
-const { variant, lang, paper, headingLevel = 3, compact = false } = Astro.props;
+const { lang, paper, headingLevel = 3, compact = false } = Astro.props;
 const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
 const gloss = lang === 'ko' ? paper.titleGloss : null;
 // owner 2026-12-20: a paper written in Korean shows its Korean title, names and venue on ko pages (the English title is
-// the gloss, 영문 제목) and its English record on en pages, marked "(in Korean)" (publications.ts koreanView).
-// The mark hangs on the title's last word by a no-break space (UAX #14: no break before or after U+00A0): the balanced
-// title (F-029) otherwise left "(in Korean)" alone on a line of its own. The data title link is an inline-block tap
-// target (base.css a.hit), so a wrapped title there always puts the mark on the next line, where a plain space
-// collapses and a no-break space would show as an indent.
-const langSep = variant === 'data' && paper.href ? ' ' : '\u00A0';
+// the gloss, 영문 제목) and its English record on en pages, marked "(in Korean)" (publications.ts koreanView). The mark
+// hangs on the title's last word by a no-break space, so it never stands alone on a line.
 const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lang, 'research.gloss');
 ---
-<article class:list={['pub', { 'pub--compact': compact }, variant === 'data' ? 'pub--ed' : { 'pub--oral': paper.oral, 'bracket bracket--sm': paper.oral }]} data-paper={paper.id} data-thesis={paper.thesis ? '' : undefined}>
-  {!compact && (
-    <div class="pub__media">
-      {/* F-057: decorative thumbnail — Fig. 1 alt lives on the interest-row figure only (/research/). */}
-      <Image src={paper.thumb} alt="" widths={[240, 480, 720]} sizes="(min-width: 734px) 200px, 100vw" />
-    </div>
-  )}
+<article class:list={['pub', { 'pub--compact': compact }]} data-paper={paper.id} data-thesis={paper.thesis ? '' : undefined}>
+  {/* decorative: the figure's own alt text is on the paper's page */}
+  {!compact && <div class="pub__media"><Image src={paper.thumb} alt="" widths={[240, 480, 720]} sizes="(min-width: 60rem) 15rem, (min-width: 48rem) 12rem, 90vw" /></div>}
   <div class="pub__body">
-    <Heading class="pub__title" lang={paper.titleLang ?? 'en'}>{paper.href ? <a class={variant === 'data' ? 'hit' : undefined} href={paper.href} data-case={paper.caseId ?? undefined}>{paper.title}</a> : paper.title}{paper.inKorean && <span class="pub__lang">{langSep}({t(lang, 'research.inKorean')})</span>}</Heading>
+    <Heading class="pub__title" lang={paper.titleLang ?? 'en'}>{paper.href ? <a href={paper.href} data-case={paper.caseId ?? undefined}>{paper.title}</a> : paper.title}{paper.inKorean && <span class="pub__lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</Heading>
     {gloss && <p class="pub__gloss">{paper.glossLang === 'en' ? <span lang="en">{gloss}</span> : gloss} <span class="pub__gloss-mark">({glossMark})</span></p>}
     <p class="pub__authors" lang={paper.authorsLang ?? 'en'}>
       {paper.authors.map((author, i) => (
         <Fragment>{i > 0 ? ', ' : ''}{author.me ? <strong>{author.name}</strong> : author.name}</Fragment>
       ))}
     </p>
-    <p class="pub__venue">
-      <span lang={paper.venueLang ?? 'en'}>{paper.venue}</span>
-      {paper.oral && (variant === 'data'
-        ? <span class="pub__oral-ed ed-tbox">{t(lang, 'research.oralPresentation')}</span>
-        : <span class="pub__oral" lang="en">{t(lang, 'research.oral')}</span>)}
-    </p>
+    <p class="pub__venue"><span lang={paper.venueLang ?? 'en'}>{paper.venue}</span>{paper.oral && <span class="ach pub__oral"><Icon name="mic" />{t(lang, 'research.oralPresentation')}</span>}</p>
     <p class="pub__tldr">{paper.tldr}</p>
     <PaperLinks lang={lang} paper={paper} />
   </div>
@@ -62,72 +45,24 @@ const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lan
 </article>
 
 <style>
-  .pub {
-    display: grid;
-    gap: 16px;
-    padding: 18px;
-    background: var(--read-card);
-    border: 1px solid var(--read-line);
-    color: var(--read-text);
-  }
-  /* light HUD (P1-9): square panels; the ORAL paper carries the accent-deep corner marks (.bracket.bracket--sm) */
-  .pub__media { min-width: 0; }
-  .pub__media :global(img) {
-    display: block;
-    width: 100%;
-    max-width: 320px;
-    height: auto;
-    aspect-ratio: 16 / 9;
-    /* The CoG thumbnail is the paper's Fig. 1 (owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045)), a
-       1600x873 diagram with text: contained, so a 16:9 box never cuts its outer boxes off. */
-    object-fit: contain;
-    border: 1px solid var(--read-line);
-    background: var(--read-card);
-  }
-  .pub__body { min-width: 0; }
-  .pub__title { font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; }
-  .pub__title a { color: var(--read-text); text-decoration: none; transition: color var(--dur-hover) linear; }
-  @media (hover: hover) {
-    .pub__title a:hover { color: var(--accent-deep); text-decoration: underline; }
-  }
-  .pub__title a:active { color: var(--accent-deep); text-decoration: underline; }
-  /* General version: the hover stays in the one editorial accent (no accent-deep on general pages; this scoped rule
-     would otherwise outrank editorial.css by source order). */
-  @media (hover: hover) {
-    .pub--ed .pub__title a:hover { color: var(--ed-accent); }
-  }
-  .pub--ed .pub__title a:active { color: var(--ed-accent); }
-  .pub__lang { font-size: var(--fs-meta); font-weight: 400; color: var(--read-muted); white-space: nowrap; }
-  .pub__gloss { margin-top: 4px; font-size: var(--fs-meta); line-height: 1.5; color: var(--read-muted); }
+  .pub { display: grid; gap: 1rem 2rem; }
+  .pub__media { max-width: 22rem; }
+  /* figures with text in them: shown whole on their own white, never cut */
+  .pub__media :global(img) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: contain; background: var(--paper-bg); box-shadow: var(--paper-shadow); }
+  .pub__title { font-size: var(--fs-sub); font-weight: 700; line-height: 1.4; color: var(--hud-strong); text-wrap: balance; }
+  .pub__title a { color: inherit; text-decoration: none; }
+  @media (hover: hover) { .pub__title a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; } }
+  .pub__title a:active { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+  .pub__lang { font-size: var(--fs-meta); font-weight: 400; color: var(--hud-muted); white-space: nowrap; }
+  .pub__gloss { margin-top: .25rem; }
+  .pub__gloss, .pub__authors, .pub__venue { font-size: var(--fs-meta); line-height: 1.55; color: var(--hud-muted); }
   .pub__gloss-mark { white-space: nowrap; }
-  .pub__authors { margin-top: 6px; font-size: var(--fs-meta); line-height: 1.5; color: var(--read-muted); }
-  .pub__authors strong { font-weight: 700; color: var(--read-text); }
-  .pub__venue {
-    margin-top: 2px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--fs-meta);
-    line-height: 1.5;
-    color: var(--read-muted);
-  }
-  .pub__oral {
-    display: inline-block;
-    padding: 1px 7px;
-    border: 1px solid var(--gold-line);
-    background: var(--gold-wash);
-    color: var(--gold-ink);
-    font: 800 var(--fs-label)/1.4 var(--font-mono);
-    letter-spacing: .04em;
-  }
-  .pub__tldr { margin-top: 10px; font-size: 16px; line-height: 1.7; max-width: var(--measure); }
-  .pub__tldr:lang(en) { line-height: 1.5; }
-  @media (min-width: 734px) {
-    .pub { grid-template-columns: 200px minmax(0, 1fr); gap: 20px; padding: 20px; }
-    .pub--compact { grid-template-columns: minmax(0, 1fr); }
-  }
-  /* General version (P2-8): a list row, not a panel; the oral talk as words after the venue. */
-  .pub--ed { padding: 16px 0; background: transparent; border: 0; border-bottom: var(--ed-rule-w) solid var(--ed-rule); }
-  .pub__oral-ed { margin-left: .5em; font-weight: 700; }
+  .pub__authors { margin-top: .4rem; }
+  .pub__authors strong { font-weight: 700; color: var(--hud-strong); }
+  .pub__venue { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  .pub__oral { font-weight: 700; white-space: nowrap; }
+  .pub__tldr { max-width: var(--measure); margin-top: .75rem; line-height: 1.7; }
+  @media (min-width: 48rem) { .pub:not(.pub--compact) { grid-template-columns: 12rem minmax(0, 1fr); } }
+  @media (min-width: 60rem) { .pub:not(.pub--compact) { grid-template-columns: 15rem minmax(0, 1fr); gap: 0 clamp(2rem, 3.5vw, 3.5rem); } }
+  @media print { .pub { break-inside: avoid; } .pub__media { display: none; } .pub:not(.pub--compact) { grid-template-columns: minmax(0, 1fr); } }
 </style>
