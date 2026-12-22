@@ -5,7 +5,7 @@ import { libraryCopy } from '../../src/data/copy/library';
 import { initLibraryShelf } from '../../src/scripts/library-shelf';
 
 const copy = libraryCopy.ko;
-const work = (id: string, title: string): string => `<div data-face><picture><img alt="${title} 그림"></picture></div><div data-info><h3>${title}</h3></div>`;
+const work = (title: string): string => `<div data-face><picture><img alt="${title} 그림"></picture></div><div data-info><h3>${title}</h3></div>`;
 
 describe('library shelf', () => {
   let root: HTMLElement;
@@ -22,7 +22,7 @@ describe('library shelf', () => {
       </ul>
       <div data-screen-face><picture><img alt="논문 그림"></picture></div><div data-screen-wet></div><div data-pick-info><h3>논문</h3></div>
       <p data-pick-status data-shown="${copy.shown}" data-again="${copy.again}"></p>
-      <template data-work-template="map">${work('map', '지도')}</template><template data-work-template="flat">${work('flat', '아파트')}</template>
+      <template data-work-template="map">${work('지도')}</template><template data-work-template="flat">${work('아파트')}</template>
     </section>`;
     root = document.querySelector('section')!;
     initLibraryShelf(root);

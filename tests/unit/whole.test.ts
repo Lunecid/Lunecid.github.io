@@ -21,6 +21,7 @@ describe('atJoints: where a line must not turn', () => {
     ['a hyphened word with a short half, which would hang alone', 'Welch t-검정, K-Means, out-of-fold, day-of-week, follow-up, ROC-AUC, 7-day, COVID-19', ['t-검', 'K-M', 'out-of-f', 'day-of-w', '-up', 'ROC-A', '7-d', '-19']],
     ['a hyphen before Korean', '팀-단계, 데이터-기반', ['팀-단', '데이터-기']],
     ['a long hyphened word turns after its hyphen, as in print', 'battle-royale, minute-resolution', []],
+    ['a web address turns anywhere', '소식 글(https://example.org/en-us/a=b/lo-fi) p = 1', ['p = 1']],
     ['ordinary text', 'Python, scikit-learn: AUC 0.675 (paper) and other matches', []],
   ])('%s', (_, text, expected) => {
     expect(joints(text)).toEqual(expected);

@@ -20,7 +20,8 @@ const JOINTS = [
   '(?<![\\p{L}\\p{N}-])[\\p{L}\\p{N}]{1,4}(?:-[\\p{L}\\p{N}]{1,4})*-[\\p{L}\\p{N}]', // a short first half: "t-검정", "out-of-fold"
   '-(?:[가-힣]|[\\p{L}\\p{N}]{1,3}(?![\\p{L}\\p{N}]))', // a short second half, a hyphen before Korean: "follow-up", "COVID-19", "모델-기반"
 ];
-const JOINT = new RegExp(`(${JOINTS.join('|')})`, 'u');
+/** A web address may turn anywhere, so none of its parts is a joint. */
+const JOINT = new RegExp(`((?<!://\\S*)(?:${JOINTS.join('|')}))`, 'u');
 
 /** The text cut at its joints: every second piece is one. */
 export function atJoints(text: string): string[] {
