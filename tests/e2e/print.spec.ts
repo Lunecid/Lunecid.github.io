@@ -130,6 +130,20 @@ test.describe('print (P-12)', () => {
     }
   });
 
+  test('a project card keeps its sticker inside its own top edge, above the figure (a raised one splits over two pages)', async ({ page }) => {
+    await page.setViewportSize({ width: 718, height: 900 }); // A4 less its margins
+    await open(page, '/en/game/projects/');
+    await page.emulateMedia({ media: 'print' });
+    const rows = await page.locator('.cart:has(.cart__sticker)').evaluateAll((carts) =>
+      carts.map((cart) => {
+        const [card, sticker, figure] = [cart, cart.querySelector('.cart__sticker')!, cart.querySelector('.cart__label > :first-child')!].map((el) => el.getBoundingClientRect());
+        return { inside: sticker!.top >= card!.top - 0.5, clear: sticker!.bottom <= figure!.top };
+      }),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row).toEqual({ inside: true, clear: true });
+  });
+
   test('G-024 / G-028: print hides the controls, the menu, the image viewer and the secret achievements', async ({ page }) => {
     await open(page, '/game/player-log/');
     const secret = page.locator('[data-secret]');

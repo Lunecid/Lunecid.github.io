@@ -63,8 +63,9 @@ test.describe('GP-7: media tilt', () => {
     await settle(page);
     await page.keyboard.press('Tab');
     const cart = page.locator('.cart:not(.cart--static)').filter({ has: page.locator('.cart__img') }).first();
-    await cart.locator('.cart__link').evaluate((el) => (el as HTMLElement).focus());
     const img = cart.locator('.cart__img');
+    expect(await img.evaluate((el) => getComputedStyle(el).outlineColor), 'no line around a project picture at rest').toBe('rgba(0, 0, 0, 0)');
+    await cart.locator('.cart__link').evaluate((el) => (el as HTMLElement).focus());
     const t = await settled(img);
     expect(Math.abs(angleOf(t) - (await expectedAngle(img)))).toBeLessThanOrEqual(0.05);
     expect(await img.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(CYAN);

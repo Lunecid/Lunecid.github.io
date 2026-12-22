@@ -117,8 +117,8 @@ test.describe('P1-7: case-study figures in one reading column, after the paragra
 });
 
 test.describe('P1-6 / P2-23: cartridge labels and stickers', () => {
-  for (const [route, width] of [['/game/projects/', 375], ['/game/projects/', 1440], ['/en/game/projects/', 375], ['/en/game/projects/', 1440], ['/en/game/', 768]] as const) {
-    test(`${route} ${width}px: every label has a real figure or a filled plate; stickers stay on the band, inside the card`, async ({ page }) => {
+  for (const [route, width] of [['/game/', 320], ['/game/projects/', 375], ['/game/projects/', 1440], ['/en/game/', 320], ['/en/game/projects/', 375], ['/en/game/projects/', 1440], ['/en/game/', 768], ['/en/game/', 1068]] as const) {
+    test(`${route} ${width}px: every label has a real figure or a filled plate; a sticker sits half outside the card's corner, off the figure and the title`, async ({ page }) => {
       await openAt(page, route, width);
       for (const label of await page.locator('.cart__label').all()) {
         const hasImg = (await label.locator('img.cart__img').count()) > 0;
@@ -128,21 +128,16 @@ test.describe('P1-6 / P2-23: cartridge labels and stickers', () => {
       for (const cart of await page.locator('.cart').all()) {
         const sticker = cart.locator('.cart__sticker');
         if ((await sticker.count()) === 0) continue;
-        // Named change (GP-7): on the game palette the 28px sticker band sits on the image's <picture> (so the media
-        // frame is the image alone and can lean); the chart label keeps it on itself.
-        const [s, c, img] = await Promise.all([box(sticker), box(cart), cart.locator('img.cart__img, .cart__chart').first().evaluate((el) => {
-          const band = el.matches('img') && el.parentElement?.tagName === 'PICTURE' ? el.parentElement : el;
-          const r = band.getBoundingClientRect();
-          return { top: r.top + window.scrollY, pad: parseFloat(getComputedStyle(band).paddingTop) };
-        })]);
-        // P2-23: the English award words stay inside the card (ORAL and the Korean stickers keep the mockup's 4px overhang)
-        if (route.startsWith('/en/') && (await sticker.getAttribute('class'))?.includes('--award')) {
-          expect(s.x + s.width, 'the English award sticker stays inside the card').toBeLessThanOrEqual(c.x + c.width + 1);
-          expect(await sticker.evaluate((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().height > 30), 'two lines').toBe(true);
-        }
-        expect(img.pad).toBeGreaterThanOrEqual(28);
-        // the sticker's (rotated) box ends within the band above the figure, give or take its tilt
-        expect(s.y + s.height).toBeLessThanOrEqual(img.top + img.pad + 6);
+        const words = await sticker.textContent();
+        const [s, c, figure, title] = await Promise.all([box(sticker), box(cart), box(cart.locator('.cart__label > :first-child')), box(cart.locator('.cart__title'))]);
+        // the rotated box: over the card's top edge and past its right one, but never past the screen's
+        expect(s.y, `${words}: starts above the card`).toBeLessThan(c.y);
+        expect(s.y + s.height, `${words}: ends inside the card`).toBeGreaterThan(c.y);
+        expect(s.x + s.width, `${words}: past the card's right edge`).toBeGreaterThan(c.x + c.width);
+        expect(s.x + s.width, `${words}: inside the screen`).toBeLessThanOrEqual(width);
+        // P1-6, P2-23: no part of it on the figure, nor on the title under it
+        expect(s.y + s.height, `${words}: above the figure`).toBeLessThanOrEqual(figure.y);
+        expect(figure.y + figure.height).toBeLessThanOrEqual(title.y);
       }
     });
   }

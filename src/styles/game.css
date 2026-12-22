@@ -177,15 +177,11 @@
    media frame moves, never text: cartridge thumbnails (odd cards −, even +; the wide card less), the home research
    chart and the research-interest figures. Hover only for a fine pointer; keyboard focus gets the same lean; reduced
    motion (either path) keeps only the static frame highlight; touch never tilts. In-article figures, evidence
-   thumbnails, the ID photo and character art never move. Each frame has room inside its card, so nothing shifts. */
-:root[data-variant="game"] .cart__label > picture { padding: 8px 8px 12px; }
-/* the sticker band moves from the image onto the <picture>, so the frame is the image alone */
-:root[data-variant="game"] .cart__label > picture:has(.cart__img--stickered) { padding-top: 28px; }
-:root[data-variant="game"] .cart__label .cart__img--stickered { padding-top: 0; }
-:root[data-variant="game"] .cart__label .cart__img--contain.cart__img--stickered { padding: 6px 8px; }
+   thumbnails, the ID photo and character art never move. Each frame has room around it, so nothing shifts. A project
+   picture has no line around it at rest: the keyline comes with the lean. */
 :root[data-variant="game"] :is(.cart__label .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
   --tilt-lift: -3px; --tilt-scale: 1.02; --tilt-dir: 1;
-  outline: 1px solid var(--gp-frame); outline-offset: 0;
+  outline: 1px solid transparent; outline-offset: 0;
   transform-origin: 50% 50%;
   transition: transform var(--dur-panel-out) var(--ease-out);
 }

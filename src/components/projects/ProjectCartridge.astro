@@ -5,10 +5,10 @@
 // one-line summary is shown on the card instead.
 // Label (P1-6): the project's real figure (for the CoG card the paper's Fig. 1, a contained cover —
 // owner decision 2026-10-05: Fig. 1 is the cover (reverses F-045); the `chart` branch with AucLabel is no longer
-// used by any view and stays for its tests); a chart with text is drawn whole on a white plate (coverFit 'contain',
+// used by any view and stays for its tests); a chart with text is drawn whole on a plate (coverFit 'contain',
 // never cut mid-line); a project without a real figure gets a designed HUD plate built from its own metadata (ID,
-// period, first tag, scanlines) and never a made-up chart. A sticker never covers the figure: a contained figure
-// leaves the plate's top band for it, and English award words wrap to two lines within 9em (P2-23).
+// period, first tag, scanlines) and never a made-up chart. A sticker never covers the figure: it sits half outside the
+// card's top right corner, above the label (P2-23).
 // Also owns the global .cart-grid layout used on the home page and on /projects/.
 import { Picture } from 'astro:assets';
 import AucLabel from '../research/AucLabel.astro';
@@ -41,15 +41,15 @@ const sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal;
   {/* F-008: lift moves .cart__body only; .cart and .cart__link::after stay still so the hit box does not bounce. */}
   <div class="cart__body">
     <div class="cart__shell" aria-hidden="true"></div>
-    <div class:list={['cart__label', { 'cart__label--text': !cover && !chart }]}>
+    <div class="cart__label">
       {
         chart ? (
-          <div class:list={['cart__chart', { 'cart__chart--stickered': !!sticker }]}>
+          <div class="cart__chart">
             <AucLabel lang={chart.lang} />
           </div>
         ) : cover ? (
           <Picture
-            class:list={['cart__img', { 'cart__img--contain': coverFit === 'contain', 'cart__img--stickered': !!sticker }]}
+            class:list={['cart__img', { 'cart__img--contain': coverFit === 'contain' }]}
             src={cover}
             alt=""
             formats={CARD_FORMATS}
@@ -129,7 +129,7 @@ const sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal;
   /* Final fix 2 round 2 item 2: the label is a subgrid of the card's four rows (figure, title, meta, summary + tags),
      which are rows of the whole .cart-grid (below): in a row of cards every title, meta line and tag line starts at the
      same height and every card ends at the same height. */
-  .cart__label { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; row-gap: 0; padding-bottom: 12px; border-radius: 6px; background: var(--hud-panel); overflow: hidden; }
+  .cart__label { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; row-gap: 0; padding: 8px 8px 14px; border-radius: 6px; background: var(--hud-panel); }
   .cart__label > :global(:first-child) { grid-row: 1; min-width: 0; }
   .cart__title { grid-row: 2; }
   .cart__meta { grid-row: 3; }
@@ -138,17 +138,11 @@ const sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal;
      summaries of its row. */
   .cart__foot { grid-row: 4; min-width: 0; display: flex; flex-direction: column; }
   .cart--static .cart__foot > .cart__tags { margin-top: auto; }
-  .cart__label :global(.cart__img) { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: cover; background: var(--read-card); }
-  /* the CoG card's label (fix round 1): the paper's AUC result on a white plate, 16:9 on phones, a short strip from 734px;
-     with a sticker the chart starts under the same 28px band as a stickered figure */
+  .cart__label :global(.cart__img) { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: cover; border-radius: 3px; background: var(--read-card); }
+  /* the CoG card's label (fix round 1): the paper's AUC result on a white plate, 16:9 on phones, a short strip from 734px */
   .cart__chart { width: 100%; aspect-ratio: 16 / 9; padding: 6px 4px; background: var(--read-card); }
-  .cart__chart--stickered { padding-top: 28px; }
-  /* a chart with text, whole on a white plate */
-  .cart__label :global(.cart__img--contain) { object-fit: contain; padding: 6px 8px; }
-  /* with a sticker the figure starts under a top band the sticker sits on, so it never covers the figure (P1-6, P2-23):
-     the label's dark panel over a photo or map, the white plate over a contained chart */
-  .cart__label :global(.cart__img--stickered) { padding-top: 28px; background: var(--hud-panel); }
-  .cart__label :global(.cart__img--contain.cart__img--stickered) { background: var(--read-card); }
+  /* a chart with text, whole on its plate */
+  .cart__label :global(.cart__img--contain) { object-fit: contain; }
   /* HUD plate for a project without a real figure: its ID, period and first tag over scanlines (no chart) */
   .cart__plate {
     /* no figure, so no 16:9 box to fill: a compact plate (DIAGNOSIS P1-6: three empty 16:9 boxes filled a phone screen) */
@@ -169,28 +163,27 @@ const sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal;
   .cart__plate-period:lang(en) { letter-spacing: .02em; }
   .cart__plate-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--hud-text); }
   .cart__plate-icon { flex: none; color: var(--accent); }
-  .cart__title { padding: 8px 10px 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--hud-text); }
-  .cart__label--text .cart__title { font-size: 18px; }
+  .cart__title { padding: 14px 8px 0; font-size: 1.25rem; font-weight: 800; line-height: 1.35; color: var(--hud-text); }
   .cart__link { color: inherit; text-decoration: none; }
   .cart__link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
   .cart__link:focus-visible { outline: none; }
   .cart__link:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 3px; }
   /* P2-24: captions below 1068px are ≥ 13px (var(--fs-label)); 12px stays only for the plate's own micro-labels. */
-  .cart__meta { padding: 3px 10px 0; font-size: var(--fs-label); line-height: 1.5; color: var(--hud-muted); }
-  .cart__summary { padding: 6px 10px 0; font-size: 13px; line-height: 1.55; color: var(--hud-text); }
-  /* P2-8: plain mono text with a middot separator, not a bordered box — a card's tags are not filter buttons. */
-  .cart__tags { display: flex; flex-wrap: wrap; row-gap: 4px; padding: 8px 10px 0; }
+  .cart__meta { padding: 3px 8px 0; font-size: var(--fs-label); line-height: 1.5; color: var(--hud-muted); }
+  .cart__summary { padding: 6px 8px 0; font-size: 13px; line-height: 1.55; color: var(--hud-text); }
+  /* P2-8: plain mono text with a middot separator, not a bordered box — a card's tags are not filter buttons.
+     A wrapped line ends with its separator's own 6px, so the right side only adds 2px. */
+  .cart__tags { display: flex; flex-wrap: wrap; row-gap: 4px; padding: 8px 2px 0 8px; }
   .cart__tags li { font: 600 var(--fs-label)/1.4 var(--font-mono); color: var(--hud-muted); }
   .cart__tags li:lang(ko) { font-family: var(--font-sans); letter-spacing: 0; }
   .cart__tag-sep { padding-inline: 6px; color: var(--hud-line-strong); }
+  /* half outside the card's corner; one line, so the longest award ("Top Excellence Award", 160px) still ends above the
+     picture, 30px down */
   .cart__sticker {
-    position: absolute; right: -4px; top: 18px; z-index: 2; pointer-events: none; transform: rotate(8deg);
-    padding: 3px 8px; font: 800 12px/1.3 var(--font-mono); background: var(--gold); color: var(--gold-ink);
+    position: absolute; right: -6px; top: -7px; z-index: 2; pointer-events: none; transform: rotate(8deg);
+    padding: 3px 8px; font: 800 12px/1.3 var(--font-mono); white-space: nowrap; background: var(--gold); color: var(--gold-ink);
   }
   .cart__sticker--award:lang(ko) { font-family: var(--font-sans); } /* 최우수상: Hangul in the sans face (P1-10) */
-  /* P2-23: the exact English award words ("Top Excellence Award") wrap to two lines within 9em instead of a 160px strip
-     that covered the figure and left the card */
-  .cart__sticker--award:lang(en) { box-sizing: content-box; max-width: 9em; white-space: normal; text-align: center; top: 6px; right: 6px; }
   /* The figure row is as tall as the tallest figure of the row of cards (a 16:9 figure at the card's width, or the wide
      card's chart); the other figures stretch to it (the <picture> fills its row, the img fills the <picture>). */
   .cart__label > :global(picture) { display: flex; flex-direction: column; }
@@ -203,8 +196,6 @@ const sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal;
     .cart--wide .cart__chart { min-height: 160px; }
     .cart__plate { min-height: 92px; padding: 12px 12px 10px 14px; }
     .cart__plate-id { font-size: 13px; }
-    .cart__title { font-size: 14px; }
-    .cart__label--text .cart__title { font-size: 16px; }
   }
   @media (hover: hover) {
     .cart:not(.cart--static):hover .cart__body,
@@ -229,6 +220,11 @@ const sizes = wide ? CARTRIDGE_SIZES.wide : CARTRIDGE_SIZES.normal;
   /* G-014 / N14: cartridge edge survives forced colours (shell fill is otherwise flattened). */
   @media (forced-colors: active) {
     .cart__shell { border: 1px solid CanvasText; }
+  }
+  /* On paper the sticker lies inside the card's top edge: raised, the first card of a page left half of it on the page
+     before. */
+  @media print {
+    .cart__sticker { top: 0; transform: none; }
   }
 </style>
 

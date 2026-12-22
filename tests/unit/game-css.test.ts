@@ -116,6 +116,17 @@ describe('achievements in the game palette (GP-4)', () => {
 describe('media tilt (GP-7)', () => {
   const tilt = () => rulesOf(css()).filter((r) => /cart__img|chart__scroll|interests__img/.test(r.selector) && !r.at.some((a) => /print|forced-colors/.test(a)));
 
+  it('a card picture has no frame at rest: its outline is transparent until hover, focus or forced colours; charts keep theirs', () => {
+    const rest = tilt().filter((r) => r.at.length === 0 && !/:hover|:focus/.test(r.selector));
+    const cards = rest.filter((r) => /cart__img/.test(r.selector) && /outline/.test([...r.decls.keys()].join()));
+    expect(cards.map((r) => r.decls.get('outline'))).toEqual(['1px solid transparent']);
+    const charts = rest.filter((r) => !/cart__img/.test(r.selector) && r.decls.has('outline-color'));
+    expect(charts.map((r) => r.decls.get('outline-color'))).toEqual(['var(--read-line-strong)']);
+    for (const part of ['.paper__fig .chart__scroll', '.interests__img', '.interests__fig--chart .chart__scroll']) expect(charts[0]!.selector).toContain(part);
+    // the label's own padding holds the picture (ProjectCartridge.astro): no band and no inset here
+    expect(rulesOf(css()).filter((r) => /cart__/.test(r.selector) && [...r.decls.keys()].some((k) => k.startsWith('padding')))).toEqual([]);
+  });
+
   it('GP-7: tilt transitions use --dur-tilt-in/--dur-panel-out and --ease-out; will-change only in hover/focus states', () => {
     const rules = tilt();
     const base = rules.find((r) => r.decls.get('transition'));

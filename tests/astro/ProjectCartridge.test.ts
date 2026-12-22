@@ -64,7 +64,6 @@ describe('ProjectCartridge.astro', () => {
     const html = await renderAstro(ProjectCartridge, {
       props: { ...base, plate: { id: 'KBO-ATTENDANCE', period: '2025.03 – 2025.06', tag: '통계' } },
     });
-    expect(html).toMatch(/class="cart__label cart__label--text"/);
     expect(html).not.toMatch(/<img\b/);
     expect(html).toMatch(/<div[^>]*class="cart__plate"[^>]*aria-hidden="true"/);
     expect(html).toMatch(/<span class="cart__plate-id" lang="en"[^>]*>KBO-ATTENDANCE<\/span>/);
@@ -77,24 +76,43 @@ describe('ProjectCartridge.astro', () => {
     expect(svgs[0]!.match(/<circle\b/g)).toHaveLength(1);
   });
 
-  it('P1-6: a chart cover is drawn whole on a white plate; a stickered figure starts under the sticker band', async () => {
+  it('P1-6: a chart cover is drawn whole, at the full width of the label; a sticker takes no band from the figure', async () => {
     const contained = await renderAstro(ProjectCartridge, { props: { ...base, cover, coverFit: 'contain', sticker: { text: 'ORAL', sr: '구두 발표', kind: 'oral' } } });
-    expect(contained).toMatch(/<img[^>]*class="cart__img cart__img--contain cart__img--stickered"/);
+    expect(contained).toMatch(/<img[^>]*class="cart__img cart__img--contain"/);
     const plain = await renderAstro(ProjectCartridge, { props: { ...base, cover } });
     expect(plain).toMatch(/<img[^>]*class="cart__img"/);
     const src = readSource('src/components/projects/ProjectCartridge.astro');
-    expect(src).toMatch(/\.cart__img--contain\) \{ object-fit: contain;/);
-    expect(src).toMatch(/\.cart__img--stickered\) \{ padding-top: 28px;/);
+    expect(src).toMatch(/\.cart__img--contain\) \{ object-fit: contain; \}/);
+    expect(src).not.toContain('--stickered');
   });
 
-  it('P2-23: English award words wrap to two lines within 9em and stay inside the card', () => {
+  it('the label: 8px around the picture, the text 8px in from its edge, one title size on every card; nothing clips the leaning picture', () => {
     const src = readSource('src/components/projects/ProjectCartridge.astro');
-    expect(src).toMatch(/\.cart__sticker--award:lang\(en\) \{[^}]*max-width: 9em; white-space: normal;[^}]*right: 6px;/);
+    const rule = (selector: string): string[] => [...src.matchAll(new RegExp(`\\n *${selector.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`, 'g'))].map((m) => m[1]!);
+    const [label] = rule('.cart__label');
+    expect(label).toMatch(/padding: 8px 8px 14px;/);
+    expect(label).not.toMatch(/overflow/); // the picture leans on hover (game.css MEDIA TILT)
+    expect(rule('.cart__label :global(.cart__img)').join()).toMatch(/border-radius: 3px;/);
+    expect(rule('.cart__title').filter((body) => /font|padding/.test(body))).toEqual([' padding: 14px 8px 0; font-size: 1.25rem; font-weight: 800; line-height: 1.35; color: var(--hud-text); ']);
+    for (const part of ['.cart__meta', '.cart__summary']) expect(rule(part).join(), part).toMatch(/padding: \d+px 8px 0;/);
+    // a wrapped tag line ends with its separator's own 6px, so 2px more make the same 8px on the right
+    expect(rule('.cart__tags').join()).toMatch(/padding: 8px 2px 0 8px;/);
+    expect(rule('.cart__tag-sep').join()).toMatch(/padding-inline: 6px;/);
+  });
+
+  it('P2-23: the sticker sits half outside the card\'s top right corner, on one line in both languages', () => {
+    const src = readSource('src/components/projects/ProjectCartridge.astro');
+    const sticker = /\.cart__sticker \{([^}]*)\}/.exec(src)?.[1] ?? '';
+    expect(sticker).toMatch(/right: -6px; top: -7px;/);
+    expect(sticker).toMatch(/white-space: nowrap;/); // two lines of "Top Excellence Award" would reach into the picture
+    expect(src).not.toMatch(/\.cart__sticker--award:lang\(en\)/);
+    // on paper a raised sticker of the first card on a page would print half on the page before
+    expect(src).toMatch(/@media print \{\s*\.cart__sticker \{ top: 0; transform: none; \}\s*\}/);
   });
 
   it('a cover renders a decorative sized image', async () => {
     const html = await renderAstro(ProjectCartridge, { props: { ...base, cover } });
-    expect(html).not.toContain('cart__label--text');
+    expect(html).not.toContain('cart__plate');
     // Astro serializes alt="" as a bare `alt` attribute (same meaning: decorative image)
     expect(html).toMatch(/<img[^>]*\salt(?:="")?[\s>]/);
     expect(html).not.toMatch(/<img[^>]*\salt="[^"]+"/);

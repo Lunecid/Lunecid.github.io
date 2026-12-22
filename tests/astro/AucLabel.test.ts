@@ -43,10 +43,10 @@ describe('AucLabel.astro', () => {
     const html = await renderAstro(ProjectCartridge, {
       props: { href: '/game/research/cog-2026-engagement/', title: 'CoG', meta: 'm', tagKeys: [], tags: [], wide: true, chart: { kind: 'auc-overall', lang: 'ko' }, sticker: { text: 'ORAL', sr: '구두 발표', kind: 'oral' } },
     });
-    expect(html).toMatch(/<div class="cart__chart cart__chart--stickered"/);
+    expect(html).toMatch(/<div class="cart__chart"/);
     expect(html).toContain('auc-label');
     expect(html).not.toMatch(/<img\b/);
-    expect(html).not.toContain('cart__label--text');
+    expect(html).not.toContain('cart__plate');
   });
 
   it('tone editorial (P2-5): the root gains auc-label--editorial; the default root is unchanged', async () => {

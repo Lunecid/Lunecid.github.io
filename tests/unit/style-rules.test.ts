@@ -259,7 +259,7 @@ function pxFontSizes(file: string, text: string): string[] {
   return out.sort();
 }
 
-const PX_FONT_BASELINE_MAX = 70; // owner 2026-11-28: 74 -> 71, the hero job-fit link and the job-fit table are gone; owner 2026-12-10: 71 -> 70, the education rows' 16px degree became the lineup's --fs-small
+const PX_FONT_BASELINE_MAX = 66; // 70 -> 66: the game cards' titles share one rem size (1.25rem); owner 2026-11-28: 74 -> 71, the hero job-fit link and the job-fit table are gone; owner 2026-12-10: 71 -> 70, the education rows' 16px degree became the lineup's --fs-small
 const PX_FONT_BASELINE: Record<string, string[]> = {
   'src/components/data/DataNav.astro': ['.data-nav__name | 20px'],
   'src/components/home/HelloProfile.astro': ['.hello__title | 32px', '.hello__title | 40px'],
@@ -273,7 +273,7 @@ const PX_FONT_BASELINE: Record<string, string[]> = {
   'src/components/player-log/MembershipCard.astro': ['.mcard__band | 12px', '.mcard__field dd | 15px', '.mcard__field dt | 13px', '.mcard__sticker | 12px', '.mcard__sticker | 13px', '.mcard__title small | 13px'],
   'src/components/player-log/SiteAchievementList.astro': ['.site-ach__desc | 15px', '.site-ach__hint | 14px', '.site-ach__note, .site-ach__nojs | 14px', '.site-ach__progress | 15px'],
   'src/components/projects/ProjectAudience.astro': ['.audience__text | 16px'],
-  'src/components/projects/ProjectCartridge.astro': ['.cart__label--text .cart__title | 16px', '.cart__label--text .cart__title | 18px', '.cart__plate-id | 13px', '.cart__plate-id | 16px', '.cart__plate-period | 13px', '.cart__plate-tag | 13px', '.cart__sticker | 12px', '.cart__summary | 13px', '.cart__title | 14px', '.cart__title | 16px'],
+  'src/components/projects/ProjectCartridge.astro': ['.cart__plate-id | 13px', '.cart__plate-id | 16px', '.cart__plate-period | 13px', '.cart__plate-tag | 13px', '.cart__sticker | 12px', '.cart__summary | 13px'],
   'src/components/records/CredentialList.astro': ['.creds__primary | 16px'],
   'src/components/records/ProjectSummaryList.astro': ['.psum__summary | 16px'],
   'src/components/records/RecordsHead.astro': ['.rhead__hello | 28px', '.rhead__hello | 34px', '.rhead__hello | 40px', '.rhead__hello | min(34px, 9svh)', '.rhead__hello | min(40px, 9svh)'],
