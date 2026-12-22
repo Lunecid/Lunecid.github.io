@@ -132,9 +132,19 @@ export function awardStickerText(name: string): string {
   return (cut === -1 ? name : name.slice(0, cut)).trim();
 }
 
+/**
+ * Where a game card holds a photo that its box crops, when the centre would cut words drawn into the photo: the home
+ * card's box is taller than wide (it loses the sides), every other card's is 16:9 (it loses top and bottom).
+ */
+const GAME_COVER_POSITION: Readonly<Record<string, string>> = {
+  // home: "parking 0.89" at the left edge is left out, both "stand" labels stay in; 16:9: all three are whole
+  'kickick-park': '100% 35%',
+};
+
 export function toCartridge(entry: ProjectEntry, ctx: HrefContext, opts: { headingLevel?: 2 | 3 } = {}): CartridgeProps {
   const lang = ctx.lang;
   const { data } = entry;
+  const coverPosition = ctx.variant === 'game' ? GAME_COVER_POSITION[projectSlug(entry)] : undefined;
   return {
     ...(hasProjectPage(data) ? { href: pageHref(projectBase(projectSlug(entry)), ctx) } : { summary: data.summary }),
     title: data.title,
@@ -142,7 +152,7 @@ export function toCartridge(entry: ProjectEntry, ctx: HrefContext, opts: { headi
     tagKeys: data.tags.map((label) => tagKey(label)),
     tags: [...data.tags],
     ...(data.cover
-      ? { cover: data.cover.src, ...(data.cover.fit === 'contain' ? { coverFit: 'contain' as const } : {}) }
+      ? { cover: data.cover.src, ...(data.cover.fit === 'contain' ? { coverFit: 'contain' as const } : {}), ...(coverPosition ? { coverPosition } : {}) }
       : { plate: { id: projectSlug(entry).toUpperCase(), period: formatPeriod(data.period.start, data.period.end, lang), ...(data.tags[0] ? { tag: data.tags[0] } : {}) } }),
     ...(data.award ? { sticker: { text: awardStickerText(data.award.name), kind: 'award' as const } } : {}),
     credit: creditLine({ years: yearSpan(data.period.start, data.period.end), org: data.org, ...(data.award ? { award: awardStickerText(data.award.name) } : {}) }),

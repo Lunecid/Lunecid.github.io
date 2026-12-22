@@ -56,4 +56,11 @@ const photoSizes = ({ cover, coverFit, wide }: CartridgeProps) => (cover && cove
 
 <style>
   .cart-sec__more { margin-top: 28px; }
+  /* From 1600px the scooter card's box is wide enough to bring back the end of the photo's "parking 0.89" label, which
+     projects.ts leaves out: the photo is drawn without its left 29%, 3% closer. A browser without object-view-box
+     (Firefox, Safari) shows the label's last 7px. */
+  @media (min-width: 1600px) {
+    .cart-grid :global(.cart__img[src*="parking-stand-detection"]) { object-view-box: inset(0 0 0 29%); }
+  }
+  .featured__more { margin-top: 16px; }
 </style>
