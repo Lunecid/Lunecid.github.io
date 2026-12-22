@@ -8,8 +8,8 @@
 //           prefix, instance PostScript names); the copyright (0), license (13) and license URL (14) records stay.
 //   mono    JetBrains Mono, the fontsource latin file unmodified (only copied under a content hash).
 //   serifKo Noto Serif KR (fontsource ships it in ~120 unicode-range slices) → the Hangul inside the paper sheet
-//           of the pages that load it (the Korean paper page). The needed slices are subset and merged into one
-//           file. OFL 1.1 without a Reserved Font Name (fontsource LICENSE: "Google Inc."; name ID 0: Adobe).
+//           of the page that loads it (a Korean paper page), a file for each. The needed slices are subset and merged.
+//           OFL 1.1 without a Reserved Font Name (fontsource LICENSE: "Google Inc."; name ID 0: Adobe).
 //   museum  Gowun Batang Bold (fontsource, ~120 slices as Noto Serif KR) → "SB Museum": the characters of the headings
 //           and [data-serif] elements of the pages that declare it (glyphs.mjs museumText), Latin included, one shared
 //           file. OFL 1.1 without a Reserved Font Name (its LICENSE and name ID 0 name none).
@@ -406,21 +406,15 @@ export async function buildFonts(distDir, { warn = (message) => console.warn(mes
     replace.set(FONT_URL.mono, write('mono', 'jetbrains-mono', mono, 0));
   }
 
-  // ── Korean serif ──
-  const serifPages = pages.filter((p) => p.html.includes(FONT_URL.serifKo));
-  if (serifPages.length > 0) {
-    const serif = await step('collecting the Hangul of the paper sheets', () => paperHangul(serifPages.map((p) => p.file)));
-    const { data, missing } = await step(`building the Noto Serif KR subset (${serif.size} characters)`, () => subsetSerifKo(setText(serif)));
-    if (missing.length > 0) {
-      warnLacking('Noto Serif KR', new Set(missing), serifPages.map((p) => ({ label: p.route, text: htmlText(paperSheetHtml(p.html)) })));
-    }
-    if (data) {
-      replace.set(FONT_URL.serifKo, write('serifKo', 'sb-serif-kr', data, serif.size - missing.length));
-    } else {
-      // Nothing to subset: drop the rule, the stack after "SB Serif KR" draws the text.
-      replace.set(fontFaceRule('serifKo'), '');
-      warn(`font-subsets: no Noto Serif KR subset was built (none of the paper's Hangul is in the font); ${serifPages.map((p) => p.route).join(', ')} fall back to the system serif`);
-    }
+  // ── Korean serif: each paper page's own file (one for all four was 93 KB, a page's own is about 55) ──
+  /** @type {Map<string, string | null>} route → its file; null when there is nothing to subset */
+  const ownSerif = new Map();
+  for (const page of pages.filter((p) => p.html.includes(FONT_URL.serifKo))) {
+    const serif = await step('collecting the Hangul of the paper sheet', () => paperHangul([page.file]));
+    const { data, missing } = await step(`building the Noto Serif KR subset of ${page.route} (${serif.size} characters)`, () => subsetSerifKo(setText(serif)));
+    if (missing.length > 0) warnLacking('Noto Serif KR', new Set(missing), [{ label: page.route, text: htmlText(paperSheetHtml(page.html)) }]);
+    ownSerif.set(page.route, data && write('serifKo', 'sb-serif-kr', data, serif.size - missing.length, 1));
+    if (!data) warn(`font-subsets: no Noto Serif KR subset was built (none of the paper's Hangul is in the font); ${page.route} falls back to the system serif`);
   }
 
   // ── the museum face: one subset of the headings of every page that declares it ──
@@ -466,6 +460,9 @@ export async function buildFonts(distDir, { warn = (message) => console.warn(mes
     await step(`rewriting ${page.route}`, () => {
       let html = page.html;
       for (const [from, to] of replace) html = html.split(from).join(to);
+      // without a file the rule goes: the stack after "SB Serif KR" draws the text
+      const serif = ownSerif.get(page.route);
+      if (serif !== undefined) html = serif ? html.split(FONT_URL.serifKo).join(serif) : html.split(fontFaceRule('serifKo')).join('');
       const own = ownHangul.get(page.route);
       html = html.split(fontFaceRule('sans')).join(koRule + (own ? fontFaceRule('sans', own.url, own.range) : '') + coreRule);
       const korean = /<html[^>]*\slang="ko"/.test(html);

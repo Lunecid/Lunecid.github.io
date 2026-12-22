@@ -3,7 +3,7 @@
 // out of it, and the label changes with it (src/scripts/hung-works.ts). The first work is part of the rendered room, so
 // it is there without the script and is the page's first picture; the others are laid over the frame's opening and are
 // fetched only when their turn comes. Paintings and photos are painted in strokes, charts in flat planes of colour.
-import { Image, Picture } from 'astro:assets';
+import { Image, Picture, getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import canvas from '../../assets/scene/works/canvas.webp';
 import room from '../../assets/scene/room.webp';
@@ -26,11 +26,13 @@ interface Props {
   copy: { choose: string; stop: string; go: string };
 }
 const { works, copy } = Astro.props;
+// The page's largest picture on a phone, in two sizes. WebP: AVIF turns the wall two steps yellower than the page beside it.
+const tall = await getImage({ src: roomTall, widths: [760, roomTall.width], format: 'webp', quality: 82 });
 ---
 <div class="set" data-hung>
   <div class="hang">
     <picture class="hang__pic">
-      <source media="(max-width: 59.99rem)" type="image/webp" srcset={roomTall.src} width={roomTall.width} height={roomTall.height} />
+      <source media="(max-width: 59.99rem)" type="image/webp" srcset={tall.srcSet.attribute} sizes="(min-width: 48rem) 52vw, 100vw" width={roomTall.width} height={roomTall.height} />
       <Image src={room} alt={works[0]!.alt} width={2400} format="webp" quality={88} loading="eager" fetchpriority="high" data-hung-room />
     </picture>
     <div class="opening">

@@ -86,7 +86,7 @@ const schools = educationSteps(resume, lang);
     <FirstRoom works={hung} copy={copy.hung} />
     <span class="room__edge" data-bar-end aria-hidden="true"></span>
     <div class="room__words">
-      <Image class="room__oil" src={oil} alt="DATA" width={766} format="webp" quality={90} loading="eager" />
+      <Image class="room__oil" src={oil} alt="DATA" widths={[420, 766]} sizes="(max-width: 59.99rem) 11rem, min(27vw, 33rem)" format="webp" quality={90} loading="eager" />
       <h1 id="home-name">{person.name[lang]}</h1>
       <p class="room__role" data-serif>{identity.headline}</p>
       <p class="room__line">{identity.tagline}</p>
