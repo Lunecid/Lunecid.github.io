@@ -35,7 +35,7 @@
 /* the narrow lane cells: a slimmer side padding so a long word ("presentation") is not split; 8 px keeps the text clear
    of the 6 px ragged edge (paint.css --ed-rag) */
 :root[data-variant="data"] .gd-c > .gd-paint { padding-inline: 8px; }
-:root[data-variant="data"] .gd-paint--s { padding: 6px 10px 7px; font-size: var(--fs-min); }
+:root[data-variant="data"] .gd-paint--s { flex: none; padding: 6px 10px 7px; font-size: var(--fs-min); white-space: nowrap; }
 
 /* level pips and team squares */
 :root[data-variant="data"] .gd-pips { display: inline-flex; gap: 2px; margin-right: 6px; vertical-align: middle; }
@@ -48,8 +48,8 @@
 /* ── lanes (from 1180 px) ──
    The lanes need the container at its full width (1180 px with its 56 px gutters: 1068 px of figure). Owner 2026-12-11
    (named change, was 1000 px): with the ACM SAC 2027 paper there are eight projects, so a column is
-   (1068 - 104) / (8 + 1.05) = 106.5 px; a result cell (4 px side padding) leaves its paint 82.5 px of text, which holds
-   the widest word a paint must not split ("presentation", 79.8 px at 13 px / 800). At 1000 px a column was 90 px and
+   (1068 - 104) / (8 + 1.05) = 106.5 px; a result cell (4 px side padding) leaves its paint 82.5 px of text, room for the
+   widest Korean line; English sets its type a step smaller up to 1600 px (below). At 1000 px a column was 90 px and
    the paints split their dates and names mid-word. The result cells write the short form (growth.ts GrowthAward.lane). */
 :root[data-variant="data"] .gd-lanes { display: none; }
 :root[data-variant="data"] .gd-chart { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
@@ -70,9 +70,18 @@
   :root[data-variant="data"] .gd-c > p + p { margin-top: 6px; }
   :root[data-variant="data"] .gd-c--head { padding-top: 14px; }
   :root[data-variant="data"] .gd-c--res { padding-inline: 4px; }
-  /* 14 px titles: a column's 90 px holds the longest title word ("Performance", 87 px at 14 px / 800; 93 px at 15) */
+  /* 14 px titles: a column holds the longest title word */
   :root[data-variant="data"] .gd-c--head .gd-hd__t { font-size: var(--fs-meta); }
   :root[data-variant="data"] .gd-span { position: relative; grid-column: 2 / -2; min-width: 0; border-bottom: 1px solid var(--ed-line); border-left: 1px solid var(--ed-line); }
+  /* English up to 1600 px: where glyph widths are rounded to whole pixels (Linux with full font hinting, the CI
+     browser), "Performance" needs 94 px at 14 px / 800 and "presentation" 88 px at 13, more than a column gives. A step
+     smaller and 2 px less side padding leave at least 3 px beside every word */
+  @media (max-width: 1599.98px) {
+    :root[data-variant="data"] .gd-c:not(.gd-c--res):lang(en) { padding-inline: 6px; }
+    :root[data-variant="data"] .gd-c--head .gd-hd__t:lang(en) { font-size: var(--fs-caption); }
+    :root[data-variant="data"] .gd-c > .gd-paint:lang(en) { padding-inline: 6px; font-size: var(--fs-min); font-weight: 700; }
+    :root[data-variant="data"] .gd-c > .gd-paint small:lang(en) { font-weight: 500; }
+  }
   :root[data-variant="data"] .gd-fut { grid-column: -2; grid-row: 1 / span 7; padding: 14px 10px; border-left: 1px solid var(--ed-line); border-bottom: 1px solid var(--ed-line); background: var(--ed-n-50); }
 }
 :root[data-variant="data"] .gd-hd__p { font-family: var(--font-ed-display); font-size: var(--fs-min); font-weight: 700; color: var(--ed-ink-2); font-variant-numeric: tabular-nums; }
