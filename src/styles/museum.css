@@ -67,7 +67,6 @@
 main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
 @media (hover: hover) { .go:hover, main a:not([class]):hover { text-decoration-thickness: 2px; } }
 .go:active, main a:not([class]):active { text-decoration-thickness: 2px; }
-:root:is([data-variant="data"], [data-variant="neutral"]) :focus-visible { outline: 3px solid var(--ed-focus); outline-offset: 3px; }
 
 /* ── tabs: the chosen one stands on a yellow bar, as the current page does in the header ── */
 .tabs { display: flex; flex-wrap: wrap; gap: 0 .25rem; }

@@ -1,8 +1,9 @@
 /* src/styles/game.css — what the game version's pages share: a neon street at night and the library in it.
    One external, content-hashed sheet that only BaseLayout links, so general and neutral pages never load it. Selectors are
    single classes, so a component's own scoped rule always wins over them. Colours come from the token sheets only.
-   Rules of the street: yellow is what you can press, cyan is data and achievements, a lit panel (.lit) is what you read;
-   edges are straight, nothing is cut, bracketed or numbered for decoration. Motion is transform and opacity only. */
+   Rules of the street: yellow is what you can press, cyan is data and achievements; text stands on dark glass (.board),
+   and only figures and charts are lit plates (.lit), like screens; edges are straight, nothing is cut, bracketed or
+   numbered for decoration. Motion is transform and opacity only. */
 @import './game-tokens.css';
 @import './prose.css';
 
@@ -50,9 +51,6 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 .lit a:not([class]) { background: linear-gradient(transparent 74%, var(--gp-y-strip) 74% 92%, transparent 92%); }
 @media (hover: hover) { .lit a:not([class]):hover { background: var(--accent); } }
 .lit a:not([class]):active { background: var(--accent); }
-/* focus: a white ring on the night, an ink ring on a lit panel (yellow would be 1.2:1 there) */
-:root[data-variant="game"] :focus-visible { outline: 3px solid var(--gp-t0); outline-offset: 3px; }
-:root[data-variant="game"] .lit :focus-visible { outline-color: var(--gp-w-ink); }
 
 /* ── tabs: which part of a list is shown. The chosen one is underlined; a box would look like a button to press ── */
 .tabs { display: flex; flex-wrap: wrap; gap: 0 .25rem; }

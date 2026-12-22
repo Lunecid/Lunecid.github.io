@@ -36,8 +36,10 @@ button { font: inherit; color: inherit; }
 a { color: inherit; }
 .tnum, time, .num { font-variant-numeric: tabular-nums; }
 
-/* Focus ring. The game sheet makes it white on the night and ink on a lit panel, the museum sheet blue. */
-:focus-visible { outline: 3px solid var(--page-focus); outline-offset: 3px; }
+/* Focus ring, in the colour of the ground it stands on: --page-focus is white on the night, ink on a lit plate, blue in
+   the museum. Its weight stands between two kinds of component rules: it wins over a component's hairline (some draw it
+   with an outline) and gives way to a component's own :focus-visible rule. */
+html:root :focus-visible { outline: 3px solid var(--page-focus); outline-offset: 3px; }
 
 /* Deep links AND keyboard focus land below the sticky bar (WCAG 2.2 2.4.11 Focus Not Obscured). scroll-margin on every element outside the nav applies both to anchor jumps and to the
    scrolling the browser does to bring a focused element into view (e.g. Shift+Tab to an element above the viewport).

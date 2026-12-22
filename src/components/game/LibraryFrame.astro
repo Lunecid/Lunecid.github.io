@@ -1,7 +1,7 @@
 ---
 // The library's frame: every work in a list on the left (papers, then projects), the picked one's page on the right, as a
 // game launcher shows what you own. Below 70rem the list is a strip of covers above the page; the script brings the
-// picked cover to its middle.
+// picked cover to its middle. On the library's own page the covers are the page, so the strip stays away there.
 import { Picture } from 'astro:assets';
 import type { Library } from '../../lib/library';
 import { fitWidths, sourceSize } from '../../lib/images';
@@ -15,7 +15,7 @@ const { library, current } = Astro.props;
 const { copy, works } = library;
 const groups = (['research', 'project'] as const).map((kind) => ({ kind, label: copy.tabs[kind], works: works.filter((work) => work.kind === kind) }));
 ---
-<div class="lib">
+<div class:list={["lib", { "lib--home": current === undefined }]}>
   <nav class="lib__list" aria-label={copy.shelf} data-library-list>
     {groups.map((group) => (
       <div class="lib__group">
@@ -70,8 +70,10 @@ const groups = (['research', 'project'] as const).map((kind) => ({ kind, label: 
   :root[data-variant] .lib__work[aria-current]:focus-visible { outline-color: var(--accent-ink); }
 
   @media (max-width: 69.99rem) {
+    .lib--home .lib__list { display: none; }
     /* a strip of covers, each group under its label */
-    .lib__list { display: flex; gap: 1.25rem; overflow-x: auto; padding: .85rem var(--gutter) 1rem; border-bottom: 1px solid var(--hud-divider); scrollbar-width: thin; scrollbar-color: var(--hud-line) transparent; }
+    .lib:not(.lib--home) .lib__list { display: flex; }
+    .lib__list { gap: 1.25rem; overflow-x: auto; padding: .85rem var(--gutter) 1rem; border-bottom: 1px solid var(--hud-divider); scrollbar-width: thin; scrollbar-color: var(--hud-line) transparent; }
     .lib__group { flex: none; }
     /* stays in sight while its group passes */
     .lib__k { position: sticky; left: 0; justify-content: flex-start; gap: .5rem; width: max-content; margin-bottom: .4rem; }

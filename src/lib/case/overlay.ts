@@ -307,7 +307,7 @@ class Sheet {
     if (reduced()) {
       viz.classList.remove('is-pre');
       this.runCounts(viz, true);
-      if (viz.dataset.viz === 'pipe') this.setStage(viz, 5, false);
+      if (viz.dataset.viz === 'pipe') this.setStage(viz, 5);
       return;
     }
     this.arm(viz);
@@ -317,6 +317,8 @@ class Sheet {
   }
 
   private observe(): void {
+    // printed while it was still opening: the charts are on paper in their last state, and nothing may empty them again
+    if (document.documentElement.classList.contains('cs-printing')) return;
     this.io?.disconnect();
     this.io = new IntersectionObserver((entries) => {
       for (const e of entries) {
@@ -444,7 +446,14 @@ class Sheet {
     this.io?.disconnect();
     this.reopened = $$<HTMLDetailsElement>('details', this.dialog).filter((d) => !d.open);
     for (const d of this.reopened) d.open = true;
-    for (const viz of this.vizzes) { this.draw(viz); viz.classList.remove('is-pre'); if (viz.dataset.viz === 'pipe') this.setStage(viz, 5, false); }
+    for (const viz of this.vizzes) {
+      // the pipeline stops at its last stage, with that stage's sentence
+      window.clearTimeout(this.timers.get(viz));
+      this.timers.delete(viz);
+      this.draw(viz);
+      viz.classList.remove('is-pre');
+      if (viz.dataset.viz === 'pipe') this.setStage(viz, 5);
+    }
     this.runCounts(this.dialog, true);
   }
 

@@ -193,6 +193,37 @@ test.describe('case overlay runtime', () => {
     expect(await page.locator('dialog.cs details[open]').count()).toBe(0);
   });
 
+  test('printed while the pipeline still plays: its last stage with that stage\'s sentence, and it stays there', async ({ page }) => {
+    await openSheet(page);
+    const pipe = page.locator('dialog.cs .cs-viz[data-viz="pipe"]');
+    await pipe.scrollIntoViewIfNeeded();
+    await expect(pipe).toHaveAttribute('data-stage', '2');
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+    const last = await pipe.locator('[data-say]').textContent();
+    await expect(pipe).toHaveAttribute('data-stage', '5');
+    await page.waitForTimeout(1500); // longer than one step of the pipeline
+    await expect(pipe).toHaveAttribute('data-stage', '5');
+    await pipe.locator('button[data-stage="5"]').evaluate((b: HTMLButtonElement) => b.click());
+    expect(last, 'the sentence of the last stage').toBe(await pipe.locator('[data-say]').textContent());
+  });
+
+  test('print keeps the colour of marks and chips with background graphics off, without the sheet\'s ground or a focus ring', async ({ page }) => {
+    await openSheet(page);
+    await page.keyboard.press('Tab');
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    const paper = await page.evaluate(() => {
+      const css = (sel: string) => getComputedStyle(document.querySelector(`dialog.cs ${sel}`)!);
+      return {
+        chip: css('.cs-badge--real').getPropertyValue('print-color-adjust') || css('.cs-badge--real').getPropertyValue('-webkit-print-color-adjust'),
+        dot: css('.cs-dot').getPropertyValue('print-color-adjust') || css('.cs-dot').getPropertyValue('-webkit-print-color-adjust'),
+        sheet: css('.cs__sheet').backgroundColor,
+        ring: getComputedStyle(document.activeElement!).outlineStyle,
+      };
+    });
+    expect(paper).toEqual({ chip: 'exact', dot: 'exact', sheet: 'rgba(0, 0, 0, 0)', ring: 'none' });
+  });
+
   test('BibTeX copy announces its result in a live region', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openSheet(page);

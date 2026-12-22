@@ -1,8 +1,8 @@
 /* src/styles/game-tokens.css — the night palette. tokens.css is inlined into every page's first flight, so the values only
    the game version needs sit here: game.css imports this sheet and only game pages load it (BaseLayout). The game
    block's :root[data-variant="game"] outranks tokens.css's :root, whatever their order in the document.
-   One street: the ground is the night, one step lighter is a surface, white is a lit panel you read, yellow is what you
-   can press, cyan is data and achievements, magenta is only ever light. */
+   One street: the ground is the night, one step lighter is a surface, white is a lit plate a figure stands on, yellow is
+   what you can press, cyan is data and achievements, magenta is only ever light. */
 :root {
   --gp-k0: #07080F;             /* the night: page ground */
   --gp-k1: #0C0E1B;             /* a surface on it */
@@ -26,7 +26,7 @@
   --gp-cy-light: #99F5FF;
   --gp-mg: #FF2E93;             /* light only: never text, never a control */
   --gp-ink: #0B0B0F;            /* text on yellow, cyan and lit panels */
-  /* a lit panel: white under a street lamp, for text that is read rather than scanned */
+  /* a lit plate: a white screen, for the figures and charts that were drawn on white */
   --gp-w-panel: #F6F8FC;
   --gp-w-card: #FFFFFF;
   --gp-w-ink: #0B0B0F;
@@ -60,7 +60,7 @@
   --dur-lamp: .3s;
 }
 :root[data-variant="game"] {
-  color-scheme: dark;
+  color-scheme: dark; --page-focus: var(--gp-t0);
   --hud-bg: var(--gp-k0); --hud-panel: var(--gp-k1); --hud-text: var(--gp-t1); --hud-strong: var(--gp-t0);
   --hud-muted: var(--gp-t2); --hud-label: var(--gp-t2); --hud-line: var(--gp-ln); --hud-line-strong: var(--gp-ln-strong);
   --hud-line-dash: var(--gp-ln-soft); --hud-divider: var(--gp-ln-soft); --hud-frame: var(--gp-ln-soft);
@@ -73,9 +73,9 @@
   --code-bg: var(--gp-k2); --code-block-bg: var(--gp-k1); --code-block-ink: var(--gp-t1);
   --num-ink: var(--gp-cy); --num-face: var(--font-mono); --num-size: var(--fs-h2); --bar-on: var(--gp-cy); --bar-off: var(--gp-cy-dim); --bar-ground: var(--gp-k3);
 }
-/* A lit panel re-points every name a child paints with, so any component reads on white without a rule of its own. */
+/* A lit plate re-points every name a child paints with, so any component reads on white without a rule of its own. */
 :root[data-variant="game"] .lit {
-  color-scheme: light;
+  color-scheme: light; --page-focus: var(--gp-w-ink); /* a yellow ring would be 1.2:1 here */
   --read-bg: var(--gp-w-panel); --read-card: var(--gp-w-card); --read-text: var(--gp-w-ink); --read-muted: var(--gp-w-ink-2);
   --read-label: var(--gp-w-ink-2); --read-line: var(--gp-w-line); --read-line-strong: var(--gp-w-line-strong);
   --hud-bg: var(--gp-w-panel); --hud-panel: var(--gp-w-card); --hud-text: var(--gp-w-ink); --hud-strong: var(--gp-w-ink);

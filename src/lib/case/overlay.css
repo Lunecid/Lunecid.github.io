@@ -20,7 +20,7 @@
   box-shadow: -24px 0 60px -20px var(--cs-shadow);
 }
 .cs.is-open .cs__sheet { transform: none; }
-.cs__sheet:focus { outline: none; }
+.cs[open]:focus-visible, .cs[open] .cs__sheet:focus-visible { outline: none; } /* the whole window or the whole sheet: a ring there says nothing */
 .cs__sheet :is(strong, b) { font-weight: 600; }
 .cs__head { position: relative; flex: none; padding: 16px var(--cs-pad-r) 0 var(--cs-pad-l); background: var(--cs-paper); border-bottom: 1px solid var(--cs-ln-soft); }
 .cs__head::before { content: ""; position: absolute; left: var(--cs-pad-l); top: 0; width: 96px; height: 4px; background: repeating-linear-gradient(135deg, var(--cs-y) 0 6px, var(--cs-paper) 6px 10px); }
@@ -39,7 +39,7 @@
 .cs__progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; }
 .cs__progress i { display: block; height: 100%; width: 100%; background: var(--cs-cy); transform-origin: 0 50%; transform: scaleX(0); }
 .cs__body { position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 var(--cs-pad-r) 0 var(--cs-pad-l); }
-.cs :focus-visible { outline: 2px solid var(--cs-y); outline-offset: 2px; }
+.cs[open] :focus-visible { outline: 2px solid var(--cs-y); outline-offset: 2px; }
 .cs .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* Provenance chips and bracket citations */
@@ -81,7 +81,7 @@
 .cs-ch { padding: 64px 0 72px; border-top: 1px solid var(--cs-ln); scroll-margin-top: 0; }
 .cs-ch--rows { display: block; }
 .cs-ch__title { grid-column: 1 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 28px; padding-bottom: 10px; border-bottom: 1px solid var(--cs-ln); font: 700 var(--cs-fs-22)/1.35 var(--cs-serif); color: var(--cs-t0); }
-.cs-ch__title:focus { outline: none; }
+.cs[open] .cs-ch__title:focus-visible { outline: none; }
 .cs-ch__no { font: 600 var(--cs-fs-26)/1 var(--cs-display); font-variant-numeric: lining-nums; color: var(--cs-cy); min-width: .8em; }
 .cs-ch__en { font: italic 400 var(--cs-fs-15)/1.4 var(--cs-serif); color: var(--cs-t2); }
 .cs-rail { align-self: start; position: sticky; top: 28px; min-width: 0; }
@@ -422,10 +422,14 @@
   html.cs-printing, html.cs-printing body { overflow: visible !important; height: auto !important; background: var(--cs-leaf); }
   .cs[open] { position: static; width: auto; height: auto; overflow: visible; }
   .cs__scrim, .cs__grab, .cs__close, .cs-steps, .cs__progress, .cs-viz__replay, .cs-play, .cs-next, .cs-copy, .cs-tip { display: none !important; }
-  .cs__sheet { position: static; width: auto; transform: none !important; clip-path: none; box-shadow: none; border: 0; display: block; }
+  /* the marks and chips are fills: they keep their colour on paper whatever the print dialog says, the sheet's ground does not */
+  .cs__sheet { position: static; width: auto; transform: none !important; clip-path: none; box-shadow: none; border: 0; display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cs__sheet, .cs__head { background: none; }
+  .cs[open] :focus-visible { outline: none; }
   .cs__body { overflow: visible; padding: 0; }
   .cs-rail { position: static; }
   .cs-viz, .cs-fig-img, .cs-tbl-wrap, .cs-dcard { break-inside: avoid; }
+  .cs-sub, .cs-lede, .cs-more h4 { break-after: avoid; }
   .cs-ch { break-before: page; padding-top: 0; }
   .cs a[href^="http"]::after { content: " (" attr(href) ")"; font: var(--cs-fs-12) var(--cs-code); word-break: break-all; }
 }
