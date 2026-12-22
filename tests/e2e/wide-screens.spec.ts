@@ -4,6 +4,7 @@ import { DOCUMENTS } from '../../src/config';
 import { t } from '../../src/i18n/utils';
 import { getVariant } from '../../src/variants';
 import { test, expect, box, dataPath, gamePath, openAt } from './helpers';
+import { ACCOUNTS_ORIGIN } from './ports';
 
 /** The page's column: 96rem with its gutters inside, 4.6vw or 4.25rem at most (tokens.css --container, --gutter). */
 async function columnOf(page: Page, width: number): Promise<{ left: number; right: number }> {
@@ -16,7 +17,8 @@ test.describe('a wide window widens one column that every band shares', () => {
   // the first and the last thing of each band, from the bar to the footer
   const BANDS = [
     { route: gamePath('/'), left: ['.hud-nav__brand', '#main-menu', '.feats', '.favs', '#patch-notes', '.site-footer__copy'], right: ['.hud-nav__tools', '.title__credit', '.pick__info', '.feats', '.favs', '#hello', '.site-footer__links'] },
-    { route: gamePath('/player-log/'), left: ['.hud-nav__brand', '.mcard', '.fg__list', '.site-ach__grid', '.site-footer__copy'], right: ['.hud-nav__tools', '.mcard', '.site-ach__grid', '.site-footer__links'] },
+    // the Status card alone, or with the board of the linked accounts at its right (the deployment, the fixture build)
+    ...[gamePath('/player-log/'), `${ACCOUNTS_ORIGIN}${gamePath('/player-log/')}`].map((route) => ({ route, left: ['.hud-nav__brand', '.mcard', '.fg__list', '.site-ach__grid', '.site-footer__copy'], right: ['.hud-nav__tools', '.acct-links, .memb:not(:has(.acct-links)) .mcard', '.site-ach__grid', '.site-footer__links'] })),
     { route: gamePath('/records/'), left: ['.hud-nav__brand', 'main h1', '#profile', '.site-footer__copy'], right: ['.hud-nav__tools', '#awards', '#documents', '.site-footer__links'] },
     { route: dataPath('/'), left: ['.data-nav__brand', '.room__words', '#featured-projects .line', '.study', '.doors', '.about__photo', '.data-footer__copy'], right: ['.data-nav__tools', '#featured-projects .line', '.study', '.doors', '#hello', '.data-footer__links'] },
     { route: dataPath('/projects/'), left: ['.data-nav__brand', '#project-grid', '.data-footer__copy'], right: ['.data-nav__tools', '#project-grid', '.data-footer__links'] },

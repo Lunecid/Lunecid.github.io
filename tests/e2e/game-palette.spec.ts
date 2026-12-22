@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import { test, expect, builtRoutes, horizontalOverflow, openAt, settle, textOffScreen } from './helpers';
 import { contrastAudit } from '../helpers/contrast-audit';
 import { areaShare } from '../helpers/area-share';
+import { ACCOUNTS_ORIGIN } from './ports';
 
 const ROUTES = builtRoutes({ variant: 'game' });
 const MAIN = ['/game/', '/game/records/', '/game/projects/', '/game/research/', '/game/player-log/', '/game/projects/school-zone-blindspots/'];
@@ -114,7 +115,8 @@ function colourMisuse(page: Page): Promise<{ looked: number; found: string[] }> 
     const found: string[] = [];
     let looked = 0;
     for (const el of document.querySelectorAll('body *')) {
-      if (el.closest('.sr-only') || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      // a linked account's tile wears its own game's look, not the site's
+      if (el.closest('.sr-only, .acct-tile') || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
       looked++;
       // the tubes, lines and glows are drawn with borders, shadows and gradients, many of them on ::before and ::after
       for (const part of [null, '::before', '::after']) {
@@ -260,7 +262,7 @@ test.describe('the game version’s colours', () => {
         expect(looked, where).toBeGreaterThan(50);
         wrong.push(...found.map((f) => `${where} ${f}`));
       };
-      for (const route of ROUTES) {
+      for (const route of [...ROUTES, `${ACCOUNTS_ORIGIN}/game/player-log/`]) {
         await page.goto(route, { waitUntil: 'networkidle' });
         await check(route);
       }

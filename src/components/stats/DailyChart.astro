@@ -99,5 +99,6 @@ const period = n > 0 ? `${formatDate(days[0]!.day, lang)} – ${formatDate(days[
   @media (forced-colors: active) { .daily rect { fill: CanvasText; } }
   :global(:root[data-motion="reduce"]) .daily__at > span { transition: none; }
   @media (prefers-reduced-motion: reduce) { .daily__at > span { transition: none; } }
-  @media print { .daily { height: 60mm; break-inside: avoid; } .daily__table:not([open]), .daily__table summary { display: none; } }
+  /* a day's note waits for a pointer: nothing for paper */
+  @media print { .daily { height: 60mm; break-inside: avoid; } .daily__at, .daily__table:not([open]), .daily__table summary { display: none; } }
 </style>

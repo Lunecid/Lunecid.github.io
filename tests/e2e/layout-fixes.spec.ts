@@ -1,6 +1,7 @@
 // Places where two parts of a page can meet, words can split or a rank can turn over when either side changes.
 import type { Page } from '@playwright/test';
 import { test, expect, box, dataPath, gamePath, openAt, type Box } from './helpers';
+import { ACCOUNTS_ORIGIN } from './ports';
 
 const LANGS = ['ko', 'en'] as const;
 const over = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -363,12 +364,13 @@ test.describe('one link name, one destination', () => {
 
 test.describe('the look the two versions agreed on', () => {
   test('edges are straight, and no heading wears brackets or a number', async ({ page }) => {
-    for (const route of [gamePath('/'), gamePath('/records/'), gamePath('/player-log/'), gamePath('/research/', 'en'), dataPath('/')]) {
+    for (const route of [gamePath('/'), gamePath('/records/'), gamePath('/player-log/'), gamePath('/research/', 'en'), dataPath('/'), `${ACCOUNTS_ORIGIN}/game/player-log/`]) {
       await openAt(page, route, 1440);
       const look = await page.locator('main').evaluate((main) => {
         const headings = [...main.querySelectorAll('h1, h2, h3')].map((el) => el.textContent!.trim());
         return {
-          round: [...main.querySelectorAll('*')].filter((el) => getComputedStyle(el).borderRadius.split(' ').some((r) => parseFloat(r) > 0)).map((el) => `${el.tagName.toLowerCase()}.${el.classList}`),
+          // a linked account's tile wears its own game's look
+          round: [...main.querySelectorAll('*')].filter((el) => !el.closest('.acct-tile') && getComputedStyle(el).borderRadius.split(' ').some((r) => parseFloat(r) > 0)).map((el) => `${el.tagName.toLowerCase()}.${el.classList}`),
           headings: headings.length,
           labelled: headings.filter((text) => /\[.*\]|■|^\d+\s*[./]/.test(text)),
         };
