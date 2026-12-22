@@ -5,7 +5,8 @@
 //     their size, so a pile of dots is read as at least that many)
 //   traced over it by eye: what the heat, the boundary lines and the ferry route cover (North Port, the Yeongdo channel,
 //     the Nakdong and West Nakdong rivers, Jodo)
-//   left out: roads, place names, boundaries. The place names are real text on the page (RiskMap.astro).
+//   left out: roads, boundaries, place names (they are real text on the page, RiskMap.astro), the sandbars and rocks of
+//     the estuary
 // No value is added or changed: a step says where the picture's colour sits in its scale, not a probability.
 //   node scripts/assets/risk-map.mjs
 import { writeFile } from 'node:fs/promises';
@@ -24,7 +25,7 @@ const CUTS = [0.13, 0.42, 0.62, 0.82, 0.93];
 const DOT = { radius: 3.1, size: 7.5, minArea: 6 };
 
 /** Open water in the picture, to flood the sea from. */
-const SEA_SEEDS = [[1500, 400], [900, 700], [260, 740], [660, 750], [730, 765], [412, 725], [700, 560], [640, 640], [590, 765], [545, 690], [940, 600]];
+const SEA_SEEDS = [[1500, 400], [900, 700], [70, 712], [10, 610], [260, 740], [660, 750], [730, 765], [412, 725], [700, 560], [640, 640], [590, 765], [545, 690], [940, 600]];
 /** Traced water: closed shapes, then river lines with their width. */
 const HARBOUR = [
   [[701, 524], [707, 535], [715, 543], [722, 550], [723, 558], [717, 566], [712, 574], [714, 580], [712, 586], [722, 592], [732, 597], [767, 597], [769, 584], [775, 584], [777, 606], [780, 621], [788, 631], [800, 634], [812, 660], [800, 700], [757, 692], [750, 672], [742, 655], [735, 643], [727, 634], [720, 622], [712, 612], [703, 606], [694, 603], [688, 606], [680, 612], [668, 615], [655, 615], [645, 610], [640, 606], [646, 600], [650, 592], [655, 584], [660, 574], [664, 566], [668, 562], [676, 562], [684, 554], [692, 545], [697, 535]],

@@ -48,3 +48,19 @@ test('a step stands where the picture has that part of its colour scale: teal an
     assert.ok(wrong / n < 0.05, `${name}: ${wrong} of ${n} drawn in another part of the scale`);
   }
 });
+
+test('open water in the picture is water on the map', async () => {
+  const [source, map] = await Promise.all([pixels(SOURCE), pixels(Buffer.from(committed))]);
+  const near = (i, [r, g, b]) => Math.hypot(source[i] - r, source[i + 1] - g, source[i + 2] - b) < 14;
+  let open = 0;
+  const land = [];
+  for (let y = 4; y < 780; y += 8)
+    for (let x = 4; x < W; x += 8) {
+      const around = [-4, 0, 4].flatMap((dy) => [-4, 0, 4].map((dx) => ((y + dy) * W + Math.min(W - 1, x + dx)) * 3));
+      if (!around.every((i) => near(i, [170, 211, 223]))) continue; // the picture's water blue
+      open++;
+      if (map[(y * W + x) * 3] > 235) land.push(`${x},${y}`);
+    }
+  assert.ok(open > 5000, `${open} places read`);
+  assert.deepEqual(land, []);
+});
