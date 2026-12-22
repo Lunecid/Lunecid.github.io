@@ -1,50 +1,21 @@
 // Raster site icons built from public/favicon.svg at build time (final fix 2 item 21), for what does not render SVG
 // icons: iOS "Add to Home Screen" (apple-touch-icon, which otherwise falls back to a page screenshot) and link-preview
 // crawlers and older browsers that probe /favicon.ico (a 404 page on GitHub Pages until now).
-// Server/build only: reads files, runs harfbuzz (subset-font) and resvg.
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+// The mark is the opening in one square: S on the night side, B on the museum side. Its letters are outlines (Pretendard
+// Black, Gowun Batang Bold), so it looks the same wherever it is drawn and needs no font here.
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
-import subsetFont from 'subset-font';
-
-const require = createRequire(import.meta.url);
-
-/** The vector mark, read from the file the pages link as the SVG icon (the build and the tests run in the repo root). */
-function faviconSvg(): string {
-  return readFileSync(join(process.cwd(), 'public', 'favicon.svg'), 'utf8');
-}
-
-let fontFile: Promise<string> | null = null;
-/**
- * The mark's "SB" is set in JetBrains Mono Bold. resvg reads fonts only from files, so the installed variable font is
- * pinned to weight 700 and cut to the two letters (a TrueType file in the OS temp folder, named by its content hash).
- * No system font is involved, so every machine and CI draws the same pixels.
- */
-function markFont(): Promise<string> {
-  fontFile ??= (async () => {
-    const source = readFileSync(require.resolve('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2'));
-    const ttf = await subsetFont(source, 'SB', { targetFormat: 'truetype', variationAxes: { wght: 700 } });
-    const path = join(tmpdir(), `sb-favicon-${createHash('sha256').update(ttf).digest('hex').slice(0, 16)}.ttf`);
-    if (!existsSync(path)) writeFileSync(path, ttf);
-    return path;
-  })();
-  return fontFile;
-}
 
 /**
  * The mark as a PNG of `size` px. `square: true` fills the whole square (the apple-touch-icon: iOS draws its own
  * rounded mask, and transparent corners would show as black); otherwise the SVG's own rounded corners stay transparent.
  */
-export async function faviconPng(size: number, { square = false }: { square?: boolean } = {}): Promise<Buffer> {
-  const svg = square ? faviconSvg().replace(/\srx="[^"]*"/, '') : faviconSvg();
-  const resvg = new Resvg(svg, {
-    fitTo: { mode: 'width', value: size },
-    font: { fontFiles: [await markFont()], loadSystemFonts: false, defaultFontFamily: 'JetBrains Mono' },
-  });
-  return resvg.render().asPng();
+export function faviconPng(size: number, { square = false }: { square?: boolean } = {}): Buffer {
+  // the file the pages link as the SVG icon; the build and the tests run in the repo root
+  const mark = readFileSync(join(process.cwd(), 'public', 'favicon.svg'), 'utf8');
+  const svg = square ? mark.replace(/\srx="[^"]*"/, '') : mark;
+  return new Resvg(svg, { fitTo: { mode: 'width', value: size }, font: { loadSystemFonts: false } }).render().asPng();
 }
 
 /** A .ico file holding the given PNGs (PNG-in-ICO, read by every browser since IE Vista-era), smallest first. */
