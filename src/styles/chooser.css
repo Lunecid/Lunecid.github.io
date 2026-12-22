@@ -163,6 +163,7 @@
 }
 /* ── print: the two ways as text, one under the other; nothing that lies over the pictures ── */
 @media print {
+  :root[data-page="chooser"] { color-scheme: light; } /* a dark scheme paints the sheet black when backgrounds print */
   :root[data-page="chooser"], :root[data-page="chooser"] body { background: none; }
   .fork { display: block; height: auto; background: none; }
   .road { padding-top: 1.5rem; background: none; }
