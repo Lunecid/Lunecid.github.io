@@ -440,6 +440,8 @@ class Sheet {
   private beforePrint(): void {
     if (!this.open) return;
     document.documentElement.classList.add('cs-printing');
+    // the print layout brings every chart into view at once: its entrance would empty it again
+    this.io?.disconnect();
     this.reopened = $$<HTMLDetailsElement>('details', this.dialog).filter((d) => !d.open);
     for (const d of this.reopened) d.open = true;
     for (const viz of this.vizzes) { this.draw(viz); viz.classList.remove('is-pre'); if (viz.dataset.viz === 'pipe') this.setStage(viz, 5, false); }

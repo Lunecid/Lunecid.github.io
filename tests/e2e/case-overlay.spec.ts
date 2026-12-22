@@ -166,15 +166,19 @@ test.describe('case overlay runtime', () => {
 
   test('print: only the sheet, every "details" open, charts and numbers final; closed again after printing', async ({ page }) => {
     await openSheet(page);
-    const emptied = await page.evaluate(() => new Promise<number>((resolve) => {
+    await page.evaluate(() => {
       const charts = new Set<Node>();
+      Object.assign(window, { __emptied: charts });
       const watch = new MutationObserver((changes) => { for (const { target } of changes) if ((target as Element).matches('.cs-viz.is-pre')) charts.add(target); });
       watch.observe(document.querySelector('dialog.cs')!, { subtree: true, attributes: true, attributeFilter: ['class'] });
       dispatchEvent(new Event('beforeprint'));
-      setTimeout(() => resolve(charts.size), 300);
-    }));
-    expect(emptied, 'charts emptied after the sheet was made ready for paper').toBe(0);
+    });
+    await page.waitForTimeout(300);
+    // the print layout has no scroll box: every chart is in view at once
     await page.emulateMedia({ media: 'print' });
+    await page.waitForTimeout(300);
+    const emptied = await page.evaluate(() => (window as unknown as { __emptied: Set<Node> }).__emptied.size);
+    expect(emptied, 'charts emptied after the sheet was made ready for paper').toBe(0);
     const printed = await page.evaluate(() => ({
       sheet: getComputedStyle(document.querySelector('dialog.cs')!).display,
       count: document.querySelector('[data-cover] [data-count]')!.textContent,
