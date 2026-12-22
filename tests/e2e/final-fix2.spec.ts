@@ -97,6 +97,49 @@ test.describe('the title screen of the game home', () => {
   }
 });
 
+// A browser's own bars take up to a third of a phone's screen, and the picture gives way first. Measured by laying the head out
+// of the source picture over the window, as large as it is drawn there, and finding the row where it fits.
+test('the head on the billboard stands under the bar and clear of the words, in low windows too', async ({ page }) => {
+  // where the head is in each picture, as shares of the picture's width: left edge, top, width, height down to the chin
+  const HEAD = { 'street-tall': [0.36, 0.175, 0.28, 0.15], street: [0.63, 0.088, 0.105, 0.095] } as const;
+  await open(page, gamePath('/'), 320);
+  const [street, bar] = [page.locator('.title__pic img'), page.locator('body > header')];
+  for (const [width, height] of [[320, 454], [375, 553], [393, 659], [393, 852], [600, 700], [768, 1024], [900, 600], [852, 340]] as const) {
+    const at = `${width}x${height}`;
+    const name = width < 768 ? 'street-tall' : 'street';
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => street.evaluate((img: HTMLImageElement) => img.complete && img.currentSrc), `${at}: its own picture`).toContain(`/${name}.`);
+    // the picture fills its box and is centred in it from side to side
+    const [boxed, drawn] = await street.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const { width: across, height: down } = img.getBoundingClientRect();
+      return [across, Math.max(across, (down * img.naturalWidth) / img.naturalHeight)];
+    }) as [number, number];
+    const [left, top, across, down] = HEAD[name].map((share) => Math.round(share * drawn)) as [number, number, number, number];
+    const head = await sharp(`src/assets/scene/${name}.webp`).resize({ width: Math.round(drawn) }).extract({ left, top, width: across, height: down }).removeAlpha().raw().toBuffer();
+    await restyle(page, '.title__in, .hud-nav, .title::before { visibility: hidden !important; }');
+    const { data: seen, info } = await pixels(await page.screenshot({ scale: 'css' }));
+    await restyle(page, '');
+    const from = left + Math.round((boxed - drawn) / 2);
+    const misfits = Array.from({ length: height - down }, (_, row) => {
+      let sum = 0;
+      for (let y = 0; y < down; y += 1) for (let x = 0; x < across * 3; x += 1) sum += Math.abs(seen[((row + y) * info.width + from) * 3 + x]! - head[y * across * 3 + x]!);
+      return sum / head.length;
+    });
+    const least = Math.min(...misfits);
+    const row = misfits.indexOf(least);
+    expect(least, `${at}: the head is in the window, of 255`).toBeLessThan(10);
+    expect(row, `${at}: under the bar`).toBeGreaterThanOrEqual((await box(bar)).height - 4);
+    const words = await page.locator('.title__role').evaluate((line) => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const { top: y, right } = range.getBoundingClientRect();
+      return { y, right };
+    });
+    expect(row + down <= words.y || from >= words.right, `${at}: above the first line, or beside it`).toBe(true);
+  }
+});
+
 test('the credits of the pictures turn between their parts, never inside one', async ({ page }) => {
   for (const [base, part] of [['/', '.title__credit span'], ['/player-log/', '.fg__credit-part']] as const) {
     for (const lang of LANGS) {

@@ -143,22 +143,29 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
     .title__credit { max-width: 20rem; }
   }
 
-  /* stacked: the picture on top, the words on the road under it */
+  /* stacked: the picture on top, the words on the road under it. In a low window the picture loses its foot, not its head:
+     the head on the billboard (--head: how far below the picture's upper edge it begins) stays right under the bar */
   @media (max-width: 59.99rem) {
-    .title { --p: min(62.5vw, 60svh); display: block; min-height: 0; overflow: visible; }
+    .title { --p: min(62.5vw, 60svh); --head: 8.6vw; display: block; min-height: 0; overflow: visible; }
     .title__pic { position: relative; inset: auto; display: block; height: var(--p); }
-    .title__pic :global(img) { object-position: 60% 30%; }
+    .title__pic :global(img) { object-position: 50% min(0px, max(100%, 4rem - var(--head))); }
     .title::before { inset: 0 0 auto; height: var(--p); background: linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 7rem, var(--gp-veil-0) 45%, var(--gp-k0)); }
     .title__in { max-width: none; margin: -5rem 0 0; padding: 0 var(--edge); }
     .title__menu { max-width: 36rem; }
     .title__credit { position: static; max-width: none; margin: 1rem var(--edge) 0; padding: 0; background: none; text-align: left; }
     .duo { grid-template-columns: minmax(0, 1fr); }
   }
-  /* the phone's own picture is taller than it is wide; its height gives way so the whole menu stays on the first screen */
+  /* the phone's own picture is taller than it is wide; its height gives way so the whole menu stays on the first screen.
+     The dark begins just above the words (--up: how far they reach into the picture), so the billboard's last line is lit */
   @media (max-width: 47.99rem) {
-    .title { --p: clamp(16rem, 100svh - 29.5rem, 27rem); }
-    .title__pic :global(img) { object-position: 50% 50%; }
-    .title__in { margin-top: calc((16rem - var(--p)) * .59); }
+    .title { --p: clamp(16rem, 100svh - 29.5rem, 27rem); --head: 17vw; --up: calc((var(--p) - 16rem) * .59); }
+    .title::before {
+      background:
+        linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 5.25rem),
+        linear-gradient(0deg, var(--gp-k0), var(--gp-veil-0) 3rem),
+        linear-gradient(0deg, var(--gp-veil-1) calc(var(--up) - 1rem), var(--gp-veil-0) calc(var(--up) + 3rem));
+    }
+    .title__in { margin-top: calc(var(--up) * -1); }
     .title__menu { margin-top: 1.25rem; }
   }
   @media print { .title { min-height: 0; } .title__pic, .title::before, .title__credit { display: none; } .title__in { margin: 0; padding: 0; } .duo { display: block; } }
