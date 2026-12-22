@@ -1,7 +1,7 @@
 /* FavoriteGames island: a game library on the street. The section around it (FavoriteStage.astro) is the positioned box
    and holds the street's light. A phone has the strip of games, the art with the row of characters at its foot, then the
-   words; from 48rem on the words stand left of the art, and from 70rem on the games are a column of rows and the art
-   takes the whole height of the section. */
+   words; from 48rem on, and on a phone held sideways, the words stand left of the art (under it they would be out of the
+   window), and from 70rem on the games are a column of rows and the art takes the whole height of the section. */
 .fg { display: grid; grid-template-columns: minmax(0, 1fr); padding-inline: var(--edge); }
 
 /* ── the games ── */
@@ -59,7 +59,7 @@
 
 /* From here on the words stand left of the art. --words is the line where they end: the art comes in from there, and the
    street behind (FavoriteStage.astro) is dim before it, so no light runs under a word. */
-@media (min-width: 48rem) {
+@media (min-width: 48rem), (min-width: 40rem) and (max-height: 30rem) {
   .favstage { --words: calc(var(--edge) + 20rem); }
   .fg { grid-template: auto 1fr auto auto / minmax(0, 20rem) 1fr; }
   .fg__list { grid-area: 1 / 1 / auto / 3; }

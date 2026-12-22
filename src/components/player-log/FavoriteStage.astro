@@ -44,7 +44,7 @@ const hung = (svg: string): string =>
 const SIGNS: Partial<Record<GameId, string>> = { dnf: hung(swords), cyphers: hung(bolt), 'eternal-return': hung(clock), 'football-manager': hung(pitch) };
 /** The art is as high as the stage and painted at its own proportions: 1.26 (the penguin) to 1.87 (the wings). A phone
  *  takes the file its small pictures already use (FACE_SIZES in the island), so picking a character loads nothing new. */
-const ART_SIZES = '(min-width: 70rem) 90rem, (min-width: 48rem) 60rem, 30rem';
+const ART_SIZES = '(min-width: 70rem) 90rem, (min-width: 48rem) 60rem, (min-width: 40rem) and (max-height: 30rem) 60rem, 30rem';
 
 const library: FavoriteGame[] = await Promise.all(
   games.map(async (game) => {
@@ -101,7 +101,7 @@ const library: FavoriteGame[] = await Promise.all(
     -webkit-mask-image: var(--rise);
     mask-image: var(--rise);
   }
-  @media (min-width: 48rem) {
+  @media (min-width: 48rem), (min-width: 40rem) and (max-height: 30rem) {
     .favstage__street {
       --rise: linear-gradient(transparent, black 25%, black 75%, transparent);
       --side: linear-gradient(90deg, color-mix(in srgb, black 40%, transparent) var(--words), black calc(var(--words) + 8rem));

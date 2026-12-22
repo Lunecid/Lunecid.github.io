@@ -1,7 +1,8 @@
 // Text-on-paint contrast from pixels (a port of the v5 prototype's check-v5.cjs paintSample): for each text-bearing
-// element inside a [data-paint-text] host, screenshot its box, screenshot it again with that element's text made
-// transparent, take the pixels that changed (the glyphs and their antialiasing), grow them by 2 CSS px, and compare the
-// text colour with the lightest and the darkest paint pixel under them (from the text-free shot). The analytic bound
+// element inside a [data-paint-text] host, screenshot its box with that element's text alone, screenshot it again without
+// any text, take the pixels that changed (the glyphs and their antialiasing), grow them by 2 CSS px, and compare the
+// text colour with the lightest and the darkest paint pixel under them (from the text-free shot). The other elements'
+// letters are out of both shots: a word beside this one is no ground of it. The analytic bound
 // (scripts/paint/paint.mjs worstContrast) is the formula; this is what the browser actually paints, at this width and
 // device pixel ratio, over the committed raster tiles and the frayed edge.
 import type { Page } from '@playwright/test';
@@ -28,10 +29,10 @@ async function raw(png: Buffer): Promise<{ data: Buffer; width: number; height: 
   return { data, width: info.width, height: info.height };
 }
 
-/** Marks every visible element inside a [data-paint-text] host that owns a non-blank text node; returns their count. */
-async function markTextOwners(page: Page): Promise<number> {
+/** Marks every visible element inside a [data-paint-text] host that owns a non-blank text node; returns their colours. */
+async function markTextOwners(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    let n = 0;
+    const colours: string[] = [];
     for (const host of document.querySelectorAll<HTMLElement>('[data-paint-text]')) {
       const owners = new Set<HTMLElement>();
       const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
@@ -40,19 +41,24 @@ async function markTextOwners(page: Page): Promise<number> {
         const r = el.getBoundingClientRect();
         const s = getComputedStyle(el);
         if (r.width < 1 || r.height < 1 || s.visibility === 'hidden' || s.display === 'none') continue;
-        el.dataset.pcIdx = String(n++);
+        el.dataset.pcIdx = String(colours.push(s.color) - 1);
       }
     }
-    return n;
+    return colours;
   });
 }
 
 /** Every text-on-paint sample of the page as it is now (scroll position, viewport and DPR as the caller set them). */
 export async function paintSamples(page: Page): Promise<PaintSample[]> {
-  const count = await markTextOwners(page);
+  const colours = await markTextOwners(page);
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('[data-paint-text], [data-paint-text] * { color: transparent !important; transition: none !important; }');
+    document.adoptedStyleSheets.push(sheet);
+  });
   const dpr = await page.evaluate(() => window.devicePixelRatio);
   const out: PaintSample[] = [];
-  for (let i = 0; i < count; i++) {
+  for (const [i, colour] of colours.entries()) {
     const el = page.locator(`[data-pc-idx="${i}"]`);
     // the text's own box (a tall table cell's glyphs sit at its top), centred in the viewport clear of the sticky nav;
     // the clip is in viewport coordinates
@@ -70,7 +76,6 @@ export async function paintSamples(page: Page): Promise<PaintSample[]> {
       range.selectNodeContents(node);
       const r = range.getBoundingClientRect();
       return {
-        color: getComputedStyle(node).color,
         text: (node.textContent ?? '').trim().slice(0, 24),
         host: `${host.tagName.toLowerCase()}.${[...host.classList].join('.')}`,
         paint: paints.find((p) => p.includes('paint-')) ?? paints.find((p) => p !== 'none') ?? 'none',
@@ -79,10 +84,10 @@ export async function paintSamples(page: Page): Promise<PaintSample[]> {
     });
     // grow the clip by 4 CSS px so the 2 px dilation never runs off the shot
     const clip = { x: Math.max(0, info.box.x - 4), y: Math.max(0, info.box.y - 4), width: info.box.width + 8, height: info.box.height + 8 };
+    await el.evaluate((node, own) => node.style.setProperty('color', own, 'important'), colour);
     const withText = await raw(await page.screenshot({ clip, animations: 'disabled' }));
-    await el.evaluate((node) => node.style.setProperty('color', 'transparent', 'important'));
-    const without = await raw(await page.screenshot({ clip, animations: 'disabled' }));
     await el.evaluate((node) => node.style.removeProperty('color'));
+    const without = await raw(await page.screenshot({ clip, animations: 'disabled' }));
     const { width, height } = without;
     const changed = new Uint8Array(width * height);
     for (let p = 0; p < width * height; p++) {
@@ -115,10 +120,13 @@ export async function paintSamples(page: Page): Promise<PaintSample[]> {
         if (l < darkest) darkest = l;
       }
     }
-    const [r, g, b] = (info.color.match(/[\d.]+/g) ?? ['0', '0', '0']).map(Number) as [number, number, number];
+    const [r, g, b] = (colour.match(/[\d.]+/g) ?? ['0', '0', '0']).map(Number) as [number, number, number];
     const text = lum(r, g, b);
     out.push({ label: `${info.host} "${info.text}"`, atLightest: pixels ? ratio(text, lightest) : Infinity, atDarkest: pixels ? ratio(text, darkest) : Infinity, pixels, paint: info.paint });
   }
-  await page.evaluate(() => document.querySelectorAll('[data-pc-idx]').forEach((e) => e.removeAttribute('data-pc-idx')));
+  await page.evaluate(() => {
+    document.adoptedStyleSheets.pop();
+    document.querySelectorAll('[data-pc-idx]').forEach((e) => e.removeAttribute('data-pc-idx'));
+  });
   return out;
 }
