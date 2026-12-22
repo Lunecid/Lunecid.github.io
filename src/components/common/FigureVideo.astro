@@ -45,6 +45,7 @@ const label = number !== undefined ? t(lang, 'figure.video', { n: number }) : t(
     padding: .25rem .85rem; border: 0; background: color-mix(in srgb, var(--paper-ink) 86%, transparent); color: var(--paper-bg);
     font: 600 var(--fs-label)/1.2 var(--font-sans, system-ui, sans-serif); letter-spacing: .01em; cursor: pointer;
   }
+  .figvid__play::after { content: ""; position: absolute; inset: -.25rem 0; } /* pressed over the height of a finger */
   @media (hover: hover) { .figvid__play:hover { background: var(--paper-ink); } }
   .figvid__play:active { background: var(--paper-ink); }
   .figvid__play:focus-visible { outline: 3px solid var(--paper-ink); outline-offset: 2px; }

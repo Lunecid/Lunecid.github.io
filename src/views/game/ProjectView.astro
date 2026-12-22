@@ -72,7 +72,7 @@ const SIZES = '(min-width: 96rem) 50rem, (min-width: 70rem) calc(100vw - 40rem),
             </div>
           </section>
         ))}
-        {data.audience && (
+        {data.audience?.game && (
           <section class="board__row sect" aria-labelledby="for-game-teams">
             <h2 id="for-game-teams">{t(lang, 'project.forGameTeams')}</h2>
             <div class="sect__in"><p class="prose"><Unbroken text={data.audience.game} /></p></div>
