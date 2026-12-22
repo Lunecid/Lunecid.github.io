@@ -53,4 +53,5 @@ const own = work.href ? { href: work.href } : { type: 'button' as const, disable
   .tile:focus-visible { outline: 3px solid var(--gp-t0); outline-offset: 2px; }
   .tile[aria-current]:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
   @media (forced-colors: active) { .tile[aria-current] { outline-color: Highlight; } }
+  @media print { .tile, .tile__pic--none { background: none; } }
 </style>

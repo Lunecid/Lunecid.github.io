@@ -68,5 +68,5 @@ const glossMark = paper.glossLang === 'en' ? t(lang, 'research.glossEn') : t(lan
   .pub__tldr { max-width: var(--measure); margin-top: .75rem; line-height: 1.7; }
   @media (min-width: 48rem) { .pub:not(.pub--compact) { grid-template-columns: 12rem minmax(0, 1fr); } }
   @media (min-width: 60rem) { .pub:not(.pub--compact) { grid-template-columns: 15rem minmax(0, 1fr); gap: 0 clamp(2rem, 3.5vw, 3.5rem); } }
-  @media print { .pub { break-inside: avoid; } .pub__media { display: none; } .pub:not(.pub--compact) { grid-template-columns: minmax(0, 1fr); } }
+  @media print { .pub__media { display: none; } .pub:not(.pub--compact) { grid-template-columns: minmax(0, 1fr); } }
 </style>

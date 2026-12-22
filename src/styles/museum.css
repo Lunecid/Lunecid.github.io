@@ -123,7 +123,7 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
 }
 
 /* the figure a "그림 N" link of the text leads to: its number stands on the yellow line of "you are here" */
-.fig:target figcaption b { box-shadow: 0 .2em var(--ed-yellow); }
+:is(.fig, .ww):target figcaption b { box-shadow: 0 .2em var(--ed-yellow); }
 
 /* ── lists of rows with a line between them ── */
 .rows > * { padding-block: 1.1rem; border-top: 1px solid var(--ed-rule); }
@@ -144,15 +144,21 @@ main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-dec
   .btn--fill { border: 2px solid LinkText; }
   .panel, .lit { border: 1px solid CanvasText; }
   .ach::before { forced-color-adjust: none; background: CanvasText; }
-  .tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .tabs > * { border: 1px solid ButtonText; }
+  .tabs > a { border-color: LinkText; }
+  .tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  :is(.fig, .ww):target figcaption b { text-decoration: underline; text-decoration-thickness: .2em; }
 }
 
 /* ── print: ink on paper; no lamps, no shadows ── */
 @media print {
-  .btn { border: 0; padding: 0; min-height: 0; background: none; color: var(--ed-ink); text-decoration: underline; }
+  /* text like any other, so a long address after it runs on from line to line */
+  .go { display: inline; }
+  .btn { display: inline; text-align: start; border: 0; padding: 0; min-height: 0; background: none; color: var(--ed-ink); text-decoration: underline; }
   .panel, .lit, .lamp { background: none; box-shadow: none; }
   .frame { padding: 0; border: 0; box-shadow: none; }
   .canvas { box-shadow: none; }
+  :is(.fig, .ww):target figcaption b { box-shadow: none; }
   .floor { display: none; }
   .sec { padding-top: 1.5rem; }
   .wall { display: block; padding-top: 0; }

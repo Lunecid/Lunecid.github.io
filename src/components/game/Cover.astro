@@ -15,6 +15,10 @@ interface Props {
 }
 const { work, sizes, priority = false } = Astro.props;
 const { src, alt, fit } = work.picture;
+// a photograph wider than its 16:10 frame is drawn wider than the frame: its file is chosen for that width
+const { width, height } = sourceSize(src);
+const wide = fit === 'cover' ? Math.max(1, width / height / 1.6) : 1;
+const drawn = sizes.replace(/([\d.]+)vw/g, (_, slot: string) => `${(Number(slot) * wide).toFixed(1)}vw`);
 // the quiet line leaves out what the line of the feat says anyway (a venue, the place that gave the prize); a short part
 // of it (a date) never breaks
 const plain = (text: string): string => text.replaceAll('\u00a0', ' ');
@@ -24,7 +28,7 @@ const from = middotLine(parts.map((part) => (part.length > 30 ? part : glue(part
 ---
 <article class="cover">
   <span class:list={['cover__pic', { 'cover__pic--fill': fit === 'cover' }]}>
-    <Picture src={src} alt={alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={fitWidths([360, 540, 720, 960, 1280], sourceSize(src).width)} sizes={sizes} {...(priority ? { priority: true } : { loading: 'lazy' as const })} />
+    <Picture src={src} alt={alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={fitWidths([360, 540, 720, 960, 1280], width)} sizes={drawn} {...(priority ? { priority: true } : { loading: 'lazy' as const })} />
   </span>
   {/* a title with a colon turns after it: '석사 학위논문:' / '교전 가치의 정의와 예측' */}
   <h3 class="t4"><a class="cover__link" href={work.href}>{work.title.split(/(?<=:) /).map((clause) => <><span>{clause}</span> </>)}</a></h3>

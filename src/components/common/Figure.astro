@@ -70,5 +70,5 @@ const picture = { src, alt, formats: ['avif', 'webp'] as ('avif' | 'webp')[], fa
     figcaption:lang(ko)::before { width: 5rem; }
   }
   .fig:not(:has(figcaption)) { padding-bottom: var(--tap); }
-  @media print { .fig :global(.fig__full) { display: none; } .fig { break-inside: avoid; } figcaption { padding-right: 0; } }
+  @media print { .fig :global(.fig__full) { display: none; } .fig__pic :global(img) { width: auto; max-width: 100%; height: auto; max-height: 90mm; } figcaption { padding-right: 0; } }
 </style>

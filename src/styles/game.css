@@ -105,13 +105,13 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
 .sect:last-child { padding-bottom: 0; }
 .sect h2 { font-size: var(--fs-sub); font-weight: 800; line-height: 1.5; letter-spacing: var(--ls-title); color: var(--hud-strong); }
 .sect__in > * + * { margin-top: 1.5rem; }
-.sect__in > figure { margin-block: 2rem; }
+.sect__in > figure { max-width: 50rem; margin-block: 2rem; }
 .sect__in > figure:last-child { margin-bottom: 0; }
 @media (max-width: 59.99rem) { .sect { grid-template-columns: minmax(0, 1fr); gap: .6rem; } .sect h2 { font-size: var(--fs-h3); } }
 @media (max-width: 47.99rem) { .work__more > div { grid-template-columns: minmax(0, 1fr); padding-block: .5rem; } }
 
 /* the figure a "그림 N" link of the text leads to: its number is marked as picked */
-.fig:target figcaption b { box-shadow: 0 .2em var(--accent); }
+:is(.fig, .stage):target figcaption b { box-shadow: 0 .2em var(--accent); }
 
 /* ── lists of rows with a line between them ── */
 .rows > * { padding-block: 1.1rem; border-top: 1px solid var(--hud-divider); }
@@ -128,7 +128,10 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
   a.btn { border-color: LinkText; }
   .btn--fill { border-width: 2px; }
   .lit, .panel { border: 1px solid CanvasText; }
+  .tabs > * { border: 1px solid ButtonText; }
+  .tabs > a { border-color: LinkText; }
   .tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  :is(.fig, .stage):target figcaption b { text-decoration: underline; text-decoration-thickness: .2em; }
 }
 
 /* ── print: black on white (the token sheets re-point the colours); no light, no strips ── */
@@ -137,7 +140,11 @@ main a:not([class]) { color: var(--accent-deep); text-decoration: underline; tex
   .board { padding: 0; border: 0; background: none; }
   .board::before, .board__row::before { display: none; }
   .lit a:not([class]) { background: none; }
-  .btn { border: 0; padding: 0; min-height: 0; background: none; color: var(--hud-text); text-decoration: underline; }
+  /* text like any other, so a long address after it runs on from line to line */
+  .go { display: inline; }
+  .btn { display: inline; text-align: start; border: 0; padding: 0; min-height: 0; background: none; color: var(--hud-text); text-decoration: underline; }
+  .facts > div, .work__more > div { break-inside: avoid; }
   .lit .btn--fill { background: none; color: var(--hud-text); }
+  :is(.fig, .stage):target figcaption b { box-shadow: none; }
   .sec { padding-top: 1.5rem; }
 }

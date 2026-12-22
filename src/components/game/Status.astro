@@ -46,4 +46,5 @@ const { lang, title, rows, schools, cv, github, mail } = Astro.props;
   .schools b { font-weight: 700; color: var(--hud-strong); }
   .schools span { font-size: var(--fs-meta); color: var(--hud-muted); }
   .actions { margin-top: 1.5rem; }
+  @media print { .who { break-inside: avoid; } }
 </style>

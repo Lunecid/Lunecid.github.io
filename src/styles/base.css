@@ -106,10 +106,10 @@ html.js .site-ach__nojs { display: none; }
   .site-footer__inner > :not(.site-footer__canonical), .data-footer__inner > :not(.data-footer__canonical) { display: none !important; }
   .pub__panel, .pub__panel-label { display: block !important; }
 
-  /* A heading stays with its text and a picture with its caption. A paper with its abstract and BibTeX open is nearly a
-     page tall: kept whole it would leave its section's heading alone on the page before, so it breaks between the two. */
-  h2, h3, h4 { break-after: avoid; }
-  figure, tr, .pub, .pub__panel { break-inside: avoid; }
+  /* A heading stays with its text and a picture with its caption. A paper with its abstract and BibTeX open is longer
+     than a page: it breaks inside the abstract, which leaves no page half empty, and never inside the BibTeX. */
+  h2, h3, h4, .sec__hd, .pub__panel-label { break-after: avoid; }
+  figure, tr, .pub, .bib, .sec__hd { break-inside: avoid; }
   .pub:has(.pub__panel) { break-inside: auto; }
   figcaption { break-before: avoid; }
   p, li { orphans: 3; widows: 3; }
@@ -123,5 +123,5 @@ html.js .site-ach__nojs { display: none; }
     transform: none; clip-path: none; background: none;
     font-weight: 400; overflow-wrap: anywhere;
   }
-  main a[href$=".pdf"]:not([href^="http"])::after { content: " (" var(--print-origin) attr(href) ")"; }
+  main a[href$=".pdf"]:not([href^="http"], .bib a)::after { content: " (" var(--print-origin) attr(href) ")"; }
 }

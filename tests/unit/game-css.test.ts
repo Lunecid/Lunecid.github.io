@@ -53,10 +53,16 @@ describe('game.css', () => {
     for (const mark of ['.ach', '.badge']) expect(ruleOf(mark)!.get('color'), mark).toMatch(/^var\(--(hl2|gold-deep)\)$/);
   });
 
-  it('the figure a link of the text leads to is marked as picked: its number in yellow in the game, on the yellow of "you are here" in the museum; no motion', () => {
-    const target = (rel: string) => parseRules(read(rel)).filter((r) => r.selector.includes(':target')).map((r) => [r.selector, [...r.decls].join()]);
-    expect(target('src/styles/game.css')).toEqual([['.fig:target figcaption b', 'box-shadow,0 .2em var(--accent)']]);
-    expect(target('src/styles/museum.css')).toEqual([['.fig:target figcaption b', 'box-shadow,0 .2em var(--ed-yellow)']]);
+  it('the figure a link of the text leads to is marked as picked, the big one at the top too: its number in yellow in the game, on the yellow of "you are here" in the museum; no motion', () => {
+    const target = (rel: string) => parseRules(read(rel)).filter((r) => r.selector.includes(':target')).map((r) => [r.media, r.selector, [...r.decls].join(' ')]);
+    // forced colours drop a shadow, so the number is underlined there; on paper nothing has been picked
+    const marks = (big: string, colour: string) => [
+      [null, `:is(.fig, ${big}):target figcaption b`, `box-shadow,0 .2em ${colour}`],
+      ['@media (forced-colors: active)', `:is(.fig, ${big}):target figcaption b`, 'text-decoration,underline text-decoration-thickness,.2em'],
+      ['@media print', `:is(.fig, ${big}):target figcaption b`, 'box-shadow,none'],
+    ];
+    expect(target('src/styles/game.css')).toEqual(marks('.stage', 'var(--accent)'));
+    expect(target('src/styles/museum.css')).toEqual(marks('.ww', 'var(--ed-yellow)'));
   });
 
   it('forced colours: a chosen tab keeps the system\'s highlight, a plate and a panel keep an edge', () => {

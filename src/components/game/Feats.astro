@@ -59,5 +59,5 @@ const { title, alt, ranks, items } = Astro.props;
     .feats li { grid-template-columns: 2rem minmax(0, 1fr); padding: 1rem; }
     .feats :global(svg) { width: 2rem; height: 2rem; }
   }
-  @media print { .neon { aspect-ratio: auto; padding: 0; } .neon :global(img) { display: none; } }
+  @media print { .neon { aspect-ratio: auto; padding: 0; } .neon :global(img) { display: none; } .feats, .feats li { background: none; } }
 </style>

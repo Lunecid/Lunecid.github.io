@@ -296,6 +296,8 @@
     /* the game-achievement skins lose their dark grounds on paper, so their text turns dark */
     --gm-amber: #000000; --gm-gold: #333333;
   }
+  /* the sheet has its own margin */
+  :root { --gutter: 0px; }
   /* G-026 (P-12): the origin printed before a site-relative PDF link (base.css); the same value as SITE.url. */
   :root { --print-origin: "https://lunecid.github.io"; }
 }

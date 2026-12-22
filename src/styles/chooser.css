@@ -161,9 +161,15 @@
   .road__btn { border: 2px solid LinkText; }
   .fork__sign { display: none; }
 }
+/* ── print: the two ways as text, one under the other; nothing that lies over the pictures ── */
 @media print {
+  :root[data-page="chooser"], :root[data-page="chooser"] body { background: none; }
   .fork { display: block; height: auto; background: none; }
-  .road__pic, .road__shade, .fork__sign, .fork::before { display: none; }
+  .road { padding-top: 1.5rem; background: none; }
+  .road__pic, .road__shade, .fork__sign, .fork::before, .road::after, .road__txt::before { display: none; }
   .road, .road__txt, .fork__name { position: static; }
   .fork__name, .road--game .road__txt, .road--game .road__line { color: var(--ed-ink); }
+  .road__go { display: block; }
+  .road .road__btn { display: inline; padding: 0; background: none; color: var(--ed-ink); text-decoration: underline; }
+  .road__cv { display: block; line-height: 1.6; }
 }

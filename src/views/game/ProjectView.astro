@@ -36,7 +36,7 @@ const more = [
   ...(data.teamTools?.length ? [{ label: t(lang, 'project.teamTools'), text: data.teamTools.join(' · ') }] : []),
 ];
 /** Text and figure beside the list: the board's width less its headings; a phone's width below that. */
-const SIZES = '(min-width: 96rem) 50rem, (min-width: 70rem) calc(100vw - 40rem), (min-width: 48rem) calc(100vw - 20rem), 92vw';
+const SIZES = '(min-width: 96rem) 50rem, (min-width: 70rem) calc(100vw - 40rem), (min-width: 60rem) calc(100vw - 20rem), (min-width: 48rem) calc(100vw - 8rem), 92vw';
 ---
 <BaseLayout lang={lang} variant="game" title={meta.title} description={meta.description} page="project" section="projects">
   <LibraryFrame library={library} current={slug}>

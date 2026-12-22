@@ -130,5 +130,6 @@
 
 @media print {
   .grow-years, .grow-sizes { break-inside: avoid; }
+  .grow-sizes__ticks li:first-child { justify-content: flex-start; } /* there is no margin beside the first field */
   :is(.grow-years, .grow-sizes) * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

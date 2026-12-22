@@ -19,5 +19,5 @@ const { documents, lead = false, quiet = false } = Astro.props;
 <style>
   /* on a phone the buttons are a column of one width */
   @media screen and (max-width: 29.99rem) { .docs--buttons { display: grid; } .docs--buttons .btn { display: flex; justify-content: space-between; text-align: start; text-wrap: balance; } }
-  @media print { .docs { display: block; } .docs a { display: inline; } }
+  @media print { .docs { display: block; } }
 </style>
