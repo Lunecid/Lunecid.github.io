@@ -331,6 +331,13 @@ const currentValue = exact ? 'page' : 'true';
       display: none;
     }
   }
+  /* The English bar has no room left here beside a scrollbar: with wider gaps its words broke before their last letter. */
+  @media (min-width: 734px) and (max-width: 767.98px) {
+    .hud-nav__list,
+    .hud-nav__tools {
+      gap: 12px;
+    }
+  }
   @media (min-width: 1068px) {
     .hud-nav__bar {
       padding-inline: 28px;

@@ -835,8 +835,9 @@
 @media (min-width: 1068px) {
   :root[data-variant="data"] .ed-certs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* three narrow cards: "(Encouragement" fits at 21px */
+/* three narrow cards: "(Encouragement" fits at 21px; the profile's facts column holds 데이터사이언스전문대학원 */
 @media (min-width: 1068px) and (max-width: 1199.98px) {
+  :root[data-variant="data"] .ed-hello { column-gap: 24px; }
   :root[data-variant="data"] .ed-cert__name { font-size: 1.3125rem; }
 }
 @media print {

@@ -1,19 +1,21 @@
-import { test, expect, dataPath } from './helpers';
+import { test, expect, dataPath, gamePath } from './helpers';
 
 // The body breaks a word anywhere when its box is too narrow for it (overflow-wrap: anywhere), so a box a few pixels
 // short of its longest word cut that word in two ("Excellenc / e", "2026.12.15까 / 지"). Widths are those of phones,
 // tablets and laptops where these boxes are narrowest; a break after a hyphen, slash, bracket or <wbr> is a normal one.
 const BOXES = [
-  { base: '/records/', in: 'main', widths: [360, 390, 430, 744, 768, 820, 1080, 1180] },
-  { base: '/projects/school-zone-blindspots/', in: '.pd-ed__award', widths: [744, 768, 820, 1024, 1280] },
-  { base: '/projects/kickick-park/', in: '.pd-ed__award', widths: [744, 768, 820, 1024, 1280] },
-  { base: '/research/', in: '.gd-lanes', widths: [1195, 1280, 1440, 1920] },
+  { to: gamePath, base: '/', in: '.hud-nav', widths: [744, 768, 820, 1080] },
+  { to: dataPath, base: '/', in: 'body', widths: [320, 360, 390, 430, 744, 768, 820, 1080, 1180, 1280] },
+  { to: dataPath, base: '/records/', in: 'main', widths: [320, 360, 390, 430, 744, 768, 820, 1080, 1180] },
+  { to: dataPath, base: '/projects/school-zone-blindspots/', in: '.pd-ed__award', widths: [744, 768, 820, 1024, 1280] },
+  { to: dataPath, base: '/projects/kickick-park/', in: '.pd-ed__award', widths: [744, 768, 820, 1024, 1280] },
+  { to: dataPath, base: '/research/', in: '.gd-lanes', widths: [1195, 1280, 1440, 1920] },
 ] as const;
 
 for (const box of BOXES) {
-  test(`no word is cut in two: ${box.base} ${box.in}`, async ({ page }) => {
+  test(`no word is cut in two: ${box.to(box.base)} ${box.in}`, async ({ page }) => {
     for (const lang of ['ko', 'en'] as const) {
-      await page.goto(dataPath(box.base, lang), { waitUntil: 'networkidle' });
+      await page.goto(box.to(box.base, lang), { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready.then(() => true));
       for (const width of box.widths) {
         await page.setViewportSize({ width, height: 900 });
@@ -38,7 +40,7 @@ for (const box of BOXES) {
           }
           return found;
         });
-        expect(cut, `${dataPath(box.base, lang)} @${width}`).toEqual([]);
+        expect(cut, `${box.to(box.base, lang)} @${width}`).toEqual([]);
       }
     }
   });
