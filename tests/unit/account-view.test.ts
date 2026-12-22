@@ -399,7 +399,7 @@ describe('PL-6: character-card art on the tiles', () => {
     expect(tiles.zzz?.art?.src).toBe('/_astro/card-2.webp?w=256');
     expect(tiles.lol?.art?.src).toBe('/_astro/card-3.webp?w=256');
     expect(tiles.tft?.art?.srcSet).toBe('/_astro/card-4.webp?w=128 128w, /_astro/card-4.webp?w=256 256w');
-    expect(tiles.tft?.art?.sizes).toBe('(max-width: 480px) 30vw, 128px');
+    expect(tiles.tft?.art?.sizes).toBe('(max-width: 480px) 38vw, 140px');
     expect([tiles.tft?.art?.width, tiles.tft?.art?.height]).toEqual([256, 280]);
     // Steam: the owner's own avatar from the feed, at the card's widths (never a store or Valve image)
     expect(tiles.steam?.art?.srcSet).toBe('/_astro/aaaaaaaaaaa1.png?w=128 128w, /_astro/aaaaaaaaaaa1.png?w=256 256w');

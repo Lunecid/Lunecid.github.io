@@ -60,7 +60,7 @@ describe('favorites.yaml account switches (AL-10; owner answers 2026-10-01, OQ-1
 
   it('the header comment states the switch, the variables, the data folders and the repository rule', () => {
     const header = yaml.split(/\r?\n/).filter((l) => l.startsWith('#')).join('\n');
-    for (const part of ['ACCOUNT_', 'src/lib/account-config.ts', 'src/data/generated/accounts/', 'src/data/generated/links/', '계정 아이콘 배경']) expect(header).toContain(part);
+    for (const part of ['ACCOUNT_', 'src/lib/account-config.ts', 'src/data/generated/accounts/', 'src/data/generated/links/', '계정 카드 배경']) expect(header).toContain(part);
     expect(header).not.toMatch(/@[a-z0-9.-]+\.[a-z]{2,}/i); // no e-mail login in the repository
   });
 });

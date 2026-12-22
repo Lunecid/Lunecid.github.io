@@ -44,11 +44,11 @@ describe('TagFilter.astro', () => {
     expect(buttons.filter((button) => /data-tag="/.test(button))).toHaveLength(2);
     expect(html).toMatch(/data-controls="project-grid"/);
     expect(html).toMatch(/data-count-template="\{n\}개"/);
-    // a separate singular template: "1 work", not "1 projects" (Korean has no distinction)
+    // a separate singular template: "1 work", not "1 works" (Korean has no distinction)
     expect(html).toMatch(/data-count-template-one="\{n\}개"/);
     const en = await renderAstro(TagFilter, { props: { lang: 'en', works: shown, controls: 'project-grid' } });
     expect(en).toMatch(/data-count-template="\{n\} works"/);
-    expect(en).toMatch(/data-count-template-one="\{n\} project"/);
+    expect(en).toMatch(/data-count-template-one="\{n\} work"/);
     expect(html).toMatch(/<p[^>]*role="status"[^>]*data-tag-filter-status/);
     expect(html).toMatch(/<script\b[^>]*src="[^"]*TagFilter\.astro\?astro&(?:amp;)?type=script/);
   });

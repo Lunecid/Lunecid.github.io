@@ -75,8 +75,11 @@ describe('museum.css', () => {
     for (const r of rules()) if (r.selector.includes(':hover')) expect(r.media, r.selector).toBe('@media (hover: hover)');
   });
 
-  it('a title shares its words out evenly between its lines; running text never leaves one word alone', () => {
-    expect(ruleOf(':is(h1, h2, h3, h4, figcaption, .label p)')!.get('text-wrap')).toBe('balance');
-    expect(ruleOf('main :is(p, li, dd)')!.get('text-wrap')).toBe('pretty');
+  it('a title and a wall label share their words out evenly between their lines; running text never leaves one word alone', () => {
+    // one rule for both versions
+    const wrapOf = (selector: string) => parseRules(read('src/styles/base.css')).filter((r) => r.media === null && splitSelectors(r.selector).includes(selector) && r.decls.has('text-wrap')).map((r) => r.decls.get('text-wrap'));
+    for (const title of ['h1', 'h2', 'h3', 'h4', 'figcaption']) expect(wrapOf(title), title).toEqual(['balance']);
+    expect(wrapOf('main :is(p, li, dd)')).toEqual(['pretty']);
+    expect(ruleOf('.label p')!.get('text-wrap')).toBe('balance');
   });
 });

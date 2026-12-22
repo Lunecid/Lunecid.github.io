@@ -59,8 +59,11 @@ describe('InterestCards.astro: what the research is about, a row a question', ()
   it('a caption is the figure\'s own, with its formulas, ranges and figure numbers kept on one line', async () => {
     for (const lang of ['ko', 'en'] as const) {
       const captions = rowsOf(await render(lang)).slice(0, 2).map((row) => /<\/b>([\s\S]*?)<\/figcaption>/.exec(row)![1]!.trim());
-      expect(captions.map((text) => text.replace(/\u2060/g, '').replace(/\u00a0/g, ' '))).toEqual([figureCopy.killGap.caption[lang], figureCopy.labelHorizon.caption[lang]]);
-      expect(captions.join(' ')).not.toMatch(/ [=≥]|[=≥] |\d–\d|\d s\b|Fig\. /);
+      expect(captions.map((text) => text.replace(/<\/?span[^>]*>/g, '').replace(/\u2060/g, '').replace(/\u00a0/g, ' '))).toEqual([figureCopy.killGap.caption[lang], figureCopy.labelHorizon.caption[lang]]);
+      // what is left of a caption without its held parts has no such joint a line could turn at
+      const held = /<span class="whole"[^>]*>[^<]*<\/span>/g;
+      expect(captions.join(' ').match(held)!.length).toBeGreaterThanOrEqual(3);
+      expect(captions.join(' ').replace(held, '▪')).not.toMatch(/ [=≥]|[=≥] |\d–\d|\d s\b|Fig\. |그림 \d/);
     }
   });
 

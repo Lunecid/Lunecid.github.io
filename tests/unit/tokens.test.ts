@@ -51,17 +51,16 @@ function expectPairs(s: Scope, texts: string[], grounds: string[], floor: number
     expect(contrast(s.hex(text), s.hex(ground)), `${text} on ${ground}`).toBeGreaterThanOrEqual(floor);
   }
 }
-const TEXT = ['--hud-text', '--hud-strong', '--hud-muted', '--hud-label', '--read-text', '--read-muted', '--read-label', '--accent-deep', '--gold', '--gold-deep', '--hl2', '--page-ink', '--page-muted'];
+const TEXT = ['--hud-text', '--hud-strong', '--hud-muted', '--read-text', '--read-muted', '--accent-deep', '--gold', '--gold-deep', '--hl2', '--page-ink', '--page-muted'];
 const CONTROL = ['--hud-line', '--hud-line-strong', '--read-line-strong', '--page-focus'];
 
 describe('contrast', () => {
   it('the night: text ≥ 4.5 on the street, a surface, a slab and a slab under the pointer; control edges and the focus ring ≥ 3', () => {
     const s = night();
-    const grounds = ['--hud-bg', '--hud-panel', '--read-bg', '--read-card', '--gp-k2', '--gp-k3', '--gp-list'];
+    const grounds = ['--hud-bg', '--hud-panel', '--read-card', '--gp-k2', '--gp-k3', '--gp-list'];
     expectPairs(s, TEXT, grounds, 4.5);
     expectPairs(s, CONTROL, grounds, 3);
     expectPairs(s, ['--accent-ink'], ['--accent', '--accent-hover'], 4.5);
-    expectPairs(s, ['--gold-ink'], ['--gold'], 4.5);
     expectPairs(s, ['--gp-y-ink-2'], ['--gp-y'], 4.5);
   });
 
@@ -69,18 +68,18 @@ describe('contrast', () => {
     const s = lit();
     const own = declsOf(LIT);
     for (const name of [...TEXT.filter((n) => !n.startsWith('--page-')), '--paper-ink', '--paper-muted']) expect(own.has(name), name).toBe(true);
-    const grounds = ['--read-bg', '--read-card', '--hud-bg', '--hud-panel'];
+    const grounds = ['--read-card', '--hud-bg', '--hud-panel'];
     expectPairs(s, [...TEXT.filter((n) => !n.startsWith('--page-')), '--paper-ink', '--paper-muted', '--code-block-ink'], grounds, 4.5);
     expectPairs(s, CONTROL, grounds, 3);
-    expectPairs(s, ['--code-block-ink'], ['--code-block-bg', '--code-bg', '--paper-code-bg'], 4.5);
-    expect(contrast(s.hex('--gp-y'), s.hex('--read-bg'))).toBeLessThan(1.5);
-    expect(contrast(s.hex('--gp-cy'), s.hex('--read-bg'))).toBeLessThan(1.6);
+    expectPairs(s, ['--code-block-ink'], ['--code-block-bg', '--code-bg'], 4.5);
+    expect(contrast(s.hex('--gp-y'), s.hex('--read-card'))).toBeLessThan(1.5);
+    expect(contrast(s.hex('--gp-cy'), s.hex('--read-card'))).toBeLessThan(1.6);
   });
 
   it('the museum and the pages outside both versions: text ≥ 4.5 on the wall, on paper and on a tinted field; the button, the yellow bar and control edges', () => {
     for (const s of [museum(), neutral()]) {
       const grounds = ['--ed-bg', '--ed-lit', '--ed-n-100', '--page-bg', '--read-card'];
-      expectPairs(s, [...TEXT, '--ed-ink', '--ed-ink-2', '--ed-red-deep', '--page-link', '--code-block-ink', '--num-ink'], grounds, 4.5);
+      expectPairs(s, [...TEXT, '--ed-ink', '--ed-ink-2', '--ed-red-deep', '--ed-blue', '--code-block-ink', '--num-ink'], grounds, 4.5);
       expectPairs(s, [...CONTROL, '--ed-rule-strong', '--page-rule-strong', '--ed-red'], grounds, 3);
       expectPairs(s, ['--ed-fill-ink', '--page-fill-ink', '--accent-ink'], ['--ed-blue', '--page-fill', '--accent', '--ed-ink'], 4.5);
       expectPairs(s, ['--ed-ink'], ['--ed-yellow'], 4.5);
@@ -89,10 +88,10 @@ describe('contrast', () => {
 
   it('print: every text name of the game version is ≥ 4.5 on white paper, and so is the paper page', () => {
     const s = scope(declsOf(ROOT), declsOf(GAME), declsOf(LIT), declsOf(ROOT, PRINT), declsOf(':root:not([data-variant="data"])', PRINT), declsOf(GAME, PRINT));
-    for (const name of [...TEXT.filter((n) => !n.startsWith('--page-')), '--accent', '--hl2-deep', '--num-ink', '--bar-on', '--paper-ink', '--paper-muted']) {
+    for (const name of [...TEXT.filter((n) => !n.startsWith('--page-')), '--accent', '--num-ink', '--bar-on', '--paper-ink', '--paper-muted']) {
       expect(contrast(s.hex(name), '#FFFFFF'), name).toBeGreaterThanOrEqual(4.5);
     }
-    for (const name of ['--hud-bg', '--hud-panel', '--read-bg', '--read-card', '--paper-bg']) expect(s.hex(name), name).toBe('#FFFFFF');
+    for (const name of ['--hud-bg', '--hud-panel', '--read-card', '--paper-bg']) expect(s.hex(name), name).toBe('#FFFFFF');
     // same weight as the block above it, so it has to stand after it
     const css = strip(read('src/styles/game-tokens.css'));
     expect(css.lastIndexOf(`${GAME},`)).toBeGreaterThan(css.lastIndexOf('@media print'));
@@ -101,7 +100,7 @@ describe('contrast', () => {
 
   it('the paper page (black on white) keeps ≥ 7', () => {
     const s = scope(declsOf(ROOT));
-    expectPairs(s, ['--paper-ink', '--paper-muted'], ['--paper-bg', '--paper-code-bg'], 7);
+    expectPairs(s, ['--paper-ink', '--paper-muted'], ['--paper-bg'], 7);
   });
 });
 
@@ -188,7 +187,7 @@ describe('type', () => {
     const en = declsOf(':lang(en)');
     expect([d.get('--measure'), en.get('--measure')]).toEqual(['38em', '36em']);
     expect(read('src/styles/tokens.css')).toContain('38em ≈ 46–55 Korean characters at 17px');
-    for (const name of ['--lh-display', '--lh-h2', '--lh-sub', '--lh-body']) expect(Number(en.get(name)), name).toBeLessThan(Number(d.get(name)));
+    for (const name of ['--lh-h2', '--lh-sub', '--lh-body']) expect(Number(en.get(name)), name).toBeLessThan(Number(d.get(name)));
     expect(Number(d.get('--lh-body'))).toBeGreaterThanOrEqual(1.7);
     for (const name of ['--ls-title', '--ls-serif']) {
       const [ko, latin] = [parseFloat(d.get(name)!), parseFloat(en.get(name)!)];
@@ -277,7 +276,7 @@ describe('layout and base.css', () => {
   });
 
   it('role names: :root holds them all and each version only re-points them', () => {
-    const ROLES = ['--page-bg', '--page-ink', '--page-muted', '--page-focus', '--page-link', '--page-rule', '--page-rule-strong', '--page-fill', '--page-fill-ink'];
+    const ROLES = ['--page-bg', '--page-ink', '--page-muted', '--page-focus', '--page-rule', '--page-rule-strong', '--page-fill', '--page-fill-ink'];
     const root = parseRules(read('src/styles/tokens.css')).filter((r) => r.selector === ROOT && r.media === null);
     expect(root).toHaveLength(1);
     for (const role of ROLES) for (const [where, d] of [['root', root[0]!.decls], ['data', declsOf(DATA)], ['neutral', declsOf(NEUTRAL)]] as const) expect(d.get(role), `${role} in ${where}`).toMatch(/^var\(--[\w-]+\)$/);

@@ -61,8 +61,8 @@ describe('GameAchievements (내 게임 업적)', () => {
     // the only account of a game needs no word about being the main one
     expect(body).toContain('SEK#31221 스크린샷 저장일 2018.12.11');
     expect(html).toMatch(/<b[^>]*lang="en"[^>]*>SEK#31221<\/b>/);
-    // Hangul account names carry no lang="en"
-    expect(html).toMatch(/<b(?![^>]*lang=)[^>]*>루네시드#Lune<\/b>/);
+    // a name says which language it is in, on the English page too
+    expect(html).toMatch(/<b[^>]*lang="ko"[^>]*>루네시드#Lune<\/b>/);
     expect(html.match(/<time datetime="(\d{4}-\d{2}-\d{2})"/g)).toHaveLength(3);
   });
 
