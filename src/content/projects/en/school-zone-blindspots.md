@@ -97,7 +97,7 @@ Sixteen public datasets in total. Placing a point every 30 m along road centerli
 
 ## Result
 
-The model found most of the areas where accidents actually happened: under spatial block cross-validation, recall on accident areas was 0.87, with precision 0.62 and F1 0.72. Because I favored fewer misses, the number of points predicted as risky but without a recorded accident also grew (Figure 2). On the heatmaps, colour is predicted accident probability (teal low → red/black high), red dots are recorded accidents, and pink lines are existing school zones.
+The model found most of the areas where accidents actually happened: under spatial block cross-validation, recall on accident areas was 0.87, with precision 0.62 and F1 0.72. Because I favored fewer misses, the number of points predicted as risky but without a recorded accident also grew (Figure 2). On the heatmaps, colour is predicted accident probability (teal low → red/black high). On the maps of the whole city, red dots are recorded accidents; on those of Gupo-dong and Yeonsan-dong, pink lines are existing school zones.
 
 Instead of discarding these false positives, I split them in two.
 
