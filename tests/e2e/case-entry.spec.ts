@@ -47,12 +47,17 @@ for (const { route, lang, version, links } of PAGES) {
 
 test('a Ctrl/Meta click opens the paper page in a new tab and leaves the sheet closed', async ({ page, context }) => {
   await page.goto('/game/research/', { waitUntil: 'networkidle' });
-  const [tab] = await Promise.all([context.waitForEvent('page'), page.locator('a[data-case]').first().click({ modifiers: ['ControlOrMeta'] })]);
-  // The browser opens it as a background tab. On CI (2026-10-09) that tab sat for 30 s without reaching the paper page,
-  // four tries in a row, while every local run passed: bring it forward so background-tab scheduling cannot stall the
-  // check, and compare the URL itself, so a failure prints the URL the tab actually has.
-  await tab.bringToFront();
-  await expect.poll(() => tab.url(), { message: 'the new tab is on the paper page', timeout: 15_000 }).toMatch(new RegExp(`${paperOf('ko', 'game')}$`));
+  // The new tab's own request, not tab.url(): on about one CI run in seven the tab had received the paper page (200 in
+  // the trace, 2026-12) while Playwright went on reporting about:blank for it. This page stays where it is, so the
+  // navigation can only be the new tab's.
+  const [, paper] = await Promise.all([
+    context.waitForEvent('page'),
+    context.waitForEvent('response', (r) => r.request().isNavigationRequest()),
+    page.locator('a[data-case]').first().click({ modifiers: ['ControlOrMeta'] }),
+  ]);
+  expect(new URL(paper.url()).pathname).toBe(paperOf('ko', 'game'));
+  expect(paper.status()).toBe(200);
+  expect(new URL(page.url()).pathname).toBe('/game/research/');
   await expect(page.locator('dialog.cs')).toHaveCount(0);
 });
 
