@@ -285,6 +285,7 @@ describe('growth infographic data (GR-1)', () => {
     expect(model.ko.copy.lede).toContain('모델링을 뺀 단계들');
     expect(model.ko.copy.ledeData).toContain('팀 파이프라인의 여러 단계를 맡는 데서');
     expect(model.en.copy.ledeData).toContain('several stages of a team pipeline');
+    expect(model.en.copy.lede).toMatch(/first author of an IEEE CoG 2026 paper .* of an ACM SAC 2027 paper/);
     // owner 2026-10-08: stage 1 also holds LG Aimers (the whole pipeline), so the heading no longer says "some"
     expect(model.ko.copy.stages[1]).toBe('팀 파이프라인의 단계를 맡았습니다');
     expect(model.en.copy.party.title).toBe('From stages of a team pipeline, to its direction, to first author');

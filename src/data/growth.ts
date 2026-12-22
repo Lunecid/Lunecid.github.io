@@ -190,7 +190,7 @@ export const growthCopy = {
     // owner ruling 2026-10-06: the first role is the chart's level 2 ("모델링을 제외한 전 과정"), never "one part"
     // owner 2026-12-11: the SAC study was done alone (the advisor co-authored it)
     ko: `처음에는 팀 파이프라인에서 모델링을 뺀 단계들을 맡았고, 공모전에서는 팀의 문제 정의와 분석 방향을 이끌었으며, 지금은 지도교수와 함께 쓴 {pub.${COG}.venueShort} 논문과 혼자 수행한 {pub.${SAC}.venueShort} 논문의 제1저자입니다.`,
-    en: `At first I took every stage of a team pipeline except the modeling; in a competition I led the team’s problem framing and analysis direction; and now I am the first author of a {pub.${COG}.venueShort} paper written with my advisor and of a {pub.${SAC}.venueShort} paper whose study I carried out alone.`,
+    en: `At first I took every stage of a team pipeline except the modeling; in a competition I led the team’s problem framing and analysis direction; and now I am the first author of an {pub.${COG}.venueShort} paper written with my advisor and of an {pub.${SAC}.venueShort} paper whose study I carried out alone.`,
   },
   ledeData: {
     ko: '프로젝트와 연구를 역할·방법·데이터·협업 네 갈래로 나란히 놓았습니다. 역할은 팀 파이프라인의 여러 단계를 맡는 데서 팀의 문제 정의 주도로, 다시 지도교수와의 공동 연구 제1저자로 옮겨 갔고, 가장 최근 연구는 혼자 수행했습니다.',
