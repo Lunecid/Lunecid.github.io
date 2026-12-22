@@ -13,7 +13,7 @@ import { ACCOUNTS_ORIGIN, ORIGIN } from './ports';
 
 export { expect };
 
-/** Height of the sticky HUD nav in CSS px (src/config.ts NAV_HEIGHT_PX = tokens.css --nav-h = 52). */
+/** Height of the sticky bar in CSS px below 60rem (src/config.ts NAV_HEIGHT_PX = --nav-h in tokens.css). */
 export const NAV_HEIGHT: number = NAV_HEIGHT_PX;
 
 const DIST = join(process.cwd(), 'dist');
@@ -178,9 +178,8 @@ export async function baseLinks(page: Page): Promise<string[]> {
 /** Origin of the no-art build: playwright.config.ts's second web server (dist-no-art/, built with SB_NO_ART=1). */
 export { NO_ART_ORIGIN } from './ports';
 
-/** Waits for the CRT intro (home only) to finish and for web fonts, so layout is final. */
+/** Waits for the web fonts, so the layout is final. */
 export async function settle(page: Page): Promise<void> {
-  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-intro'));
   await page.evaluate(() => document.fonts.ready.then(() => true));
 }
 

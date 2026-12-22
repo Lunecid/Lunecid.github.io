@@ -1,6 +1,6 @@
 import { test, expect, horizontalOverflow, NAV_HEIGHT } from './helpers';
 
-/** P2-2: general pages carry DataNav, game pages HudNav; both render the same VariantSwitch (bar ≥ 734px, panel below). */
+/** P2-2: general pages carry DataNav, game pages HudNav; both render the same VariantSwitch (in the bar from 60rem, in the menu panel below). */
 const nav = (route: string) =>
   /^\/(en\/)?data\//.test(route)
     ? { bar: '.data-nav__bar', tools: '.data-nav__tools', menu: '#data-menu' }
@@ -40,7 +40,7 @@ test.describe('version switch (§5.5, §12)', () => {
     await context.close();
   });
 
-  for (const [width, height] of [[320, 640], [375, 812]] as const) {
+  for (const [width, height] of [[320, 640], [375, 812], [768, 1024]] as const) {
     test(`${width}px: the bar stays one line and the switch is in the menu panel`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       for (const route of ['/game/records/', '/en/game/records/', '/data/records/', '/en/data/records/']) {
@@ -54,7 +54,7 @@ test.describe('version switch (§5.5, §12)', () => {
     });
   }
 
-  for (const width of [768, 1068, 1180, 1200, 1280, 1600]) {
+  for (const width of [960, 1068, 1180, 1200, 1280, 1600]) {
     test(`${width}px: no sideways scroll with the switch in the bar (ko and en)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       for (const route of ['/game/records/', '/en/game/records/', '/game/', '/en/game/', '/data/records/', '/en/data/records/']) {

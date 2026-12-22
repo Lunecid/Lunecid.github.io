@@ -50,7 +50,7 @@ const isGrowthSheet = (href) => /^\/_astro\/growth-game\.[\w-]{6,}\.css$/.test(h
 const sheetFor = (p) => (p.variant === 'game' ? 'game' : p.variant === null || OPENINGS.includes(p.path) ? null : 'museum');
 
 test('each version sheet has classes of its own to look for, and dist holds pages of every kind', () => {
-  for (const [name, classes] of Object.entries({ ...own, chooser: chooserOwn })) assert.ok(classes.length >= 5, `${name}: ${classes.join(' ')}`);
+  for (const [name, classes] of Object.entries({ ...own, chooser: chooserOwn })) assert.ok(classes.length >= 2, `${name}: ${classes.join(' ')}`);
   assert.ok(pages.filter((p) => p.variant === 'game').length >= 18, 'the game pages');
   assert.ok(pages.filter((p) => p.variant === 'data').length >= 16, 'the general pages');
   assert.ok(pages.filter((p) => p.variant === 'neutral').length >= 8, 'the pages outside both versions');

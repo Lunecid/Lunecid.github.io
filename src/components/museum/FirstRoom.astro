@@ -44,7 +44,7 @@ const { works, copy } = Astro.props;
     <div class="says">
       {works.map((work, i) => (
         <div class="say" data-hung-label data-off={i > 0 ? '' : undefined}>
-          <p><a class="say__work" href={work.href}><b data-serif>{work.title}</b>, {work.year}&nbsp;<span aria-hidden="true">→</span></a></p>
+          <p><a class="say__work hit" href={work.href}><b data-serif>{work.title}</b>, {work.year}&nbsp;<span aria-hidden="true">→</span></a></p>
           <p>{work.shows}{work.credit && <> <span class="say__credit">{work.credit}</span></>}</p>
         </div>
       ))}

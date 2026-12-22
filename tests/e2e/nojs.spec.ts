@@ -1,37 +1,36 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { test, expect } from './helpers';
 
 test.use({ javaScriptEnabled: false });
 
-const SECTION_LINKS = ['/game/research/', '/game/projects/', '/game/records/', '/game/player-log/'];
-const HERO_ART = ['remielle', 'eula'].some((id) => existsSync(join(process.cwd(), 'src', 'assets', 'characters', `${id}.png`)));
+const SECTION_LINKS = {
+  game: ['/game/research/', '/game/projects/', '/game/records/', '/game/player-log/'],
+  data: ['/data/research/', '/data/projects/', '/data/records/'],
+};
+const MENU = { game: '#hud-menu', data: '#data-menu' };
 
-test('site is usable without JavaScript at 375px', async ({ page, request }) => {
-  await test.step('home: no CRT overlay, nav links visible and reachable, hero art visible when present', async () => {
-    const response = await page.goto('/game/');
-    expect(response?.status()).toBe(200);
+for (const version of ['game', 'data'] as const) {
+  test(`${version}: the home reads without JavaScript, its menu lies open in the page, and no control that needs a script is shown`, async ({ page, request }) => {
+    expect((await page.goto(`/${version}/`))?.status()).toBe(200);
     await expect(page.locator('html')).not.toHaveClass(/(^|\s)js(\s|$)/);
-    await expect(page.locator('.crt')).toBeHidden();
     await expect(page.locator('h1')).toBeVisible();
-    for (const href of SECTION_LINKS) {
-      await expect(page.locator(`#hud-menu a[href="${href}"]`), `nav link ${href}`).toBeVisible();
+    await expect(page.locator('main img').first()).toBeVisible();
+    for (const href of SECTION_LINKS[version]) {
+      await expect(page.locator(`${MENU[version]} a[href="${href}"]`), `menu link ${href}`).toBeVisible();
       expect((await request.get(href)).status(), href).toBe(200);
     }
-    if (HERO_ART) await expect(page.locator('.char-stage--hero img.char-stage__img').first()).toBeVisible();
-    await expect(page.locator('.char-stage__controls'), 'no swap/replay buttons without JavaScript').toHaveCount(0);
-    // Final fix 2 item 17: controls that need JavaScript are not shown (they would do nothing)
-    await expect(page.getByRole('button', { name: 'BGM' })).toHaveCount(0);
-    await expect(page.locator('[data-motion-toggle]')).toBeHidden();
+    await expect(page.locator('[data-nav-toggle], [data-motion-toggle], [data-bgm-toggle]').filter({ visible: true })).toHaveCount(0);
   });
+}
 
-  // owner 2026-12-10 (named change): 7 → 8 with the ACM SAC 2027 paper card
-  await test.step('/game/projects/: all 8 cartridges shown, tag filter hidden', async () => {
-    await page.goto('/game/projects/');
-    const cards = page.locator('#project-grid [data-tags]');
-    await expect(cards).toHaveCount(8);
-    for (let i = 0; i < 8; i += 1) await expect(cards.nth(i)).toBeVisible();
-    await expect(page.locator('.tag-filter')).toBeHidden();
+test('the inner pages are usable without JavaScript at 375px', async ({ page, request }) => {
+  await test.step('every work is shown and the filter hidden: ten in the library, six in the exhibition room', async () => {
+    for (const [route, count] of [['/game/projects/', 10], ['/data/projects/', 6]] as const) {
+      await page.goto(route);
+      const works = page.locator('#project-grid [data-tags]');
+      await expect(works, route).toHaveCount(count);
+      for (let i = 0; i < count; i += 1) await expect(works.nth(i), `${route} ${i + 1}`).toBeVisible();
+      await expect(page.locator('.tag-filter'), route).toBeHidden();
+    }
   });
 
   await test.step('/game/records/: a certificate link opens the WebP', async () => {
@@ -46,9 +45,9 @@ test('site is usable without JavaScript at 375px', async ({ page, request }) => 
     await expect(page).toHaveURL(/\.webp$/);
   });
 
-  await test.step('/game/research/: a figure 크게 보기 link opens the WebP', async () => {
-    await page.goto('/game/research/');
-    const figure = page.locator('#interests a[data-viewer="figures"]').first();
+  await test.step('a work\'s page: a figure\'s 크게 보기 link opens the WebP', async () => {
+    await page.goto('/data/projects/school-zone-blindspots/');
+    const figure = page.locator('main a[data-viewer="figures"]').first();
     const href = await figure.getAttribute('href');
     expect(href, 'figure link href').toMatch(/\.webp$/);
     const image = await request.get(href!);
@@ -58,13 +57,13 @@ test('site is usable without JavaScript at 375px', async ({ page, request }) => 
     await expect(page).toHaveURL(/\.webp$/);
   });
 
-  await test.step('/game/research/: the abstract and BibTeX read inline, visible; the (dead-without-JS) toggle buttons are not exposed (fix round 1 item 7, fix round 3 item 3)', async () => {
+  await test.step('/game/research/: the abstract and BibTeX read inline, visible; the toggle buttons, dead without it, are not exposed', async () => {
     await page.goto('/game/research/');
     const abstract = page.locator('#cog-2026-engagement-abstract .pub__abstract').first();
     const bib = page.locator('#cog-2026-engagement-bibtex .bib__code').first();
     await expect(abstract).toBeVisible();
     await expect(bib).toBeVisible();
-    // Fix round 3 item 3: without JS, disclosure-trigger.ts never attaches a click handler, so these buttons
+    // Without JS, disclosure-trigger.ts never attaches a click handler, so these buttons
     // would otherwise sit there doing nothing next to content that is already fully visible. They are hidden
     // entirely (display: none) instead of exposed-but-dead — display:none removes them from the accessibility
     // tree, so getByRole('button', ...) finds none of them anywhere on the page. A no-JS-only caption above each
@@ -75,6 +74,9 @@ test('site is usable without JavaScript at 375px', async ({ page, request }) => 
     await expect(page.locator('#cog-2026-engagement-bibtex .pub__panel-label').first()).toBeVisible();
   });
 
+});
+
+test('the player log is readable without JavaScript', async ({ page }) => {
   await test.step('/game/player-log/: the showcase <noscript> copy is visible', async () => {
     await page.goto('/game/player-log/');
     await expect(page.locator('#favorite-games noscript > *').first()).toBeVisible();
@@ -110,7 +112,7 @@ test('site is usable without JavaScript at 375px', async ({ page, request }) => 
 });
 
 test('the case-study triggers are plain links to the paper page without JavaScript; the paper page hides its button', async ({ page, request }) => {
-  for (const route of ['/game/', '/en/data/', '/game/research/', '/data/projects/']) {
+  for (const route of ['/game/research/', '/en/data/research/', '/game/records/', '/en/data/records/']) {
     await page.goto(route);
     const triggers = page.locator('a[data-case]');
     expect(await triggers.count(), route).toBeGreaterThan(0);
@@ -125,6 +127,6 @@ test('the case-study triggers are plain links to the paper page without JavaScri
   await expect(page.locator('button[data-case]')).toBeHidden();
   await page.goto('/en/data/research/cog-2026-engagement/#case');
   await expect(page.locator('button[data-case]')).toBeHidden();
-  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.locator('h1')).toBeVisible();
 });

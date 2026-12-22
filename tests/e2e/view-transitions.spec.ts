@@ -11,7 +11,6 @@ type Entry =
 
 async function instrument(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    try { sessionStorage.setItem('sb:intro', '1'); } catch { /* no CRT in these tests */ }
     const push = (entry: unknown) => {
       try {
         const list = JSON.parse(sessionStorage.getItem('vt-log') ?? '[]');
@@ -71,13 +70,13 @@ test.beforeEach(async ({ page }) => {
   await instrument(page);
 });
 
-test('V1: a nav click /game/ → /game/projects/ runs a transition of type page; the nav pairs; the root fades through in .09 + .16 s', async ({ page }) => {
-  await page.goto('/game/');
+test('V1: a nav click /game/records/ → /game/projects/ runs a transition of type page; the nav pairs; the root fades through in .09 + .16 s', async ({ page }) => {
+  await page.goto('/game/records/');
   await clearLog(page);
   await page.locator('.hud-nav__list a[href="/game/projects/"]').click();
   await expect(page).toHaveURL(/\/game\/projects\/$/);
   const { swap, reveal, anims, types } = await transitionInto(page, '/game/projects/');
-  expect(swap).toMatchObject({ ev: 'pageswap', url: '/game/', vt: true });
+  expect(swap).toMatchObject({ ev: 'pageswap', url: '/game/records/', vt: true });
   expect(reveal).toMatchObject({ vt: true });
   expect(types).toContain('page');
   expect(pseudos(anims)).toEqual(expect.arrayContaining(['::view-transition-old(nav-game)', '::view-transition-new(nav-game)']));
@@ -151,7 +150,7 @@ test('V2: the language switch /game/ → /en/game/ fades through with the nav pa
 
 test('D-1: under reduced motion the opacity fade stays and no named group changes position or size', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/game/');
+  await page.goto('/game/records/');
   expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('reduce');
   await clearLog(page);
   await page.locator('.hud-nav__list a[href="/game/projects/"]').click();
@@ -168,20 +167,15 @@ test('D-1: under reduced motion the opacity fade stays and no named group change
   }
 });
 
-test('V1: at rest no element has a view-transition-name; the HUD nav keeps its backdrop blur', async ({ page }) => {
-  const check = async () => {
-    const named = await page.evaluate(() => [...document.querySelectorAll('body, body *')].filter((el) => getComputedStyle(el).viewTransitionName !== 'none').map((el) => el.className));
-    expect(named).toEqual([]);
-    // the blur sits on the nav's ::before (HudNav.astro); a name on .hud-nav would make it a backdrop root
-    expect(await page.locator('.hud-nav').evaluate((el) => getComputedStyle(el, '::before').backdropFilter)).toContain('blur');
-  };
-  await page.goto('/game/');
-  await check();
+test('V1: at rest no element has a view-transition-name', async ({ page }) => {
+  const named = () => page.evaluate(() => [...document.querySelectorAll('body, body *')].filter((el) => getComputedStyle(el).viewTransitionName !== 'none').map((el) => el.className));
+  await page.goto('/game/records/');
+  expect(await named()).toEqual([]);
   await clearLog(page);
   await page.locator('.hud-nav__list a[href="/game/projects/"]').click();
   await transitionInto(page, '/game/projects/');
   await page.waitForFunction(() => document.getAnimations().every((a) => !((a.effect as KeyframeEffect | null)?.pseudoElement ?? '').startsWith('::view-transition')));
-  await check();
+  expect(await named()).toEqual([]);
 });
 
 test("V1: the image viewer's #view- hash and history.pushState are not cross-document transitions", async ({ page }) => {
@@ -250,25 +244,17 @@ test('R1: a tag click on /game/projects/ runs a same-document transition; remain
   await expect(page.locator('#project-grid > [data-tags]:not([hidden])')).toHaveCount(3);
 });
 
-// MO-42: after the chooser's exits the version home fades in with the plain page transition (V1); no chooser morph.
-for (const [variant, hit] of [['game', '.file--game .cta__hit'], ['data', '.file--data .cta__hit']] as const) {
-  test(`MO-42: chooser → /${variant}/ after the ${variant === 'game' ? 'waveform' : 'page turn'}: types page (V1 fade), no chooser-stage group, the old page ends on its exit's ground`, async ({ page }) => {
-    await page.addInitScript(() => {
-      addEventListener('pageswap', () => {
-        const bg = document.querySelector('.xnav__bg');
-        try { sessionStorage.setItem('mo42:bg', bg ? getComputedStyle(bg).opacity : ''); } catch { /* */ }
-      });
-    });
-    await page.goto('/?choose');
+// The opening's own walk ends on the road it was made on; the version's home then arrives with the plain page transition.
+for (const variant of ['game', 'data'] as const) {
+  test(`the opening → /${variant}/ after the walk: the plain page transition`, async ({ page }) => {
+    await page.goto('/');
     await page.waitForLoadState('networkidle');
     await clearLog(page);
-    // the printout is turned 3°: its hit box's corner lies off the paper, so the click lands further in (owner 2026-11-28)
-    await page.locator(hit).click({ position: variant === 'game' ? { x: 30, y: 30 } : { x: 80, y: 80 } });
+    await page.locator(`a[data-choose-variant="${variant}"]`).click();
     await expect(page).toHaveURL(new RegExp(`/${variant}/$`));
     const { types, anims } = await transitionInto(page, `/${variant}/`);
-    expect(types).toContain('page');
-    expect(types).not.toContain('choose');
-    expect(pseudos(anims).filter((p) => p.includes('chooser-stage'))).toEqual([]);
-    if (variant === 'game') expect(Number(await page.evaluate(() => sessionStorage.getItem('mo42:bg')))).toBeGreaterThan(0.95); // near-black, no white frame
+    expect(types).toEqual(['page']);
+    expect(anim(anims, '::view-transition-old(root)')?.name).toBe('vt-out');
+    expect(anim(anims, '::view-transition-new(root)')?.name).toBe('vt-in');
   });
 }

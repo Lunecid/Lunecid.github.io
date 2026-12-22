@@ -7,6 +7,7 @@ import { load } from 'js-yaml';
 import { availableAchievements, type AchievementDef } from '../../src/lib/achievements';
 import { soundAvailability } from '../../src/lib/public-assets';
 import { test, expect, basePathOf, realAccountStatus } from './helpers';
+import { t } from '../../src/i18n/utils';
 
 /** achievements.yaml minus bgm-on when the BGM file is absent: the same rule as the Player Log list (availableAchievements). */
 const ACHIEVEMENT_COUNT = availableAchievements(

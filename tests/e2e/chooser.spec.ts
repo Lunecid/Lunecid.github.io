@@ -75,6 +75,8 @@ test.describe('two roads of equal weight', () => {
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab');
       order.push(await page.evaluate(() => document.activeElement?.getAttribute('data-choose-variant') ?? document.activeElement?.className ?? ''));
+      const ring = await page.evaluate(() => (document.activeElement && document.activeElement !== document.body ? [getComputedStyle(document.activeElement).outlineStyle, getComputedStyle(document.activeElement).outlineWidth] : null));
+      if (ring) expect(ring, `focus stop ${i + 1}`).toEqual(['solid', '3px']);
     }
     expect(order.filter((name) => ['game', 'data', 'road__cv'].includes(name))).toEqual(['game', 'road__cv', 'data', 'road__cv']);
 

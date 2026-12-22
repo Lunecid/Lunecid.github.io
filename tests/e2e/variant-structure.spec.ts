@@ -1,10 +1,9 @@
 // Spec §4.3, §5.3, §12 (P1-18): on every data page no game-module trace; on every data and neutral page no ghost art
 // (contract §1.8, characterArt); every version page links only its own version
-// (plus shared pages, the chooser, documents and the version switch); both versions share the skeleton (section ids)
-// apart from module-owned ids; the route table and dist agree.
+// (plus shared pages, the chooser, documents and the version switch); both versions answer to the same section ids,
+// module-owned ids aside; the route table and dist agree.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import type { Page } from '@playwright/test';
 import { test, expect, builtRoutes, sectionIds, legacyPaths, routeOf, collectProblems } from './helpers';
 import { DOCUMENTS } from '../../src/config';
 import { ANCHOR_MODULES, allRoutes, parseRoute, variantBasePaths } from '../../src/lib/routes';
@@ -129,21 +128,14 @@ test.describe('§12: every version page links only its own version (links anywhe
   }
 });
 
-test.describe('§5.3: both versions share the skeleton (section ids and their order), module-owned ids aside', () => {
-  /** Spec §5.3 skeleton = page list, section ORDER and anchor ids: the ids of main's sections in DOM order. */
-  const domOrder = (page: Page): Promise<string[]> => page.locator('main section[id]').evaluateAll((els) => els.map((el) => el.id));
+test.describe('§5.3: both versions answer to the same section ids (a link to a part of a page works after the switch), module-owned ids aside', () => {
   for (const lang of ['ko', 'en'] as const) {
     for (const base of variantBasePaths('data')) {
       test(`${lang} ${base}`, async ({ page }) => {
         await page.goto(routeOf(base, { lang, variant: 'game' }), { waitUntil: 'networkidle' });
         const game = (await sectionIds(page)).filter((id) => !MODULE_OWNED.has(id));
-        const gameOrder = (await domOrder(page)).filter((id) => !MODULE_OWNED.has(id));
         await page.goto(routeOf(base, { lang, variant: 'data' }), { waitUntil: 'networkidle' });
-        const data = await sectionIds(page);
-        const dataOrder = await domOrder(page);
-        expect(data).toEqual(game); // the same set of ids (sectionIds sorts)
-        expect(dataOrder, 'section order').toEqual(gameOrder); // and the same order
-        expect(gameOrder.length, 'the page has sections').toBeGreaterThan(0);
+        expect(await sectionIds(page)).toEqual(game); // sectionIds sorts: each version has an order of its own
       });
     }
   }

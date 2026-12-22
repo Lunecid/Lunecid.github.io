@@ -32,7 +32,7 @@ test('trigger ≤ 1.5 KB gz, lazy JS ≤ 25 KB gz, lazy CSS ≤ 10 KB gz, each s
 });
 
 test('trigger pages carry only the attribute and the trigger: no overlay CSS, markup or font', () => {
-  for (const route of ['game', 'en/game', 'data', 'en/data', 'game/research', 'data/research', 'game/projects', 'data/projects', 'game/research/cog-2026-engagement', 'en/data/research/cog-2026-engagement']) {
+  for (const route of ['research', 'research/cog-2026-engagement', 'records'].flatMap((page) => ['game', 'en/game', 'data', 'en/data'].map((version) => `${version}/${page}`))) {
     const html = readFileSync(join(DIST, route, 'index.html'), 'utf8');
     assert.match(html, /data-case="cog-2026-engagement"/, route);
     assert.match(html, /CaseTrigger\.astro_astro_type_script_index_0_lang\.[\w-]+\.js/, route);

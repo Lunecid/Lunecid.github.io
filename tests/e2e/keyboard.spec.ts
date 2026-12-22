@@ -1,11 +1,11 @@
 import { test, expect, chromiumMismatch, settle } from './helpers';
 
-test('MAIN MENU arrow keys move focus and Enter follows', async ({ page }, testInfo) => {
+test('the title menu: arrow keys move the one yellow cursor and Enter follows', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'keyboard check runs on desktop');
   await page.goto('/game/', { waitUntil: 'load' });
   await settle(page);
-  const items = page.locator('#main-menu li.mm__item');
-  const links = page.locator('#main-menu a.mm__link');
+  const items = page.locator('#main-menu li');
+  const links = page.locator('#main-menu a');
   await expect(links).toHaveCount(4);
   const hrefs = await links.evaluateAll((anchors) => anchors.map((a) => a.getAttribute('href') ?? ''));
 
@@ -31,24 +31,25 @@ test('MAIN MENU arrow keys move focus and Enter follows', async ({ page }, testI
 });
 
 // N19 / F-010: parked mouse must not steal Tab order via synthetic pointerenter.
-test('MAIN MENU Tab order is stable with the mouse parked over a later row', async ({ page }, testInfo) => {
+test('the title menu: Tab order is stable with the mouse parked over a later row', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'keyboard check runs on desktop');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/game/', { waitUntil: 'load' });
   await settle(page);
   await page.goto('/en/game/', { waitUntil: 'load' });
   await settle(page);
-  const links = page.locator('#main-menu a.mm__link');
+  const links = page.locator('#main-menu a');
   await expect(links).toHaveCount(4);
-  await page.mouse.move(400, 520);
+  const parked = (await links.nth(2).boundingBox())!;
+  await page.mouse.move(parked.x + parked.width / 2, parked.y + parked.height / 2);
   await page.locator('body').focus();
-  // Tab from the page top through the four MAIN MENU items in order.
+  // Tab from the page top through the four rows in order.
   const focusedHrefs: string[] = [];
   for (let i = 0; i < 40 && focusedHrefs.length < 4; i++) {
     await page.keyboard.press('Tab');
     const href = await page.evaluate(() => {
       const el = document.activeElement;
-      return el instanceof HTMLAnchorElement && el.classList.contains('mm__link') ? el.getAttribute('href') : null;
+      return el instanceof HTMLAnchorElement && el.closest('#main-menu') ? el.getAttribute('href') : null;
     });
     if (href && (focusedHrefs.length === 0 || focusedHrefs[focusedHrefs.length - 1] !== href)) {
       focusedHrefs.push(href);
@@ -120,7 +121,7 @@ test('showcase tabs move with arrows (only the unlocked games are listed, D-13)'
 });
 
 test('mobile menu opens and closes with Esc (375px)', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 734px');
+  test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 60rem');
   await page.goto('/game/', { waitUntil: 'load' });
   await settle(page);
   const toggle = page.locator('button[aria-controls="hud-menu"]');
@@ -149,7 +150,7 @@ test('mobile menu opens and closes with Esc (375px)', async ({ page }, testInfo)
 });
 
 test('mobile menu: a scrim sits behind the panel and closes it on click (375px)', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 734px');
+  test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 60rem');
   await page.goto('/game/', { waitUntil: 'load' });
   await settle(page);
   const toggle = page.locator('button[aria-controls="hud-menu"]');
@@ -169,7 +170,7 @@ test('mobile menu: a scrim sits behind the panel and closes it on click (375px)'
 });
 
 test('mobile menu: focus is trapped in [toggle, ...panel links] while open; Escape always closes (fix round 1 item 3)', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 734px');
+  test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 60rem');
   await page.goto('/game/', { waitUntil: 'load' });
   await settle(page);
   const toggle = page.locator('button[aria-controls="hud-menu"]');
@@ -295,7 +296,7 @@ test('focusing or using the nav controls never scrolls the page', async ({ page 
 });
 
 test('mobile menu: Escape closes even when focus has landed on <body> (fix round 2 item 2)', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 734px');
+  test.skip(testInfo.project.name !== 'mobile-375', 'the menu button exists below 60rem');
   await page.goto('/game/', { waitUntil: 'load' });
   await settle(page);
   const toggle = page.locator('button[aria-controls="hud-menu"]');
@@ -311,32 +312,44 @@ test('mobile menu: Escape closes even when focus has landed on <body> (fix round
   await expect(toggle).toBeFocused();
 });
 
-// GP-2 (named change: the light reading bands used the dark-olive text form of the accent): on the game palette every
-// focus ring is the 2px yellow fill colour, in the HUD bands and in the dark reading bands alike.
-for (const route of ['/game/', '/game/records/']) {
-  test(`GP-2 ${route}: the focus ring is 2px rgb(255, 230, 0) in dark bands`, async ({ page }, testInfo) => {
+// One rule draws the ring (base.css) in the colour of the ground it stands on: white on the night, ink on a lit plate, blue
+// in the museum. A control that hides it, or whose own rule wins with a paler one, is found here.
+for (const [route, ground] of [['/game/', 'the night'], ['/game/records/', 'the night'], ['/data/', 'the wall'], ['/data/records/', 'the wall']] as const) {
+  test(`${route}: every control shows a focus ring of 3px and at least 3:1 to what is around it (${ground})`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'computed focus style, one width');
     await page.goto(route, { waitUntil: 'load' });
     await settle(page);
     await page.keyboard.press('Tab'); // keyboard modality, so programmatic focus matches :focus-visible
-    const rings = await page.evaluate(() => {
-      const panels = '.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet';
-      const pick = (scope: string) =>
-        Array.from(document.querySelectorAll<HTMLElement>(`${scope} a[href], ${scope} button`)).find((el) => {
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 && !el.closest(panels) && getComputedStyle(el).visibility !== 'hidden';
-        });
-      const out: Record<string, string> = {};
-      for (const [band, scope] of [['hud', '.hud-nav'], ['read', '.read-section, .read']] as const) {
-        const el = pick(scope.split(', ')[0]!) ?? pick(scope.split(', ')[1] ?? scope);
-        if (!el) continue;
-        el.focus();
-        const s = getComputedStyle(el);
-        out[band] = `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`;
+    const weak = await page.evaluate(() => {
+      const parse = (c: string) => c.match(/[\d.]+/g)!.map(Number);
+      const lum = (c: number[]) => {
+        const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const found: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>('a[href], button, summary, input, [tabindex="0"]')) {
+        if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('dialog:not([open]), [inert]') || el.matches(':disabled')) continue;
+        el.focus({ preventScroll: true });
+        if (document.activeElement !== el) continue;
+        // a work or a door is one link stretched over its box: the ring stands round the box
+        const holder = [el, el.parentElement, el.parentElement?.parentElement, el.parentElement?.parentElement?.parentElement].find((e) => e && getComputedStyle(e).outlineStyle === 'solid') ?? el;
+        const s = getComputedStyle(holder);
+        const name = `${el.tagName.toLowerCase()}.${el.className} "${(el.textContent ?? '').trim().slice(0, 24)}"`;
+        if (s.outlineStyle === 'none' || parseFloat(s.outlineWidth) < 3) { found.push(`${name}: ${s.outlineStyle} ${s.outlineWidth}`); continue; }
+        // the ring stands outside the control: its ground is the first filled box around it, unless a picture is there
+        let ground: number[] | null = null;
+        for (let p = holder.parentElement; p && !ground; p = p.parentElement) {
+          const c = parse(getComputedStyle(p).backgroundColor);
+          if ((c[3] ?? 1) > 0.9) ground = c;
+          else if (p.querySelector(':scope > picture')) break;
+        }
+        if (!ground) continue;
+        const [a, b] = [lum(parse(s.outlineColor)), lum(ground)];
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (ratio < 3) found.push(`${name}: ${s.outlineColor} on ${ground.join()} = ${ratio.toFixed(2)}`);
       }
-      return out;
+      return found;
     });
-    expect(Object.keys(rings).sort(), 'a control in the HUD and one in a dark reading band').toEqual(['hud', 'read']);
-    for (const [band, ring] of Object.entries(rings)) expect(ring, band).toBe('solid 2px rgb(255, 230, 0)');
+    expect(weak).toEqual([]);
   });
 }

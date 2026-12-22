@@ -210,7 +210,8 @@ export function checkPage(html, scriptText) {
     const headings = [...doc.querySelectorAll('h1, h2, h3, h4, [data-serif]')].map((el) => el.textContent ?? '').join('');
     if (headings.trim() === '') problems.push(`"${MUSEUM_FAMILY}" declared but the page has no heading`);
     check(headings, faces, MUSEUM_FAMILY, problems, warnings);
-  } else if (doc.querySelector('[data-serif]')) problems.push(`[data-serif] text but no @font-face for "${MUSEUM_FAMILY}"`);
+    // the game's pages show the shared parts that carry the mark too; their sheet gives it no face
+  } else if (doc.documentElement.dataset.variant !== 'game' && doc.querySelector('[data-serif]')) problems.push(`[data-serif] text but no @font-face for "${MUSEUM_FAMILY}"`);
   if (/\/_fonts\//.test(html)) problems.push('an unresolved /_fonts/ placeholder is left in the page');
   return { problems, warnings };
 }
@@ -230,15 +231,13 @@ test('every character a built page can render is in the subset font file that pa
 
 // owner 2026-12-10 (named change): the ACM SAC 2027 paper has Korean paper pages too, so two papers × two versions
 // owner 2026-12-20 (named change): + the Database Research paper and the M.S. thesis (written in Korean), so four × two
-test('the Korean paper pages load the Korean serif and no other page does', () => {
+test('the general version\'s Korean paper pages, which show the paper\'s first sheet, load the Korean serif and no other page does', () => {
   const withSerif = builtPages()
     .filter((p) => fontFaces(new JSDOM(readFileSync(p.file, 'utf8')).window.document).some((f) => f.family === SERIF_KO_FAMILY))
     .map((p) => p.route);
   assert.deepEqual(withSerif.sort(), [
     '/data/research/cog-2026-engagement/', '/data/research/dbr-counseling-keywords/', '/data/research/ms-thesis-engagement-value/',
     '/data/research/sac-2027-evaluation-units/',
-    '/game/research/cog-2026-engagement/', '/game/research/dbr-counseling-keywords/', '/game/research/ms-thesis-engagement-value/',
-    '/game/research/sac-2027-evaluation-units/',
   ]);
 });
 
@@ -281,7 +280,7 @@ test('self-test: a character the source font lacks only warns (third-party text 
 });
 
 test('self-test: the Korean serif fails on a syllable Noto Serif KR has, warns on archaic jamo it lacks', () => {
-  const html = readFileSync(join(DIST, 'game/research/cog-2026-engagement/index.html'), 'utf8');
+  const html = readFileSync(join(DIST, 'data/research/cog-2026-engagement/index.html'), 'utf8');
   const inSheet = (/** @type {string} */ probe) => html.replace('</article>', `<p>${probe}</p></article>`);
   assert.equal(SOURCE[SERIF_KO_FAMILY]().has(0xb620), true);
   const bug = checkPage(inSheet('똠'), '');
@@ -326,8 +325,8 @@ test('self-test: a heading character Gowun Batang has but its subset lacks fails
   assert.equal(plant(`<h3>${probe}</h3>`).length, 1);
   assert.match(plant(`<p data-serif>${probe}</p>`)[0], /"SB Museum" lacks 똠 \(U\+B620\), which Gowun Batang Bold has/);
   assert.deepEqual(plant(`<p>${probe}</p>`), []);
-  const game = readFileSync(join(DIST, 'game', 'index.html'), 'utf8');
-  assert.match(checkPage(game.replace('</main>', '<p data-serif>DATA</p></main>'), '').problems.join('\n'), /no @font-face for "SB Museum"/);
+  const bare = html.replaceAll(MUSEUM_FAMILY, 'Another face').replace('</main>', '<p data-serif>DATA</p></main>');
+  assert.match(checkPage(bare, '').problems.join('\n'), /no @font-face for "SB Museum"/);
 });
 
 test('the museum subset is one static Gowun Batang file with its copyright and licence', () => {

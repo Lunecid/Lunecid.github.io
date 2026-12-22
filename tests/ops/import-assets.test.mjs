@@ -1,7 +1,8 @@
 // Task 3: the committed src/assets/** files and the sharp pipeline that makes them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -35,10 +36,18 @@ const CARD_CROPS = 'src/assets/account-cards/';
  */
 const SHOWCASE_COPIES = /^src\/assets\/characters\/showcase-\d+\.png$/;
 
+/**
+ * The favourite games' icons (src/assets/favorites/) are official files reduced once, or signs drawn for this site, and the
+ * pictures of the street, the roads and the museum (src/assets/scene/) were made for this site: neither folder is an output
+ * of this pipeline (no JOBS entry). The icons are checked against their manifest below; tests/ops/image-metadata.test.mjs
+ * checks both folders for EXIF, XMP and IPTC.
+ */
+const MADE_ELSEWHERE = ['src/assets/favorites/', 'src/assets/scene/'];
+
 function assetFiles() {
   const dir = join(ROOT, 'src/assets');
   return existsSync(dir)
-    ? readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f)).map((f) => `src/assets/${f.replace(/\\/g, '/')}`).filter((f) => !f.startsWith(BYTE_COPIES) && !f.startsWith(CARD_CROPS) && !SHOWCASE_COPIES.test(f)).sort()
+    ? readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(webp|png|jpe?g|avif)$/i.test(f)).map((f) => `src/assets/${f.replace(/\\/g, '/')}`).filter((f) => !f.startsWith(BYTE_COPIES) && !f.startsWith(CARD_CROPS) && !MADE_ELSEWHERE.some((dir) => f.startsWith(dir)) && !SHOWCASE_COPIES.test(f)).sort()
     : [];
 }
 
@@ -130,6 +139,17 @@ test('src/assets holds only JOBS outputs', async () => {
   const { JOBS } = await import(SCRIPT);
   const known = new Set(JOBS.map((j) => j.out));
   assert.deepEqual(assetFiles().filter((f) => !known.has(f)), []);
+});
+
+test('the favourite games\' icons are the files their manifest records, each with its source and terms', () => {
+  const dir = join(ROOT, 'src/assets/favorites');
+  const entries = JSON.parse(readFileSync(join(dir, 'sources.json'), 'utf8'));
+  assert.deepEqual(entries.map((e) => e.file).sort(), readdirSync(dir).filter((f) => f !== 'sources.json').sort());
+  for (const e of entries) {
+    assert.equal(createHash('sha256').update(readFileSync(join(dir, e.file))).digest('hex'), e.outputSha256, e.file);
+    assert.ok(e.use && ['download', 'drawn'].includes(e.source.kind), `${e.file}: what it is and where it came from`);
+    if (e.source.kind === 'download') assert.ok(e.retrieved && /^https:\/\//.test(e.terms ?? ''), `${e.file}: when it was fetched and the terms it is used under`);
+  }
 });
 
 test('WebP outputs are WebP and at most 1600px wide', async () => {

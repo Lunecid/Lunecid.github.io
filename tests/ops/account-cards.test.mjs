@@ -52,12 +52,14 @@ function containsTrademark(text, terms) {
  */
 function assertConfined(needles, links = []) {
   // src/assets/characters/sources.json is the provenance manifest of the Player Log showcase art (owner ruling
-  // 2026-10-06): like the account-card manifest it records where a committed file came from; nothing fetches it.
+  // 2026-10-06): like the account-card manifest it records where a committed file came from; nothing fetches it. The manifest of the
+  // favourite games' icons (src/assets/favorites) is one more of the same kind.
   const ALLOWED = [
     'scripts/download-external-assets.mjs',
     'scripts/assets/account-cards.mjs',
     'src/assets/account-cards/sources.json',
     'src/assets/characters/sources.json',
+    'src/assets/favorites/sources.json',
   ];
   const hit = (file) => {
     // an outbound link the credits cite is text, not a fetch: it is taken out before the needles are looked for

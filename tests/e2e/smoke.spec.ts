@@ -84,7 +84,7 @@ test.describe('projects tag filter (P2-8)', () => {
     const visible = page.locator('#project-grid [data-tags]:not([hidden])');
     await expect(all).toHaveCount(10); // the library: three papers, the thesis and six projects
     const group = page.getByRole('group', { name: '태그로 거르기' });
-    // geospatial, cv, web and gamification have one work each, nlp the thesis-side paper alone
+    // geospatial, cv, web and gamification have one work each, nlp only the paper on counselling texts
     expect(await group.getByRole('button').allInnerTexts().then((texts) => texts.map((text) => text.replace(/\s+/g, ' ')))).toEqual(['전체 10', '머신러닝 7', '공공데이터 2', '시각화 3', '통계 3', '데이터 수집 2']);
     const ml = group.getByRole('button', { name: '머신러닝 7', exact: true });
     const everything = group.getByRole('button', { name: '전체 10', exact: true });

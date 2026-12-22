@@ -31,8 +31,8 @@ test.describe('language switch resolves on every route', () => {
 test.describe('language switch keeps the #hash', () => {
   test('/game/records/#awards -> /en/game/records/#awards', async ({ page }) => {
     await page.goto('/game/records/#awards', { waitUntil: 'load' });
-    // a[hreflang]').first() (as elsewhere in this file) is the DOM-first .hud-nav__lang--panel link, hidden at
-    // desktop width (it exists only for < 734px); this test clicks, so it needs the always-on-desktop bar link.
+    // the first a[hreflang] in the document (as elsewhere in this file) is the menu panel's, shown below 60rem only;
+    // this test clicks, so it needs the bar's.
     const link = page.locator('.hud-nav__lang--bar a[hreflang]');
     await expect(link).toHaveAttribute('href', '/en/game/records/#awards');
     await link.click();
@@ -66,28 +66,20 @@ test.describe('ko/en pages expose the same section ids and internal link targets
   }
 });
 
-// DS-8: the general version's Korean and English pages have the same composition: section ids, folios, rails (whose
-// CSS-counter numbers therefore match), stat tiles and display words; English pages show no Hangul outside the language
-// switch and proper names marked lang="ko".
-test.describe('DS-8: general pages — the same composition in ko and en', () => {
+// Both languages show the same page: as many headings of each level, figures, pictures, tables and controls. A Korean
+// paper page has more: the paper's own Korean abstract. English pages show no Hangul outside the language switch and
+// proper names marked lang="ko".
+test.describe('the same composition in ko and en; no stray Hangul on an English page', () => {
+  const PAPER = /^\/(?:game|data)\/research\/[^/]+\/$/;
   const shape = (page: import('@playwright/test').Page) =>
-    page.evaluate(() => ({
-      ids: [...document.querySelectorAll('main section[id], main [id].ed-sec')].map((el) => el.id),
-      folios: document.querySelectorAll('.ed-folio').length,
-      rails: [...document.querySelectorAll('main .ed-rail')].map((el) => el.closest('section')?.id ?? ''),
-      tiles: document.querySelectorAll('main .ed-stat').length,
-      display: document.querySelectorAll('main [data-display]').length,
-      paintText: document.querySelectorAll('main [data-paint-text]').length,
-    }));
-  for (const koRoute of builtRoutes({ variant: 'data', lang: 'ko' })) {
-    test(`DS-8: every general route has the same section ids, folio count, rail numbers and stat-tile count in ko and en — ${koRoute}`, async ({ page }) => {
+    page.evaluate(() => Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'figure', 'img', 'table', 'button', 'details', '[data-viewer]'].map((s) => [s, document.querySelectorAll(`main ${s}`).length])));
+  for (const koRoute of builtRoutes({ kind: 'variant', lang: 'ko' })) {
+    test(koRoute, async ({ page }) => {
       const enRoute = `/en${koRoute}`;
       expect((await page.goto(koRoute, { waitUntil: 'networkidle' }))?.status(), koRoute).toBe(200);
       const ko = await shape(page);
       expect((await page.goto(enRoute, { waitUntil: 'networkidle' }))?.status(), enRoute).toBe(200);
-      const en = await shape(page);
-      expect(en, `${enRoute} vs ${koRoute}`).toEqual(ko);
-      expect(ko.folios, 'a folio at least in the footer').toBeGreaterThan(0);
+      if (!PAPER.test(koRoute)) expect(await shape(page), `${enRoute} vs ${koRoute}`).toEqual(ko);
       // Named exception: the kickick-park figure caption quotes the Korean axis label of its Tableau chart, "(합계)"
       // (copy verbatim; the shared Figure component has no lang mark for it — reported, not changed here).
       const hangul = await page.evaluate(() => {
@@ -96,7 +88,7 @@ test.describe('DS-8: general pages — the same composition in ko and en', () =>
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const el = n.parentElement!;
           const text = (n.textContent ?? '').replace(/\(합계\)/g, '');
-          if (!/\p{Script=Hangul}/u.test(text) || el.closest('[lang="ko"], .sr-only, [hidden], .paper')) continue;
+          if (!/\p{Script=Hangul}/u.test(text) || el.closest('[lang="ko"], .sr-only, [hidden], .paper, script, style, template')) continue;
           const s = getComputedStyle(el);
           if (s.display !== 'none' && s.visibility !== 'hidden') hits.push(text.trim().slice(0, 40));
         }

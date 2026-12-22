@@ -148,7 +148,7 @@ const schools = educationSteps(resume, lang);
           <li class="news">
             <time datetime={item.dateIso}>{item.dateLabel}</time>
             <div>
-              <h3 class="news__t">{item.href ? <a href={item.href}>{item.short ?? item.text}</a> : (item.short ?? item.text)}</h3>
+              <h3 class="news__t">{item.href ? <a class="hit" href={item.href}>{item.short ?? item.text}</a> : (item.short ?? item.text)}</h3>
               {item.short && <p>{item.text}</p>}
             </div>
           </li>

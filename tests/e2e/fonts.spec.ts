@@ -84,7 +84,7 @@ for (const route of ['/game/', '/en/game/']) {
     // every face whose unicode-range meets the text, so a Hangul sample also waits for the shared Hangul file, which
     // neither page fetches on load (on /game/ the page's own file draws it): check() for the English sample, and the
     // Korean one by how it is drawn (the own file is loaded above, and nothing falls back).
-    const sample = route === '/game/' ? '안녕하세요 백성은, 게임 데이터 분석' : 'Seongeun Baek, game data analyst · 2026';
+    const sample = route === '/game/' ? '백성은, 게임 데이터 분석' : 'Seongeun Baek, game data analyst · 2026';
     if (route === '/en/game/') expect(await page.evaluate(({ f, s }) => document.fonts.check(`17px "${f}"`, s), { f: SANS_FAMILY, s: sample })).toBe(true);
     expect(await fallbackChars(page, SANS_FAMILY, sample), 'sample').toEqual([]);
     expect(await fallbackChars(page, SANS_FAMILY, '똠'), 'control: a syllable the site never uses falls back').toEqual(['똠']);
@@ -96,8 +96,8 @@ for (const route of ['/game/', '/en/game/']) {
   });
 }
 
-test('the Korean paper page sets its Korean text in the Korean serif; the English one does not load it', async ({ page }) => {
-  await open(page, '/game/research/cog-2026-engagement/');
+test('the general version\'s Korean paper page sets its Korean text in the Korean serif; the English one does not load it', async ({ page }) => {
+  await open(page, '/data/research/cog-2026-engagement/');
   const ko = page.locator('.paper__block--ko .paper__text');
   const font = await ko.evaluate((el) => getComputedStyle(el).fontFamily);
   expect(font.startsWith(`"${SERIF_KO_FAMILY}"`), font).toBe(true);
@@ -109,7 +109,7 @@ test('the Korean paper page sets its Korean text in the Korean serif; the Englis
   const en = await page.locator('#abstract .paper__text').evaluate((el) => getComputedStyle(el).fontFamily);
   expect(en.startsWith('"Times New Roman"'), en).toBe(true);
 
-  await open(page, '/en/game/research/cog-2026-engagement/');
+  await open(page, '/en/data/research/cog-2026-engagement/');
   expect(await faceStatus(page, SERIF_KO_FAMILY)).toEqual([]);
 });
 

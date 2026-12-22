@@ -17,134 +17,49 @@ async function scrollThrough(page: Page): Promise<void> {
 // Pin the OS preference so a local Windows "animation effects off" setting cannot change the default-motion tests.
 test.use({ reducedMotion: 'no-preference' });
 
-test('without reduced motion the CRT intro plays once per session on the home page', async ({ page }) => {
-  const html = page.locator('html');
-  await page.goto('/game/', { waitUntil: 'load' });
-  // The head script marks a played intro with data-intro-played (kept) and removes data-intro after 700 ms.
-  await expect(html).toHaveAttribute('data-intro-played', '');
-  await expect(html).not.toHaveAttribute('data-intro');
-  await expect(html).toHaveAttribute('data-motion', 'full');
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), STORAGE_KEYS.intro)).toBe('1');
-  await page.reload({ waitUntil: 'load' });
-  await expect(html, 'no intro on the second load of the session').not.toHaveAttribute('data-intro-played');
-  await expect(html).not.toHaveAttribute('data-intro');
-});
+/**
+ * What moves by itself between load and a look down the whole page: every animation that ran, longer than an instant, and
+ * the properties it changes. A fade changes opacity or colour only.
+ */
+async function recordMoves(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as Window & { __moved?: Set<string> };
+    const seen = (w.__moved = new Set<string>());
+    const look = () => {
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null;
+        if (!effect || Number(effect.getComputedTiming().activeDuration) < 2) continue;
+        const props = new Set(effect.getKeyframes().flatMap((k) => Object.keys(k).filter((n) => !['offset', 'computedOffset', 'easing', 'composite'].includes(n))));
+        const target = effect.target as Element | null;
+        seen.add(`${target?.tagName.toLowerCase()}.${target?.getAttribute('class') ?? ''}${effect.pseudoElement ?? ''}: ${[...props].sort().join(', ')}`);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+}
+const readMoved = (page: Page): Promise<string[]> => page.evaluate(() => [...((window as Window & { __moved?: Set<string> }).__moved ?? [])]);
+const PAGES = ['/', '/game/', '/data/', '/game/projects/', '/data/projects/', '/game/research/', '/data/research/', '/game/records/', '/data/records/', '/game/player-log/'];
 
-/** What the page recorded around the press (see F1). */
-type F1Record = {
-  intro: string | null;
-  fade: { at0: number; at100: number } | null;
-  goneBy: number | null;
-};
-
-test('F1: after a key press the CRT overlay is below 0.5 opacity within 100 ms and gone by 200 ms', async ({ page }) => {
-  // Read on the intro's own clocks, never the runner's: a loaded runner fires timers late and commits frames late,
-  // which says nothing about the fade (a timed sampling attempt either missed the 400 ms "playing" window or saw no
-  // frame during the 150 ms skip). So the intro's own timers (release, done, safety) are held until the press, which
-  // therefore always comes while it plays; the skip fade's transition is seeked to 100 ms on its own clock; and "gone
-  // by 200 ms" is the requested delay of the timer whose callback removes the overlay.
-  await page.addInitScript((held: number[]) => {
-    const w = window as Window & { __f1?: F1Record };
-    const d = () => document.documentElement; // null while the init script runs
-    const rec: F1Record = (w.__f1 = { intro: null, fade: null, goneBy: null });
-    const set = window.setTimeout.bind(window);
-    const toHold = new Set(held);
-    let pressed = false;
-    let fake = -1;
-    window.setTimeout = ((fn: () => void, ms?: number) => {
-      if (!pressed && toHold.delete(Number(ms))) return fake--; // never fires; clearTimeout of it is harmless
-      return set(() => {
-        const before = d().hasAttribute('data-intro');
-        fn();
-        if (before && !d().hasAttribute('data-intro') && rec.goneBy === null) rec.goneBy = Number(ms ?? 0);
-      }, ms);
-    }) as typeof window.setTimeout;
-    // registered before the head script, so this capture listener runs before its skip listener
-    window.addEventListener('keydown', () => {
-      rec.intro = d().getAttribute('data-intro');
-      pressed = true;
-      // due before the skip's own timer: the fade has started (the skip set its attributes), the overlay is still on
-      set(() => {
-        const crt = document.querySelector('.crt') as HTMLElement;
-        void getComputedStyle(crt).opacity;
-        const fade = crt.getAnimations().find((a) => a instanceof CSSTransition && a.transitionProperty === 'opacity');
-        if (!fade) return;
-        fade.pause();
-        const at = (t: number) => {
-          fade.currentTime = t;
-          return Number(getComputedStyle(crt).opacity);
-        };
-        rec.fade = { at0: at(0), at100: at(100) };
-      }, 0);
-    }, { capture: true, once: true });
-  }, [400, 700, 3000]); // INTRO_TIMING.releaseMs, doneMs, safetyMs (src/lib/head-init.ts)
-  await page.goto('/game/', { waitUntil: 'commit' });
-  // the overlay is on screen (after FCP, which arms the held release)
-  await page.waitForFunction(
-    () => document.documentElement.getAttribute('data-intro') === 'playing' && performance.getEntriesByName('first-contentful-paint').length > 0,
-  );
-  await page.keyboard.press('Shift');
-  await expect(page.locator('html')).not.toHaveAttribute('data-intro');
-  const rec = await page.evaluate(() => (window as Window & { __f1?: F1Record }).__f1!);
-  const log = JSON.stringify(rec);
-  expect(rec.intro, `the press came while the intro was playing ${log}`).toBe('playing');
-  // The old --dur-exit/--ease-in exit was still at about 0.9 at 100 ms; the skip fade is well below 0.5.
-  expect(rec.fade !== null && rec.fade.at0 > 0.9 && rec.fade.at100 < 0.5, log).toBe(true);
-  expect(rec.goneBy, log).not.toBeNull();
-  expect(rec.goneBy!, log).toBeLessThanOrEqual(200);
-  expect(await page.locator('.crt').evaluate((el) => getComputedStyle(el).display), log).toBe('none');
-});
-
-test('H1: the hero copy rises on the first game-home view of the session only', async ({ page }) => {
-  // No CRT in this session, so the rise is not suppressed by data-intro-played.
-  await page.addInitScript((key) => sessionStorage.setItem(key, '1'), STORAGE_KEYS.intro);
-  // A fill-mode "both" animation stays in getAnimations() after it ends, so a finished rise still counts as played.
-  const rises = () =>
-    page.locator('.hero__copy > *').evaluateAll((els) => {
-      const all = els.flatMap((el) => el.getAnimations()).filter((a) => (a as CSSAnimation).animationName === 'hero-rise');
-      return { all: all.length, running: all.filter((a) => a.playState === 'running').length };
-    });
-  const html = page.locator('html');
-  const lines = page.locator('.hero__copy > *');
-  await page.goto('/game/', { waitUntil: 'domcontentloaded' });
-  await expect(html).not.toHaveAttribute('data-hero-seen');
-  expect((await rises()).all, 'first view: every copy line rises').toBe(await lines.count());
-  // let the first rise end, so a back/forward-cache restore cannot show it still running
-  await lines.evaluateAll((els) => Promise.all(els.flatMap((el) => el.getAnimations()).map((a) => a.finished)));
-
-  await page.locator('.hud-nav a[href="/game/projects/"]').first().click();
-  await expect(page).toHaveURL(/\/game\/projects\/$/);
-  await page.goBack({ waitUntil: 'domcontentloaded' });
-  await expect(page).toHaveURL(/\/game\/$/);
-  expect((await rises()).running, 'back to the home: no rise').toBe(0);
-
-  await page.locator('.hud-nav a[href="/game/projects/"]').first().click();
-  await expect(page).toHaveURL(/\/game\/projects\/$/);
-  await page.locator('.hud-nav__brand').click();
-  await expect(page).toHaveURL(/\/game\/$/);
-  await expect(html).toHaveAttribute('data-hero-seen', '');
-  expect(await rises(), 'nav click to the home: no rise').toEqual({ all: 0, running: 0 });
+test('the recorder below sees movement where there is some: the neon tube of the growth chart lights up', async ({ page }) => {
+  await recordMoves(page);
+  await page.goto('/game/research/', { waitUntil: 'networkidle' });
+  await scrollThrough(page);
+  expect(await readMoved(page)).toContain('div.grow-tube__wipe: transform');
 });
 
 test.describe('with the OS reduced-motion setting', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('reduced motion: no CRT and data-motion=reduce', async ({ page }) => {
-    const html = page.locator('html');
-    await page.goto('/game/', { waitUntil: 'load' });
-    await expect(html).toHaveAttribute('data-motion', 'reduce');
-    await expect(html, 'the intro never started').not.toHaveAttribute('data-intro-played');
-    await expect(html).not.toHaveAttribute('data-intro');
-    await expect(page.locator('.crt')).toBeHidden();
-  });
-
-  test('reduced motion: no .char-stage__streak animation', async ({ page }) => {
-    await page.goto('/game/', { waitUntil: 'networkidle' });
-    const names = await page
-      .locator('.char-stage__streak')
-      .evaluateAll((streaks) => streaks.map((s) => getComputedStyle(s).animationName));
-    expect(names.filter((name) => name !== 'none'), 'animated streaks').toEqual([]);
-  });
+  for (const route of PAGES) {
+    test(`${route}: nothing moves by itself, from the top to the end of the page`, async ({ page }) => {
+      await recordMoves(page);
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduce');
+      await scrollThrough(page);
+      expect((await readMoved(page)).filter((line) => /transform|translate|scale|rotate|clip|offset|width|height|top|left/i.test(line.split(': ')[1] ?? ''))).toEqual([]);
+    });
+  }
 });
 
 test('footer toggle stores sb:motion, flips data-motion; visible label is constant (fix round 2 item 1)', async ({
@@ -243,7 +158,7 @@ test.describe('P2-7 fix round 2: accessible name equals the (constant) visible l
   });
 });
 
-test('pages work when localStorage throws (no page errors on /, /player-log/, /records/)', async ({ page }) => {
+test('pages work when localStorage throws (no page errors on the game's home, player log and records)', async ({ page }) => {
   await page.addInitScript(() => {
     const deny = (): never => {
       throw new DOMException('Storage is disabled', 'SecurityError');
