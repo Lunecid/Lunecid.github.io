@@ -217,15 +217,22 @@
 :root[data-variant="data"] .ed-g { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 16px; }
 :root[data-variant="data"] .ed-g > * { grid-column: 1 / -1; min-width: 0; }
 
-/* ── page head: a tinted label block in the rail, the accent line, the Latin display word, the h1, the lead ── */
+/* ── page head: the label block (an ink rule over the caption and the guide lines) in the rail; in the main column the
+      English title in the display face, the h1, the lead. An index page's English word is white on the red paint, as the
+      home hero's job title, with a yellow cell on its foot; its size keeps the longest one (RECORDS & CV, some 9.5 em
+      with its padding, and the cell) on one line at every width. ── */
 :root[data-variant="data"] .ed-phead { padding-block: 40px var(--section-pad-y); background: var(--ed-bg); color: var(--ed-ink); }
 :root[data-variant="data"] .ed-phead__grid { row-gap: 24px; }
-:root[data-variant="data"] .ed-tblock { align-self: start; padding: 18px 16px; background: var(--ed-n-100); }
+:root[data-variant="data"] .ed-tblock { align-self: start; padding-top: 12px; border-top: 2px solid var(--ed-ink); }
 :root[data-variant="data"] .ed-tblock .ed-label { font-family: var(--font-sans); font-style: normal; font-weight: 600; color: var(--ed-ink); }
 :root[data-variant="data"] .ed-tblock__meta { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--ed-ink-2); }
 :root[data-variant="data"] .ed-tblock__meta li { overflow-wrap: anywhere; }
-:root[data-variant="data"] .ed-display { margin-top: 22px; font-size: var(--fs-ed-display); line-height: .92; color: var(--ed-ink); overflow-wrap: break-word; }
-:root[data-variant="data"] .ed-phead__title { margin-top: 18px; font-size: var(--fs-ed-h1); font-weight: 800; line-height: 1.1; color: var(--ed-ink); }
+:root[data-variant="data"] .ed-display { line-height: .92; color: var(--ed-ink); overflow-wrap: break-word; }
+:root[data-variant="data"] .ed-phead__word { display: flex; align-items: flex-end; gap: var(--ed-rw); }
+:root[data-variant="data"] .ed-phead__word > .ed-display,
+:root[data-variant="data"] .ed-hero__bars { min-width: 0; padding: .16em .24em .14em .2em; background: var(--ed-paint-rh); -webkit-mask-box-image: var(--ed-rag); color: var(--ed-on-color); line-height: .9; }
+:root[data-variant="data"] .ed-phead__word > .ed-display { font-size: clamp(1.5rem, 8vw, var(--fs-ed-display)); }
+:root[data-variant="data"] .ed-phead__title { margin-top: 18px; font-size: var(--fs-ed-h2); font-weight: 800; line-height: 1.1; color: var(--ed-ink); }
 :root[data-variant="data"] .ed-phead__lead { margin-top: 18px; max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ed-ink); }
 
 /* ── section openers: the rail holds the aria-hidden section number and the caption chip; the h2 starts the main
@@ -255,7 +262,9 @@
 :root[data-variant="data"] .ed-mc__b { background: var(--ed-paint-bv); -webkit-mask-box-image: var(--ed-rag); }
 :root[data-variant="data"] .ed-mc__y { background: var(--ed-paint-yh); -webkit-mask-box-image: var(--ed-rag); }
 :root[data-variant="data"] .ed-mc--hero { grid-template-rows: 1.6fr 1fr; width: clamp(28px, 5.5vw, 76px); }
-:root[data-variant="data"] .ed-mc--hero > .ed-mc__y { background: var(--ed-paint-yv); }
+:root[data-variant="data"] .ed-mc--word { flex: none; width: 22px; height: 20px; }
+:root[data-variant="data"] .ed-mc--hero > .ed-mc__y,
+:root[data-variant="data"] .ed-mc--word > .ed-mc__y { background: var(--ed-paint-yv); }
 :root[data-variant="data"] .ed-mc--photo { margin-top: 10px; height: 52px; grid-template-columns: 1fr 22% 14%; grid-template-rows: 1fr 1fr; }
 :root[data-variant="data"] .ed-mc--cv { margin-top: 10px; height: 64px; grid-template-columns: 1fr 24% 16%; grid-template-rows: 1fr 1fr; }
 :root[data-variant="data"] .ed-mc--photo > .ed-mc__r,
@@ -264,7 +273,6 @@
 :root[data-variant="data"] .ed-mc--cv > :last-child { grid-column: 2 / 4; }
 :root[data-variant="data"] .ed-mc--photo > .ed-mc__y,
 :root[data-variant="data"] .ed-mc--cv > .ed-mc__y { background: var(--ed-paint-yv); }
-:root[data-variant="data"] .ed-mc--mosaic { display: none; }
 :root[data-variant="data"] .ed-mc--aline { display: flex; gap: 4px; width: 84px; height: 12px; }
 :root[data-variant="data"] .ed-mc--aline > .ed-mc__r { flex: 0 0 58px; -webkit-mask-box-image: var(--ed-rag-s); }
 :root[data-variant="data"] .ed-mc--aline > .ed-mc__y { flex: 1 1 auto; background: var(--ed-paint-yv); -webkit-mask-box-image: var(--ed-rag-s); }
@@ -277,9 +285,10 @@
 @media (min-width: 734px) {
   :root[data-variant="data"] .ed-g,
   :root[data-variant="data"] :has(> .ed-sh) { column-gap: 24px; }
-  :root[data-variant="data"] .ed-phead__grid > .ed-tblock { grid-column: 1 / 4; min-height: 180px; }
+  :root[data-variant="data"] .ed-phead__grid > .ed-tblock { grid-column: 1 / 4; }
   :root[data-variant="data"] .ed-phead__grid > .ed-phead__main { grid-column: 4 / -1; }
-  :root[data-variant="data"] .ed-phead__main > .ed-mc--aline:first-child + .ed-display { margin-top: 22px; }
+  :root[data-variant="data"] .ed-phead__word > .ed-display { font-size: clamp(2.75rem, 6vw, var(--fs-ed-display)); }
+  :root[data-variant="data"] .ed-mc--word { width: 52px; height: 40px; }
   :root[data-variant="data"] :has(> .ed-sh) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
   :root[data-variant="data"] :has(> .ed-sh) > * { grid-column: 4 / -1; min-width: 0; }
   :root[data-variant="data"] :has(> .ed-sh) > .ed-sh { display: contents; }
@@ -292,12 +301,6 @@
   :root[data-variant="data"] .ed-g,
   :root[data-variant="data"] :has(> .ed-sh) { column-gap: 32px; }
   :root[data-variant="data"] .ed-sh > .ed-rail { padding-right: 32px; }
-  :root[data-variant="data"] .ed-mc--mosaic { display: grid; aspect-ratio: 1 / 1.02; grid-template-columns: 1.7fr 1fr .55fr; grid-template-rows: 1.5fr .9fr .6fr; }
-  :root[data-variant="data"] .ed-mc--mosaic > :nth-child(1) { grid-row: 1 / 3; background: var(--ed-paint-rv); }
-  :root[data-variant="data"] .ed-mc--mosaic > .ed-mc__b { background: var(--ed-paint-bh); }
-  :root[data-variant="data"] .ed-mc--mosaic > :nth-child(2),
-  :root[data-variant="data"] .ed-mc--mosaic > :nth-child(6) { grid-column: 2 / 4; }
-  :root[data-variant="data"] .ed-mc--mosaic > :nth-child(5) { grid-column: 1 / 2; }
 }
 
 /* ── the one-time reveal (src/scripts/data-reveal.ts): only below the first screen, once; transform/opacity ── */
@@ -366,7 +369,7 @@
 :root[data-variant="data"] .ed-hero__grid { row-gap: 24px; }
 :root[data-variant="data"] .ed-hero__panel { position: relative; z-index: 1; background: var(--ed-bg); }
 :root[data-variant="data"] .ed-hero__mark { display: inline-grid; grid-template-columns: auto auto; gap: var(--ed-rw); max-width: 100%; vertical-align: top; }
-:root[data-variant="data"] .ed-hero__bars { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: .16em .24em .14em .2em; background: var(--ed-paint-rh); -webkit-mask-box-image: var(--ed-rag); color: var(--ed-on-color); font-size: var(--fs-ed-display); line-height: .9; }
+:root[data-variant="data"] .ed-hero__bars { display: flex; flex-direction: column; align-items: flex-start; font-size: var(--fs-ed-display); }
 :root[data-variant="data"] .ed-hero__bars span { display: block; }
 :root[data-variant="data"] .ed-hero__name { margin-top: 18px; font-size: var(--fs-ed-h1); font-weight: 800; line-height: 1.1; color: var(--ed-ink); }
 :root[data-variant="data"] .ed-hero .dhero__headline { margin-top: 8px; font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); }
@@ -537,7 +540,7 @@
 }
 @media (min-width: 734px) {
   :root[data-variant="data"] .ed-cards { gap: 24px; }
-  :root[data-variant="data"] .ed-hero__grid > .ed-tblock { grid-column: 1 / 4; grid-row: 1; min-height: 180px; }
+  :root[data-variant="data"] .ed-hero__grid > .ed-tblock { grid-column: 1 / 4; grid-row: 1; }
   :root[data-variant="data"] .ed-hero__grid > .ed-hero__panel { grid-column: 4 / -1; grid-row: 1; }
   :root[data-variant="data"] .ed-spread { padding-top: 40px; }
   :root[data-variant="data"] .ed-spread__img { margin-inline: 8% 10%; padding: 10px; }
@@ -575,8 +578,8 @@
   :root[data-variant="data"] .ed-spread__y { display: none !important; }
 }
 
-/* ══ v5 projects (DS-5): the mosaic beside the title, the tag filter as bracket buttons, the card grid with the lead
-   card on paint, the GitHub repositories as the same cards ══ */
+/* ══ v5 projects (DS-5): the tag filter as bracket buttons, the card grid with the lead card on paint, the GitHub
+   repositories as the same cards ══ */
 /* the list section: an empty rail (the vertical gridline) and the main column, as every section */
 :root[data-variant="data"] .ed-plist__grid { row-gap: 0; }
 /* tag filter: white buttons in a 1px ink box with an aria-hidden [ ] mark; pressed = ink fill, [x] (v5.1, DS-OQ7) */
@@ -614,8 +617,6 @@
 }
 @media (min-width: 1068px) {
   :root[data-variant="data"] .ed-card--lead { column-gap: 32px; }
-  :root[data-variant="data"] .ed-phead__grid--mosaic > .ed-phead__main { grid-column: 4 / 10; }
-  :root[data-variant="data"] .ed-phead__grid--mosaic > .ed-mc--mosaic { grid-column: 10 / -1; align-self: start; margin-top: 10px; }
 }
 @media print {
   :root[data-variant="data"] .ed-card--lead .ed-card__img::before,
@@ -625,7 +626,11 @@
 /* ══ v5 case study (DS-6): the head and the map spread, the key-figures band with the metric bars, the overview table with
    the 내 역할 row on yellow paint and the award badge in the rail, the body with hanging section numbers ══ */
 :root[data-variant="data"] .ed-case { padding-block: 40px 0; }
-:root[data-variant="data"] .ed-case .ed-display { font-size: var(--fs-ed-h1); }
+/* one title leads, the h1: on the English page it is the display face's, at a size that keeps its longest word (PERFORMANCE,
+   9.4 em) whole from 320 px up; over a Korean h1 the English title is a small line */
+:root[data-variant="data"] .ed-case .ed-display { margin-top: 22px; font-size: clamp(1.5rem, 9vw, var(--fs-ed-h1)); }
+:root[data-variant="data"] .ed-case p.ed-display { font-size: var(--fs-sub); line-height: 1.1; text-wrap: balance; }
+:root[data-variant="data"] .ed-case .ed-phead__title { font-size: var(--fs-ed-h1); }
 :root[data-variant="data"] .pd-ed__back { margin: -12px 0 2px; }
 :root[data-variant="data"] .ed-case .pd-ed__lead p { margin: 0; }
 :root[data-variant="data"] .ed-case .ed-spread { margin-top: 32px; }

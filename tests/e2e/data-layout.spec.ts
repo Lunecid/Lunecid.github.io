@@ -85,6 +85,63 @@ test.describe('general case studies without read.css (P2-9, D-7)', () => {
   });
 });
 
+// owner 2026-12-22 (named change): an index page is headed by its English word, white on the red paint with one yellow cell
+// on its foot. The word stays on one line at every width (RECORDS & CV is the longest); on the English pages it is the
+// h1 itself, so no title is printed twice; the label block's rule lies level with the top of the paint.
+test.describe('the index heads', () => {
+  for (const lang of ['ko', 'en'] as const) {
+    test(`${lang}: the painted word is one line at 320 to 1440, its yellow cell on its foot`, async ({ page }) => {
+      for (const base of ['/projects/', '/research/', '/records/']) {
+        await page.goto(dataPath(base, lang), { waitUntil: 'networkidle' });
+        await settle(page);
+        const h1 = page.locator('main h1');
+        await expect(h1).toHaveCount(1);
+        await expect(h1).toHaveAttribute('class', lang === 'en' ? 'ed-display' : 'ed-phead__title');
+        for (const width of [320, 360, 375, 390, 733, 734, 820, 1067, 1068, 1280, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          const head = await page.evaluate(() => {
+            const box = (sel: string) => document.querySelector(`main ${sel}`)!.getBoundingClientRect();
+            const [word, cell, main, label] = [box('.ed-phead__word > .ed-display'), box('.ed-phead__word > .ed-mc--word'), box('.ed-phead__main'), box('.ed-tblock')];
+            const range = document.createRange();
+            range.selectNodeContents(document.querySelector('main .ed-phead__word > .ed-display')!);
+            return {
+              lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
+              foot: Math.abs(cell.bottom - word.bottom) <= 0.5,
+              beside: cell.left > word.right && cell.left - word.right < 10,
+              inside: cell.right <= main.right + 0.5,
+              level: Math.abs(label.top - word.top) <= 0.5,
+              overflows: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+            };
+          });
+          expect(head, `${dataPath(base, lang)} @${width}`).toEqual({ lines: 1, foot: true, beside: true, inside: true, level: width >= 734, overflows: false });
+        }
+      }
+    });
+  }
+
+  test('320 to 390: a case study\'s title and its English line break between words, never inside one', async ({ page }) => {
+    const studies = builtRoutes({ variant: 'data' }).filter((route) => /^\/projects\/[a-z0-9-]+\/$/.test(basePathOf(route).base));
+    expect(studies.length).toBeGreaterThan(0);
+    for (const route of studies) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await settle(page);
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const broken = await page.locator('main .ed-phead__main > :is(h1, [data-display])').evaluateAll((els) => els.flatMap((el) => {
+          const node = el.firstChild as Text;
+          return [...node.data.matchAll(/\S+/g)].filter((word) => {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+          }).map((word) => word[0]);
+        }));
+        expect(broken, `${route} @${width}`).toEqual([]);
+      }
+    }
+  });
+});
+
 test.describe('DS-3: the v5 frame', () => {
   test('DS-3: 1280 — rail and main columns line up on every data page (rail right edge = section numbers column)', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });

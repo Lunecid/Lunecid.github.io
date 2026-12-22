@@ -37,12 +37,13 @@ test.describe('general projects page (P2-6)', () => {
       const xs = new Set(geo.slice(1).map((g) => g.x));
       expect(xs.size, `${width}: ${columns} column(s) below the lead`).toBe(columns);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}: no horizontal scroll`).toBeLessThanOrEqual(width);
+      // owner 2026-12-22 (named change): the painted mosaic beside the title left; at every width the head's one mark is
+      // the yellow cell beside the painted word
+      await expect(page.locator('.ed-phead .ed-mc')).toHaveCount(1);
+      await expect(page.locator('.ed-phead__word > .ed-mc--word')).toBeVisible();
       if (width === 1280) {
-        await expect(page.locator('.ed-phead .ed-mc--mosaic')).toBeVisible();
         const lcp = page.locator('#project-grid > li').first().locator('img');
         await expect(lcp).toHaveAttribute('fetchpriority', 'high');
-      } else if (width === 375) {
-        await expect(page.locator('.ed-phead .ed-mc--mosaic')).toBeHidden();
       }
     }
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -71,6 +72,9 @@ test.describe('general projects page (P2-6)', () => {
   test('a general case study: editorial head, no game-team block, the certificate viewer on white, Back-safe', async ({ page }) => {
     await page.goto(dataPath('/projects/school-zone-blindspots/'), { waitUntil: 'networkidle' });
     await expect(page.locator('#details.pd-ed h1#pd-title:not([data-serif])')).toHaveCount(1); // DS-6 (named): SB Sans, no data-serif
+    // owner 2026-12-22: one title leads, the h1; the English title over it is a small line
+    const [line, h1] = await Promise.all(['#details .ed-phead__main > [data-display]', '#pd-title'].map((sel) => page.locator(sel).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))));
+    expect(line!).toBeLessThan(h1! / 2);
     await expect(page.locator('#for-game-teams')).toHaveCount(0);
     // ImageViewer (0b2d199): only an a[data-viewer] is intercepted; the dialog is dialog.image-viewer, with #view-<id> history.
     await page.locator('#details [data-viewer="certificates"]').click();
@@ -137,8 +141,11 @@ for (const slug of ['youth-startup-location']) {
     const { data, info } = await sharp(await table.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     // a paint run = 20+ consecutive pixels near the blue pigment (#1F3A93 and its streaks); text edges are 1–2 px
     const paintLike = (i: number): boolean => data[i]! < 80 && data[i + 1]! < 100 && data[i + 2]! > 90 && data[i + 2]! - data[i]! > 50;
+    // owner 2026-12-22 (named change): the shorter page head moved the table's top edge onto a half pixel. The capture's
+    // first and last pixel rows are shared with what lies around the table (there the field shows), so only the rows
+    // between them are read.
     let runs = 0;
-    for (let y = 0; y < info.height; y++) {
+    for (let y = 1; y < info.height - 1; y++) {
       let run = 0;
       for (let x = 0; x < info.width; x++) {
         run = paintLike((y * info.width + x) * 3) ? run + 1 : 0;

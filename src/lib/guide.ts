@@ -1,5 +1,5 @@
 // src/lib/guide.ts — the general version's guide plate (owner 2026-11-28: the general version reads like a museum
-// guide). The tinted label block at the head of a page says what is on show, how much of it and from when to when,
+// guide). The label block at the head of a page says what is on show, how much of it and from when to when,
 // where it used to print the page's address. Pure; every number is counted from the site's own data by the caller.
 import type { Lang, UiKey } from '../i18n/ui';
 import { formatDate, formatNumber, t } from '../i18n/utils';

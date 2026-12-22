@@ -1,12 +1,14 @@
 ---
 /**
- * The general version's page head (v5): in the rail a tinted label block with the caption and, under it, the guide
+ * The general version's page head (v5): in the rail the label block with the caption and, under it, the guide
  * plate (owner 2026-11-28: the general version reads like a museum guide — an index page says what it shows, counted,
  * and its last update: src/lib/guide.ts; a case study gives the work's wall label: period, organisation, award. Real
- * text, read aloud; it replaced the aria-hidden job line that printed the page's address or the slug); in
- * the main column the painted accent line, the Latin display word (aria-hidden, lang="en", data-display: the English
- * page title on both languages), the page's one <h1> and the lead. Used by PageHeader's data branch and the case-study
- * and records heads. No scoped <style> (shared components import it): editorial.css styles .ed-phead*.
+ * text, read aloud; it replaced the aria-hidden job line that printed the page's address or the slug); in the main
+ * column the English title in the display face, the page's one <h1> and the lead. On an index page (PageHeader's data
+ * branch) the English title is white on red paint with a yellow cell, as the home hero's job title; on a case study it
+ * stands plain under the painted accent line. A page with one title prints it once: where the h1 has the same words
+ * (the English pages) it is the display word itself; elsewhere the display word is an aria-hidden, lang="en" line over
+ * the h1. No scoped <style> (shared components import it): editorial.css styles .ed-phead*.
  */
 import PaintMark from './PaintMark.astro';
 
@@ -21,25 +23,31 @@ interface Props {
   titleId?: string;
   /** The guide plate's lines, one fact a line (a list); none, no plate. */
   guide: string[];
-  /** DS-5: the painted mosaic beside the title (projects; shown from 1068 px). */
-  mosaic?: boolean;
+  /** An index page: the display word on paint; otherwise plain, under the accent line. */
+  painted?: boolean;
 }
-const { caption, title, display, intro, titleId = 'page-head-title', guide, mosaic = false } = Astro.props;
+const { caption, title, display, intro, titleId = 'page-head-title', guide, painted = false } = Astro.props;
+const once = display.toLowerCase() === title.toLowerCase(); // the capitals are the stylesheet's
+const Word = once ? 'h1' : 'p';
+const word = once ? { id: titleId, class: 'ed-display' } : { class: 'ed-display', 'aria-hidden': 'true' as const, lang: 'en' };
+const text = once ? title : display;
 const hasSlot = Astro.slots.has('default');
 const hasRail = Astro.slots.has('rail');
 ---
-<div class:list={['ed-g', 'ed-phead__grid', { 'ed-phead__grid--mosaic': mosaic }]}>
+<div class="ed-g ed-phead__grid">
   <div class="ed-tblock">
     {hasRail && <slot name="rail" />}
     <p class="ed-label">{caption}</p>
     {guide.length > 0 && <ul class="ed-tblock__meta" role="list">{guide.map((line) => <li>{line}</li>)}</ul>}
   </div>
   <div class="ed-phead__main">
-    <PaintMark kind="aline" />
-    <p class="ed-display" aria-hidden="true" lang="en" data-display>{display}</p>
-    <h1 id={titleId} class="ed-phead__title">{title}</h1>
+    {painted ? (
+      <div class="ed-phead__word"><Word {...word} data-display="" data-paint-text="">{text}</Word><PaintMark kind="word" /></div>
+    ) : (
+      <Fragment><PaintMark kind="aline" /><Word {...word} data-display="">{text}</Word></Fragment>
+    )}
+    {!once && <h1 id={titleId} class="ed-phead__title">{title}</h1>}
     {intro && <p class="ed-phead__lead">{intro}</p>}
     {hasSlot && <slot />}
   </div>
-  {mosaic && <PaintMark kind="mosaic" />}
 </div>

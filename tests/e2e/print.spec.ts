@@ -256,7 +256,7 @@ test.describe('print (P-12)', () => {
   // prints as ink on white; headings ≥ 4.5:1 on the paper.
   test('DS-9: /data/ and /data/records/ print without paint, folios or sticky sidebar; headings ≥ 4.5:1', async ({ page }) => {
     test.setTimeout(120_000);
-    for (const route of ['/data/', '/data/records/', '/en/data/', '/data/projects/', '/data/projects/school-zone-blindspots/', '/data/research/'] as const) {
+    for (const route of ['/data/', '/data/records/', '/en/data/', '/data/projects/', '/en/data/projects/', '/data/projects/school-zone-blindspots/', '/data/research/'] as const) {
       await page.emulateMedia({ media: 'screen' });
       await open(page, route); // on screen first: sections below the first screen are still waiting for the reveal
       await page.emulateMedia({ media: 'print' });

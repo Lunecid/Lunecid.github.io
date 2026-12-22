@@ -1,6 +1,7 @@
-// DS-9: text on paint (the hero's DATA ANALYST, the research figure tile, the award badge, 진행 중, 내 역할) reads at
-// ≥ 4.5:1 at its worst pixel: sampled from the page as painted — the committed raster tiles (src/styles/paint/), the
-// frayed edge, the line boxes — at three widths at DPR 1 and two at DPR 2 (tests/helpers/paint-contrast.ts).
+// DS-9: text on paint (the hero's DATA ANALYST, the index pages' words, the research figure tile, the award badge, 진행 중,
+// 내 역할) reads at ≥ 4.5:1 at its worst pixel: sampled from the page as painted — the committed raster tiles
+// (src/styles/paint/), the frayed edge, the line boxes — at three widths at DPR 1 and two at DPR 2
+// (tests/helpers/paint-contrast.ts).
 import type { Browser } from '@playwright/test';
 import { test, expect, dataPath } from './helpers';
 import { paintSamples, type PaintSample } from '../helpers/paint-contrast';
@@ -9,6 +10,7 @@ const PAGES = [
   dataPath('/'),
   dataPath('/projects/school-zone-blindspots/'),
   dataPath('/research/'),
+  dataPath('/records/', 'en'), // the longest index word, the page's h1
   dataPath('/', 'en'),
   dataPath('/projects/school-zone-blindspots/', 'en'),
 ];

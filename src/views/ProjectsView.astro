@@ -1,8 +1,8 @@
 ---
 // /projects/ (spec §3): SELECT YOUR PROJECT grid in the version's projectsOrder (game: CoG wide card first),
 // a tag filter, and the GitHub section when build-time GitHub data is usable. P2-6: the general version lists the
-// projects in an <ol> (ProjectListItem); TagFilter is unchanged. DS-5 (v5): the head carries the painted mosaic (from
-// 1068 px), a folio follows it, and the list is a card grid whose first image card is the lead card on paint.
+// projects in an <ol> (ProjectListItem); TagFilter is unchanged. DS-5 (v5): a folio follows the head, and the list is a
+// card grid whose first image card is the lead card on paint.
 import type { PageLayout } from '../layouts/page-layout';
 import PageHeader from '../components/hud/PageHeader.astro';
 import TagFilter from '../components/projects/TagFilter.astro';
@@ -58,7 +58,7 @@ const CARD_SIZES = '(min-width: 1248px) 430px, (min-width: 734px) calc(37vw - 36
 ---
 
 <Layout lang={lang} variant={variant} title={meta.title} description={meta.description} page="projects" section="projects" sectionIndex={true}>
-  <PageHeader lang={lang} variant={variant} label={captionFor(v, 'pageProjects', lang)} title={t(lang, 'projects.title')} display={t('en', 'projects.title')} intro={meta.description} mosaic guide={guide} />
+  <PageHeader lang={lang} variant={variant} label={captionFor(v, 'pageProjects', lang)} title={t(lang, 'projects.title')} display={t('en', 'projects.title')} intro={meta.description} guide={guide} />
   {editorial && <div class="container"><Folio /></div>}
   <section id="project-list" class:list={editorial ? 'ed-sec ed-plist' : ['sec', 'hud-grid']} aria-labelledby="project-list-title">
     <div class:list={['container', { 'container--hud': !editorial, 'ed-g ed-plist__grid': editorial }]}>{editorial && <div class="ed-plist__rail" aria-hidden="true"></div>}

@@ -29,7 +29,10 @@ async function structure(page: Page) {
       ids: [...document.querySelectorAll('main section[id]')].map((s) => s.id),
       fieldsExposed: fields.filter((el) => !hiddenFromAt(el)).map((el) => el.className),
       fieldsWithText: fields.filter((el) => (el.textContent ?? '').trim() !== '').map((el) => el.className),
-      displayExposed: [...document.querySelectorAll('[data-display]')].filter((el) => !hiddenFromAt(el)).map((el) => el.textContent?.trim()),
+      // owner 2026-12-22 (named change): where the English title is the page's title it is printed once, as the h1 itself in
+      // the display face; every other display word stays out of the accessibility tree and never repeats the h1
+      displayExposed: [...document.querySelectorAll('[data-display]:not(h1)')].filter((el) => !hiddenFromAt(el)).map((el) => el.textContent?.trim()),
+      titleTwice: [...document.querySelectorAll('[data-display]:not(h1)')].filter((el) => el.textContent?.trim().toLowerCase() === document.querySelector('h1')?.textContent?.trim().toLowerCase()).map((el) => el.textContent?.trim()),
       fills: [...document.querySelectorAll('main .ed-btn--fill')].filter(shown).length,
       badges: [...document.querySelectorAll('main .ed-stamp')].filter(shown).length,
       rails: [...document.querySelectorAll('main .ed-sh, main section')].flatMap((sec) => {
@@ -64,6 +67,7 @@ for (const { base, ids, fill, badge } of PAGES) {
         expect(s.fieldsExposed, `${at}: colour fields aria-hidden`).toEqual([]);
         expect(s.fieldsWithText, `${at}: colour fields empty`).toEqual([]);
         expect(s.displayExposed, `${at}: display words aria-hidden`).toEqual([]);
+        expect(s.titleTwice, `${at}: the title printed twice`).toEqual([]);
         expect(s.fills, `${at}: filled buttons`).toBe(fill);
         expect(s.badges, `${at}: badges`).toBe(badge);
         for (const rail of s.rails) {

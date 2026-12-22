@@ -3,7 +3,7 @@ import PaintMark from '../../src/components/data/PaintMark.astro';
 import Folio from '../../src/components/data/Folio.astro';
 import { renderAstro } from './helpers';
 
-const KINDS = ['hero', 'photo', 'cv', 'mosaic', 'aline', 'fmark'] as const;
+const KINDS = ['hero', 'word', 'photo', 'cv', 'aline', 'fmark'] as const;
 
 describe('PaintMark.astro and Folio.astro (DS-3)', () => {
   it('every kind is aria-hidden, focusable nowhere, holds no text, uses paint classes only', async () => {
@@ -16,9 +16,10 @@ describe('PaintMark.astro and Folio.astro (DS-3)', () => {
       cells[kind] = html.match(/<i /g)?.length ?? 0;
     }
     // red is the large field, blue secondary, yellow the small cell (v5 accents list)
-    expect(cells).toEqual({ hero: 2, photo: 4, cv: 4, mosaic: 6, aline: 2, fmark: 3 });
-    const fmark = await renderAstro(PaintMark, { props: { kind: 'fmark' } });
-    expect([...fmark.matchAll(/ed-mc__([rbyw])/g)].map((m) => m[1])).toEqual(['r', 'b', 'y']);
+    expect(cells).toEqual({ hero: 2, word: 1, photo: 4, cv: 4, aline: 2, fmark: 3 });
+    const colours = async (kind: (typeof KINDS)[number]) => [...(await renderAstro(PaintMark, { props: { kind } })).matchAll(/ed-mc__([rbyw])/g)].map((m) => m[1]);
+    expect(await colours('fmark')).toEqual(['r', 'b', 'y']);
+    expect(await colours('word')).toEqual(['y']); // the red beside it is the painted word itself
   });
 
   it('the folio is aria-hidden page furniture with no text of its own (the number is a CSS counter)', async () => {

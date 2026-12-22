@@ -172,7 +172,8 @@ describe('ProjectDetails.astro', () => {
     });
     expect(html).toMatch(/<section[^>]*id="details"[^>]*class="pd-ed ed-sec ed-case"/);
     expect(html).toMatch(/<h1 id="pd-title" class="ed-phead__title"[^>]*>사각지대를 예측하다<\/h1>/);
-    expect(html).toMatch(/<p class="ed-display" aria-hidden="true" lang="en" data-display[^>]*>Predicting the Blind Spots<\/p>/);
+    // one title leads (the h1); the English one is a small unpainted line between the accent line and it
+    expect(html).toMatch(/<span class="ed-mc ed-mc--aline"[\s\S]*?<\/span>\s*<p class="ed-display" aria-hidden="true" lang="en" data-display(?![^>]*data-paint-text)[^>]*>Predicting the Blind Spots<\/p>\s*<h1/);
     expect(html).toMatch(/<ul class="ed-tblock__meta" role="list"(?![^>]*aria-hidden)[^>]*><li[^>]*>2025\.05 – 2025\.07<\/li><li[^>]*>부산광역시<\/li><li[^>]*>최우수상<\/li><\/ul>/);
     expect(html).not.toContain('>school-zone-blindspots<');
     expect(html).not.toMatch(/data-serif/);
@@ -194,12 +195,14 @@ describe('ProjectDetails.astro', () => {
     expect(html).not.toMatch(/badge|◆|FIG|RISK HEATMAP|hud-grid|bracket|\bcut\b/);
   });
 
-  it('DS-6: the band slot sits between the head and the overview; en splits the award name the same way', async () => {
+  it('DS-6: the band slot sits between the head and the overview; en prints its one title once (the h1, in the display face) and splits the award name the same way', async () => {
     const html = await renderAstro(ProjectDetails, {
       props: { variant: 'data', lang: 'en', title: 'Predicting the Blind Spots', rows, display: 'Predicting the Blind Spots', award: { name: 'Top Excellence Award (Mayor of Busan Award)' } },
       slots: { band: '<div class="band-probe"></div>' },
       url: '/en/data/projects/school-zone-blindspots/',
     });
+    expect(html).toMatch(/<h1 id="pd-title" class="ed-display" data-display[^>]*>Predicting the Blind Spots<\/h1>/);
+    expect(html.match(/>Predicting the Blind Spots</g)).toHaveLength(1);
     expect(html.indexOf('band-probe')).toBeGreaterThan(html.indexOf('pd-title'));
     expect(html.indexOf('band-probe')).toBeLessThan(html.indexOf('pd-ed__table'));
     expect(html).toMatch(/<span class="ed-stamp__ink" data-paint-text[^>]*>Top Excellence Award<span class="ed-stamp__small"[^>]*>\(Mayor of Busan Award\)<\/span>/);

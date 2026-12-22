@@ -29,15 +29,19 @@ describe('PageHeader.astro', () => {
     expect(html).toMatch(/<h1[^>]*>Records<\/h1>/);
   });
 
-  it('DS-3 general version: the v5 page head (PageHeadData) — one sans h1, the caption in the label block, the English display word, the intro; no HUD grid or mark', async () => {
+  it('DS-3 general version: the v5 page head (PageHeadData) — one sans h1, the caption in the label block, the English word on the red paint, the intro; no HUD grid or mark', async () => {
     const html = await renderAstro(PageHeader, { props: { variant: 'data', lang: 'ko', label: '포트폴리오', title: '프로젝트', display: 'Projects', intro: '소개 문장입니다.' }, url: '/data/projects/' });
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(html).toMatch(/<section[^>]*class="ed-phead"[^>]*aria-labelledby="page-head-title"/);
     expect(html).toMatch(/<h1 id="page-head-title" class="ed-phead__title"[^>]*>프로젝트<\/h1>/);
     expect(html).toMatch(/<p class="ed-label"[^>]*>포트폴리오<\/p>/);
-    expect(html).toMatch(/<p class="ed-display" aria-hidden="true" lang="en" data-display[^>]*>Projects<\/p>/);
+    expect(html).toMatch(/<div class="ed-phead__word"[^>]*>\s*<p class="ed-display" aria-hidden="true" lang="en" data-display data-paint-text[^>]*>Projects<\/p>/);
     expect(html).toMatch(/<p class="ed-phead__lead"[^>]*>소개 문장입니다\.<\/p>/);
     expect(html).not.toMatch(/hud-grid|hud-label|data-serif/);
+    // the English page: its title is the painted word, printed once
+    const en = await renderAstro(PageHeader, { props: { variant: 'data', lang: 'en', label: 'Portfolio', title: 'Projects', display: 'Projects' }, url: '/en/data/projects/' });
+    expect(en).toMatch(/<div class="ed-phead__word"[^>]*>\s*<h1 id="page-head-title" class="ed-display" data-display data-paint-text[^>]*>Projects<\/h1>/);
+    expect(en.match(/>Projects</g)).toHaveLength(1);
   });
 
   it('neutral pages (P2-4): the same head in sans (no data-serif)', async () => {

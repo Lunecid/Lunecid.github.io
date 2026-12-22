@@ -110,7 +110,7 @@ test.describe('N14: forced colours', () => {
     for (const colorScheme of ['dark', 'light'] as const) {
       await page.emulateMedia({ forcedColors: 'active', colorScheme });
       await page.setViewportSize({ width: 1280, height: 900 });
-      for (const route of ['/data/', '/data/projects/', '/data/projects/school-zone-blindspots/', '/data/records/', '/data/research/', '/en/data/'] as const) {
+      for (const route of ['/data/', '/data/projects/', '/data/projects/school-zone-blindspots/', '/data/records/', '/data/research/', '/en/data/', '/en/data/projects/'] as const) {
         await page.goto(route, { waitUntil: 'networkidle' });
         await settle(page);
         const found = await page.evaluate(() => {

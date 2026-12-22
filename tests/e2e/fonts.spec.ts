@@ -150,16 +150,18 @@ test('DS-1: /data/ and /en/data/ never request the Korean heading face', async (
   expect(requested.some((url) => url.includes('/sb-display.'))).toBe(true);
 });
 
+// owner 2026-12-22 (named change): an English title is printed once, so the h1 of an English index page or case study is the
+// display word itself ([data-display]) and is set in the display face; every other heading stays in SB Sans.
 for (const route of builtRoutes({ variant: 'data' })) {
-  test(`DS-3 ${route}: every visible heading is set in SB Sans (the serif heading face left the general version; was the P2-3 data-serif sweep)`, async ({ page }) => {
+  test(`DS-3 ${route}: every visible heading is set in SB Sans, an h1 that is the display word in the display face (the serif heading face left the general version; was the P2-3 data-serif sweep)`, async ({ page }) => {
     await page.goto(route, { waitUntil: 'domcontentloaded' });
-    const missing = await page.locator('main').evaluate((main, sans) =>
+    const missing = await page.locator('main').evaluate((main, { sans, display }) =>
       Array.from(main.querySelectorAll('h1, h2, h3, h4'))
         // exempt: visually hidden headings (no glyph drawn) and the paper sheet (its own faces, D-15)
         .filter((h) => !h.closest('.sr-only, .paper'))
-        .filter((h) => !getComputedStyle(h).fontFamily.startsWith(`"${sans}"`))
+        .filter((h) => !getComputedStyle(h).fontFamily.startsWith(`"${h.matches('h1[data-display]') ? display : sans}"`))
         .map((h) => `${h.tagName.toLowerCase()}.${h.getAttribute('class') ?? ''}: ${getComputedStyle(h).fontFamily.slice(0, 30)}`),
-    SANS_FAMILY);
+    { sans: SANS_FAMILY, display: DISPLAY_FAMILY });
     expect(missing).toEqual([]);
   });
 }

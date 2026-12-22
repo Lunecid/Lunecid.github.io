@@ -707,17 +707,20 @@ test.describe('P-08: records and profile fixes (F-046, F-058, F-059, F-063, F-07
   });
 
   for (const [width, height] of [[375, 812], [768, 1024], [1024, 768], [1440, 900], [812, 375]] as const) {
-    test(`F-046: the /records/ greeting stays below the page H1 and is at most weight 800 at ${width}x${height}`, async ({ page }) => {
+    // owner 2026-12-22 (named change): on the general page the painted English word leads and the Korean h1 under it is set
+    // like the section heads, so there the greeting stays below that word and is no larger than the h1
+    test(`F-046: the /records/ greeting stays below the page's leading title and is at most weight 800 at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      for (const route of ['/game/records/', '/data/records/']) {
+      for (const [route, lead] of [['/game/records/', 'main h1'], ['/data/records/', 'main .ed-phead__word > .ed-display']] as const) {
         await page.goto(route, { waitUntil: 'networkidle' });
         await settle(page);
-        const [h1, hello] = await Promise.all(
-          ['main h1', '#profile-title'].map((sel) =>
+        const [title, h1, hello] = await Promise.all(
+          [lead, 'main h1', '#profile-title'].map((sel) =>
             page.locator(sel).evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), weight: Number(getComputedStyle(el).fontWeight) })),
           ),
         );
-        expect(hello!.size, route).toBeLessThan(h1!.size);
+        expect(hello!.size, route).toBeLessThan(title!.size);
+        expect(hello!.size, route).toBeLessThanOrEqual(h1!.size);
         expect(hello!.weight, route).toBeLessThanOrEqual(800);
       }
     });

@@ -1,8 +1,8 @@
 ---
 /**
  * Header of every index page; it owns the page's only <h1>. Game version: the dark HUD header with the "[ ■ ] LABEL"
- * caption (D-8). General version (DS-3): the v5 page head (PageHeadData: label block, accent line, the English display
- * word, h1, lead; styled by editorial.css). Neutral pages (P2-4): caption + title + intro over a heavy rule, on the page
+ * caption (D-8). General version (DS-3): the v5 page head (PageHeadData: label block, the English word on red paint, h1,
+ * lead; styled by editorial.css). Neutral pages (P2-4): caption + title + intro over a heavy rule, on the page
  * background. The default slot (optional) sits under the intro.
  */
 import type { Lang } from '../../i18n/ui';
@@ -18,12 +18,10 @@ interface Props {
   intro?: string;
   /** General version: the Latin display words over the title (the English page title); default: the title. */
   display?: string;
-  /** General version (DS-5): the small painted mosaic beside the title (from 1068 px; decoration). */
-  mosaic?: boolean;
   /** General version (owner 2026-11-28): the guide plate's lines in the label block (src/lib/guide.ts). */
   guide?: string[];
 }
-const { variant, label, title, intro, display, mosaic = false, guide } = Astro.props;
+const { variant, label, title, intro, display, guide } = Astro.props;
 ---
 {variant === 'game' ? (
   <section class="page-head hud-grid" aria-labelledby="page-head-title">
@@ -37,7 +35,7 @@ const { variant, label, title, intro, display, mosaic = false, guide } = Astro.p
 ) : variant === 'data' ? (
   <section class="ed-phead" aria-labelledby="page-head-title">
     <div class="container">
-      <PageHeadData caption={label} title={title} display={display ?? title} intro={intro} mosaic={mosaic} guide={guide ?? []}><slot /></PageHeadData>
+      <PageHeadData painted caption={label} title={title} display={display ?? title} intro={intro} guide={guide ?? []}><slot /></PageHeadData>
     </div>
   </section>
 ) : (

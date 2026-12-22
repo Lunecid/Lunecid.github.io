@@ -7,6 +7,9 @@ const SCOPE = ':root[data-variant="data"]';
 
 describe('src/styles/editorial.css (P2-1, spec §8)', () => {
   const rules = parseRules(read('src/styles/editorial.css'));
+  /** The cascade's answer: the last rule (in source order) for the selector that sets the property. */
+  const decl = (selector: string, prop: string, media: string | null = null): string | undefined =>
+    rules.filter((r) => r.media === media && splitSelectors(r.selector).includes(selector) && r.decls.has(prop)).at(-1)?.decls.get(prop);
 
   it('scopes every selector to the general version (defence in depth: a data rule must never style a game page)', () => {
     expect(rules.length).toBeGreaterThan(0);
@@ -42,12 +45,9 @@ describe('src/styles/editorial.css (P2-1, spec §8)', () => {
 
   it('DS-3: the v5 frame — grid, rail and chip, page head, folio, paint marks, display face, one-time reveal with both reduce paths and print', () => {
     const selectors = rules.flatMap((r) => splitSelectors(r.selector));
-    for (const c of ['ed-g', 'ed-rail', 'ed-rail__in', 'ed-rail__n', 'ed-chip', 'ed-sh', 'ed-phead', 'ed-tblock', 'ed-display', 'ed-folio', 'ed-folio__n', 'ed-mc', 'ed-mc--aline', 'ed-mc--fmark', 'ed-mc--hero', 'ed-mc--photo', 'ed-mc--cv', 'ed-mc--mosaic']) {
+    for (const c of ['ed-g', 'ed-rail', 'ed-rail__in', 'ed-rail__n', 'ed-chip', 'ed-sh', 'ed-phead', 'ed-phead__word', 'ed-tblock', 'ed-display', 'ed-folio', 'ed-folio__n', 'ed-mc', 'ed-mc--aline', 'ed-mc--fmark', 'ed-mc--hero', 'ed-mc--word', 'ed-mc--photo', 'ed-mc--cv']) {
       expect(selectors.join('\n'), `.${c}`).toMatch(new RegExp(`\\.${c}(?![\\w-])`));
     }
-    // the cascade's answer: the last rule (in source order) for the selector that sets the property
-    const decl = (selector: string, prop: string, media: string | null = null): string | undefined =>
-      rules.filter((r) => r.media === media && splitSelectors(r.selector).includes(selector) && r.decls.has(prop)).at(-1)?.decls.get(prop);
     expect(decl(`${SCOPE} [data-display]`, 'font-family')).toBe('var(--font-ed-display)');
     expect(decl(`${SCOPE} .ed-rail__n::before`, 'content')).toBe('counter(ed-sec, decimal-leading-zero) / ""');
     expect(decl(`${SCOPE} .ed-folio__n::before`, 'content')).toBe('"- " counter(ed-folio) " -" / ""');
@@ -63,6 +63,28 @@ describe('src/styles/editorial.css (P2-1, spec §8)', () => {
     // links: v5.1 ink with the underline tokens; the stroke is paint
     expect(decl(`${SCOPE} .ed-link`, 'color')).toBe('var(--ed-link)');
     expect(decl(`${SCOPE} .ed-link`, 'text-underline-offset')).toBe('var(--ed-ul-off)');
+  });
+
+  // owner 2026-12-22: the grey label ground, the plain display word and the two equal titles of a case study are gone
+  it('page heads: the label block is an ink rule over its lines; the index word takes the paint of the home hero\'s job title; one title leads a case study', () => {
+    expect(decl(`${SCOPE} .ed-tblock`, 'border-top')).toBe('2px solid var(--ed-ink)');
+    const tblock = rules.filter((r) => splitSelectors(r.selector).some((s) => s.endsWith('.ed-tblock')));
+    expect(tblock.flatMap((r) => [...r.decls.keys()]).filter((k) => /^(background|min-height)/.test(k))).toEqual([]);
+
+    const word = `${SCOPE} .ed-phead__word > .ed-display`;
+    for (const [prop, value] of [['background', 'var(--ed-paint-rh)'], ['-webkit-mask-box-image', 'var(--ed-rag)'], ['color', 'var(--ed-on-color)']] as const) {
+      expect(decl(word, prop), prop).toBe(value);
+      expect(decl(`${SCOPE} .ed-hero__bars`, prop), `hero ${prop}`).toBe(value);
+    }
+    expect(decl(`${SCOPE} .ed-phead__word`, 'align-items'), 'the yellow cell stands on the word\'s foot').toBe('flex-end');
+    expect(decl(`${SCOPE} .ed-phead__title`, 'font-size')).toBe('var(--fs-ed-h2)');
+
+    // the h1 is the big one: in SB Sans over a Korean page, in the display face on an English one (there with a phone size
+    // of its own); the English title over a Korean h1 is a small line
+    expect(decl(`${SCOPE} .ed-case .ed-phead__title`, 'font-size')).toBe('var(--fs-ed-h1)');
+    expect(decl(`${SCOPE} .ed-case .ed-display`, 'font-size')).toMatch(/^clamp\(.+, var\(--fs-ed-h1\)\)$/);
+    expect(decl(`${SCOPE} .ed-case p.ed-display`, 'font-size')).toBe('var(--fs-sub)');
+    expect(decl(`${SCOPE} .ed-case p.ed-display`, 'text-wrap')).toBe('balance'); // no lone last word where it wraps
   });
 
   it('gives the case-study body (article.ed-prose) a complete Markdown typography of its own; wide tables and code scroll in their own box (no read.css on general pages from Task 9)', () => {
