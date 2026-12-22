@@ -1,55 +1,53 @@
 ---
-// The paper page body (D-15): a white "first page" of an IEEE conference paper, set in a Times-like system
-// serif — running header (BibTeX booktitle) → title → author blocks (affiliation, never e-mail) →
-// "Abstract—" run-in → "Index Terms—" run-in → (ko) "국문 초록—" run-in → a first-page footnote with the
-// presentation, status and links → BibTeX. Run-in labels are real <h2>s inside labelled <section>s.
-// When the end of the sheet (after the BibTeX) scrolls into view, the finish-cog-story achievement fires
-// (the trigger keeps its pre-D-15 name so stored progress stays valid; the CoG paper is the only paper page).
-// P-07 F-048 (owner decision 18): with `requestEmail` (the page passes getPerson().email) one more line under Code says
-// the full text is sent on request by e-mail, while no PDF is posted (owner 2026-11-28: once the accepted manuscript is
-// there, its PDF line replaces the request); the author blocks still carry no e-mail.
-import BibtexBlock from './BibtexBlock.astro';
+// The first page of a paper as one white print (owner: typeset like the first page of the paper, the abstract only), set in
+// a Times-like system serif: running head, title, author blocks (affiliation, never an e-mail address), "Abstract—" and
+// "Index Terms—" run in and on Korean pages the Korean abstract. The talk, the state and the links are on the label beside
+// the picture. A paper written in Korean leads its Korean page with its Korean parts.
+// The build cuts the Korean serif to the Hangul inside <article class="paper"> (scripts/fonts/glyphs.mjs): the sheet stays
+// that element and holds no other article.
 import { paragraphs, type PaperPageData } from '../../lib/publications';
 import type { Lang } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
+import Unbroken from './Unbroken.astro';
 
 interface Props {
   lang: Lang;
   paper: PaperPageData;
-  /** The address for full-text requests (P-07 F-048), shown as the line under Code. */
-  requestEmail?: string;
 }
+const { lang, paper } = Astro.props;
 
-const { lang, paper, requestEmail } = Astro.props;
-
-/** IEEE run-in labels of the English original (the same on both pages, so not in ui.ts). */
-const RUN_IN = { abstract: 'Abstract', indexTerms: 'Index Terms' } as const;
-
-// owner 2026-12-20: a paper written in Korean leads its Korean page with its Korean title, names, abstract and keyword
-// line (the English title is the gloss, 영문 제목); its English page marks the title "(in Korean)", held to the title's
-// last word by a no-break space as in the list (PublicationItem). The thesis abstract
-// has three paragraphs: the first runs in after the label, the others follow as indented paragraphs.
-const en = paragraphs(paper.abstract);
-const ko = paper.abstractKo ? paragraphs(paper.abstractKo) : [];
-const termsRunIn = paper.keywordsRunIn ?? RUN_IN.indexTerms;
-const termsId = termsRunIn === 'Keywords' ? 'keywords-label' : 'index-terms-label';
-
-const links = [
-  paper.code ? { label: t(lang, 'research.code'), href: paper.code, text: paper.code.replace(/^https?:\/\//, '') } : null,
-  requestEmail && !paper.pdf ? { label: t(lang, 'paper.fullTextRequest'), href: `mailto:${requestEmail}`, text: requestEmail } : null,
-  paper.doi ? { label: t(lang, 'research.doi'), href: `https://doi.org/${paper.doi}`, text: paper.doi } : null,
-  paper.pdf ? { label: t(lang, 'research.pdf'), href: paper.pdf, text: paper.pdf.replace(/^https?:\/\//, '') } : null,
-].filter((link): link is { label: string; href: string; text: string } => link !== null);
+/** The labels a paper prints before its English parts, the same on both pages. */
+const RUN_IN = { abstract: 'Abstract', terms: 'Index Terms' } as const;
+interface Block {
+  /** Only the English abstract has one, so the Korean and the English page have the same anchors. */
+  id?: string;
+  lang: Lang;
+  /** The heading's id; `label` names the block. */
+  key: string;
+  label: string;
+  text: string[];
+  terms?: boolean;
+}
+const termsLabel = paper.keywordsRunIn ?? RUN_IN.terms;
+const english: Block[] = [
+  { id: 'abstract', lang: 'en', key: 'abstract-label', label: RUN_IN.abstract, text: paragraphs(paper.abstract) },
+  ...(paper.keywords.length > 0 ? [{ lang: 'en' as const, key: termsLabel === 'Keywords' ? 'keywords-label' : 'index-terms-label', label: termsLabel, text: [paper.keywords.join(', ')], terms: true }] : []),
+];
+const korean: Block[] = [
+  ...(paper.abstractKo ? [{ lang: 'ko' as const, key: 'abstract-ko-label', label: t(lang, 'paper.abstractKo'), text: paragraphs(paper.abstractKo) }] : []),
+  ...(paper.keywordsKo ? [{ lang: 'ko' as const, key: 'keywords-ko-label', label: paper.keywordsKo.runIn, text: [paper.keywordsKo.items.join(', ')], terms: true }] : []),
+];
+const blocks = paper.koreanFirst ? [...korean, ...english] : [...english, ...korean];
 ---
 <article class="paper" aria-labelledby="paper-title" data-paper={paper.id}>
   <header class="paper__head">
     <p class="paper__running" lang={paper.venueLang ?? 'en'}>{paper.venueLine}</p>
-    <h1 id="paper-title" class="paper__title" lang={paper.titleLang ?? 'en'}>{paper.title}{paper.inKorean && <span class="paper__title-lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</h1>
+    <h2 id="paper-title" class="paper__title" lang={paper.titleLang ?? 'en'}>{paper.title}{paper.inKorean && <span class="paper__title-lang">&nbsp;({t(lang, 'research.inKorean')})</span>}</h2>
     {paper.titleKo && (
-      <p class="paper__title-ko" lang="ko">{paper.titleKo} <span class="paper__title-ko-mark">({t(lang, 'paper.titleKo')})</span></p>
+      <p class="paper__gloss" lang="ko">{paper.titleKo} <span class="paper__mark">({t(lang, 'paper.titleKo')})</span></p>
     )}
     {paper.titleEn && (
-      <p class="paper__title-ko" lang="en">{paper.titleEn} <span class="paper__title-ko-mark" lang="ko">({t(lang, 'paper.titleEn')})</span></p>
+      <p class="paper__gloss" lang="en">{paper.titleEn} <span class="paper__mark" lang="ko">({t(lang, 'paper.titleEn')})</span></p>
     )}
     <ul class="paper__authors" role="list" lang={paper.authorsLang ?? 'en'} aria-label={t(lang, 'paper.authors')}>
       {paper.authors.map((author) => (
@@ -61,188 +59,55 @@ const links = [
     </ul>
   </header>
 
-  {paper.koreanFirst && paper.abstractKo && (
-    <section class="paper__block paper__block--ko" lang="ko" aria-labelledby="abstract-ko-label">
-      <h2 id="abstract-ko-label" class="paper__runin">{t(lang, 'paper.abstractKo')}<span aria-hidden="true">—</span></h2><p class="paper__text">{ko[0]}</p>{ko.slice(1).map((text) => <p class="paper__text paper__text--more">{text}</p>)}
+  {blocks.map((block) => (
+    <section id={block.id} class:list={['paper__block', { 'paper__block--terms': block.terms }]} lang={block.lang} aria-labelledby={block.key}>
+      <h3 id={block.key} class="paper__runin">{block.label}<span aria-hidden="true">—</span></h3><p class="paper__text"><Unbroken text={block.text[0]!} /></p>{block.text.slice(1).map((text) => <p class="paper__text paper__text--more"><Unbroken text={text} /></p>)}
     </section>
-  )}
-  {paper.koreanFirst && paper.keywordsKo && (
-    <section class="paper__block paper__block--ko paper__block--terms" lang="ko" aria-labelledby="keywords-ko-label">
-      <h2 id="keywords-ko-label" class="paper__runin">{paper.keywordsKo.runIn}<span aria-hidden="true">—</span></h2><p class="paper__text">{paper.keywordsKo.items.join(', ')}</p>
-    </section>
-  )}
-
-  <section id="abstract" class:list={['paper__block paper__block--en', { 'paper__block--second': paper.koreanFirst }]} lang="en" aria-labelledby="abstract-label">
-    <h2 id="abstract-label" class="paper__runin">{RUN_IN.abstract}<span aria-hidden="true">—</span></h2><p class="paper__text">{en[0]}</p>{en.slice(1).map((text) => <p class="paper__text paper__text--more">{text}</p>)}
-  </section>
-
-  {paper.keywords.length > 0 && (
-    <section class="paper__block paper__block--en paper__block--terms" lang="en" aria-labelledby={termsId}>
-      <h2 id={termsId} class="paper__runin">{termsRunIn}<span aria-hidden="true">—</span></h2><p class="paper__text">{paper.keywords.join(', ')}</p>
-    </section>
-  )}
-
-  {!paper.koreanFirst && paper.abstractKo && (
-    <section class="paper__block paper__block--ko" lang="ko" aria-labelledby="abstract-ko-label">
-      <h2 id="abstract-ko-label" class="paper__runin">{t(lang, 'paper.abstractKo')}<span aria-hidden="true">—</span></h2><p class="paper__text">{ko[0]}</p>{ko.slice(1).map((text) => <p class="paper__text paper__text--more">{text}</p>)}
-    </section>
-  )}
-  {!paper.koreanFirst && paper.keywordsKo && (
-    <section class="paper__block paper__block--ko paper__block--terms" lang="ko" aria-labelledby="keywords-ko-label">
-      <h2 id="keywords-ko-label" class="paper__runin">{paper.keywordsKo.runIn}<span aria-hidden="true">—</span></h2><p class="paper__text">{paper.keywordsKo.items.join(', ')}</p>
-    </section>
-  )}
-
-  <footer class="paper__foot">
-    {(paper.presentation || paper.statusNote) && (
-      <p class="paper__note">
-        {paper.presentation}
-        {paper.presentation && paper.statusNote && <br />}
-        {paper.statusNote}
-      </p>
-    )}
-    {links.length > 0 && (
-      <ul class="paper__links" role="list">
-        {links.map((link) => (
-          <li><span class="paper__link-label">{link.label}:</span> <a class="paper__link" href={link.href} lang="en" translate="no">{link.text}</a></li>
-        ))}
-      </ul>
-    )}
-    <BibtexBlock lang={lang} bibtex={paper.bibtex} />
-    <div class="paper__end" data-paper-end aria-hidden="true"></div>
-  </footer>
+  ))}
 </article>
 
-<script>
-  import { emitTrigger } from '../../lib/achievements';
-
-  function watchPaperEnd(): void {
-    const end = document.querySelector('[data-paper-end]');
-    if (!end || typeof IntersectionObserver !== 'function') return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        emitTrigger('finish-cog-story');
-        observer.disconnect();
-      }
-    });
-    observer.observe(end);
-  }
-
-  watchPaperEnd();
-</script>
-
 <style>
-  /* ── The sheet: ~46em wide, a ~66-character English measure inside generous page margins. ── */
+  /* the sheet is about 46em wide, its text the measure of a printed column (about 66 English characters) between real margins */
   .paper {
-    --paper-measure: 30em;
-    width: 100%;
-    max-width: 46em;
-    margin-inline: auto;
-    padding: 40px 16px 48px;
-    background: var(--paper-bg);
-    color: var(--paper-ink);
-    color-scheme: light;
-    font-family: var(--font-paper);
-    font-size: var(--fs-body);
-    font-weight: 400;
-    line-height: 1.5;
+    width: 100%; max-width: 46em; padding: 2.5rem 1rem 3rem;
+    background: var(--paper-bg); color: var(--paper-ink); color-scheme: light; box-shadow: var(--paper-shadow);
+    font-family: var(--font-paper); font-size: var(--fs-body); font-weight: 400; line-height: 1.5;
   }
-  .paper > * { max-width: var(--paper-measure); margin-inline: auto; }
-  .paper a { color: var(--accent-deep); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
-  .paper :focus-visible { outline-color: var(--accent-deep); }
+  .paper > * { max-width: 31em; margin-inline: auto; }
+  /* the headings are the paper's own, not the museum's: upright and light for the title, run in for the labels */
+  .paper .paper__title, .paper .paper__runin { font-family: inherit; letter-spacing: 0; }
 
-  /* ── Header: running line, title, (ko) Korean title, author blocks ── */
   .paper__head { text-align: center; }
-  .paper__running {
-    font-size: var(--fs-meta);
-    line-height: 1.4;
-    font-variant-caps: small-caps;
-    letter-spacing: .05em;
-    color: var(--paper-muted);
-  }
-  /* IEEEtran sets the title in upright roman, not bold. */
-  .paper__title {
-    margin-top: 36px;
-    font-size: 24px;
-    font-weight: 400;
-    line-height: 1.25;
-    text-wrap: balance;
-    overflow-wrap: break-word;
-  }
-  .paper__title-ko {
-    margin-top: 12px;
-    font-size: var(--fs-body);
-    line-height: 1.5;
-    color: var(--paper-muted);
-    text-wrap: balance;
-    word-break: keep-all;
-  }
-  .paper__title-ko-mark { font-size: var(--fs-meta); white-space: nowrap; }
+  .paper__running { font-size: var(--fs-meta); line-height: 1.4; font-variant-caps: small-caps; letter-spacing: .05em; text-wrap: balance; color: var(--paper-muted); }
+  .paper .paper__title { margin-top: 2.25rem; font-size: 1.5rem; font-weight: 400; line-height: 1.25; }
   .paper__title-lang { font-size: var(--fs-body); white-space: nowrap; color: var(--paper-muted); }
-  .paper__authors {
-    margin-top: 28px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 16px 56px;
-  }
+  .paper__gloss { margin-top: .75rem; color: var(--paper-muted); text-wrap: balance; }
+  .paper__mark { font-size: var(--fs-meta); white-space: nowrap; }
+  .paper__authors { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem 3.5rem; margin-top: 1.75rem; }
   .paper__author { display: flex; flex-direction: column; align-items: center; }
   .paper__author-name { font-size: var(--fs-small); line-height: 1.4; }
-  /* \IEEEauthorblockA is italic. */
   .paper__affil { font-size: var(--fs-meta); line-height: 1.4; font-style: italic; color: var(--paper-muted); }
-  /* owner 2026-12-20: Korean affiliation lines (a paper in Korean, ko page) stay upright, as Korean papers print them;
-     Hangul has no italic, the browser would only slant it */
+  /* Hangul has no italic: the browser would only slant it */
   .paper__authors:lang(ko) .paper__affil { font-style: normal; }
 
-  /* ── Run-in blocks: "Abstract—We study…" ── */
-  .paper__block { margin-top: 18px; }
-  .paper__head + .paper__block { margin-top: 44px; }
-  .paper__block--terms { margin-top: 10px; }
-  .paper__block--ko { margin-top: 28px; }
-  .paper__block--ko.paper__block--terms { margin-top: 10px; }
-  .paper__block--second { margin-top: 28px; }
-  .paper__runin, .paper__text { display: inline; }
-  /* the thesis abstract's second and third paragraphs (the first runs in after the label) */
+  /* "Abstract—We study…": the label runs into the first paragraph, the next ones are indented */
+  .paper__block { margin-top: 1.75rem; }
+  .paper__head + .paper__block { margin-top: 2.75rem; }
+  .paper__block--terms { margin-top: .65rem; }
+  .paper .paper__runin, .paper__text { display: inline; }
+  .paper .paper__runin { font-size: inherit; font-weight: 700; font-style: italic; line-height: inherit; }
   .paper__text--more { display: block; margin-top: .4em; text-indent: 1em; }
-  .paper__runin { font-size: inherit; line-height: inherit; font-weight: 700; font-style: italic; }
-  /* English: ragged right on phones (a ~40-character justified line opens wide gaps wherever the browser does
-     not hyphenate); justified from 640px, where the line already has the full measure (~69 characters). */
-  .paper__block--en { text-align: left; hyphens: auto; -webkit-hyphens: auto; word-break: normal; overflow-wrap: break-word; }
-  @media (min-width: 640px) {
-    .paper__block--en { text-align: justify; text-justify: inter-word; }
-  }
-  /* Korean text (the title gloss, the Korean abstract, the ko footnote): the Korean serif first. Its font rule
-     (Hangul only, ResearchPaperView) is on the Korean page alone, so Latin letters and digits inside stay in Times. */
-  .paper [lang="ko"], .paper__foot:lang(ko) { font-family: var(--font-paper-ko); }
-  /* Korean: no fake italics, ragged right, whole words. */
-  .paper__block--ko { text-align: start; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.7; }
-  .paper__block--ko .paper__runin { font-style: normal; }
+  .paper__block:lang(en) { hyphens: auto; -webkit-hyphens: auto; word-break: normal; overflow-wrap: break-word; }
+  /* a short line on a phone would open wide gaps between its words: justified only at the full measure */
+  @media (min-width: 40rem) { .paper__block:lang(en) { text-align: justify; } }
+  .paper__block:lang(ko) { line-height: 1.7; }
+  .paper .paper__runin:lang(ko) { font-style: normal; }
+  /* the Korean serif draws Hangul only; Latin letters and digits inside stay in Times */
+  .paper [lang="ko"] { font-family: var(--font-paper-ko); }
+  .paper .paper__runin:lang(ko) { font-family: var(--font-paper-ko); }
 
-  /* ── First-page footnote: short rule, presentation + status, links; then BibTeX ── */
-  .paper__foot { margin-top: 44px; }
-  .paper__foot::before {
-    content: "";
-    display: block;
-    width: 5em;
-    margin-bottom: 12px;
-    border-top: 1px solid var(--paper-rule);
-  }
-  .paper__note, .paper__links { font-size: var(--fs-small); line-height: 1.5; color: var(--paper-muted); }
-  .paper__note:lang(ko) { word-break: keep-all; }
-  .paper__links { margin-top: 6px; }
-  .paper__link { font-family: var(--font-mono); font-size: var(--fs-caption); overflow-wrap: anywhere; word-break: break-all; }
-  .paper__foot :global(.bib) { margin-top: 28px; }
-  .paper__end { height: 1px; }
-
-  /* ── Wider screens: real page margins ── */
-  @media (min-width: 734px) {
-    .paper { --paper-measure: 31em; padding: 64px 48px 72px; }
-    .paper__title { margin-top: 44px; }
-  }
-
-  /* Print: the sheet alone, black on white (tokens.css turns the paper colours black in print). */
-  @media print {
-    .paper { max-width: none; padding: 0; }
-    .paper a { color: var(--paper-ink); }
-  }
+  @media (min-width: 48rem) { .paper { padding: 4rem 3rem 4.5rem; } }
+  /* without its white and its shadow the sheet still has an edge */
+  @media (forced-colors: active) { .paper { border: 1px solid CanvasText; } }
+  @media print { .paper { max-width: none; padding: 0; box-shadow: none; } .paper__head { break-inside: avoid; break-after: avoid; } }
 </style>

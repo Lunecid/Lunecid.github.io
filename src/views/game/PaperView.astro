@@ -1,0 +1,148 @@
+---
+// One paper in the library, the sister of a project's page: its own figure on the big screen, what it is at a glance and
+// what can be opened, then on the street's board what was done, the result where there is a chart, the paper's record under
+// its true title, the abstract in both languages and the BibTeX.
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AucFigure from '../../components/common/AucFigure.astro';
+import ViewerMount from '../../components/common/ViewerMount.astro';
+import AucBars from '../../components/game/AucBars.astro';
+import Icon from '../../components/game/Icon.astro';
+import LibraryFrame from '../../components/game/LibraryFrame.astro';
+import NextWork from '../../components/game/NextWork.astro';
+import WorkStage from '../../components/game/WorkStage.astro';
+import BibtexBlock from '../../components/research/BibtexBlock.astro';
+import CaseTrigger from '../../components/research/CaseTrigger.astro';
+import PaperEnd from '../../components/research/PaperEnd.astro';
+import Phrases from '../../components/research/Phrases.astro';
+import Unbroken from '../../components/research/Unbroken.astro';
+import { overallAuc } from '../../data/research/cog-2026';
+import type { Lang } from '../../i18n/ui';
+import { t } from '../../i18n/utils';
+import { getLibrary } from '../../lib/library';
+import { abstractsOf, affiliationLines, getPaperPage, titleLines } from '../../lib/paper-page';
+import { middotLine } from '../../lib/projects';
+
+interface Props {
+  lang: Lang;
+  entry: CollectionEntry<'publications'>;
+}
+const { lang, entry } = Astro.props;
+const library = await getLibrary(lang);
+const work = library.works.find((item) => item.id === entry.id)!;
+const { paper, copy, words, meta, summary, picture, authors, record, links, request, caseId, notices } = await getPaperPage(entry, lang, 'game');
+const { terms } = library.copy;
+/** Where the library's line is the paper's summary, the board says it: the lead is one short sentence then. */
+const lead = work.line === summary ? words.say : work.line;
+const twin = paper.titleKo ? { text: paper.titleKo, lang: 'ko', mark: t(lang, 'paper.titleKo') } : paper.titleEn ? { text: paper.titleEn, lang: 'en', mark: t(lang, 'paper.titleEn') } : null;
+/** What is still to come ends the line of the place and the date, unless the feat says it; the board has it in full. */
+const state = paper.statusNote === work.feat?.text ? '' : (paper.statusNote ?? '').replace(/\(.+\)$/, '').replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
+const termsTitle = paper.keywordsKo?.runIn ?? (lang === 'en' ? paper.keywordsRunIn : undefined) ?? copy.terms;
+---
+<BaseLayout lang={lang} variant="game" title={meta.title} description={meta.description} page="research-story" section="research" sectionIndex={false} notices={notices}>
+  {caseId && <CaseTrigger />}
+  <LibraryFrame library={library} current={entry.id}>
+    <WorkStage lang={lang} title={work.title} picture={picture} />
+    <article class="work" aria-labelledby="work-title">
+      <header class="work__hd">
+        <div>
+          <h1 id="work-title">{titleLines(work.title)}</h1>
+          <p><Phrases text={middotLine([work.from, state])} /></p>
+        </div>
+        <p class="actions">
+          {links.map((link) => <a class:list={['btn', link.href === paper.pdf ? 'btn--fill' : 'btn--line']} href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>)}
+          {caseId && <button type="button" class="btn btn--line case" data-case={caseId}>{t(lang, 'action.caseStudy')} <span aria-hidden="true">→</span></button>}
+          {request && <a class="btn btn--line" href={`mailto:${request}`} data-address={request}>{copy.request}</a>}
+        </p>
+      </header>
+      <p class="work__lead"><Unbroken text={lead} /></p>
+      <dl class="facts">
+        {work.rows.map((row) => <div><dt>{row.label}</dt><dd><Phrases text={row.text} /></dd></div>)}
+        {work.feat && <div><dt>{terms.feat}</dt><dd class="ach"><Icon name={work.feat.icon} />{work.feat.text}</dd></div>}
+      </dl>
+
+      <div class="board">
+        <section class="board__row sect" aria-labelledby="did">
+          <h2 id="did">{copy.did}</h2>
+          <div class="sect__in"><div class="prose"><p><Unbroken text={summary} /></p>{words.how && <p>{words.how}</p>}</div></div>
+        </section>
+        {words.found && (
+          <section class="board__row sect" aria-labelledby="result">
+            <h2 id="result">{t(lang, 'project.result')}</h2>
+            <div class="sect__in">
+              <p class="prose">{words.found}</p>
+              <div><AucFigure lang={lang} id="auc-by-model"><AucBars rows={overallAuc} /></AucFigure></div>
+            </div>
+          </section>
+        )}
+        <section class="board__row sect" aria-labelledby="about">
+          <h2 id="about">{copy.about}</h2>
+          <div class="sect__in">
+            <div class="names">
+              <p class="t4" lang={paper.titleLang}>{paper.title}{paper.inKorean && <span class="soft">&nbsp;({t(lang, 'research.inKorean')})</span>}</p>
+              {twin && <p class="soft"><span lang={twin.lang}>{twin.text}</span> <span class="mark">({twin.mark})</span></p>}
+            </div>
+            <dl class="work__more">
+              <div><dt>{t(lang, 'paper.authors')}</dt><dd>{authors}</dd></div>
+              <div><dt>{copy.rows.affiliation}</dt><dd lang={paper.authorsLang}>{affiliationLines(paper.authors).map((line) => <span class="line"><Phrases text={line} /></span>)}</dd></div>
+              {record.map((row) => <div><dt>{row.term}</dt><dd lang={row.lang}><Phrases text={row.text} /></dd></div>)}
+            </dl>
+          </div>
+        </section>
+        {abstractsOf(paper, copy, lang).map((abstract) => (
+          <section id={abstract.id} class="board__row sect" aria-labelledby={`abstract-${abstract.lang}`}>
+            <h2 id={`abstract-${abstract.lang}`}>{abstract.title}</h2>
+            <div class="sect__in"><div class="prose" lang={abstract.lang}>{abstract.text.map((text) => <p><Unbroken text={text} /></p>)}</div></div>
+          </section>
+        ))}
+        {paper.keywords.length > 0 && (
+          <section class="board__row sect" aria-labelledby="terms">
+            <h2 id="terms">{termsTitle}</h2>
+            <div class="sect__in">
+              <div class="prose">
+                {paper.keywordsKo && <p lang="ko">{paper.keywordsKo.items.join(', ')}</p>}
+                <p lang="en">{paper.keywords.join(', ')}</p>
+              </div>
+            </div>
+          </section>
+        )}
+        <section id="bibtex" class="board__row sect" aria-labelledby="bibtex-title">
+          <h2 id="bibtex-title" lang="en">{t(lang, 'research.bibtex')}</h2>
+          <div class="sect__in code"><BibtexBlock lang={lang} bibtex={paper.bibtex} id="bibtex-code" heading={false} /></div>
+        </section>
+      </div>
+      <PaperEnd />
+    </article>
+    <NextWork library={library} current={entry.id} />
+  </LibraryFrame>
+  <ViewerMount lang={lang} />
+</BaseLayout>
+
+<style>
+  /* under the title at every width, so the four papers read alike whether they offer one thing or four */
+  .work__hd .actions { flex: 1 0 100%; }
+  .work__hd div p, .work__lead, .names p, .work__more dd { text-wrap: balance; }
+  .facts dd, .prose p, :global(.stage__cap p) { text-wrap: pretty; }
+  /* a button does nothing without a script; the paper itself is one press away */
+  :global(html:not(.js)) .case { display: none; }
+  .names { max-width: 46rem; }
+  .names .soft { margin-top: .5rem; }
+  .names .soft span:not(.mark), .names .t4 .soft { font-weight: 400; }
+  .mark { white-space: nowrap; }
+  .line { display: block; }
+  .line + .line { margin-top: .35rem; }
+  /* the code starts where every other text starts; its copy button is beside the first lines, on a phone beside the title */
+  .code :global(.bib__code) { margin-top: 0; padding: 0; background: none; }
+  @media (min-width: 48rem) { .code :global(.bib__head) { float: right; margin-left: 2rem; } }
+  @media (max-width: 47.99rem) { .code :global(.bib__head) { position: absolute; top: 1.5rem; right: 0; } }
+  /* four facts beside each other or two and two, never three and one (the list of works takes its width from 70rem on) */
+  @media (min-width: 30rem) and (max-width: 59.99rem), (min-width: 70rem) and (max-width: 79.99rem) { .facts { grid-template-columns: 1fr 1fr; } }
+  @media print {
+    /* this paper alone, without the strip of the other works */
+    :global(.lib .lib__list) { display: none !important; }
+    .case { display: none; }
+    [data-address]::after { content: " (" attr(data-address) ")"; font-weight: 400; }
+    .facts > div, .work__more > div { break-inside: avoid; }
+    .code { --code-block-ink: var(--hud-text); }
+  }
+</style>

@@ -1,0 +1,23 @@
+---
+// The end of a paper's text. When it scrolls into view the reader has read the page: the achievement keeps the trigger name
+// its stored progress was written with.
+---
+<div class="end" data-paper-end aria-hidden="true"></div>
+
+<script>
+  import { emitTrigger } from '../../lib/achievements';
+
+  const end = document.querySelector('[data-paper-end]');
+  if (end && typeof IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      emitTrigger('finish-cog-story');
+      observer.disconnect();
+    });
+    observer.observe(end);
+  }
+</script>
+
+<style>
+  .end { height: 1px; }
+</style>

@@ -1,0 +1,11 @@
+---
+// A line of phrases ('구두 발표 · 스페인 마드리드 · 2026.09.01–04', 'Department, School, University'). It turns after its
+// middots, or after its commas where it has none; inside a phrase only where the column is narrower than the phrase, and
+// even there never at a hyphen ('team-phase samples').
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+const parts = text.replaceAll('-', '-\u2060').split(text.includes('· ') ? /(?<=·) / : /(?<=,) /);
+---
+{parts.map((part, i) => <>{i > 0 && ' '}<span class="phrase">{part}</span></>)}<style>.phrase { display: inline-block; }</style>
