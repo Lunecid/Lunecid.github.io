@@ -27,29 +27,23 @@ describe('BibtexBlock.astro', () => {
     expect(en).toMatch(/data-done="BibTeX copied to the clipboard\."/);
   });
 
-  it('fix round 1 item 7: heading={false} skips the h2/region landmark; square draws square corners', async () => {
-    const html = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX, id: 'pub-bib', heading: false, square: true } });
-    expect(html).toMatch(/<div(?=[^>]*id="pub-bib")(?=[^>]*class="bib bib--square")(?=[^>]*data-bib)[^>]*>/);
+  it('heading={false} (inside a paper\'s fold): no h2 and no region landmark, the copy button names itself', async () => {
+    const html = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX, id: 'pub-bib', heading: false } });
+    expect(html).toMatch(/<div(?=[^>]*id="pub-bib")(?=[^>]*class="bib")(?=[^>]*data-bib)[^>]*>/);
     expect(html).not.toMatch(/<section/);
     expect(html).not.toMatch(/<h2/);
     expect(html).not.toContain('aria-labelledby');
-    // Fix round 2 item 6: no aria-label at all now (a fixed "BibTeX 복사"/"Copy BibTeX" only ever matched the
-    // idle-state visible text, breaking WCAG 2.5.3 once the button's own text moved to 복사했습니다/복사 실패 on
-    // click). The accessible name is the currently-visible label span instead — always in sync by construction.
+    // No aria-label: a fixed "BibTeX 복사" would only match the text shown before the click (WCAG 2.5.3). The name is
+    // the label on show, whichever state that is.
     expect(html).toMatch(/<button(?=[^>]*data-bib-copy)(?![^>]*aria-label)(?![^>]*aria-describedby)[^>]*>/);
-    // Fix round 3 item 4: each state's own visible span carries a sr-only " BibTeX" suffix instead, so the name
-    // starts with the visible text (still 2.5.3-safe) but keeps the context the headed variant's
-    // aria-describedby={titleId} used to give it — this embedded variant has no heading to point to.
+    // Each state's label carries a sr-only " BibTeX": the name starts with the visible text and still says what is
+    // copied, which the block with a heading says through aria-describedby.
     expect(html).toMatch(/<span data-label="idle"[^>]*>복사<span(?=[^>]*class="sr-only")(?=[^>]*lang="en")[^>]*> BibTeX<\/span><\/span>/);
     expect(html).toMatch(/<span data-label="done"[^>]*>복사했습니다<span(?=[^>]*class="sr-only")(?=[^>]*lang="en")[^>]*> BibTeX<\/span><\/span>/);
     expect(html).toMatch(/<span data-label="fail"[^>]*>복사 실패<span(?=[^>]*class="sr-only")(?=[^>]*lang="en")[^>]*> BibTeX<\/span><\/span>/);
     const en = await renderAstro(BibtexBlock, { props: { lang: 'en', bibtex: BIBTEX, heading: false } });
     expect(en).not.toMatch(/aria-label/);
     expect(en).toMatch(/<span data-label="idle"[^>]*>Copy<span(?=[^>]*class="sr-only")(?=[^>]*lang="en")[^>]*> BibTeX<\/span><\/span>/);
-    // default props (paper page, D-15) are unaffected: still a labelled <section> with an <h2>, not square.
-    const standalone = await renderAstro(BibtexBlock, { props: { lang: 'ko', bibtex: BIBTEX } });
-    expect(standalone).toMatch(/<section(?=[^>]*class="bib")[^>]*>/);
-    expect(standalone).not.toContain('bib--square');
   });
 
   it('no layout shift: labels share one grid cell, the button appears only under html.js, and print hides it', () => {
@@ -59,5 +53,6 @@ describe('BibtexBlock.astro', () => {
     expect(src).toMatch(/\.bib__copy > span \{ grid-area: label; visibility: hidden; \}/);
     expect(src).toMatch(/navigator\.clipboard\.writeText\(text\)/);
     expect(src).toMatch(/@media print \{\s*\.bib__copy \{ display: none !important; \}/);
+    expect(src).toMatch(/\.bib__copy \{[^}]*min-height: var\(--tap\);/);
   });
 });

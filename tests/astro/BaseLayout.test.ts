@@ -11,6 +11,7 @@ vi.mock('../../src/config', async (importOriginal) => {
 });
 
 import BaseLayout from '../../src/layouts/BaseLayout.astro';
+import { FONT_URL, MONO_FAMILY, SANS_FAMILY } from '../../src/lib/fonts';
 import { HEAD_INIT_SCRIPT } from '../../src/lib/head-init';
 import { soundAvailability } from '../../src/lib/public-assets';
 import { personJsonLd } from '../../src/lib/seo';
@@ -68,7 +69,7 @@ describe('BaseLayout.astro', () => {
     expect(firstScriptBody).toContain('sb:motion');
     expect(firstScriptBody).toContain(HEAD_INIT_SCRIPT.trim().slice(0, 24));
     const links = [...head.matchAll(/<link[^>]*rel="(?:stylesheet|preload|modulepreload)"[^>]*>/g)];
-    expect(links.length).toBeGreaterThan(0); // at least the JetBrains Mono preload
+    expect(links.length).toBeGreaterThan(0); // the two page faces
     for (const link of links) expect(link.index ?? -1).toBeGreaterThan(firstScript);
     expect(head).toMatch(/<link rel="preload"[^>]*as="font"[^>]*type="font\/woff2"/);
   });
@@ -84,11 +85,25 @@ describe('BaseLayout.astro', () => {
     expect(html.slice(html.indexOf('</head>'))).not.toMatch(/<link rel="stylesheet"/);
   });
 
-  it('GP-6: mounts the edge frame right after the skip link, once, aria-hidden', async () => {
+  it('nothing stands between the skip link and the bar: no frame or film over the page', async () => {
     const html = await render();
     const body = html.slice(html.indexOf('<body'));
-    expect(body).toMatch(/<body[^>]*>\s*<a class="skip-link"[^>]*>[^<]*<\/a>\s*<div class="edge" aria-hidden="true">/);
-    expect(body.match(/class="edge"/g)).toHaveLength(1);
+    expect(body).toMatch(/<body[^>]*>\s*<a class="skip-link"[^>]*>[^<]*<\/a>\s*<header class="hud-nav"/);
+    const home = await render({ page: 'home', section: undefined }, '/game/');
+    expect(home).not.toMatch(/class="(?:edge|crt)"/);
+  });
+
+  it('declares the sans and the mono face and preloads both, the mono first', async () => {
+    const html = await render();
+    const head = html.match(/<head[^>]*>([\s\S]*?)<\/head>/)?.[1] ?? '';
+    expect([...new Set([...head.matchAll(/@font-face\{font-family:"([^"]+)"/g)].map((m) => m[1]))]).toEqual([SANS_FAMILY, MONO_FAMILY]);
+    expect([...head.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map((m) => m[1])).toEqual([FONT_URL.mono, FONT_URL.sans]);
+  });
+
+  it('on the home the bar lies on the title screen, elsewhere it stands on its own ground', async () => {
+    const home = await render({ page: 'home', section: undefined }, '/game/');
+    expect(firstTag(home, /<header class="hud-nav"[^>]*>/)).toContain('data-over');
+    expect(firstTag(await render(), /<header class="hud-nav"[^>]*>/)).not.toContain('data-over');
   });
 
   it('D-7: the nav CV button opens the Academic CV on research pages and the résumé in the page language elsewhere', async () => {
@@ -164,13 +179,6 @@ describe('BaseLayout.astro', () => {
     expect(firstTag(await render(), /<html[^>]*>/)).not.toContain('data-sfx');
   });
 
-  it('CRT overlay only on the home page', async () => {
-    const home = await render({ page: 'home', section: undefined }, '/game/');
-    expect(home).toMatch(/<div[^>]*class="crt"/);
-    const projects = await render();
-    expect(projects).not.toMatch(/<div[^>]*class="crt"/);
-  });
-
   it('skip link targets #main', async () => {
     const html = await render();
     expect(html).toMatch(/<a class="skip-link" href="#main"[^>]*>본문으로 건너뛰기<\/a>/);
@@ -201,25 +209,23 @@ describe('BaseLayout.astro', () => {
     expect(none).not.toContain('COGNOSPHERE');
   });
 
-  it('§1.8: data-variant on <html>; a data page renders no CRT, no achievement host, no BGM and no data-sfx', async () => {
+  it('§1.8: data-variant on <html>; a data page renders no achievement host, no BGM and no data-sfx', async () => {
     vi.mocked(soundAvailability).mockReturnValue({ bgm: true, sfx: true });
     const game = await render({ page: 'home', section: undefined }, '/game/');
     expect(firstTag(game, /<html[^>]*>/)).toContain('data-variant="game"');
     expect(firstTag(game, /<html[^>]*>/)).toContain('data-sfx="on"');
-    expect(game).toMatch(/<div[^>]*class="crt"/);
     expect(game.match(/data-achievement-host/g)).toHaveLength(1);
     expect(game.match(/data-bgm-toggle/g)).toHaveLength(1);
     const data = await render({ variant: 'data', page: 'home', section: undefined }, '/data/');
     const root = firstTag(data, /<html[^>]*>/);
     expect(root).toContain('data-variant="data"');
     expect(root).not.toContain('data-sfx');
-    expect(data).not.toMatch(/<div[^>]*class="crt"/);
     expect(data).not.toContain('AchievementHost');
     expect(data).not.toContain('ach-toast-region');
     expect(data).not.toContain('data-achievement-host');
     expect(data).not.toContain('BgmToggle');
     expect(data).not.toContain('class="bgm"');
     expect(data).not.toContain('data-bgm-toggle');
-    expect(data).toContain('<meta property="og:site_name" content="백성은 · 데이터 분석가"');
+    expect(data).toMatch(/<meta property="og:site_name" content="백성은 · 데이터 사이언티스트 &(?:amp;|#38;)? 분석가"/);
   });
 });

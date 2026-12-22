@@ -31,7 +31,6 @@ const short = t(lang, link.target === 'data' ? 'variant.switchToData.short' : 'v
 ><span class="variant-switch__short" aria-hidden="true">{short}</span><span class="variant-switch__full">{label}</span></a>
 
 <script>
-
   // An image-viewer hash (#view-<id>, written with pushState, no hashchange) is dropped: the switch never carries it.
   const pageHash = (): string => (location.hash.startsWith('#view-') ? '' : location.hash);
   function syncHashes(): void {

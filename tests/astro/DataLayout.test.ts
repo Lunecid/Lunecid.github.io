@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import BaseLayout from '../../src/layouts/BaseLayout.astro';
 import DataLayout from '../../src/layouts/DataLayout.astro';
-import { DISPLAY_FAMILY, FONT_URL, MONO_FAMILY, SANS_FAMILY } from '../../src/lib/fonts';
+import { FONT_URL, MUSEUM_FAMILY, SANS_FAMILY } from '../../src/lib/fonts';
 import { HEAD_INIT_SCRIPT } from '../../src/lib/head-init';
 import { VIEWER_QUEUE_SCRIPT } from '../../src/lib/viewer-queue';
 import { renderAstro, type AstroComponent } from './helpers';
@@ -19,14 +19,13 @@ const metaTags = (head: string): string[] =>
     .replace(/<link rel="stylesheet"[^>]*>/g, '') // DataLayout's own data sheet (tested below)
     .match(/<title>[^<]*<\/title>|<(?:meta|link)\b[^>]*>/g) ?? [];
 
-describe('DataLayout.astro (P2-1)', () => {
+describe('DataLayout.astro', () => {
   it('marks the page as the general version and carries no game module', async () => {
     const html = await render(DataLayout);
     const open = html.match(/<html[^>]*>/)?.[0] ?? '';
     for (const attr of ['lang="ko"', 'data-variant="data"', 'data-page="records"', 'data-section="records"', 'data-motion="full"']) expect(open).toContain(attr);
     expect(open).not.toContain('data-sfx');
-    // P1-9b (P-03) ports AchievementHost and BgmToggle to .astro; data-achievement-host is the binding root marker (contract §1.8).
-    expect(html).not.toMatch(/class="crt"|data-achievement-host|class="ach-toast|class="bgm"|data-ghost-art/);
+    expect(html).not.toMatch(/data-achievement-host|class="ach-toast|class="bgm"/);
     expect(html).toMatch(/<a class="skip-link" href="#main">/);
     expect(html).toMatch(/<main id="main" tabindex="-1"><p id="probe">본문<\/p><\/main>/);
     expect(html).toMatch(/<footer class="data-footer"/);
@@ -40,14 +39,16 @@ describe('DataLayout.astro (P2-1)', () => {
     expect(scripts[1]).toBe(VIEWER_QUEUE_SCRIPT);
   });
 
-  it('DS-1: declares sans and display, preloads both, declares no serif heading face', async () => {
+  it('declares the sans and the museum\'s heading face, both preloaded, and no other', async () => {
     const head = headOf(await render(DataLayout));
-    expect(head).toContain(`font-family:"${SANS_FAMILY}"`);
-    expect(head).toContain(`@font-face{font-family:"${DISPLAY_FAMILY}";font-style:normal;font-weight:700 900;font-stretch:112%;font-display:swap;src:url(${FONT_URL.display}) format("woff2")}`);
-    expect(head).not.toContain('SB Serif KR Head');
-    expect(head).not.toContain('sb-serif-kr-head');
-    expect(head).not.toContain(MONO_FAMILY);
-    expect([...head.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map((m) => m[1])).toEqual([FONT_URL.sans, FONT_URL.display]);
+    expect([...new Set([...head.matchAll(/@font-face\{font-family:"([^"]+)"/g)].map((m) => m[1]))]).toEqual([SANS_FAMILY, MUSEUM_FAMILY]);
+    expect([...head.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map((m) => m[1])).toEqual([FONT_URL.sans, FONT_URL.museum]);
+  });
+
+  it('on the home the bar lies on the first room\'s wall, elsewhere on the page\'s own ground', async () => {
+    const home = await renderAstro(DataLayout, { props: { ...props, page: 'home', section: undefined, sectionIndex: undefined }, slots: { default: '<p>본문</p>' }, url: '/data/' });
+    expect(home.match(/<header class="data-nav"[^>]*>/)?.[0]).toContain('data-over');
+    expect((await render(DataLayout)).match(/<header class="data-nav"[^>]*>/)?.[0]).not.toContain('data-over');
   });
 
   it('has the same meta, title, canonical, hreflang, Open Graph and icon tags as BaseLayout for the same page', async () => {

@@ -19,7 +19,7 @@ function firstTag(html: string, pattern: RegExp): string {
 }
 
 function sectionHrefs(html: string): string[] {
-  return [...html.matchAll(/<a href="([^"]+)"[^>]*>\s*<span class="hud-nav__num"/g)].map((m) => m[1] ?? '');
+  return [...(html.match(/<ul class="hud-nav__list"[\s\S]*?<\/ul>/)?.[0] ?? '').matchAll(/<a href="([^"]+)"/g)].map((m) => m[1] ?? '');
 }
 
 describe('HudNav.astro', () => {
@@ -64,14 +64,16 @@ describe('HudNav.astro', () => {
     expect(hidden).not.toContain('hud-nav__lang');
   });
 
-  it('CV link points to cvHref; tooltip and accessible name say which document (D-7), the ↓ stays', async () => {
+  it('the CV link says which document it opens (its visible word is part of its name) and downloads it', async () => {
     const html = await renderAstro(HudNav, { props: KO });
     const link = firstTag(html, /<a [^>]*class="hud-nav__cv"[^>]*>/);
     expect(link).toContain('href="/cv/seongeun-baek-resume-ko.pdf"');
     expect(link).toContain('title="이력서 (PDF)"');
-    expect(html).toMatch(/class="hud-nav__cv"[\s\S]*?<span aria-hidden="true"[^>]*>↓<\/span>[\s\S]*?<span class="sr-only"[^>]*> — 이력서 \(PDF\)<\/span>/);
+    expect(link).toMatch(/\bdownload\b/);
+    expect(html).toMatch(/class="hud-nav__cv"[^>]*>이력서<span class="sr-only"[^>]*> \(PDF\)<\/span><\/a>/);
     const academic = await renderAstro(HudNav, { props: { ...KO, cvHref: '/cv/seongeun-baek-cv-academic.pdf', cvLabel: 'Academic CV (PDF)' } });
     expect(firstTag(academic, /<a [^>]*class="hud-nav__cv"[^>]*>/)).toContain('title="Academic CV (PDF)"');
+    expect(academic).toMatch(/class="hud-nav__cv"[^>]*>Academic CV</);
   });
 
   it('menu button controls #hud-menu with aria-expanded=false', async () => {
@@ -106,11 +108,29 @@ describe('HudNav.astro', () => {
     expect(html).not.toMatch(/<style[^>]*>[^<]*hud-nav__panel/);
   });
 
-  it('§1.8: items come from the version nav — no Player Log on the data version', async () => {
+  it('the links are the words of the nav, no numbers or brackets beside them; the items come from the version (no Player Log on the general one)', async () => {
+    const list = (await renderAstro(HudNav, { props: KO })).match(/<ul class="hud-nav__list"[\s\S]*?<\/ul>/)?.[0] ?? '';
+    expect([...list.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map((m) => m[1])).toEqual(['연구', '프로젝트', '기록', '플레이 로그']);
     const data = await renderAstro(HudNav, { props: { ...KO, variant: 'data' } });
     expect(sectionHrefs(data)).toEqual(['/data/research/', '/data/projects/', '/data/records/']);
     expect(data).not.toContain('플레이 로그');
-    expect(data.match(/class="hud-nav__num"[^>]*>0[1-3]</g)).toHaveLength(3);
+  });
+
+  it('on the home the bar lies on the title screen: marked for the script, solid again without it and while the menu is open', async () => {
+    expect(firstTag(await renderAstro(HudNav, { props: { ...KO, over: true } }), /<header[^>]*>/)).toMatch(/ data-over(="")?[ >]/);
+    expect(firstTag(await renderAstro(HudNav, { props: KO }), /<header[^>]*>/)).not.toContain('data-over');
+    const css = readSource('src/components/hud/HudNav.astro');
+    // the bar loses its ground only where the script can give it back (html.js), never while the panel is open
+    expect(css).toMatch(/:global\(html\.js\) \.hud-nav\[data-over\]:not\(\[data-ground="true"\], \[data-open="true"\]\) \{ background: none;/);
+    expect(css).toMatch(/:global\(html:not\(\.js\)\) \.hud-nav \{ position: relative; margin-bottom: 0; \}/);
+    expect(css).toContain("initBarGround('[data-hud-nav][data-over]')");
+  });
+
+  it('the current part is underlined as well as yellow, and every link of the bar is a full tap target', () => {
+    const css = readSource('src/components/hud/HudNav.astro');
+    expect(css).toMatch(/\.hud-nav__list a\[aria-current\] \{ color: var\(--accent-deep\); text-decoration: underline;/);
+    expect(css).toMatch(/\.hud-nav__list a, \.hud-nav__lang a, \.hud-nav__cv \{[^}]*min-width: var\(--tap\);\s*min-height: var\(--tap\);/);
+    expect(css).toMatch(/\.hud-nav__toggle \{[^}]*min-height: var\(--tap\);/);
   });
 
   it('§5.5: the switch appears once in the bar and once in the panel, and not without a base', async () => {
