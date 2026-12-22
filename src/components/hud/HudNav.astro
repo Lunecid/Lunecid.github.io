@@ -320,6 +320,7 @@ const currentValue = exact ? 'page' : 'true';
       display: none;
     }
     .hud-nav__switch--panel { display: none; }
+    .hud-nav__bar { white-space: nowrap; }
     .hud-nav__list {
       gap: 16px;
     }
@@ -331,11 +332,12 @@ const currentValue = exact ? 'page' : 'true';
       display: none;
     }
   }
-  /* The English bar has no room left here beside a scrollbar: with wider gaps its words broke before their last letter. */
+  /* The English bar has no room left here beside a scrollbar: the mark of the page's own language goes, the link to the
+     other one stays. */
   @media (min-width: 734px) and (max-width: 767.98px) {
-    .hud-nav__list,
-    .hud-nav__tools {
-      gap: 12px;
+    .hud-nav__lang-cur:lang(en),
+    .hud-nav__lang-cur:lang(en) + span {
+      display: none;
     }
   }
   @media (min-width: 1068px) {
@@ -345,6 +347,12 @@ const currentValue = exact ? 'page' : 'true';
     .hud-nav__id { display: inline; }
     .hud-nav__list {
       gap: 22px;
+    }
+  }
+  /* the name, the numbers and the switch's full label fill the English bar until the gutters widen */
+  @media (min-width: 1068px) and (max-width: 1199.98px) {
+    .hud-nav__list:lang(en) {
+      gap: 16px;
     }
   }
   /* P1-15: "// GAME DATA ANALYST" only where the 1360px container leaves room beside the switch. */

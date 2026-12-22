@@ -243,6 +243,12 @@ const currentValue = exact ? 'page' : 'true';
   }
   @media (min-width: 734px) {
     .data-nav__toggle, .data-nav__lang--panel { display: none; }
+    .data-nav__bar { white-space: nowrap; }
+  }
+  /* The English bar has no room left here beside a scrollbar (text is a few per cent wider where glyph widths are rounded
+     to whole pixels): the mark of the page's own language goes, the link to the other one stays. */
+  @media (min-width: 734px) and (max-width: 767.98px) {
+    .data-nav__lang-cur:lang(en), .data-nav__lang-cur:lang(en) + span { display: none; }
   }
   @media (min-width: 1068px) {
     .data-nav__bar { padding-inline: 28px; }
