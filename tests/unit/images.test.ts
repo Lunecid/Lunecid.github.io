@@ -88,22 +88,6 @@ describe('sizes (P2-39)', () => {
     expect(besideWideSizes(MAP)).toBe(`(min-width: 1800px) 678px, (min-width: 1600px) 642px, (min-width: 1068px) 548px, ${below}`);
   });
 
-  it('the home crop of the scooter photo leaves its "parking 0.89" label out whole; from 1600px that takes a closer crop', () => {
-    const labelEnd = 218; // px from the left of the 762px wide photo
-    const section = readFileSync(new URL('../../src/components/home/CartridgeSection.astro', import.meta.url), 'utf8');
-    const closer = /@media \(min-width: 1600px\) \{\s*\.cart-grid :global\(\.cart__img\[src\*="parking-stand-detection"\]\) \{ object-view-box: inset\(0 0 0 (\d+)%\); \}/.exec(section)?.[1];
-    for (const min of [1068, 1600, 1800]) {
-      const { container, gutter } = step(min);
-      const column = (container - 2 * gutter - 3 * 26) / 4;
-      const high = ((2 * column + 26 - 44) * 9) / 16;
-      // the photo covers the tall box by its height and hangs from its right edge (projects.ts: 100% 35%)
-      const start = SCOOTER.width - ((column - 44) / high) * SCOOTER.height;
-      if (min < 1600) expect(start, `${min}px`).toBeGreaterThan(labelEnd);
-      else expect(start, `${min}px: the photo's own edge is not enough`).toBeLessThan(labelEnd);
-    }
-    expect((Number(closer) / 100) * SCOOTER.width).toBeGreaterThan(labelEnd);
-  });
-
   it('no phone loads a larger card file than the label\'s width asks for', () => {
     for (const sizes of [...Object.values(CARTRIDGE_SIZES), besideWideSizes(MAP), besideWideSizes(SCOOTER)]) expect(sizes).toMatch(/, calc\(100vw - 60px\)$/);
   });

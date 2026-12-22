@@ -93,34 +93,24 @@ for (const { deviceScaleFactor, limit } of [{ deviceScaleFactor: 1, limit: 1 }, 
   });
 }
 
-// The scooter project's detection photo has labels drawn into it. Every game card crops the photo to its own box, so a
-// label is shown whole or left out, never cut.
-test('the labels drawn into the scooter photo are whole or out of the picture on every game card', async ({ page }) => {
-  const source = { width: 762, height: 711 };
-  const labels = { 'stand 0.85': [316, 133, 488, 152], 'stand 0.96': [351, 180, 522, 199], 'parking 0.89': [17, 344, 218, 366] }; // left, top, right, bottom
-  for (const route of ['/game/', '/game/projects/', '/game/projects/school-zone-blindspots/']) {
-    await page.setViewportSize({ width: 390, height: 900 });
+// owner 2026-12-22: the pictures in the cards stay as they are. Each fills its box from the picture's centre, and on the
+// projects page every box is 16:9; a card without a picture must not stretch its row, which crops the pictures beside it.
+test('the pictures in the game cards keep their crop: centred, in a 16:9 box on the projects page', async ({ page }) => {
+  for (const route of ['/game/', '/game/projects/', '/en/game/projects/', '/game/projects/school-zone-blindspots/']) {
+    await page.setViewportSize({ width: 1068, height: 900 });
     await page.goto(route, { waitUntil: 'load' });
-    const photo = page.locator('.cart__img[src*="parking-stand-detection"]');
-    await expect(photo).toHaveCount(1);
-    for (const width of [390, 820, 1068, 1440, 1600, 1920]) {
+    for (const width of [390, 820, 1068, 1112, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      const cut = await photo.evaluate((img, { source, labels }) => {
+      const boxes = await page.locator('.cart__img').evaluateAll((imgs) => (imgs as HTMLImageElement[]).map((img) => {
         const css = getComputedStyle(img);
-        const [px, py] = css.objectPosition.split(' ').map((v) => parseFloat(v) / 100) as [number, number];
-        const left = (Number(/([\d.]+)%\)$/.exec(css.getPropertyValue('object-view-box'))?.[1] ?? 0) / 100) * source.width;
-        const scale = Math.max(img.clientWidth / (source.width - left), img.clientHeight / source.height);
-        const [w, h] = [img.clientWidth / scale, img.clientHeight / scale];
-        const [x, y] = [left + (source.width - left - w) * px, (source.height - h) * py];
-        return Object.entries(labels)
-          .filter(([, [l, t, r, b]]) => {
-            const whole = l! >= x && r! <= x + w && t! >= y && b! <= y + h;
-            const out = r! <= x || l! >= x + w || b! <= y || t! >= y + h;
-            return !whole && !out;
-          })
-          .map(([name]) => name);
-      }, { source, labels });
-      expect(cut, `${route} ${width}px`).toEqual([]);
+        return { name: img.src.split('/').pop()!, at: css.objectPosition, view: css.getPropertyValue('object-view-box') || 'none', tall: img.clientHeight - (img.clientWidth * 9) / 16 };
+      }));
+      expect(boxes.length, route).toBeGreaterThan(0);
+      for (const box of boxes) {
+        const name = `${route} ${width}px ${box.name}`;
+        expect([box.at, box.view], name).toEqual(['50% 50%', 'none']);
+        if (route.endsWith('/projects/')) expect(Math.abs(box.tall), `${name}: 16:9`).toBeLessThanOrEqual(1);
+      }
     }
   }
 });

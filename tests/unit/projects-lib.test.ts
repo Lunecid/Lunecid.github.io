@@ -152,14 +152,6 @@ describe('project helpers', () => {
     expect(kbo.tagKeys).toEqual(['stats', 'collection']);
   });
 
-  it('the scooter photo keeps the labels drawn into it whole on the game cards; other cards and the general version keep the centre', () => {
-    const scooter = { ...schoolZoneKo, id: 'ko/kickick-park' } as ProjectEntry;
-    expect(toCartridge(scooter, { lang: 'ko', variant: 'game' }).coverPosition).toBe('100% 35%');
-    expect(toCartridge({ ...scooter, id: 'en/kickick-park' } as ProjectEntry, { lang: 'en', variant: 'game' }).coverPosition).toBe('100% 35%');
-    expect(toCartridge(scooter, { lang: 'ko', variant: 'data' })).not.toHaveProperty('coverPosition');
-    expect(toCartridge(schoolZoneKo, { lang: 'ko', variant: 'game' })).not.toHaveProperty('coverPosition');
-  });
-
   it('home copy is bilingual', () => {
     expect(homeCopy.ko.helloRecords).toHaveLength(3);
     expect(homeCopy.en.helloRecords).toHaveLength(homeCopy.ko.helloRecords.length);
