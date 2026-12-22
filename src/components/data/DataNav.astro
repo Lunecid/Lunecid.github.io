@@ -1,9 +1,6 @@
 ---
-// General-version nav (spec §5.5, §8; v5 masthead): the name in SB Sans 800 → the general home, 01 연구 · 02 프로젝트 ·
-// 03 기록 (aria-hidden numbers in the display face, no player log; the current section carries a red painted
-// underline), the language switch and the version switch (bar ≥ 734px, panel below, contract §2.5), the CV link (D-7:
-// Academic CV on research pages) and the phone menu (src/scripts/nav-menu.ts). Clickables are ink (v5.1): hover on a
-// hover-capable pointer and keyboard focus sweep a yellow brush stroke under the label (transform only).
+// The general version's bar: the name in the museum's serif (home), the three rooms, the other language, the other
+// version, the CV and, below 60rem, one menu button. The current room stands on a yellow bar.
 import VariantSwitch from '../common/VariantSwitch.astro';
 import type { Lang } from '../../i18n/ui';
 import { languages } from '../../i18n/ui';
@@ -21,46 +18,31 @@ interface Props {
   cvHref: string;
   /** Which PDF the CV link opens ("이력서 (PDF)" / "Academic CV (PDF)"): tooltip and part of the accessible name. */
   cvLabel: string;
+  /** The home: the bar lies on the wall of the first room. */
+  over?: boolean;
 }
-const { lang, current, exact = false, altLangHref, cvHref, cvLabel } = Astro.props;
+const { lang, current, exact = false, altLangHref, cvHref, cvLabel, over = false } = Astro.props;
 const other = otherLang(lang);
-// getPerson() reads the resume collection, which the vitest container does not load (as in DataFooter, P2-1 review);
-// the name is NEUTRAL_IDENTITY.siteTitle, the same { ko, en } as resume.yaml profile.name and NeutralHeader's brand.
-const person = { name: NEUTRAL_IDENTITY.siteTitle };
 const base = parseRoute(Astro.url.pathname)?.base ?? '/';
 const LABEL: Record<NavSection, UiKey> = { research: 'nav.research', projects: 'nav.projects', records: 'nav.records', 'player-log': 'nav.playerLog' };
 const items = getVariant('data').nav.map((item) => ({ key: item.key, label: t(lang, LABEL[item.key]), href: pageHref(item.base, { lang, variant: 'data' }) }));
 const currentValue = exact ? 'page' : 'true';
+const cvShort = cvLabel.replace(/\s*\(PDF\)$/, '');
 ---
-<header class="data-nav" data-open="false" data-data-nav>
+<header class="data-nav" data-open="false" data-data-nav data-over={over ? '' : undefined}>
   <div class="data-nav__bar">
-    <a class="data-nav__brand" href={homeHref(lang, 'data')}>
-      <span class="data-nav__name" aria-hidden="true">{person.name[lang]}</span>
-      <span class="sr-only">{t(lang, 'nav.brandSr')}</span>
-    </a>
+    <a class="data-nav__brand" href={homeHref(lang, 'data')}><span aria-hidden="true" data-serif>{NEUTRAL_IDENTITY.siteTitle[lang]}</span><span class="sr-only">{t(lang, 'nav.brandSr')}</span></a>
     <nav id="data-menu" class="data-nav__panel" aria-label={t(lang, 'nav.label')}>
       <ul class="data-nav__list" role="list">
-        {items.map((item, i) => (
-          <li><a href={item.href} aria-current={current === item.key ? currentValue : undefined}><span class="data-nav__n" aria-hidden="true" data-display>{String(i + 1).padStart(2, '0')}</span>{item.label}</a></li>
-        ))}
+        {items.map((item) => <li><a href={item.href} aria-current={current === item.key ? currentValue : undefined}>{item.label}</a></li>)}
       </ul>
-      {altLangHref !== null && (
-        <p class="data-nav__lang data-nav__lang--panel">
-          <a href={altLangHref} hreflang={other} lang={other}>{languages[other]}</a>
-        </p>
-      )}
-      <VariantSwitch lang={lang} variant="data" base={base} placement="panel" />
+      {altLangHref !== null && <p class="data-nav__lang data-nav__lang--panel"><a href={altLangHref} hreflang={other} lang={other}>{languages[other]}</a></p>}
+      <p class="data-nav__switch data-nav__switch--panel"><VariantSwitch lang={lang} variant="data" base={base} placement="panel" /></p>
     </nav>
     <div class="data-nav__tools">
-      {altLangHref !== null && (
-        <p class="data-nav__lang data-nav__lang--bar">
-          <span class="data-nav__lang-cur">{lang.toUpperCase()}</span>
-          <span aria-hidden="true"> / </span>
-          <a href={altLangHref} hreflang={other} lang={other}>{other.toUpperCase()}<span class="sr-only"> {languages[other]}</span></a>
-        </p>
-      )}
+      {altLangHref !== null && <p class="data-nav__lang data-nav__lang--bar"><a href={altLangHref} hreflang={other} lang={other}>{languages[other]}</a></p>}
       <VariantSwitch lang={lang} variant="data" base={base} placement="bar" />
-      <a class="data-nav__cv" href={cvHref} title={cvLabel} download>{t(lang, 'nav.cv')} <span aria-hidden="true">↓</span><span class="sr-only"> — {cvLabel}</span></a>
+      <a class="data-nav__cv" href={cvHref} title={cvLabel} download>{cvShort}<span class="sr-only"> (PDF)</span></a>
       <button
         class="data-nav__toggle"
         type="button"
@@ -76,8 +58,9 @@ const currentValue = exact ? 'page' : 'true';
 </header>
 
 <script>
-  import { initLangHashSync, initNavMenus } from '../../scripts/nav-menu';
+  import { initBarGround, initLangHashSync, initNavMenus } from '../../scripts/nav-menu';
   initNavMenus('[data-data-nav]');
+  initBarGround('[data-data-nav][data-over]');
   initLangHashSync('[data-data-nav] .data-nav__lang a[hreflang]');
 </script>
 
@@ -86,121 +69,78 @@ const currentValue = exact ? 'page' : 'true';
     position: sticky;
     top: 0;
     z-index: 50;
-    background: var(--ed-bg);
-    border-bottom: var(--ed-rule-w) solid var(--ed-ink);
+    background: var(--page-bg);
+    box-shadow: 0 1px var(--page-rule);
   }
+  /* On the version's home the bar lies on the first picture until the text in it reaches the bar (nav-menu.ts). */
+  .data-nav[data-over] { margin-bottom: calc(-1 * var(--nav-h)); }
+  :global(html.js) .data-nav[data-over]:not([data-ground="true"], [data-open="true"]) { background: none; box-shadow: none; }
   .data-nav__bar {
     position: relative;
-    max-width: var(--container-hud);
-    min-height: var(--nav-h);
-    margin-inline: auto;
-    padding-inline: 16px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: var(--fs-small);
-    line-height: 1;
-    color: var(--ed-ink);
+    gap: .25rem;
+    min-height: var(--nav-h);
+    padding-inline: var(--edge);
+    font: 600 var(--fs-small)/1.2 var(--font-sans);
+    white-space: nowrap;
   }
+  .data-nav a, .data-nav__toggle { color: var(--page-ink); text-decoration: none; transition: color var(--dur-hover) linear; }
   .data-nav__brand {
     display: inline-flex;
     align-items: center;
-    min-height: var(--tap);
     min-width: var(--tap);
-    color: var(--ed-ink);
-    text-decoration: none;
-  }
-  .data-nav__name { font-size: 20px; font-weight: 800; }
-  .data-nav__list { display: flex; gap: 4px; }
-  /* every control here is ink; its stroke (::before) is a painted yellow band that sweeps in from the left */
-  .data-nav__list a,
-  .data-nav__lang a,
-  .data-nav__cv,
-  .data-nav__tools :global(.variant-switch) {
-    position: relative;
-    isolation: isolate;
-    align-items: center;
-    gap: 6px;
     min-height: var(--tap);
-    color: var(--ed-link);
-    text-decoration: none;
+    margin-right: auto;
+    font-size: 1.25rem;
   }
-  /* (the version switch keeps its own display: VariantSwitch hides the bar copy below 734px) */
-  .data-nav__list a,
-  .data-nav__lang a,
-  .data-nav__cv { display: inline-flex; }
-  .data-nav__list a { padding-inline: 10px; font-weight: 700; }
-  .data-nav__n { font-size: var(--fs-label); font-weight: 800; color: var(--ed-ink-2); font-variant-numeric: tabular-nums; }
-  .data-nav__list a::before,
-  .data-nav__lang a::before,
-  .data-nav__cv::before,
-  .data-nav__tools :global(.variant-switch)::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    left: 0;
-    right: 0;
-    top: calc(50% + .2em);
-    height: max(.38em, 6px);
-    background: var(--ed-paint-stroke);
-    -webkit-mask-box-image: var(--ed-rag-s);
-    pointer-events: none;
-    transform: scaleX(0);
-    transform-origin: 0 50%;
-    transition: transform var(--dur-stroke) var(--ease-out);
+  .data-nav__list { display: flex; }
+  .data-nav__list a, .data-nav__lang a, .data-nav__cv {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    padding-inline: .85rem;
   }
-  .data-nav__list a::before { left: 10px; right: 10px; }
-  .data-nav__list a:focus-visible::before,
-  .data-nav__lang a:focus-visible::before,
-  .data-nav__cv:focus-visible::before,
-  .data-nav__tools :global(.variant-switch:focus-visible)::before,
-  .data-nav__list a:active::before,
-  .data-nav__lang a:active::before,
-  .data-nav__cv:active::before,
-  .data-nav__tools :global(.variant-switch:active)::before { transform: none; }
-  @media (hover: hover) {
-    .data-nav__list a:hover::before,
-    .data-nav__lang a:hover::before,
-    .data-nav__cv:hover::before,
-    .data-nav__tools :global(.variant-switch:hover)::before { transform: none; }
-  }
-  /* the current section: ink, a red painted underline */
-  .data-nav__list a[aria-current] { color: var(--ed-ink); }
-  .data-nav__list a[aria-current]::after {
-    content: "";
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 4px;
-    height: 4px;
-    background: var(--ed-paint-rh);
-    -webkit-mask-box-image: var(--ed-rag-s);
-  }
-  .data-nav__tools { display: flex; align-items: center; gap: 14px; font-size: var(--fs-label); font-weight: 700; }
-  .data-nav__lang { color: var(--ed-ink-2); }
-  .data-nav__lang-cur { color: var(--ed-ink); }
-  .data-nav__lang a { justify-content: center; min-width: var(--tap); }
-  .data-nav__cv { justify-content: center; min-width: var(--tap); }
+  .data-nav__tools { display: flex; align-items: center; gap: .125rem; margin-left: .75rem; padding-left: .75rem; border-left: 1px solid var(--page-rule); font-size: var(--fs-meta); }
+  .data-nav__tools a { color: var(--page-muted); }
+  .data-nav__list a[aria-current] { background: linear-gradient(var(--ed-yellow), var(--ed-yellow)) 50% calc(100% - .35rem) / calc(100% - 1.7rem) .3rem no-repeat; }
+  @media (max-width: 59.98rem) { .data-nav__list a[aria-current] { background-position: 0 calc(100% - .35rem); background-size: 3rem .3rem; } }
   .data-nav__toggle {
-    /* G-017 (HudNav, 29c19b8): one fixed width, so the open "×" and the closed 메뉴/Menu never move the bar. */
+    /* one fixed width, so the open "×" and the closed label never move the bar */
     box-sizing: border-box;
-    width: 56px;
+    width: 3.5rem;
     min-height: var(--tap);
     min-width: 0;
     padding: 0;
-    border: 2px solid var(--ed-ink);
-    background: var(--ed-bg);
-    color: var(--ed-ink);
-    font-weight: 700;
+    border: 1px solid var(--page-rule-strong);
+    background: none;
+    font: 600 var(--fs-meta)/1 var(--font-sans);
+    text-align: center;
     cursor: pointer;
   }
-  .data-nav__toggle[aria-expanded="true"] { background: var(--ed-fill); color: var(--ed-fill-ink); }
   .data-nav__scrim { display: none; }
+  @media (hover: hover) {
+    .data-nav a:hover, .data-nav__toggle:hover { color: var(--page-ink); text-decoration: underline; text-underline-offset: .35em; }
+  }
+  .data-nav a:active { text-decoration: underline; text-underline-offset: .35em; }
+  @media (forced-colors: active) {
+    .data-nav__list a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; }
+  }
+  @media (min-width: 60rem) {
+    .data-nav__toggle, .data-nav__lang--panel, .data-nav__switch--panel { display: none; }
+  }
 
-  @media (max-width: 733.98px) {
+  /* below 60rem the bar holds the name, the CV and 메뉴; without JavaScript the panel lies in the page under the bar */
+  @media (max-width: 59.98rem) {
     .data-nav__bar { flex-wrap: wrap; }
-    .data-nav__panel { order: 3; flex: 1 0 100%; padding: 4px 0 12px; }
+    .data-nav__cv { padding-inline: .5rem; }
+    .data-nav__tools { margin-left: 0; padding-left: 0; border: 0; }
+    .data-nav__lang--bar { display: none; }
+    .data-nav__panel { order: 3; flex: 1 0 100%; padding-block: .25rem .75rem; }
+    .data-nav__list { flex-direction: column; }
+    .data-nav__panel a { width: 100%; min-height: 3rem; justify-content: flex-start; padding-inline: 0; border-bottom: 1px solid var(--page-rule); font-size: var(--fs-body); }
     :global(html.js) .data-nav__panel {
       position: absolute;
       left: 0;
@@ -208,18 +148,16 @@ const currentValue = exact ? 'page' : 'true';
       top: 100%;
       z-index: 2;
       display: none;
-      padding: 8px 16px 16px;
-      background: var(--ed-bg);
-      border-bottom: var(--ed-rule-w-strong) solid var(--ed-rule-strong);
-      /* N01 (HudNav G-011, 29c19b8): 100% = the sticky bar's height; the last items stay reachable at 400% zoom. */
+      padding: .5rem var(--edge) 1.25rem;
+      background: var(--page-bg);
+      /* 100% = the sticky bar's height: the last items stay reachable at 400 % zoom */
       max-height: calc(100dvh - 100%);
       overflow-y: auto;
       overscroll-behavior: contain;
     }
     .data-nav[data-open="true"] .data-nav__panel { display: block; }
-    /* F-025 (P-05): a --dur-menu (150ms) entrance on open; closing is instant (no visibility transition, style guard). */
     :global(html.js) .data-nav[data-open="true"] .data-nav__panel { animation: nav-panel-in var(--dur-menu) var(--ease-out); }
-    :global(html.js) .data-nav[data-open="true"] .data-nav__scrim { animation: nav-scrim-in var(--dur-menu) linear; }
+    /* a scrim from the bar to the bottom of the window, so the open panel never blends into the picture behind it */
     :global(html.js) .data-nav[data-open="true"] .data-nav__scrim {
       display: block;
       position: fixed;
@@ -229,42 +167,16 @@ const currentValue = exact ? 'page' : 'true';
       bottom: 0;
       z-index: 1;
       background: var(--scrim);
+      animation: nav-scrim-in var(--dur-menu) linear;
     }
-    .data-nav__list { flex-direction: column; gap: 0; }
-    .data-nav__list a { width: 100%; min-height: 48px; padding-inline: 4px; font-size: var(--fs-body); }
-    .data-nav__list a::before { left: 4px; right: auto; width: calc(100% - 8px); }
-    /* the current section's paint turns into a short vertical stroke at the row's left edge */
-    .data-nav__list a[aria-current]::after { left: -8px; right: auto; top: 12px; bottom: 12px; width: 4px; height: auto; background: var(--ed-paint-rv); }
-    .data-nav__lang--panel { margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--ed-perf); }
-    .data-nav__lang--bar { display: none; }
-    .data-nav__tools { gap: 6px; }
-    :global(html:not(.js)) .data-nav { position: relative; }
+    :global(html:not(.js)) .data-nav { position: relative; margin-bottom: 0; }
     :global(html:not(.js)) .data-nav__toggle { display: none; }
-  }
-  @media (min-width: 734px) {
-    .data-nav__toggle, .data-nav__lang--panel { display: none; }
-    .data-nav__bar { white-space: nowrap; }
-  }
-  /* The English bar has no room left here beside a scrollbar (text is a few per cent wider where glyph widths are rounded
-     to whole pixels): the mark of the page's own language goes, the link to the other one stays. */
-  @media (min-width: 734px) and (max-width: 767.98px) {
-    .data-nav__lang-cur:lang(en), .data-nav__lang-cur:lang(en) + span { display: none; }
-  }
-  @media (min-width: 1068px) {
-    .data-nav__bar { padding-inline: 28px; }
-  }
-  /* F-023 (as HudNav): from 1200px the bar's gutter matches .container's, so the brand lines up with the content. */
-  @media (min-width: 1200px) {
-    .data-nav__bar { padding-inline: var(--gutter); }
   }
   @keyframes nav-panel-in { from { opacity: 0; transform: translateY(-8px); } }
   @keyframes nav-scrim-in { from { opacity: 0; } }
   :global(:root[data-motion="reduce"]) .data-nav__panel,
   :global(:root[data-motion="reduce"]) .data-nav__scrim { animation: none !important; }
-  :global(:root[data-motion="reduce"]) .data-nav a::before,
-  :global(:root[data-motion="reduce"]) .data-nav__tools :global(.variant-switch)::before { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     .data-nav__panel, .data-nav__scrim { animation: none !important; }
-    .data-nav a::before, .data-nav__tools :global(.variant-switch)::before { transition: none; }
   }
 </style>

@@ -98,6 +98,10 @@ export function glue(part: string): string {
   return part.replaceAll(' ', NBSP);
 }
 const WJ = '\u2060';
+/** A list joined by middots without spaces ('데이터·XGBoost·히트맵') may turn after a middot, never before one. */
+export function unbrokenDots(text: string): string {
+  return text.replaceAll(/(?<=\S)·(?=\S)/g, `${WJ}·`);
+}
 /**
  * A date or a same-month span as one unbroken unit: no-break spaces ('Sep 1–4, 2026') and a word joiner after the en
  * dash, where a line could otherwise break (UAX #14 puts the en dash in class BA, break after: '2026.09.01–' / '04').

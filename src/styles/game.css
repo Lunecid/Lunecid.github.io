@@ -1,285 +1,100 @@
-/* src/styles/game.css — the game version's palette v4 rules (owner-approved 2026-10-05; owner-assets/game-palette/v4).
-   One external, content-hashed sheet that only BaseLayout links, so data and neutral pages never load it. Every
-   selector starts with :root[data-variant="game"]: that prefix keeps the rules off every other page and lets them beat a
-   component's scoped rule of the same shape. Colours come from tokens.css only (the --gp-* palette and the role
-   tokens). Decoration drawn here (hazard tab, barcodes, ticks) is pseudo-elements with pointer-events: none and no
-   motion. Blocks: GLOBAL · WHITE PANELS · ACHIEVEMENTS · COMPONENTS · EDGE · MEDIA TILT · FORCED COLOURS · PRINT. */
-
-/* EDGE: the fixed edge frame (EdgeFrame.astro); its rules are a partial the chooser can share. */
+/* src/styles/game.css — what the game version's pages share: a neon street at night and the library in it.
+   One external, content-hashed sheet that only BaseLayout links, so general and neutral pages never load it. Selectors are
+   single classes, so a component's own scoped rule always wins over them. Colours come from the token sheets only.
+   Rules of the street: yellow is what you can press, cyan is data and achievements, a lit panel (.lit) is what you read;
+   edges are straight, nothing is cut, bracketed or numbered for decoration. Motion is transform and opacity only. */
 @import './game-tokens.css';
-@import './edge.css';
+@import './prose.css';
 
-/* ═══ GLOBAL ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* ── ground ── */
+.wrap { padding-inline: var(--edge); }
+.sec { padding-block: var(--section-pad-y) 0; }
+.sec__hd { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 2rem; margin-bottom: clamp(1.5rem, 1rem + 1vw, 2rem); }
+.sec__t { font-size: var(--fs-h2); font-weight: 800; line-height: var(--lh-h2); letter-spacing: var(--ls-title); color: var(--hud-strong); }
+.sec__sub { max-width: var(--measure); color: var(--hud-muted); }
 
-/* The reading bands are dark too (one step lighter than the page): native controls and scrollbars follow. */
-:root[data-variant="game"] .read, :root[data-variant="game"] .read-section { color-scheme: dark; }
-/* reading comfort for off-white text on dark: a slightly looser line height, the same measure */
-:root[data-variant="game"] .read p, :root[data-variant="game"] .read-section p { line-height: 1.75; }
+/* ── headings inside a page ── */
+.t3 { font-size: var(--fs-h3); font-weight: 800; line-height: var(--lh-sub); letter-spacing: var(--ls-title); color: var(--hud-strong); }
+.t4 { font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); color: var(--hud-strong); }
+.soft { color: var(--hud-muted); }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+/* an achievement or a measured value: cyan, never something you press */
+.ach { color: var(--hl2); }
+.ach svg { display: inline-block; width: 1.125rem; height: 1.125rem; margin-right: .4rem; vertical-align: -.2em; }
 
-/* Clickable = yellow plus a second cue (WCAG 1.4.1): plain text links in the content are underlined. */
-:root[data-variant="game"] main a:not([class]),
-:root[data-variant="game"] .creds__ev {
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em;
+/* ── what you can press ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .5rem 1.35rem;
+  font: 700 var(--fs-small)/1.25 var(--font-sans); text-align: center; text-decoration: none; cursor: pointer; border: 1px solid transparent;
+  transition: background-color var(--dur-hover) linear, color var(--dur-hover) linear, border-color var(--dur-hover) linear;
 }
-:root[data-variant="game"] .read a:not([class]), :root[data-variant="game"] .read-section a:not([class]),
-:root[data-variant="game"] .creds__ev { color: var(--accent-deep); }
-/* hover: a thicker underline, a cyan wash and a soft cyan glow; the same while pressed on touch */
+.btn--fill { background: var(--accent); color: var(--accent-ink); }
+.btn--line { border-color: var(--hud-line-strong); color: var(--hud-strong); background: none; }
+.btn:active { background: var(--accent-hover); color: var(--accent-ink); border-color: var(--accent-hover); }
+.lit .btn--line { border-color: var(--read-line-strong); color: var(--read-text); }
+.lit .btn--fill { background: var(--gp-w-ink); color: var(--gp-w-card); }
 @media (hover: hover) {
-  :root[data-variant="game"] main a:not([class]):hover,
-  :root[data-variant="game"] .creds__ev:hover {
-    text-decoration-thickness: 2px; background-color: var(--gp-cy-wash); text-shadow: 0 0 10px var(--gp-cy-glow);
-  }
+  .btn--fill:hover { background: var(--accent-hover); }
+  .btn--line:hover { border-color: var(--accent); color: var(--accent-deep); }
+  .lit .btn--fill:hover { background: var(--accent); color: var(--accent-ink); }
+  .lit .btn--line:hover { border-color: var(--read-text); color: var(--read-text); background: var(--accent); }
 }
-:root[data-variant="game"] main a:not([class]):active,
-:root[data-variant="game"] .creds__ev:active {
-  text-decoration-thickness: 2px; background-color: var(--gp-cy-wash); text-shadow: 0 0 10px var(--gp-cy-glow);
-}
-:root[data-variant="game"] .sec-more { text-decoration: underline; text-underline-offset: .22em; }
-/* footer links stay quiet (neutral, underlined): yellow is kept for the content */
-:root[data-variant="game"] .site-footer a:not([class]) {
-  color: var(--hud-muted); text-decoration: underline; text-underline-offset: .22em;
-}
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* a text link of its own line ("모두 보기 →") */
+.go { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; color: var(--accent-deep); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+/* links inside running text: underlined, so yellow is never the only sign */
+main a:not([class]) { color: var(--accent-deep); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+@media (hover: hover) { .go:hover, main a:not([class]):hover { text-decoration-thickness: 2px; } }
+.go:active, main a:not([class]):active { text-decoration-thickness: 2px; }
+/* on a lit panel a link is ink with a thin yellow strip under it (yellow text on white would be 1.1:1) */
+.lit a:not([class]) { background: linear-gradient(transparent 74%, var(--gp-y-strip) 74% 92%, transparent 92%); }
+@media (hover: hover) { .lit a:not([class]):hover { background: var(--accent); } }
+.lit a:not([class]):active { background: var(--accent); }
+/* focus: a white ring on the night, an ink ring on a lit panel (yellow would be 1.2:1 there) */
+:root[data-variant="game"] :focus-visible { outline: 3px solid var(--gp-t0); outline-offset: 3px; }
+:root[data-variant="game"] .lit :focus-visible { outline-color: var(--gp-w-ink); }
 
-/* Focus: the 2 px ring is yellow on every dark band (base.css draws it; the reading bands used the text form). */
-:root[data-variant="game"] .read :focus-visible, :root[data-variant="game"] .read-section :focus-visible { outline-color: var(--accent); }
+/* ── tabs: which part of a list is shown. The chosen one is underlined; a box would look like a button to press ── */
+.tabs { display: flex; flex-wrap: wrap; gap: 0 .25rem; }
+.tabs > * { display: inline-flex; align-items: center; gap: .4rem; min-height: var(--tap); padding: 0 .75rem; border: 0; background: none; font: 600 var(--fs-small)/1.2 var(--font-sans); color: var(--hud-muted); text-decoration: none; cursor: pointer; transition: color var(--dur-hover) linear; }
+.tabs b { font: 600 var(--fs-label)/1 var(--font-mono); }
+.tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"]) { color: var(--hud-strong); box-shadow: inset 0 -3px var(--accent); }
+@media (hover: hover) { .tabs > :hover { color: var(--hud-strong); } }
 
-/* Section kicker squares are yellow marks; reading-band corner brackets are cyan line-art. */
-:root[data-variant="game"] .read .hud-label__sq, :root[data-variant="game"] .read-section .hud-label__sq { background: var(--accent); }
-:root[data-variant="game"] .read .bracket, :root[data-variant="game"] .read-section .bracket { --bracket-color: var(--hl2); }
+/* ── surfaces ── */
+.panel { padding: clamp(1.25rem, 2.4vw, 2.25rem); background: var(--hud-panel); border: 1px solid var(--hud-frame); }
+.lit { background: var(--gp-w-panel); color: var(--read-text); box-shadow: 0 0 6rem var(--gp-w-glow); }
+.panel.lit { border-color: transparent; }
 
-/* ── line-art (original shapes) ── */
-:root[data-variant="game"] .hud-nav { border-bottom-color: var(--hud-frame); }
-/* a short yellow hazard tab under the brand, on the container's left edge */
-:root[data-variant="game"] .hud-nav::after {
-  content: ""; position: absolute; bottom: -6px; width: 56px; height: 5px; pointer-events: none;
-  left: max(var(--gutter), calc((100% - var(--container-hud)) / 2 + var(--gutter)));
-  background: var(--gp-haz);
-}
-/* section kickers end in a grey barcode tail */
-:root[data-variant="game"] .hud-label::after {
-  content: ""; display: inline-block; vertical-align: middle; width: 64px; height: 8px; margin-left: 12px;
-  pointer-events: none; background: var(--gp-bars-g) 0 0 / 120px 8px no-repeat;
-}
-/* each reading band and the footer start with a thin neutral rule; a band adds a short cyan tick at the container edge */
-:root[data-variant="game"] .read-section, :root[data-variant="game"] .site-footer {
-  position: relative; border-top: 1px solid var(--hud-frame);
-}
-:root[data-variant="game"] .read-section::before {
-  content: ""; position: absolute; top: -1px; height: 2px; width: 48px; background: var(--hl2); pointer-events: none;
-  left: max(var(--gutter), calc((100% - var(--container-hud)) / 2 + var(--gutter)));
-}
-/* page heads: a cyan barcode with a square tick (top right), a small chamfered hazard block (bottom right) and a yellow
-   corner tick on the title */
-:root[data-variant="game"] .page-head { position: relative; border-bottom-color: var(--hud-frame); }
-:root[data-variant="game"] .page-head::before,
-:root[data-variant="game"] .page-head::after {
-  content: ""; position: absolute; pointer-events: none;
-  right: max(var(--gutter), calc((100% - var(--container-hud)) / 2 + var(--gutter)));
-}
-:root[data-variant="game"] .page-head::before {
-  top: 18px; width: 132px; height: 10px; opacity: .8;
-  background: linear-gradient(var(--hl2), var(--hl2)) right 0 top 0 / 10px 10px no-repeat, var(--gp-bars-c) 0 0 / 120px 10px no-repeat;
-}
-:root[data-variant="game"] .page-head::after {
-  bottom: 12px; width: 84px; height: 8px; background: var(--gp-haz);
-  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
-}
-:root[data-variant="game"] .page-head__title { position: relative; padding-left: 18px; }
-:root[data-variant="game"] .page-head__title::before {
-  content: ""; position: absolute; left: 0; top: .12em; width: 10px; height: 10px; pointer-events: none;
-  border-left: 2px solid var(--accent); border-top: 2px solid var(--accent);
-}
-@media (max-width: 733px) {
-  :root[data-variant="game"] .page-head::before { width: 72px; background-size: 10px 10px, 120px 10px; }
-}
+/* ── a row of facts under a title (장르 · 도구 · 규모 · 업적) ── */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); border-block: 1px solid var(--hud-divider); }
+.facts > div { padding: 1rem 1.25rem 1.1rem 0; }
+.facts dt { font-size: var(--fs-meta); color: var(--hud-muted); }
+.facts dd { margin-top: .15rem; font-weight: 700; line-height: 1.45; }
 
-/* ═══ WHITE PANELS ═════════════════════════════════════════════════════════════════════════════════════════════
-   Blocks that are read rather than scanned sit on an off-white panel with ink text (palette v4 §1.3). WHITE_PANELS is
-   this one selector list (tests/e2e/game-panels.spec.ts proves each still matches on its page):
-     .rh .paper            home: the research highlight's paper card (abstract, BibTeX, AUC chart)
-     .rec__pubs            records: publications
-     .psum                 records: project summaries
-     .creds__table         records: activities, certificates, language, education
-     .skills__table        records: skills × evidence
-     .pub__list            research: the publication list
-     .paper-view__sheet    research paper page: the sheet (stays light)
-     article.prose.read    case studies: the story (a full-width band, a sheet from 1068 px; measure unchanged)
-     .pd__table            case studies: the details table
-   Re-pointing the read, accent-deep, gold-deep, HUD and paper names inside the panel re-skins every child. On white,
-   yellow and cyan never carry text (1.13 / 1.37:1): links are ink with an underline and a thin yellow highlighter
-   strip; the second highlight is deep cyan. */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
-  --read-bg: var(--gp-w-panel); --read-card: var(--gp-w-card); --read-text: var(--gp-w-ink);
-  --read-muted: var(--gp-w-ink-2); --read-label: var(--gp-w-ink-2);
-  --read-line: var(--gp-w-line); --read-line-strong: var(--gp-w-line-strong);
-  --accent-deep: var(--gp-w-ink); --gold-deep: var(--gp-w-cy); --hl2: var(--gp-w-cy);
-  --hud-text: var(--gp-w-ink); --hud-strong: var(--gp-w-ink); --hud-muted: var(--gp-w-ink-2); --hud-label: var(--gp-w-ink-2);
-  --hud-line: var(--gp-w-line-strong); --hud-line-dash: var(--gp-w-line);
-  --paper-bg: var(--gp-w-card); --paper-ink: var(--gp-w-ink); --paper-muted: var(--gp-w-ink-2); --paper-rule: var(--gp-w-rule);
-  --paper-code-bg: var(--gp-w-code); --paper-code-line: var(--gp-w-code-line);
-  color-scheme: light;
-  color: var(--gp-w-ink);
-  background-color: var(--gp-w-panel);
-  border-top: 3px solid var(--accent);
-}
-/* the boxed panels: a 16 px chamfer top right and room inside (the story keeps its centred column, below; the paper
-   sheet keeps its own margins and its shadow, which a clip-path would cut) */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .pd__table) {
-  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-  padding: 14px 20px 18px;
-}
-:root[data-variant="game"] .rh .paper { border-right: 0; border-bottom: 0; border-left: 0; padding: 22px 24px; }
-:root[data-variant="game"] .paper-view__sheet { background-color: var(--gp-w-card); }
-/* the case-study story draws its yellow edge inside its box, so the edge adds no height above the first heading; the
-   page's ground shows under it before the next block */
-:root[data-variant="game"] article.prose.read { margin-bottom: var(--section-pad-y); border-top: 0; box-shadow: inset 0 3px 0 var(--accent); }
-:root[data-variant="game"] article.prose.read h2 { font-size: var(--fs-case-h2); }
-/* from 1068 px it is a sheet as wide as the HUD container's content, chamfered like the boxed panels; the reading column
-   stays where read.css centres it (forced colours and print, below, win at the same specificity) */
-@media (min-width: 1068px) {
-  :root[data-variant="game"] article.prose.read {
-    --sheet: calc(min(100%, var(--container-hud)) - 2 * var(--gutter));
-    width: var(--sheet); margin-inline: auto; padding-inline: calc((var(--sheet) - var(--measure)) / 2);
-    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
-  }
-}
-/* the details table sits above the story: its edge is drawn inside and its rows keep their own vertical padding, so
-   the panel adds no height and the first heading stays where it was (the repeated class outranks the panel list) */
-:root[data-variant="game"] table.pd__table.pd__table.pd__table { padding: 0 12px; border-top: 0; box-shadow: inset 0 3px 0 var(--accent); }
-/* tables need separate borders for the panel padding to apply */
-:root[data-variant="game"] :is(.creds__table, .skills__table, .pd__table) { border-collapse: separate; border-spacing: 0; }
-@media (max-width: 733px) {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .pd__table) { padding: 12px 14px 14px; }
-}
-/* links on white: ink + a 1 px ink underline + a thin yellow highlighter strip at the baseline (ink on it 13.8:1) */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .creds__ev) {
-  color: var(--gp-w-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em;
-  background: linear-gradient(transparent 72%, var(--gp-y-strip) 72% 90%, transparent 90%);
-  text-shadow: none;
-}
-/* evidence chips (padded inline blocks) keep ink + underline only: a strip under every chip would be a yellow wall */
-/* (the doubled classes outrank the panel link rule above) */
-:root[data-variant="game"] :is(.creds__table, article.prose.read) a:is(.creds__ev.creds__ev) { background: none; }
-@media (hover: hover) {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .creds__ev):hover {
-    background: var(--accent); text-decoration-thickness: 2px; text-shadow: none;
-  }
-}
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .creds__ev):active {
-  background: var(--accent); text-decoration-thickness: 2px; text-shadow: none;
-}
-/* focus on white: a 2 px ink ring with a yellow halo, inside the panel's padding (the chamfer never clips it) */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :focus-visible {
-  outline: 2px solid var(--gp-w-ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent);
-}
-/* filled buttons on white: an ink plate with yellow text (13.7:1); hover and press: a yellow plate with ink text */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .pub__list) .btn--fill { color: var(--accent); --cut-fill: var(--gp-w-ink); }
-@media (hover: hover) {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .pub__list) .btn--fill:hover { color: var(--gp-w-ink); --cut-fill: var(--accent); }
-}
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .pub__list) .btn--fill:active { color: var(--gp-w-ink); --cut-fill: var(--accent); }
-/* a tier badge on white: a cyan plate with ink text and an ink keyline (the plate alone is 1.37:1 on the panel) */
-:root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .pd__table) .badge--tier {
-  color: var(--gp-ink); background: var(--gp-cy); border-color: var(--gp-w-ink);
-}
+/* ── lists of rows with a line between them ── */
+.rows > * { padding-block: 1.1rem; border-top: 1px solid var(--hud-divider); }
+.rows > :last-child { border-bottom: 1px solid var(--hud-divider); }
 
-/* ═══ MEDIA TILT ═══════════════════════════════════════════════════════════════════════════════════════════════
-   Research and project media lean slightly when pointed at or focused (palette v4, option A: a CSS rotate). Only the
-   media frame moves, never text: cartridge thumbnails (odd cards −, even +; the wide card less), the home research
-   chart and the research-interest figures. Hover only for a fine pointer; keyboard focus gets the same lean; reduced
-   motion (either path) keeps only the static frame highlight; touch never tilts. In-article figures, evidence
-   thumbnails, the ID photo and character art never move. Each frame has room around it, so nothing shifts. A project
-   picture that fills its box has no line around it at rest: the keyline comes with the lean. */
-:root[data-variant="game"] :is(.cart__label .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
-  --tilt-lift: -3px; --tilt-scale: 1.02; --tilt-dir: 1;
-  outline: 1px solid transparent; outline-offset: 0;
-  transform-origin: 50% 50%;
-  transition: transform var(--dur-panel-out) var(--ease-out);
-}
-/* a chart shown whole leaves part of its box empty: the box keeps its line, so the pictures of a row share their edges */
-:root[data-variant="game"] .cart .cart__label .cart__img--contain { outline-color: var(--gp-frame); }
-/* a chart or figure leans rather than tips (it has axis text): a smaller angle, lift and scale */
-:root[data-variant="game"] :is(.rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
-  outline-color: var(--read-line-strong); --tilt-deg: var(--tilt-deg-fig); --tilt-scale: 1.01; --tilt-lift: -2px; --tilt-dir: -1;
-}
-/* the figure gets a little more air above and below, so its leaning corners stay clear of the strip and the caption */
-:root[data-variant="game"] .rh .paper__strip { margin-bottom: 14px; }
-:root[data-variant="game"] .rh .paper__fig .chart__caption { margin-top: 14px; }
-:root[data-variant="game"] .cart:nth-child(odd) .cart__label .cart__img { --tilt-dir: -1; }
-:root[data-variant="game"] .cart.cart--wide .cart__label .cart__img { --tilt-deg: var(--tilt-deg-wide); --tilt-scale: 1.015; }
-@media (hover: hover) and (pointer: fine) {
-  :root[data-variant="game"] :is(.cart:not(.cart--static):hover .cart__img, .rh .paper__fig:hover .chart__scroll, .interests__fig:hover :is(.interests__img, .chart__scroll)) {
-    will-change: transform;
-    transform: translateY(var(--tilt-lift)) rotate(calc(var(--tilt-dir) * var(--tilt-deg))) scale(var(--tilt-scale));
-    transition-duration: var(--dur-tilt-in);
-    outline-color: var(--hl2);
-    box-shadow: 0 0 0 1px var(--hl2), 3px 3px 0 0 var(--accent), 0 4px 12px -4px var(--gp-cy-dim);
-  }
-}
-:root[data-variant="game"] :is(.cart:not(.cart--static):has(.cart__link:focus-visible) .cart__img, .rh .paper__fig:has(:focus-visible) .chart__scroll, .interests__fig:has(:focus-visible) :is(.interests__img, .chart__scroll)) {
-  will-change: transform;
-  transform: translateY(var(--tilt-lift)) rotate(calc(var(--tilt-dir) * var(--tilt-deg))) scale(var(--tilt-scale));
-  transition-duration: var(--dur-tilt-in);
-  outline-color: var(--hl2);
-  box-shadow: 0 0 0 1px var(--hl2), 3px 3px 0 0 var(--accent), 0 4px 12px -4px var(--gp-cy-dim);
-}
-/* reduced motion (the OS setting or the site's toggle): no lean, no lift; the frame highlight stays */
-@media (prefers-reduced-motion: reduce) {
-  :root[data-variant="game"] :is(.cart__label .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
-    transform: none !important; will-change: auto !important; transition: none !important;
-  }
-}
-:root[data-variant="game"][data-motion="reduce"] :is(.cart__label .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
-  transform: none !important; will-change: auto !important; transition: none !important;
-}
+/* ── small marks ── */
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { display: inline-flex; align-items: center; min-height: 2rem; padding: .2rem .7rem; border: 1px solid var(--hud-line); font-size: var(--fs-meta); font-weight: 600; line-height: 1.35; color: inherit; text-decoration: none; }
+.badge { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem .55rem; border: 1px solid var(--gold-line); background: var(--gold-wash); font-size: var(--fs-label); font-weight: 700; line-height: 1.45; color: var(--gold-deep); }
+
+/* ── forced colours: the system repaints; a pressed or current item keeps a mark, a panel keeps an edge ── */
 @media (forced-colors: active) {
-  :root[data-variant="game"] :is(.cart__label .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
-    box-shadow: none !important; outline-color: CanvasText !important;
-  }
+  .btn { border-color: ButtonText; }
+  a.btn { border-color: LinkText; }
+  .btn--fill { border-width: 2px; }
+  .lit, .panel { border: 1px solid CanvasText; }
+  .tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
 }
 
-/* ═══ FORCED COLOURS ═══════════════════════════════════════════════════════════════════════════════════════════
-   System colours repaint the palette: the white panels keep a 1 px CanvasText frame (their edge does not depend on the
-   clip-path), the decorative hazard, barcode and tick marks go. */
-@media (forced-colors: active) {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
-    border: 1px solid CanvasText;
-  }
-  :root[data-variant="game"] table.pd__table.pd__table.pd__table { border-top: 1px solid CanvasText; }
-  :root[data-variant="game"] .hud-nav::after, :root[data-variant="game"] .hud-label::after,
-  :root[data-variant="game"] .read-section::before, :root[data-variant="game"] .page-head::before,
-  :root[data-variant="game"] .page-head::after, :root[data-variant="game"] .page-head__title::before {
-    display: none;
-  }
-}
-
-/* ═══ PRINT ════════════════════════════════════════════════════════════════════════════════════════════════════
-   Game pages print black on white (tokens.css print twin). The white panels re-point their own names, so they get the
-   print values here: black ink on white paper, no yellow edge, no chamfer, no highlighter strip, no halo. */
+/* ── print: black on white (the token sheets re-point the colours); no light, no strips ── */
 @media print {
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) {
-    --read-bg: var(--gp-print-paper); --read-card: var(--gp-print-paper); --read-text: var(--gp-print-ink);
-    --read-muted: var(--gp-print-muted); --read-label: var(--gp-print-muted);
-    --accent-deep: var(--gp-print-ink); --gold-deep: var(--gp-print-ink); --hl2: var(--gp-print-ink);
-    --hud-text: var(--gp-print-ink); --hud-strong: var(--gp-print-ink); --hud-muted: var(--gp-print-muted); --hud-label: var(--gp-print-muted);
-    --paper-bg: var(--gp-print-paper); --paper-ink: var(--gp-print-ink); --paper-muted: var(--gp-print-ink);
-    color: var(--gp-print-ink); background-color: var(--gp-print-paper);
-    border-top: 0; clip-path: none; box-shadow: none;
-  }
-  :root[data-variant="game"] :is(.rh .paper, .rec__pubs, .psum, .creds__table, .skills__table, .pub__list, .paper-view__sheet, article.prose.read, .pd__table) :is(a:not([class]), .creds__ev) {
-    background: none; color: var(--gp-print-ink);
-  }
-  :root[data-variant="game"] :is(.cart__label .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
-    transform: none !important; box-shadow: none !important;
-  }
-  /* the line-art marks are screen decoration */
-  :root[data-variant="game"] .hud-nav::after, :root[data-variant="game"] .hud-label::after,
-  :root[data-variant="game"] .read-section::before, :root[data-variant="game"] .page-head::before,
-  :root[data-variant="game"] .page-head::after, :root[data-variant="game"] .page-head__title::before {
-    display: none;
-  }
-  /* badges print as outlined ink */
-  :root[data-variant="game"] .badge--tier {
-    color: var(--gp-print-ink); border-color: var(--gp-print-ink); background: none;
-  }
+  .lit { box-shadow: none; background: none; }
+  .lit a:not([class]) { background: none; }
+  .btn { border: 0; padding: 0; min-height: 0; background: none; color: var(--hud-text); text-decoration: underline; }
+  .lit .btn--fill { background: none; color: var(--hud-text); }
+  .sec { padding-top: 1.5rem; }
 }

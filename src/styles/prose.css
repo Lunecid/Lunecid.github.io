@@ -1,0 +1,29 @@
+/* src/styles/prose.css — running text (Markdown bodies, long descriptions), the same in both versions: game.css and
+   museum.css import it. Colours are the --read-* role names each version points at its own palette. */
+.prose { max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--read-text); }
+.prose > * + * { margin-top: 1em; }
+.prose h2 { margin-top: 2em; font-size: var(--fs-h3); font-weight: 800; line-height: var(--lh-sub); letter-spacing: var(--ls-title); }
+.prose h3 { margin-top: 1.6em; font-size: var(--fs-sub); font-weight: 700; line-height: var(--lh-sub); }
+.prose > :first-child { margin-top: 0; }
+.prose :is(h2, h3) + * { margin-top: .6em; }
+.prose :is(ul, ol) { padding-left: 1.4em; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li + li { margin-top: .35em; }
+.prose li::marker { color: var(--read-muted); }
+.prose strong { font-weight: 700; }
+.prose blockquote { padding-left: 1rem; border-left: 3px solid var(--read-line-strong); color: var(--read-muted); }
+.prose code { padding: .1em .35em; background: var(--code-bg); font-family: var(--font-mono); font-size: .9em; }
+.prose pre { overflow-x: auto; padding: 1rem 1.15rem; background: var(--code-block-bg); color: var(--code-block-ink); font: 500 var(--fs-label)/1.6 var(--font-mono); }
+.prose pre code { padding: 0; background: none; font-size: inherit; }
+/* Wide tables and code scroll inside their own box, never the page. Cells break at spaces and hard hyphens only. */
+.prose .prose-table { max-width: 100%; overflow-x: auto; }
+.prose table { width: 100%; border-collapse: collapse; font-size: var(--fs-meta); line-height: 1.5; }
+.prose :is(th, td) { padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--read-line); text-align: start; vertical-align: top; overflow-wrap: break-word; hyphens: manual; }
+.prose thead th { border-bottom-color: var(--read-line-strong); }
+.prose th { font-weight: 700; }
+.prose figure img { background: var(--read-card); }
+.prose figcaption { margin-top: .6rem; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--read-muted); }
+.prose hr { margin-block: 2em; border: 0; border-top: 1px solid var(--read-line); }
+.prose :is(.footnote, .footnotes, [data-footnotes]) { font-size: var(--fs-meta); color: var(--read-muted); }
+.prose :is(.footnotes, [data-footnotes]) { margin-top: 2.5em; padding-top: 1em; border-top: 1px solid var(--read-line); }

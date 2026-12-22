@@ -58,13 +58,13 @@ export const STORAGE_KEYS = {
   sound: 'sb:sound', // localStorage 'on' | 'off'
   achievements: 'sb:achievements', // localStorage JSON Record<achievementId, ISO timestamp>
   visits: 'sb:visits', // localStorage JSON { sections: NavSection[]; langs: Lang[] }
-  intro: 'sb:intro', // sessionStorage '1' once the CRT intro played (or was skipped)
-  hero: 'sb:hero', // sessionStorage '1' once the game home's copy rise played (head-init sets data-hero-seen after that)
   variant: 'sb:variant', // no longer written (2026-10-07: '/' always shows the chooser); the chooser's head script removes an old value
   bgmTime: 'sb:bgm-t', // sessionStorage JSON { t, at }: BGM resume position (N20), ignored after 30 min
 } as const;
 
-export const NAV_HEIGHT_PX = 52;
+/** The bar's height (tokens.css --nav-h): 3.5rem, from 60rem 4.25rem. */
+export const NAV_HEIGHT_PX = 56;
+export const NAV_HEIGHT_WIDE_PX = 68;
 
 /** Preflight Q13: HUD/read section labels use muted grey (not lime accent). */
 export const HUD_LABEL_LIME = false;

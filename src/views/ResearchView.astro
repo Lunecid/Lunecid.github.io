@@ -3,7 +3,6 @@
 // Owner 2026-12-11 ("블록 없애"): the #for-labs block (a note to labs, written for applying) left both versions once the
 // GIST Ph.D. admission was set; the Academic CV stays under the header, the e-mail in the footer.
 import type { PageLayout } from '../layouts/page-layout';
-import GhostArt from '../components/hud/GhostArt.astro';
 import PageHeader from '../components/hud/PageHeader.astro';
 import SectionHead from '../components/hud/SectionHead.astro';
 import GrowthSection from '../components/research/GrowthSection.astro';
@@ -60,7 +59,6 @@ const guide = editorial
   <GrowthSection lang={lang} variant={variant} />
   {editorial && <div class="container"><Folio /></div>}<InterestCards lang={lang} variant={variant} interests={resolveLocalizedDeep(researchPage.interests, facts)} />
   {editorial && <div class="container"><Folio /></div>}<section id="publications" class:list={['pub__section', editorial ? 'ed-sec' : ['read', 'read-sec']]} aria-labelledby="publications-title">
-    {getVariant(variant).modules.includes('characterArt') && <GhostArt side="left" />}
     <div class="container">
       <SectionHead variant={variant} id="publications-title" caption={captionFor(getVariant(variant), 'publications', lang)} title={t(lang, 'research.publications')} />
       {years.map((year) => (

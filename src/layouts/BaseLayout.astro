@@ -1,10 +1,8 @@
 ---
+// The game version's layout: a neon street by night. tokens.css and base.css are inlined on every page; the street's own
+// sheet (its colours, the shared parts, running text) is one external, content-hashed file that all game pages share.
 import '../styles/tokens.css';
 import '../styles/base.css';
-import '../styles/hud.css';
-import '../styles/read.css';
-// The game palette's rules (palette v4): one external, content-hashed sheet only game pages link (the data sheet's
-// precedent); its selectors carry the :root[data-variant="game"] prefix, so they win over the inlined component styles.
 import gameCss from '../styles/game.css?url';
 import { getCollection } from 'astro:content';
 import { DOCUMENTS } from '../config';
@@ -19,9 +17,7 @@ import { soundAvailability } from '../lib/public-assets';
 import { availableAchievements, type AchievementDef } from '../lib/achievements';
 import HudNav from '../components/hud/HudNav.astro';
 import SiteFooter from '../components/hud/SiteFooter.astro';
-import CrtIntro from '../components/hud/CrtIntro.astro';
 import AchievementHost from '../components/hud/AchievementHost.astro';
-import EdgeFrame from '../components/hud/EdgeFrame.astro';
 import HeadMeta from './partials/HeadMeta.astro';
 import { getVariant } from '../variants';
 import type { ModuleId, VariantId } from '../variants/ids';
@@ -96,9 +92,7 @@ const achievementLabels = {
   </head>
   <body>
     <a class="skip-link" href="#main">{t(lang, 'site.skipToContent')}</a>
-    <EdgeFrame />
-    {page === 'home' && on('crtIntro') && <CrtIntro />}
-    <HudNav lang={lang} variant={variant} current={section} exact={sectionIndex} altLangHref={altHref} cvHref={cv.href} cvLabel={cv.label} bgmAvailable={bgm} base={route?.kind === 'variant' ? route.base : null} />
+    <HudNav lang={lang} variant={variant} current={section} exact={sectionIndex} altLangHref={altHref} cvHref={cv.href} cvLabel={cv.label} bgmAvailable={bgm} over={page === 'home'} base={route?.kind === 'variant' ? route.base : null} />
     <main id="main" tabindex="-1"><slot /></main>
     <SiteFooter lang={lang} notices={notices} builtAt={new Date()} />
     {on('achievements') && <AchievementHost lang={lang} defs={defs} labels={achievementLabels} />}

@@ -8,7 +8,6 @@
 // P2-6: the general version draws the calendar in black and grey, no mono index, and the profile as an underlined link
 // with ↗; it never draws the ghost art (the gate below stays in the game branch). DS-5 (v5, DS-OQ8): the repositories
 // are the projects page's numbered cards; the sub-heads are SB Sans.
-import GhostArt from '../hud/GhostArt.astro';
 import SectionHead from '../hud/SectionHead.astro';
 import type { Lang } from '../../i18n/ui';
 import { formatDate, formatNumber, t } from '../../i18n/utils';
@@ -48,7 +47,6 @@ const repoMeta = (language: string | null, stars: number): string =>
 {
   gh && (variant === 'game' ? (
     <section id="github" class="gh read read-sec" aria-labelledby="github-title" data-fetched-at={gh.fetchedAt} data-max-age-days={gh.maxAgeDays}>
-      {getVariant(variant).modules.includes('characterArt') && <GhostArt side="left" />}
       <div class="container">
         <SectionHead variant={variant} id="github-title" caption={captionFor(getVariant(variant), 'github', lang)} title={t(lang, 'section.github.title')} />
 

@@ -7,7 +7,6 @@
 // white frame with the painted red | blue | yellow composition below it (never behind it); the subheads are SB Sans.
 // Its look lives in editorial.css (the scoped hello-ed rules stay for the game pages' unchanged inlined CSS).
 import { Picture } from 'astro:assets';
-import GhostArt from '../hud/GhostArt.astro';
 import SectionLabel from '../hud/SectionLabel.astro';
 import SectionHead from '../hud/SectionHead.astro';
 import PaintMark from '../data/PaintMark.astro';
@@ -61,7 +60,6 @@ const heads = {
 
 {variant === 'game' ? (
 <section id={id} class="hello read" aria-labelledby={titleId}>
-  {getVariant(variant).modules.includes('characterArt') && <GhostArt side="right" />}
   <div class="container hello__grid">
     <div class="hello__frame bracket bracket--sm">
       <Picture

@@ -8,7 +8,6 @@
 // row; the jump list (recordJumps) and the contacts sit in the page's sidebar (RecordsView), not here.
 import { Picture } from 'astro:assets';
 import photo from '../../assets/photo/photo-id.webp';
-import GhostArt from '../hud/GhostArt.astro';
 import SectionLabel from '../hud/SectionLabel.astro';
 import DocButtons from './DocButtons.astro';
 import SectionHead from '../hud/SectionHead.astro';
@@ -46,7 +45,6 @@ const jumps = recordJumps(lang);
 ---
 {variant === 'game' ? (
 <section id="profile" class="rhead read" aria-labelledby="profile-title">
-  {getVariant(variant).modules.includes('characterArt') && <GhostArt side="right" />}
   <div class="container">
     <div class="rhead__grid">
       <Picture

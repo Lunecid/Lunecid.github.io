@@ -1,13 +1,12 @@
 ---
 /**
- * Footer on every page (mockup-port §14.5, spec §4/§8/§11): /stats/ /privacy/ /credits/ links,
- * "마지막 업데이트" = build date in Asia/Seoul, the "모션 끄기" toggle, and the rights-holder notices
- * for what this page shows (always rendered in NOTICE_KEYS order).
+ * The game version's footer: contact, the shared pages, the build date (Asia/Seoul), the motion switch, the
+ * rights-holder notices of what the page shows (always in NOTICE_KEYS order), and the wet street the page ends on.
  */
+import { kstIsoDate } from '../../lib/kst';
 import type { Lang } from '../../i18n/ui';
 import { formatDate, t } from '../../i18n/utils';
 import { isCurrentPath } from '../../lib/footer-nav';
-import { kstIsoDate } from '../../lib/kst';
 import { chooserHref, pageHref } from '../../lib/links';
 import { noticeLines as linesFor } from '../../lib/notices';
 import { SITE } from '../../config';
@@ -21,64 +20,43 @@ interface Props {
   builtAt: Date;
 }
 const { lang, notices, builtAt } = Astro.props;
-
 const builtIso = kstIsoDate(builtAt);
-
 const noticeLines = linesFor(notices);
-// P-04: getPerson() reads the resume collection, which the vitest container does not load; its email and github
-// are SITE.email and SITE.githubUrl, read here directly (as HomeView and RecordsView do).
+// getPerson() reads the resume collection, which the vitest container does not load; its email and github are these two.
 const person = { email: SITE.email, github: SITE.githubUrl };
 const pathname = Astro.url.pathname;
-// G-026 (P-12): the page's canonical address, printed at the foot of a printout (display:none on screen).
+// the page's canonical address, printed at the foot of a printout (display:none on screen)
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
-
 const links = SHARED_NAV.map((item) => ({ href: pageHref(item.base, { lang, variant: null }), label: t(lang, item.label) }));
 links.push({ href: chooserHref(lang, { choose: true }), label: t(lang, 'nav.chooser') });
 ---
 <footer class="site-footer">
-  <div class="container container--hud site-footer__inner">
-    <p class="site-footer__copy">{t(lang, 'footer.copyright', { year: builtIso.slice(0, 4) })}</p>
+  <div class="site-footer__inner">
     <ul class="site-footer__contact" role="list">
-      <li><a class="site-footer__chip" href={`mailto:${person.email}`}><span class="site-footer__chip-face cut cut--line"><svg class="site-footer__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.5 3.5h13v9h-13z M1.5 3.5 8 8.5l6.5-5" /></svg>{person.email}</span></a></li>
-      <li><a class="site-footer__chip" href={person.github}><span class="site-footer__chip-face cut cut--line" lang="en">{t(lang, 'action.github')} <span aria-hidden="true">↗</span></span></a></li>
+      <li><a class="site-footer__mail" href={`mailto:${person.email}`}>{person.email}</a></li>
+      <li><a href={person.github} lang="en">{t(lang, 'action.github')} <span aria-hidden="true">↗</span></a></li>
     </ul>
     <nav class="site-footer__nav" aria-label={t(lang, 'footer.siteInfo')}>
       <ul class="site-footer__links" role="list">
         {links.map((link) => <li><a href={link.href} aria-current={isCurrentPath(link.href, pathname) ? 'page' : undefined}>{link.label}</a></li>)}
       </ul>
     </nav>
+    <p class="site-footer__copy">{t(lang, 'footer.copyright', { year: builtIso.slice(0, 4) })}</p>
     <p class="site-footer__updated">{t(lang, 'footer.lastUpdated')} <time datetime={builtIso}>{formatDate(builtIso, lang)}</time></p>
-    {/* Fix round 2 item 1: fix round 1's constant aria-label fixed the aria-pressed/name *agreement* problem but
-        broke WCAG 2.5.3 Label in Name the other way — the accessible name ("모션 줄이기"/"Reduce motion") never
-        matched the visible text, which still changed ("모션 끄기"/"모션 켜기"/"기기 설정으로 꺼짐"). The standard
-        pattern: the visible label is now itself constant (so it doubles as the accessible name — no aria-label
-        needed), state is conveyed by aria-pressed plus a separate aria-hidden HUD chip (ON/OFF, fixed English
-        like the achievement toast's "ACHIEVEMENT UNLOCKED" kicker — decorative, not a11y-load-bearing), and the
-        OS-forced-off explanation is a visible note *outside* the button.
-        Fix round 3 item 1: that note's id must NOT be wired in via a static aria-describedby here — a `hidden`
-        element that is the DIRECT target of aria-describedby still supplies its text in Chrome's actual AX tree
-        (the `hidden` attribute only stops a hidden element's content from being pulled in during traversal of an
-        ancestor's accessible-text computation; it does not stop the browser from using a hidden element that is
-        itself the referenced node). With a static reference here, every state — including the ordinary,
-        not-OS-forced default — announced "Off by device setting" as if it were always true. aria-describedby is
-        now added/removed in sync() below, present only while osForced is actually true. */}
-    <button
-      type="button"
-      class="site-footer__motion"
-      aria-pressed="false"
-      data-motion-toggle
-    >{t(lang, 'action.reduceMotion')} <span class="site-footer__motion-chip" lang="en" aria-hidden="true" data-motion-chip>OFF</span></button>
+    {/* The visible label is constant, so it is the accessible name; aria-pressed and the aria-hidden ON/OFF mark carry the
+        state. When the device setting forces the motion off, motion-toggle.ts shows the note and only then points
+        aria-describedby at it (a hidden element that is referenced would be read out even while hidden). */}
+    <button type="button" class="site-footer__motion" aria-pressed="false" data-motion-toggle>{t(lang, 'action.reduceMotion')} <span class="site-footer__motion-chip" lang="en" aria-hidden="true" data-motion-chip>OFF</span></button>
     <p id="motion-os-note" class="site-footer__motion-note" data-motion-os-note hidden>{t(lang, 'action.motionOsOff')}</p>
     {noticeLines.length > 0 && (
       <div class="site-footer__notices">
-        {noticeLines.map((line) => (
-          <p class="site-footer__notice" lang={line.english ? 'en' : undefined}>{t(lang, line.key)}</p>
-        ))}
+        {noticeLines.map((line) => <p class="site-footer__notice" lang={line.english ? 'en' : undefined}>{t(lang, line.key)}</p>)}
       </div>
     )}
     <p class="site-footer__canonical" lang="en">{canonicalUrl}</p>
   </div>
-  <BackToTop lang={lang} tone="game" />
+  {/* the wet street: decoration, so the back-to-top button has a place of its own at the end */}
+  <div class="site-footer__ground"><BackToTop lang={lang} tone="game" /></div>
 </footer>
 
 <script>
@@ -87,151 +65,57 @@ links.push({ href: chooserHref(lang, { choose: true }), label: t(lang, 'nav.choo
 </script>
 
 <style>
-  .site-footer {
-    border-top: 1px solid var(--hud-divider);
-    padding-block: 18px 24px;
-    font: 500 var(--fs-caption)/1.6 var(--font-mono);
-    color: var(--hud-muted);
-  }
-  /* F-002: Korean footer mono labels use sans so spaces stay narrow. */
-  .site-footer__copy:lang(ko) {
-    font-family: var(--font-sans);
-    letter-spacing: 0;
-  }
-  .site-footer__updated:lang(ko) {
-    font-family: var(--font-sans);
-    letter-spacing: 0;
-  }
-  .site-footer a:lang(ko) {
-    font-family: var(--font-sans);
-    letter-spacing: 0;
-  }
-  .site-footer__inner {
-    display: grid;
-    gap: 8px;
-  }
-  .site-footer__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 16px;
-  }
-  .site-footer a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    color: var(--hud-text);
-    transition: color var(--dur-hover) linear;
-  }
-  @media (hover: hover) {
-    .site-footer a:hover { color: var(--accent); }
-  }
-  .site-footer a:active { color: var(--accent); }
-  /* P-04 (F-001): the contact row in the hero envelope chip style (Hero.astro .hero__chip). */
-  .site-footer__contact {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 12px;
-  }
-  .site-footer__chip {
-    text-decoration: none;
-  }
-  .site-footer__chip-face {
-    --c: var(--cut-chip);
-    --cut-line: var(--hud-line);
-    --cut-fill: var(--hud-panel);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    font: 600 var(--fs-caption)/1.4 var(--font-mono);
-    letter-spacing: .02em;
-  }
-  @media (hover: hover) {
-    .site-footer__chip:hover .site-footer__chip-face { --cut-line: var(--accent); }
-  }
-  .site-footer__chip:active .site-footer__chip-face { --cut-line: var(--accent); }
-  .site-footer__icon {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 1.3;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-  }
+  .site-footer { margin-top: var(--section-pad-y); color: var(--page-muted); font-size: var(--fs-meta); line-height: 1.6; }
+  .site-footer__inner { display: grid; gap: .25rem 2rem; padding: 1.5rem var(--edge) 0; }
+  .site-footer__inner::before { content: ""; height: 1px; margin-bottom: .75rem; background: var(--page-rule); }
+  .site-footer__contact, .site-footer__links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+  .site-footer a { display: inline-flex; align-items: center; gap: .3em; min-height: var(--tap); color: var(--page-ink); font-weight: 600; text-decoration: none; }
+  .site-footer__mail { font-size: var(--fs-body); overflow-wrap: anywhere; }
+  .site-footer a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
+  @media (hover: hover) { .site-footer a:hover { text-decoration: underline; text-underline-offset: .3em; } }
+  .site-footer a:active { text-decoration: underline; text-underline-offset: .3em; }
   .site-footer__motion {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
     justify-self: start;
     min-height: var(--tap);
-    padding: 0 12px;
+    padding: 0;
+    border: 0;
     background: none;
-    border: 1px solid var(--hud-line);
-    color: var(--hud-muted);
+    color: var(--page-muted);
     font: inherit;
     cursor: pointer;
-    transition: color var(--dur-hover) linear, border-color var(--dur-hover) linear;
   }
-  .site-footer__motion[aria-pressed="true"] {
-    color: var(--accent);
-    border-color: var(--accent);
-  }
-  /* P2-7: disabled (the OS setting already forces it) — pressed-styled but not interactive. */
-  .site-footer__motion:disabled {
-    cursor: not-allowed;
-    opacity: .7;
-  }
-  .site-footer__motion:lang(ko) {
-    font-family: var(--font-sans);
-  }
-  .site-footer__motion-chip {
-    display: inline-block;
-    margin-inline-start: 6px;
-    padding: 1px 5px;
-    font: 700 var(--fs-min)/1.4 var(--font-mono); /* site-wide floor: no rendered text below 12px */
-    letter-spacing: .04em;
-    border: 1px solid currentColor;
-    border-radius: 2px;
-    vertical-align: 1px;
-  }
-  .site-footer__motion-note {
-    font-family: var(--font-sans);
-    color: var(--hud-muted);
-  }
-  /* G-026 (P-12): print-only; display:none keeps it out of the screen layout and the accessibility tree. */
+  .site-footer__motion-chip { padding: .1rem .4rem; border: 1px solid var(--page-rule-strong); font: 600 var(--fs-min)/1.4 var(--font-sans); }
+  .site-footer__motion[aria-pressed="true"] .site-footer__motion-chip { border-color: var(--page-ink); background: var(--page-ink); color: var(--page-bg); }
+  .site-footer__motion:disabled { cursor: not-allowed; }
+  /* the rights lines: the smallest text of the page, on the flat ground so it stays easy to read */
+  .site-footer__notices { display: grid; gap: .25rem; margin-top: .75rem; max-width: 72rem; font-size: var(--fs-min); line-height: 1.6; }
   .site-footer__canonical { display: none; }
+  .site-footer__ground {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: clamp(8rem, 13.4vw, 16rem);
+    margin-top: 1.5rem;
+    background: url("../../styles/scene/street-ground.webp") 50% 100% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(transparent, black 45%);
+    mask-image: linear-gradient(transparent, black 45%);
+  }
+  .site-footer__ground > :global(*) { width: 100%; }
+  @media (min-width: 60rem) {
+    .site-footer__inner { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+    .site-footer__inner::before, .site-footer__notices, .site-footer__motion-note { grid-column: 1 / -1; }
+    .site-footer__contact { grid-column: 1; }
+    .site-footer__nav { grid-column: 2 / -1; justify-self: end; }
+    .site-footer__copy { grid-column: 1; }
+    .site-footer__motion { justify-self: end; }
+  }
   @media print {
-    .site-footer__canonical { display: block; overflow-wrap: anywhere; }
-  }
-  .site-footer__notices {
-    display: grid;
-    gap: 4px;
-  }
-  .site-footer__notice {
-    font-family: var(--font-sans);
-    line-height: 1.5;
-  }
-  @media (min-width: 1068px) {
-    .site-footer__inner {
-      /* Row 1 as before P-04: copy, links, updated, motion toggle. The P-04 contact row sits on row 2 under
-         columns 1-3, beside the motion note (column 4), so the links keep their one-row width. */
-      grid-template-columns: auto 1fr auto auto;
-      align-items: center;
-      column-gap: 20px;
-    }
-    .site-footer__contact {
-      grid-column: 1 / 4;
-      grid-row: 2;
-    }
-    .site-footer__notices {
-      grid-column: 1 / -1;
-    }
-    /* Fix round 3 item 1: the note is 5th in source order, so default grid auto-placement would wrap it to a new
-       row starting at column 1 — the far left, under .site-footer__copy, nowhere near the button it describes.
-       Pin it under the motion button's own column instead. */
-    .site-footer__motion-note {
-      grid-column: 4;
-      grid-row: 2;
-      justify-self: start;
-    }
+    .site-footer { margin-top: 0; }
+    .site-footer__inner { padding-inline: 0; }
+    .site-footer__inner::before, .site-footer__ground { display: none; }
+    .site-footer__canonical { display: block; grid-column: 1 / -1; overflow-wrap: anywhere; }
   }
 </style>

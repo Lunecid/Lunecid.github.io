@@ -1,0 +1,143 @@
+/* src/styles/museum.css — what the general version's pages share: a museum by day, one long white wall with one work at a
+   time on it and a label beside the work. Bundled with growth-data.css into data-site.css, the one external sheet
+   DataLayout (and the pages outside both versions) links; no game page loads it. The class names are the ones game.css
+   uses, so a content component carries no rule for either version. Colours come from tokens.css only.
+   Two ways of painting, kept apart (owner 2026-12-22): brush strokes belong to one painting and the oil lettering of the
+   home's first room; everything else is flat planes and straight lines. A plane says something (blue: the way on, yellow:
+   where you are, red: an award) or it is a chart; text is ink on the wall, never on colour except on the one main
+   button; no black lines around colour. */
+@import './prose.css';
+
+/* ── the names shared components paint with, pointed at the museum ── */
+:root:is([data-variant="data"], [data-variant="neutral"]) {
+  color-scheme: light;
+  --hud-bg: var(--ed-bg); --hud-panel: var(--ed-lit); --hud-text: var(--ed-ink); --hud-strong: var(--ed-ink);
+  --hud-muted: var(--ed-ink-2); --hud-label: var(--ed-ink-2); --hud-line: var(--ed-rule-strong); --hud-line-strong: var(--ed-rule-strong);
+  --hud-line-dash: var(--ed-rule); --hud-divider: var(--ed-rule); --hud-frame: var(--ed-rule); --hud-nav-bg: var(--ed-bg);
+  --hud-track: var(--ed-n-100);
+  --accent: var(--ed-blue); --accent-ink: var(--ed-fill-ink); --accent-deep: var(--ed-ink); --accent-hover: var(--ed-blue);
+  --accent-wash: var(--ed-lit); --accent-wash-strong: var(--ed-n-100);
+  --gold: var(--ed-red-deep); --gold-deep: var(--ed-red-deep); --gold-ink: var(--ed-fill-ink); --gold-line: var(--ed-rule-strong); --gold-wash: var(--ed-lit);
+  --read-bg: var(--ed-bg); --read-card: var(--ed-lit); --read-text: var(--ed-ink); --read-muted: var(--ed-ink-2);
+  --read-label: var(--ed-ink-2); --read-line: var(--ed-rule); --read-line-strong: var(--ed-rule-strong);
+  --hl2: var(--ed-red-deep); --hl2-deep: var(--ed-red-deep); --chip-bg: var(--ed-n-100);
+  --code-bg: var(--ed-n-100); --code-block-bg: var(--ed-n-100); --code-block-ink: var(--ed-ink);
+  --paper-ink: var(--ed-ink); --paper-muted: var(--ed-ink-2); --paper-rule: var(--ed-rule); --paper-code-bg: var(--ed-n-100); --paper-code-line: var(--ed-rule);
+  --paper-shadow: var(--ed-shadow-canvas);
+}
+
+/* ── ground ── */
+:root:is([data-variant="data"], [data-variant="neutral"]) body { font-variant-numeric: tabular-nums; }
+.wrap { padding-inline: var(--edge); }
+.sec { padding-block: var(--section-pad-y) 0; }
+.sec__hd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 2rem; margin-bottom: clamp(1.75rem, 1rem + 2vw, 3rem); }
+.sec__sub { max-width: var(--measure); color: var(--ed-ink-2); }
+
+/* ── headings: the museum's serif, only here and on [data-serif] (the build puts exactly their characters in the file) ── */
+:root:is([data-variant="data"], [data-variant="neutral"]) :is(h1, h2, h3, h4, [data-serif]) { font-family: var(--font-serif); font-weight: 700; letter-spacing: var(--ls-serif); }
+.sec__t { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+.t3 { font-size: var(--fs-h3); line-height: var(--lh-sub); }
+.t4 { font-size: var(--fs-sub); line-height: var(--lh-sub); }
+.soft { color: var(--ed-ink-2); }
+.num { font-variant-numeric: tabular-nums; }
+/* an award: a red square before the words, as the red squares of the years picture are awards */
+.ach { font-weight: 700; color: var(--ed-ink); }
+.ach::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .5em; background: var(--ed-red); }
+.ach svg { display: none; }
+
+/* ── what you can press ── */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .5rem 1.35rem;
+  font: 700 var(--fs-small)/1.25 var(--font-sans); text-align: center; text-decoration: none; cursor: pointer; border: 1px solid transparent; background: none;
+  transition: border-color var(--dur-hover) linear, background-color var(--dur-hover) linear;
+}
+/* the main button: one flat blue plane */
+.btn--fill { min-height: 3.5rem; padding-inline: 1.75rem; border: 0; color: var(--ed-fill-ink); background: var(--ed-blue); }
+.btn--line { border-color: var(--ed-rule-strong); color: var(--ed-ink); }
+.btn--fill:active { background: var(--ed-ink); }
+.btn--line:active { border-color: var(--ed-ink); background: var(--ed-n-100); }
+@media (hover: hover) {
+  .btn--fill:hover { background: var(--ed-ink); }
+  .btn--line:hover { border-color: var(--ed-ink); background: var(--ed-lit); }
+}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+/* a text link of its own line ("모두 보기 →") */
+.go { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; color: var(--ed-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+main a:not([class]) { color: var(--ed-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+@media (hover: hover) { .go:hover, main a:not([class]):hover { text-decoration-thickness: 2px; } }
+.go:active, main a:not([class]):active { text-decoration-thickness: 2px; }
+:root:is([data-variant="data"], [data-variant="neutral"]) :focus-visible { outline: 3px solid var(--ed-focus); outline-offset: 3px; }
+
+/* ── tabs: the chosen one stands on a yellow bar, as the current page does in the header ── */
+.tabs { display: flex; flex-wrap: wrap; gap: 0 .25rem; }
+.tabs > * { display: inline-flex; align-items: center; gap: .4rem; min-height: var(--tap); padding: 0 .75rem; border: 0; background: none; font: 600 var(--fs-small)/1.2 var(--font-sans); color: var(--ed-ink-2); text-decoration: none; cursor: pointer; transition: color var(--dur-hover) linear; }
+.tabs b { font-weight: 600; font-size: var(--fs-label); }
+.tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"]) { color: var(--ed-ink); background: linear-gradient(var(--ed-yellow), var(--ed-yellow)) 50% calc(100% - .35rem) / calc(100% - 1.5rem) .3rem no-repeat; }
+@media (hover: hover) { .tabs > :hover { color: var(--ed-ink); } }
+
+/* ── surfaces: paper on the wall ── */
+.panel, .lit { background: var(--ed-lit); color: var(--ed-ink); }
+.panel { padding: clamp(1.25rem, 2.4vw, 2.25rem); box-shadow: var(--ed-shadow-canvas); }
+
+/* ── the works: a light oak frame with a white mount, or a bare canvas ── */
+.frame { display: block; padding: clamp(.75rem, 1.6vw, 1.5rem); border: .5rem solid; border-color: var(--ed-oak-1) var(--ed-oak-2) var(--ed-oak-3) var(--ed-oak-4); background: var(--ed-mat); box-shadow: var(--ed-shadow); }
+.frame :is(img, video, svg) { width: 100%; height: auto; }
+.canvas { display: block; box-shadow: var(--ed-shadow-canvas); }
+/* a lamp on the wall behind a work */
+.lamp { background: radial-gradient(ellipse 78% 70% at 50% 46%, var(--ed-lamp), var(--ed-lamp-0) 72%); }
+/* the label beside a work: title, then what it is made of, who made it, what it won */
+.label { font-size: var(--fs-small); line-height: 1.6; color: var(--ed-ink-2); }
+.label :is(h2, h3) { margin-bottom: .2rem; font-size: var(--fs-h3); line-height: var(--lh-sub); color: var(--ed-ink); }
+.label .ach { margin-top: .15rem; }
+/* skirting and floor: where a wall ends. The picture's lower edge fades into the next wall */
+.floor { display: block; width: 100%; height: clamp(4rem, 8vw, 7.5rem); object-fit: cover; object-position: 50% 0; }
+
+/* ── a row of facts (연도 · 재료 · 크기 · 만든 사람) ── */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); border-block: 1px solid var(--ed-rule); }
+.facts > div { padding: 1rem 1.25rem 1.1rem 0; }
+.facts dt { font-size: var(--fs-meta); color: var(--ed-ink-2); }
+.facts dd { margin-top: .15rem; font-weight: 600; line-height: 1.5; }
+
+/* ── lists of rows with a line between them ── */
+.rows > * { padding-block: 1.1rem; border-top: 1px solid var(--ed-rule); }
+.rows > :last-child { border-bottom: 1px solid var(--ed-rule); }
+
+/* ── small marks ── */
+.chips { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.chip { display: inline-flex; align-items: center; min-height: 2rem; font-size: var(--fs-meta); font-weight: 600; line-height: 1.35; color: var(--ed-ink-2); text-decoration: none; }
+.badge { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--fs-meta); font-weight: 700; line-height: 1.45; color: var(--ed-red-deep); }
+
+/* Korean lines: a title or a caption shares its words out evenly, running text never leaves one word alone */
+:is(h1, h2, h3, h4, figcaption, .label p) { text-wrap: balance; }
+main :is(p, li, dd) { text-wrap: pretty; }
+
+/* ── flat compositions (Composition.astro): the planes' colours ── */
+.comp { display: block; width: 100%; height: auto; background: var(--ed-lit); }
+.c-red { fill: var(--ed-red); }
+.c-blue { fill: var(--ed-blue); }
+.c-yellow { fill: var(--ed-yellow); }
+.c-ink { fill: var(--ed-ink); }
+.c-slate { fill: var(--ed-slate); }
+.c-stone { fill: var(--ed-stone); }
+.c-mist { fill: var(--ed-mist); }
+.c-white { fill: var(--ed-lit); }
+
+/* ── forced colours: the system repaints; a pressed or current item keeps a mark ── */
+@media (forced-colors: active) {
+  .btn { border: 1px solid ButtonText; }
+  a.btn { border-color: LinkText; }
+  .btn--fill { border: 2px solid LinkText; }
+  .panel, .lit { border: 1px solid CanvasText; }
+  .ach::before { forced-color-adjust: none; background: CanvasText; }
+  .tabs > :is([aria-current], [aria-pressed="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+
+/* ── print: ink on paper; no lamps, no shadows ── */
+@media print {
+  .btn { border: 0; padding: 0; min-height: 0; background: none; color: var(--ed-ink); text-decoration: underline; }
+  .panel, .lit, .lamp { background: none; box-shadow: none; }
+  .frame { padding: 0; border: 0; box-shadow: none; }
+  .canvas { box-shadow: none; }
+  .floor { display: none; }
+  .sec { padding-top: 1.5rem; }
+}

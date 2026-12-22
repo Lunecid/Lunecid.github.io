@@ -1,10 +1,9 @@
 ---
-// Layout of the version-free pages (spec §5.2, §7): chooser, privacy, credits, stats and the 404. Light, no game module,
-// no HUD chrome; only the sans face is preloaded.
+// Layout of the pages outside both versions: the opening, privacy, credits, stats and the 404. No game module. The opening
+// brings its own styles (ChooserView); the others are pages of the museum's paper: its sheet, its heading face.
 import '../styles/tokens.css';
 import '../styles/base.css';
-import '../styles/read.css';
-import '../styles/neutral.css';
+import museumCss from '../styles/data-site.css?url';
 import type { Lang } from '../i18n/ui';
 import { otherLang, switchLocalePath, t } from '../i18n/utils';
 import { chooserInitScript } from '../lib/chooser-init';
@@ -47,16 +46,18 @@ const headerAltHref = header === 'lang-only' ? chooserHref(otherLang(lang), { ch
     <script is:inline set:html={HEAD_INIT_SCRIPT} />
     <HeadMeta lang={lang} title={title} description={description} siteName={NEUTRAL_IDENTITY.siteTitle[lang]} ogSlug={ogSlug} noindex={noindex} alternates={altHref !== null && !noindex} jsonLd={jsonLd} analytics={analytics}>
       <Fragment slot="fonts">
-        <style is:inline set:html={fontFaceCss(['sans'])}></style>
+        <style is:inline set:html={fontFaceCss(['sans', 'museum'])}></style>
         <link rel="preload" href={FONT_URL.sans} as="font" type="font/woff2" crossorigin />
+        <link rel="preload" href={FONT_URL.museum} as="font" type="font/woff2" crossorigin />
       </Fragment>
     </HeadMeta>
+    {page !== 'chooser' && <link rel="stylesheet" href={museumCss} />}
     <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">{t(lang, 'site.skipToContent')}</a>
     <NeutralHeader lang={lang} altLangHref={headerAltHref} brand={header === 'full'} />
     <main id="main" tabindex="-1"><slot /></main>
-    <NeutralFooter lang={lang} contact={page !== 'not-found'} />
+    {page !== 'chooser' && <NeutralFooter lang={lang} contact={page !== 'not-found'} />}
   </body>
 </html>
