@@ -1,328 +1,256 @@
+// src/lib/og.ts — the picture a link shows when it is shared (1200 × 630, build time only). A card is one picture of the
+// version it leads to and one title: the opening shows its two roads, a page of the game version what hangs on the neon
+// street (a work on the big screen, the owner's photo on a lit sign), a page of the general version what hangs on the
+// museum's wall. sharp composes the picture, satori sets the words, both are written as one JPEG.
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import satori from 'satori';
+import { join } from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
-import sharp from 'sharp';
+import satori from 'satori';
+import sharp, { type OverlayOptions } from 'sharp';
 import { subsetSerifKo } from '../../scripts/fonts/build.mjs';
 
-/** The card's look (P2-12): game pages 'hud', general pages 'editorial', the chooser and the shared pages 'neutral'. */
-export type OgTemplate = 'hud' | 'editorial' | 'neutral';
+/** What stands beside the title. Paths are absolute file paths. */
+export type OgPicture =
+  | { kind: 'street'; at: 'fork' | 'door' } // the neon street: from the fork, or at the arcade's door
+  | { kind: 'screen'; path: string } // a work on the big screen across the street
+  | { kind: 'sign'; path: string } // a photo on a lit sign
+  | { kind: 'room' } // the museum's first room
+  | { kind: 'frame'; path: string }; // a picture in a frame on the wall
 
-/**
- * A real artifact for the card (P2-36), framed in HUD brackets on the grid (under a heavy ink rule on the white cards):
- * the ID photo, a figure file (with a "FIG · LABEL" strip on HUD cards), the paper's title block (a white sheet: venue,
- * title, authors, affiliation), for a project without a figure the same metadata plate as its cartridge (ID, period,
- * tag), or, on the chooser card, the two versions side by side (P2-12, spec §6). Paths are absolute file paths.
- */
-export type OgArtifact =
-  | { kind: 'photo'; path: string }
-  | { kind: 'figure'; path: string; label: string }
-  | { kind: 'paper'; venue: string; title: string; authors: string; affiliation?: string }
-  | { kind: 'plate'; id: string; period: string; tag?: string }
-  | { kind: 'versions'; game: { mode: string; title: string }; data: { kicker: string; title: string } };
+/** A title in two halves that break only between them ('게이머' / '& 게임 데이터 분석가'). */
+export type OgRole = readonly [string, string];
 
-/** One OG card. Titles never name a game trademark (buildOgMap enforces it); the paper artifact may (it is the paper). */
-export interface OgInput {
-  template: OgTemplate;
-  eyebrow: string;
-  title: string;
-  subtitle?: string;
-  artifact?: OgArtifact;
-}
+/** One card. Titles never name a game trademark (buildOgMap enforces it). */
+export type OgInput =
+  | { look: 'game' | 'museum'; title: string | OgRole; name: string; role?: string; picture: OgPicture }
+  | { look: 'opening'; name: string; game: OgRole; data: OgRole };
 
-type OgFont = { name: string; data: Buffer; weight: 400 | 700; style: 'normal' };
-type El = { type: string; props: Record<string, unknown> };
+export const OG_WIDTH = 1200;
+export const OG_HEIGHT = 630;
 
 const require = createRequire(import.meta.url);
-// Static OTFs (satori needs TTF/OTF/WOFF, not woff2). Read at build time only; never shipped to dist.
-const fontPath = (weight: 'Regular' | 'Bold'): string =>
-  require.resolve(`pretendard/dist/public/static/Pretendard-${weight}.otf`);
+/** From the project's root: the built endpoint is not where this file is. */
+const scene = (name: string): string => join(process.cwd(), 'src/assets/scene', `${name}.webp`);
 
-// satori cannot read CSS variables, so the card colours are literals: the one accepted exception to "no colour
-// literals outside tokens.css". Each equals the tokens.css value named in tests/unit/og.test.ts, which fails when either
-// side drifts.
+// satori and sharp cannot read CSS variables, so the colours are literals here: the one accepted exception to "no colour
+// literals outside tokens.css". Each equals the token named in tests/unit/og.test.ts, which fails when either side drifts.
 export const OG_COLORS = {
-  // the game cards and the chooser card's game half: the game palette v4 (the --gp-* values the game pages use)
-  bg: '#0B0B0C', // --gp-k0
-  panel: '#141416', // --gp-k1
-  text: '#E6E6E1', // --gp-t1
-  strong: '#F4F4F0', // --gp-t0
-  accent: '#FFE600', // --gp-y
-  muted: '#A3A39C', // --gp-t2
-  grid: 'rgba(255, 255, 255, .03)', // --gp-grid
-  line: '#707078', // --gp-ln
-  paper: '#FFFFFF', // --paper-bg
-  paperInk: '#141414', // --paper-ink
-  paperMuted: '#4A4A4A', // --paper-muted
-  edBg: '#FFFFFF', // --ed-bg
-  edInk: '#141414', // --ed-ink
-  edMuted: '#6B6B6B', // --ed-muted
-  edRule: '#E5E5E5', // --ed-rule
-  edAccent: '#1E3A8A', // --ed-accent
+  night: '#07080F', // --gp-k0
+  strong: '#FFFFFF', // --gp-t0
+  soft: '#C3C8DD', // --gp-t2
+  cyan: '#00E5FF', // --gp-cy
+  pink: '#FF2E93', // --gp-mg
+  screen: '#F6F8FC', // --gp-w-panel
+  wall: '#F4F3F0', // --ed-bg
+  lit: '#FBFAF8', // --ed-lit
+  ink: '#1A1F3C', // --ed-ink
+  ink2: '#50556F', // --ed-ink-2
+  mat: '#FFFFFF', // --ed-mat
+  oakTop: '#D9B98D', // --ed-oak-1
+  oakRight: '#C6A172', // --ed-oak-2
+  oakBottom: '#B48D5F', // --ed-oak-3
+  oakLeft: '#CFAB7C', // --ed-oak-4
 } as const;
+const C = OG_COLORS;
 
-let fontsPromise: Promise<OgFont[]> | null = null;
-/** Cached across every getStaticPaths() entry of one build. */
-function loadFonts(): Promise<OgFont[]> {
-  fontsPromise ??= Promise.all([
-    readFile(fontPath('Regular')).then((data): OgFont => ({ name: 'Pretendard', data, weight: 400, style: 'normal' })),
-    readFile(fontPath('Bold')).then((data): OgFont => ({ name: 'Pretendard', data, weight: 700, style: 'normal' })),
-  ]);
-  return fontsPromise;
+// ── the picture ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const svg = (width: number, height: number, body: string): Buffer =>
+  Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${body}</svg>`);
+
+/** An image whose left part fades out: nothing at `from`, all of it from `to` on (px of the image). */
+async function fadeLeft(image: Buffer, width: number, height: number, from: number, to: number): Promise<Buffer> {
+  const mask = svg(width, height, `<defs><linearGradient id="m" gradientUnits="userSpaceOnUse" x1="${from}" x2="${to}"><stop offset="0" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient></defs><rect width="${width}" height="${height}" fill="url(#m)"/>`);
+  return sharp(image).ensureAlpha().composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
 }
 
-/** The family name satori knows the serif instance by. */
-const OG_SERIF = 'SB Serif OG';
+/** A picture whole inside a box, on `ground` where the box is wider or higher. */
+const fitted = (path: string, width: number, height: number, ground: string): Promise<Buffer> =>
+  sharp(path).resize({ width, height, fit: 'contain', background: ground }).flatten({ background: ground }).png().toBuffer();
+
+/** The street's end of the opening's road by night, in the right part of the card. */
+async function street(at: 'fork' | 'door'): Promise<OverlayOptions[]> {
+  const width = 720;
+  const cut = at === 'fork' ? { left: 0, top: 130, width: 1200, height: 1050 } : { left: 150, top: 560, width: 800, height: 700 };
+  const image = await sharp(scene('road-night')).extract(cut).resize(width, OG_HEIGHT).png().toBuffer();
+  return [{ input: await fadeLeft(image, width, OG_HEIGHT, 0, 300), left: OG_WIDTH - width, top: 0 }];
+}
+
+/** The big screen across the street. stage.webp is 2300 × 1000; its screen lies at the same percentages as in Screen.astro. */
+async function screen(path: string): Promise<OverlayOptions[]> {
+  const face = { width: 584, height: 329, right: 52, top: 92 };
+  const stage = { width: Math.round(face.width / 0.47059), height: Math.round(face.height / 0.60882) };
+  const left = OG_WIDTH - face.right - face.width;
+  const at = { left: left - Math.round(stage.width * 0.26471), top: face.top - Math.round(stage.height * 0.02976) };
+  const picture = await fitted(path, face.width, face.height, C.screen);
+  // the wet road mirrors the screen: upside down, out of focus, multiplied so the asphalt stays dark
+  const wetTop = Math.round(stage.height * 0.8064);
+  const wetHeight = stage.height - wetTop;
+  const wet = await sharp(await sharp(picture).flip().blur(5).png().toBuffer()).extract({ left: 0, top: 0, width: face.width, height: wetHeight }).png().toBuffer();
+  const drawn = await sharp(scene('stage'))
+    .resize(stage.width, stage.height)
+    .composite([
+      { input: picture, left: left - at.left, top: face.top - at.top },
+      { input: wet, left: left - at.left, top: wetTop, blend: 'multiply' },
+    ])
+    .png()
+    .toBuffer();
+  const width = Math.min(stage.width, OG_WIDTH - at.left);
+  const cut = await sharp(drawn).extract({ left: 0, top: 0, width, height: Math.min(stage.height, OG_HEIGHT - at.top) }).png().toBuffer();
+  const height = Math.min(stage.height, OG_HEIGHT - at.top);
+  const image = await fadeLeft(cut, width, height, 90, left - at.left - 20);
+  // the stage ends in the night above and below
+  const edges = svg(OG_WIDTH, OG_HEIGHT, `<defs><linearGradient id="b" x2="0" y2="1"><stop offset=".8" stop-color="${C.night}" stop-opacity="0"/><stop offset=".97" stop-color="${C.night}"/></linearGradient><linearGradient id="t" x2="0" y2="1"><stop offset="0" stop-color="${C.night}"/><stop offset="1" stop-color="${C.night}" stop-opacity="0"/></linearGradient></defs><rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#b)"/><rect y="${at.top}" width="${left - 34}" height="60" fill="url(#t)"/>`);
+  return [{ input: image, left: at.left, top: at.top }, { input: edges, left: 0, top: 0 }];
+}
+
+/** The owner's photo on an upright sign between a pink and a cyan tube, their light on the wall around it. */
+async function sign(path: string): Promise<OverlayOptions[]> {
+  const w = 330;
+  const h = 440;
+  const x = OG_WIDTH - 120 - w;
+  const y = 82;
+  const photo = await sharp(path).resize({ width: w, height: h, fit: 'cover', position: 'top' }).png().toBuffer();
+  const tube = (left: number, colour: string): string => `<rect x="${left}" y="${y - 12}" width="6" height="${h + 24}" rx="3" fill="${colour}"/>`;
+  const both = tube(x - 28, C.pink) + tube(x + w + 22, C.cyan);
+  const light = svg(OG_WIDTH, OG_HEIGHT, `<defs><filter id="g" x="-300%" width="700%" y="-20%" height="140%"><feGaussianBlur stdDeviation="26"/></filter><filter id="n" x="-300%" width="700%" y="-10%" height="120%"><feGaussianBlur stdDeviation="7"/></filter></defs><g filter="url(#g)" opacity=".9">${both}</g><g filter="url(#n)">${both}</g>${tube(x - 28, C.pink)}${tube(x + w + 22, C.cyan)}<g fill="${C.strong}" opacity=".85"><rect x="${x - 26}" y="${y - 8}" width="2" height="${h + 16}"/><rect x="${x + w + 24}" y="${y - 8}" width="2" height="${h + 16}"/></g>`);
+  return [{ input: light, left: 0, top: 0 }, { input: photo, left: x, top: y }];
+}
+
+/** The museum's first room: its wall, the painted map in its frame, the floor. */
+async function room(): Promise<OverlayOptions[]> {
+  const image = await sharp(scene('room')).resize({ width: OG_WIDTH }).extract({ left: 0, top: 84, width: OG_WIDTH, height: OG_HEIGHT }).png().toBuffer();
+  return [{ input: image, left: 0, top: 0 }];
+}
+
+/** A picture in the museum's oak frame, on its white mount, with the lamp's light and the frame's shadow on the wall. */
+async function frame(path: string): Promise<OverlayOptions[]> {
+  const oak = 13;
+  const mount = 26;
+  const { width: iw = 4, height: ih = 3 } = await sharp(path).metadata();
+  const scale = Math.min(478 / iw, 396 / ih);
+  const w = Math.round(iw * scale);
+  const h = Math.round(ih * scale);
+  const W = w + 2 * (oak + mount);
+  const H = h + 2 * (oak + mount);
+  const x = OG_WIDTH - 72 - W;
+  const y = Math.round((OG_HEIGHT - H) / 2) - 14;
+  const picture = await sharp(path).resize(w, h).flatten({ background: C.mat }).png().toBuffer();
+  const side = (points: string, colour: string): string => `<polygon points="${points}" fill="${colour}"/>`;
+  const wall = svg(OG_WIDTH, OG_HEIGHT, `<defs><radialGradient id="l" gradientUnits="userSpaceOnUse" cx="${x + W / 2}" cy="${y + H / 2}" r="620"><stop offset="0" stop-color="${C.mat}"/><stop offset="1" stop-color="${C.lit}" stop-opacity="0"/></radialGradient><filter id="s" x="-20%" width="140%" y="-20%" height="150%"><feGaussianBlur stdDeviation="15"/></filter><filter id="n" x="-10%" width="120%" y="-10%" height="120%"><feGaussianBlur stdDeviation="3"/></filter></defs>`
+    + `<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#l)"/>`
+    + `<rect x="${x + 10}" y="${y + 26}" width="${W - 20}" height="${H - 4}" fill="black" opacity=".26" filter="url(#s)"/><rect x="${x}" y="${y + 4}" width="${W}" height="${H}" fill="black" opacity=".2" filter="url(#n)"/>`
+    + side(`${x},${y} ${x + W},${y} ${x + W - oak},${y + oak} ${x + oak},${y + oak}`, C.oakTop)
+    + side(`${x + W},${y} ${x + W},${y + H} ${x + W - oak},${y + H - oak} ${x + W - oak},${y + oak}`, C.oakRight)
+    + side(`${x + W},${y + H} ${x},${y + H} ${x + oak},${y + H - oak} ${x + W - oak},${y + H - oak}`, C.oakBottom)
+    + side(`${x},${y + H} ${x},${y} ${x + oak},${y + oak} ${x + oak},${y + H - oak}`, C.oakLeft)
+    + `<rect x="${x + oak}" y="${y + oak}" width="${W - 2 * oak}" height="${H - 2 * oak}" fill="${C.mat}"/>`);
+  return [{ input: wall, left: 0, top: 0 }, { input: picture, left: x + oak + mount, top: y + oak + mount }];
+}
+
+/** The opening: the neon street on the left, the painted walk on the right, the signpost on the seam between them. */
+async function fork(): Promise<OverlayOptions[]> {
+  const half = OG_WIDTH / 2;
+  const road = (name: string): Promise<Buffer> => sharp(scene(name)).resize({ width: half }).extract({ left: 0, top: 50, width: half, height: OG_HEIGHT }).png().toBuffer();
+  const [night, day, post] = await Promise.all([road('road-night'), road('road-day'), sharp(scene('signpost')).resize({ height: 400 }).png().toBuffer({ resolveWithObject: true })]);
+  const top = 268;
+  const shade = (id: string, colour: string): string => `<linearGradient id="${id}" x2="0" y2="1"><stop offset="0" stop-color="${colour}" stop-opacity="0"/><stop offset=".5" stop-color="${colour}" stop-opacity=".8"/><stop offset="1" stop-color="${colour}"/></linearGradient>`;
+  return [
+    { input: night, left: 0, top: 0 },
+    { input: day, left: half, top: 0 },
+    { input: svg(OG_WIDTH, OG_HEIGHT, `<defs>${shade('n', C.night)}${shade('d', C.wall)}<linearGradient id="s" x2="0" y2="1"><stop offset=".3" stop-color="${C.night}" stop-opacity=".92"/><stop offset="1" stop-color="${C.night}" stop-opacity="0"/></linearGradient></defs><rect width="${half}" height="170" fill="url(#s)"/><rect y="370" width="${half}" height="260" fill="url(#n)"/><rect x="${half}" y="370" width="${half}" height="260" fill="url(#d)"/>`), left: 0, top: 0 },
+    { input: await sharp(post.data).extract({ left: 0, top: 0, width: post.info.width, height: Math.min(post.info.height, OG_HEIGHT - top) }).png().toBuffer(), left: Math.round(half - post.info.width / 2), top },
+  ];
+}
+
+const DRAW = {
+  street: (p: Extract<OgPicture, { kind: 'street' }>) => street(p.at),
+  screen: (p: Extract<OgPicture, { kind: 'screen' }>) => screen(p.path),
+  sign: (p: Extract<OgPicture, { kind: 'sign' }>) => sign(p.path),
+  room: () => room(),
+  frame: (p: Extract<OgPicture, { kind: 'frame' }>) => frame(p.path),
+} as const;
+
+// ── the words ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type OgFont = { name: string; data: Buffer; weight: 400 | 700 | 800; style: 'normal' };
+type El = { type: string; props: Record<string, unknown> };
+
+const SANS = 'Pretendard';
+/** The museum's typeface as satori knows it. */
+const SERIF = 'SB Museum OG';
+// Static OTFs (satori needs TTF/OTF/WOFF, not woff2). Read at build time only; never shipped to dist.
+const pretendard = async (file: 'Regular' | 'Bold' | 'ExtraBold', weight: OgFont['weight']): Promise<OgFont> =>
+  ({ name: SANS, data: await readFile(require.resolve(`pretendard/dist/public/static/Pretendard-${file}.otf`)), weight, style: 'normal' });
+
+let sansFonts: Promise<OgFont[]> | null = null;
 const serifFonts = new Map<string, Promise<Buffer | null>>();
 /**
- * A static wght-700 Noto Serif KR instance holding exactly the characters of `text` (spec §8: satori reads neither
- * WOFF2 nor variable fonts, so the build subsets an SFNT per card with scripts/fonts/build.mjs; no new dependency).
- * null when none of the characters is in Noto Serif KR.
+ * Gowun Batang Bold with exactly the characters of `text` (satori reads neither WOFF2 nor unicode-range slices, so the
+ * build cuts a TrueType file per title with scripts/fonts/build.mjs). null when the face has none of them.
  */
 export function ogSerifFont(text: string): Promise<Buffer | null> {
   let font = serifFonts.get(text);
   if (!font) {
-    font = subsetSerifKo(text, { format: 'sfnt', wght: 700, latin: true }).then((result) => result.data);
+    font = subsetSerifKo(text, { format: 'sfnt', family: 'museum', latin: true }).then((result) => result.data);
     serifFonts.set(text, font);
   }
   return font;
 }
 
-const h = (type: string, style: Record<string, unknown>, children?: unknown, extra: Record<string, unknown> = {}): El => ({
-  type,
-  props: { style, children, ...extra },
-});
+const h = (type: string, style: Record<string, unknown>, children?: unknown): El => ({ type, props: { style, children } });
 
-/**
- * A card text's words, split at spaces (final fix 2 item 22). The subtitle is laid out one flex item per word, so a line
- * breaks only between words: satori's keep-all breaking split a sentence's closing period from its last word and set
- * it alone on a line ("…conditions suggest" / "."). Punctuation stays on its word, as do Korean particles.
- */
-export function ogWords(text: string): string[] {
-  return text.split(/\s+/).filter((word) => word !== '');
+/** A title's size and widest line by its length: short names large, a long title in four lines beside its picture. */
+export function ogTitleSize(title: string): number {
+  // Hangul is about twice as wide as Latin
+  const width = [...title].reduce((sum, ch) => sum + (/[\u1100-\uFFDC]/.test(ch) ? 1 : /[A-Z&]/.test(ch) ? 0.72 : 0.54), 0);
+  return width <= 8 ? 76 : width <= 14 ? 64 : width <= 24 ? 54 : 46;
 }
 
-/** A text run that wraps only between words (ogWords); `space` is the gap a space would leave at the run's size. */
-function wordRun(text: string, style: Record<string, unknown>, space: number): El {
-  const words = ogWords(text);
-  return h('div', { display: 'flex', flexWrap: 'wrap', ...style }, words.map((word, i) => h('span', { marginRight: i < words.length - 1 ? space : 0 }, word)));
+const halves = (parts: OgRole, style: Record<string, unknown>): El =>
+  h('div', { display: 'flex', flexWrap: 'wrap', ...style }, parts.map((part, i) => h('span', { marginRight: i === 0 ? '.24em' : 0 }, part.replaceAll(' ', '\u00a0'))));
+
+function words(input: OgInput): El {
+  const full = { width: '100%', height: '100%', display: 'flex', fontFamily: SANS } as const;
+  if (input.look === 'opening') {
+    const half = (style: Record<string, unknown>, children: unknown[]): El => h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: '50%', height: '100%', padding: '44px 52px 48px', ...style }, children);
+    return h('div', full, [
+      half({ color: C.strong }, [
+        h('div', { display: 'flex', fontSize: 34, fontWeight: 800 }, input.name),
+        halves(input.game, { width: 470, fontSize: 50, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.02em' }),
+      ]),
+      half({ color: C.ink }, [
+        h('div', { display: 'flex', fontSize: 34 }, ''),
+        halves(input.data, { width: 496, fontFamily: SERIF, fontSize: 50, fontWeight: 700, lineHeight: 1.24, letterSpacing: '-0.02em' }),
+      ]),
+    ]);
+  }
+  const museum = input.look === 'museum';
+  const face = { width: museum ? 470 : 456, fontFamily: museum ? SERIF : SANS, fontWeight: museum ? 700 : 800, lineHeight: 1.22, letterSpacing: '-0.02em' };
+  return h('div', { ...full, flexDirection: 'column', justifyContent: 'center', padding: museum ? '0 0 34px 72px' : '0 0 24px 64px', color: museum ? C.ink : C.strong }, [
+    typeof input.title === 'string'
+      ? h('div', { display: 'flex', ...face, fontSize: ogTitleSize(input.title), wordBreak: 'keep-all' }, input.title)
+      : halves(input.title, { ...face, fontSize: 52 }),
+    h('div', { display: 'flex', flexDirection: 'column', marginTop: 22, fontSize: 26, lineHeight: 1.42, color: museum ? C.ink2 : C.soft }, [
+      h('span', { fontWeight: 700, color: museum ? C.ink : C.strong }, input.name),
+      h('span', {}, input.role ?? ''),
+    ]),
+  ]);
 }
 
-/** An image file as a JPEG data URI at exactly width × height (cover for the photo, contain on white for figures). */
-async function imageData(path: string, width: number, height: number, fit: 'cover' | 'contain'): Promise<string> {
-  const buf = await sharp(path)
-    .resize({ width, height, fit, position: 'centre', background: OG_COLORS.paper })
-    .flatten({ background: OG_COLORS.paper })
-    .jpeg({ quality: 84, mozjpeg: true })
+/** 1200 × 630 JPEG, every card under 300 KB. */
+export async function renderOg(input: OgInput): Promise<Buffer> {
+  const serifText = input.look === 'game' ? '' : [input.look === 'museum' ? input.title : input.data, '\u00a0'].flat().join('');
+  const [sans, serif, layers] = await Promise.all([
+    (sansFonts ??= Promise.all([pretendard('Regular', 400), pretendard('Bold', 700), pretendard('ExtraBold', 800)])),
+    serifText === '' ? null : ogSerifFont(serifText),
+    input.look === 'opening' ? fork() : (DRAW[input.picture.kind] as (p: OgPicture) => Promise<OverlayOptions[]>)(input.picture),
+  ]);
+  const fonts: OgFont[] = serif ? [...sans, { name: SERIF, data: serif, weight: 700, style: 'normal' }] : sans;
+  const text = new Resvg(await satori(words(input) as unknown as Parameters<typeof satori>[0], { width: OG_WIDTH, height: OG_HEIGHT, fonts })).render().asPng();
+  return sharp({ create: { width: OG_WIDTH, height: OG_HEIGHT, channels: 3, background: input.look === 'museum' ? C.wall : C.night } })
+    .composite([...layers, { input: Buffer.from(text), left: 0, top: 0 }])
+    .jpeg({ quality: 88, chromaSubsampling: '4:4:4', mozjpeg: true })
     .toBuffer();
-  return `data:image/jpeg;base64,${buf.toString('base64')}`;
-}
-
-/** The two yellow corner marks of a HUD bracket frame (hud.css .bracket), as absolutely placed children. */
-function corners(size = 26): El[] {
-  const mark = (pos: Record<string, unknown>, sides: Record<string, unknown>): El =>
-    h('div', { position: 'absolute', width: size, height: size, ...pos, ...sides });
-  return [
-    mark({ left: -2, top: -2 }, { borderLeft: `3px solid ${OG_COLORS.accent}`, borderTop: `3px solid ${OG_COLORS.accent}` }),
-    mark({ right: -2, bottom: -2 }, { borderRight: `3px solid ${OG_COLORS.accent}`, borderBottom: `3px solid ${OG_COLORS.accent}` }),
-  ];
-}
-
-/** The chooser card's artifact: the two versions side by side, the game half on the HUD grid, the general half white. */
-function versionsBox(artifact: Extract<OgArtifact, { kind: 'versions' }>): El {
-  const half = (style: Record<string, unknown>, children: unknown[]): El =>
-    h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'center', width: 250, height: 300, padding: '0 26px', ...style }, children);
-  return h('div', { display: 'flex', width: 502, border: `1px solid ${OG_COLORS.edRule}` }, [
-    half(
-      {
-        backgroundColor: OG_COLORS.bg,
-        backgroundImage: `linear-gradient(${OG_COLORS.grid} 1px, transparent 1px), linear-gradient(90deg, ${OG_COLORS.grid} 1px, transparent 1px)`,
-        backgroundSize: '32px 32px',
-      },
-      [
-        h('div', { display: 'flex', fontSize: 18, fontWeight: 700, letterSpacing: 2, color: OG_COLORS.muted }, artifact.game.mode),
-        h('div', { display: 'flex', marginTop: 14, fontSize: 30, fontWeight: 700, lineHeight: 1.25, color: OG_COLORS.strong, wordBreak: 'keep-all' }, artifact.game.title),
-        h('div', { display: 'flex', width: 44, height: 4, marginTop: 18, backgroundColor: OG_COLORS.accent }),
-      ],
-    ),
-    half({ backgroundColor: OG_COLORS.edBg }, [
-      h('div', { display: 'flex', fontSize: 18, color: OG_COLORS.edMuted }, artifact.data.kicker),
-      h('div', { display: 'flex', marginTop: 14, fontFamily: OG_SERIF, fontSize: 32, fontWeight: 700, lineHeight: 1.25, color: OG_COLORS.edInk, wordBreak: 'keep-all' }, artifact.data.title),
-      h('div', { display: 'flex', width: 44, height: 3, marginTop: 18, backgroundColor: OG_COLORS.edInk }),
-    ]),
-  ]);
-}
-
-async function artifactBox(artifact: OgArtifact): Promise<El> {
-  const frame = (width: number, children: unknown[], extra: Record<string, unknown> = {}): El =>
-    h('div', { position: 'relative', display: 'flex', flexDirection: 'column', width, border: `1px solid ${OG_COLORS.line}`, ...extra }, [...children, ...corners()]);
-  switch (artifact.kind) {
-    case 'photo': {
-      const src = await imageData(artifact.path, 318, 424, 'cover');
-      return frame(320, [h('img', { width: 318, height: 424 }, undefined, { src, width: 318, height: 424 })]);
-    }
-    case 'figure': {
-      const src = await imageData(artifact.path, 500, 300, 'contain');
-      return frame(522, [
-        h('div', { display: 'flex', padding: 10, backgroundColor: OG_COLORS.paper }, [h('img', { width: 500, height: 300 }, undefined, { src, width: 500, height: 300 })]),
-        h('div', { display: 'flex', padding: '10px 14px', backgroundColor: OG_COLORS.panel, borderTop: `1px solid ${OG_COLORS.line}`, fontSize: 20, fontWeight: 700, letterSpacing: 3, color: OG_COLORS.muted }, [
-          h('span', { color: OG_COLORS.text }, 'FIG'),
-          h('span', { marginLeft: 10 }, `· ${artifact.label}`),
-        ]),
-      ]);
-    }
-    case 'paper':
-      return frame(
-        470,
-        [
-          h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '36px 34px 40px', backgroundColor: OG_COLORS.paper, color: OG_COLORS.paperInk }, [
-            h('div', { display: 'flex', fontSize: 17, color: OG_COLORS.paperMuted, textAlign: 'center' }, artifact.venue),
-            h('div', { display: 'flex', marginTop: 20, fontSize: 30, fontWeight: 700, lineHeight: 1.25, textAlign: 'center', justifyContent: 'center' }, artifact.title),
-            h('div', { display: 'flex', marginTop: 22, fontSize: 21, textAlign: 'center' }, artifact.authors),
-            artifact.affiliation
-              ? h('div', { display: 'flex', marginTop: 6, fontSize: 18, color: OG_COLORS.paperMuted, textAlign: 'center' }, artifact.affiliation)
-              : h('div', { display: 'flex' }, ''),
-            h('div', { display: 'flex', width: 120, height: 1, marginTop: 26, backgroundColor: OG_COLORS.paperMuted }),
-            h('div', { display: 'flex', marginTop: 14, fontSize: 18, fontWeight: 700, fontStyle: 'normal' }, 'Abstract'),
-          ]),
-        ],
-      );
-    case 'plate':
-      return frame(
-        460,
-        [
-          h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: 250, padding: '34px 34px 30px', backgroundColor: OG_COLORS.panel }, [
-            h('div', { display: 'flex', fontSize: 34, fontWeight: 700, letterSpacing: 2, color: OG_COLORS.strong }, artifact.id),
-            h('div', { display: 'flex', flexDirection: 'column' }, [
-              h('div', { display: 'flex', fontSize: 24, color: OG_COLORS.muted }, artifact.period),
-              artifact.tag
-                ? h('div', { display: 'flex', alignItems: 'center', marginTop: 8, fontSize: 24, fontWeight: 700, color: OG_COLORS.text }, [
-                    h('div', { display: 'flex', width: 12, height: 12, marginRight: 12, border: `2px solid ${OG_COLORS.accent}` }),
-                    h('span', {}, artifact.tag),
-                  ])
-                : h('div', { display: 'flex' }, ''),
-            ]),
-          ]),
-        ],
-      );
-    case 'versions':
-      return versionsBox(artifact);
-  }
-}
-
-/** Artifacts on the white cards (editorial and neutral): a heavy ink rule on top instead of the HUD bracket frame. */
-async function lightArtifact(artifact: OgArtifact): Promise<El> {
-  const frame = (width: number, children: unknown[]): El =>
-    h('div', { display: 'flex', flexDirection: 'column', width, paddingTop: 12, borderTop: `3px solid ${OG_COLORS.edInk}` }, children);
-  switch (artifact.kind) {
-    case 'photo': {
-      const src = await imageData(artifact.path, 318, 424, 'cover');
-      return frame(318, [h('img', { width: 318, height: 424 }, undefined, { src, width: 318, height: 424 })]);
-    }
-    case 'figure': {
-      const src = await imageData(artifact.path, 500, 300, 'contain');
-      return frame(500, [h('img', { width: 500, height: 300 }, undefined, { src, width: 500, height: 300 })]);
-    }
-    case 'paper':
-      return frame(470, [
-        h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 34px 36px', border: `1px solid ${OG_COLORS.edRule}`, backgroundColor: OG_COLORS.paper, color: OG_COLORS.paperInk }, [
-          h('div', { display: 'flex', fontSize: 17, color: OG_COLORS.paperMuted, textAlign: 'center' }, artifact.venue),
-          h('div', { display: 'flex', marginTop: 20, fontSize: 30, fontWeight: 700, lineHeight: 1.25, textAlign: 'center', justifyContent: 'center' }, artifact.title),
-          h('div', { display: 'flex', marginTop: 22, fontSize: 21, textAlign: 'center' }, artifact.authors),
-          artifact.affiliation
-            ? h('div', { display: 'flex', marginTop: 6, fontSize: 18, color: OG_COLORS.paperMuted, textAlign: 'center' }, artifact.affiliation)
-            : h('div', { display: 'flex' }, ''),
-        ]),
-      ]);
-    case 'plate':
-      return frame(460, [
-        h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: 250, padding: '34px 34px 30px', backgroundColor: OG_COLORS.edInk }, [
-          h('div', { display: 'flex', fontSize: 34, fontWeight: 700, letterSpacing: 2, color: OG_COLORS.edBg }, artifact.id),
-          h('div', { display: 'flex', flexDirection: 'column' }, [
-            h('div', { display: 'flex', fontSize: 24, color: OG_COLORS.edRule }, artifact.period),
-            artifact.tag ? h('div', { display: 'flex', marginTop: 8, fontSize: 24, fontWeight: 700, color: OG_COLORS.edBg }, artifact.tag) : h('div', { display: 'flex' }, ''),
-          ]),
-        ]),
-      ]);
-    case 'versions':
-      return versionsBox(artifact);
-  }
-}
-
-/**
- * The HUD card (P2-36, unchanged by P2-12): the grid, the "[ ■ ] EYEBROW" caption, the title and subtitle on the left,
- * the artifact in a bracket frame on the right. Every div with more than one child uses display:flex (satori rule).
- */
-async function hudTree({ eyebrow, title, subtitle, artifact }: OgInput): Promise<El> {
-  const side = artifact ? await artifactBox(artifact) : null;
-  const text = h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, minWidth: 0, height: '100%', paddingRight: side ? 44 : 0 }, [
-    h('div', { display: 'flex', alignItems: 'center', fontSize: 26, fontWeight: 700, color: OG_COLORS.accent, letterSpacing: 3 }, [
-      h('span', { color: OG_COLORS.muted }, '['),
-      h('div', { display: 'flex', width: 15, height: 15, margin: '0 10px', backgroundColor: OG_COLORS.accent }),
-      h('span', { color: OG_COLORS.muted, marginRight: 14 }, ']'),
-      h('span', {}, eyebrow),
-    ]),
-    h('div', { display: 'flex', flexDirection: 'column' }, [
-      h('div', { display: 'flex', fontSize: side ? 54 : 64, fontWeight: 700, lineHeight: 1.18, color: OG_COLORS.strong, wordBreak: 'keep-all', lineClamp: 3 }, title),
-      subtitle
-        ? wordRun(subtitle, { fontSize: 26, fontWeight: 400, lineHeight: 1.45, color: OG_COLORS.muted, marginTop: 20 }, 7)
-        : h('div', { display: 'flex' }, ''),
-    ]),
-    h('div', { display: 'flex', flexDirection: 'column', fontSize: 24, color: OG_COLORS.muted }, [
-      h('div', { display: 'flex', color: OG_COLORS.text }, '백성은 · Seongeun Baek'),
-      h('div', { display: 'flex', marginTop: 4 }, 'lunecid.github.io'),
-    ]),
-  ]);
-  const tree = h(
-    'div',
-    {
-      width: '100%', height: '100%', display: 'flex', alignItems: 'center', padding: '60px 72px',
-      backgroundColor: OG_COLORS.bg,
-      backgroundImage: `linear-gradient(${OG_COLORS.grid} 1px, transparent 1px), linear-gradient(90deg, ${OG_COLORS.grid} 1px, transparent 1px)`,
-      backgroundSize: '32px 32px',
-      color: OG_COLORS.text, fontFamily: 'Pretendard',
-    },
-    side ? [text, side] : [text],
-  );
-  return tree;
-}
-
-/** The white card (editorial, neutral): the eyebrow, the title — in the serif instance on the editorial card — the
- * subtitle and the site line on the left, the artifact on the right. Every div with more than one child is a flexbox. */
-async function lightTree({ template, eyebrow, title, subtitle, artifact }: OgInput): Promise<El> {
-  const side = artifact ? await lightArtifact(artifact) : null;
-  // P2-12 review: satori ignores lineClamp on a flex box, so a long title beside an artifact steps down a size instead
-  // of running into the eyebrow; the ' · ' separator never ends a line.
-  const titleSize = side ? ([...title].length > 36 ? 44 : 56) : 66;
-  const titleText = title.replace(/ · /g, '\u00A0· ');
-  const text = h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, minWidth: 0, height: '100%', paddingRight: side ? 44 : 0 }, [
-    h('div', { display: 'flex', fontSize: 24, color: OG_COLORS.edMuted }, eyebrow),
-    h('div', { display: 'flex', flexDirection: 'column' }, [
-      h('div', { display: 'flex', fontFamily: template === 'editorial' ? OG_SERIF : 'Pretendard', fontSize: titleSize, fontWeight: 700, lineHeight: 1.2, color: OG_COLORS.edInk, wordBreak: 'keep-all' }, titleText),
-      subtitle ? wordRun(subtitle, { fontSize: 26, fontWeight: 400, lineHeight: 1.45, color: OG_COLORS.edMuted, marginTop: 20 }, 7) : h('div', { display: 'flex' }, ''),
-    ]),
-    h('div', { display: 'flex', flexDirection: 'column', fontSize: 24, color: OG_COLORS.edMuted }, [
-      h('div', { display: 'flex', color: OG_COLORS.edInk }, '백성은 · Seongeun Baek'),
-      h('div', { display: 'flex', marginTop: 4, color: OG_COLORS.edAccent }, 'lunecid.github.io'),
-    ]),
-  ]);
-  return h('div', { width: '100%', height: '100%', display: 'flex', alignItems: 'center', padding: '60px 72px', backgroundColor: OG_COLORS.edBg, color: OG_COLORS.edInk, fontFamily: 'Pretendard' }, side ? [text, side] : [text]);
-}
-
-/**
- * 1200×630 PNG: satori (object vnodes, no JSX) → SVG → resvg, then a lossless re-encode (every card under 300 KB). HUD
- * cards: the grid, the "[ ■ ] EYEBROW" caption and a bracket-framed artifact. Editorial and neutral cards: white, the
- * artifact under a heavy ink rule; the editorial title and the chooser's general-half title use the serif instance.
- */
-export async function renderOgPng(input: OgInput): Promise<Buffer> {
-  const tree = input.template === 'hud' ? await hudTree(input) : await lightTree(input);
-  const fonts: OgFont[] = [...(await loadFonts())];
-  const serifText = (input.template === 'editorial' ? input.title : '') + (input.artifact?.kind === 'versions' ? input.artifact.data.title : '');
-  if (serifText !== '') {
-    const serif = await ogSerifFont(serifText);
-    if (serif) fonts.push({ name: OG_SERIF, data: serif, weight: 700, style: 'normal' });
-  }
-  const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: 1200, height: 630, fonts });
-  const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
-  return sharp(png).png({ compressionLevel: 9, adaptiveFiltering: true, palette: false }).toBuffer();
 }

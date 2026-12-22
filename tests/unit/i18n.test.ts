@@ -201,7 +201,7 @@ describe('locale helpers', () => {
       ['/research/#in-progress', 'ko', '/research/#in-progress'],
       ['/en/projects/', 'en', '/en/projects/'],
       ['/cv/seongeun-baek-resume-ko.pdf', 'en', '/cv/seongeun-baek-resume-ko.pdf'],
-      ['/og/home.png', 'en', '/og/home.png'],
+      ['/og/home.jpg', 'en', '/og/home.jpg'],
       ['https://github.com/Lunecid', 'en', 'https://github.com/Lunecid'],
       ['mailto:todtjddms104204@pusan.ac.kr', 'en', 'mailto:todtjddms104204@pusan.ac.kr'],
       ['#awards', 'en', '#awards'],

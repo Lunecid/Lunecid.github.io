@@ -2,135 +2,100 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { OG_COLORS, ogSerifFont, ogWords, renderOgPng, type OgArtifact } from '../../src/lib/og';
+import { OG_COLORS, OG_HEIGHT, OG_WIDTH, ogSerifFont, ogTitleSize, renderOg, type OgInput, type OgPicture } from '../../src/lib/og';
 import { cmapCodePoints, sfntTables } from '../../scripts/fonts/sfnt.mjs';
 
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const file = (rel: string): string => fileURLToPath(new URL(`../../${rel}`, import.meta.url));
 
-/** Which tokens.css custom property each OG colour mirrors. */
+/** The custom property each card colour mirrors. */
 const TOKEN_OF = {
-  // named change (GP-10): the HUD keys follow the game palette's raw values (the game pages re-point the HUD names
-  // to them); the editorial and paper keys are unchanged
-  bg: '--gp-k0',
-  panel: '--gp-k1',
-  text: '--gp-t1',
+  night: '--gp-k0',
   strong: '--gp-t0',
-  accent: '--gp-y',
-  muted: '--gp-t2',
-  grid: '--gp-grid',
-  line: '--gp-ln',
-  paper: '--paper-bg',
-  paperInk: '--paper-ink',
-  paperMuted: '--paper-muted',
-  edBg: '--ed-bg',
-  edInk: '--ed-ink',
-  edMuted: '--ed-muted',
-  edRule: '--ed-rule',
-  edAccent: '--ed-accent',
+  soft: '--gp-t2',
+  cyan: '--gp-cy',
+  pink: '--gp-mg',
+  screen: '--gp-w-panel',
+  wall: '--ed-bg',
+  lit: '--ed-lit',
+  ink: '--ed-ink',
+  ink2: '--ed-ink-2',
+  mat: '--ed-mat',
+  oakTop: '--ed-oak-1',
+  oakRight: '--ed-oak-2',
+  oakBottom: '--ed-oak-3',
+  oakLeft: '--ed-oak-4',
 } as const satisfies Record<keyof typeof OG_COLORS, string>;
 
 const squash = (v: string): string => v.replace(/\s+/g, '').toUpperCase();
+/** Mean luminance and its standard deviation in a part of a card. */
+async function light(card: Buffer, left: number, top: number, width: number, height: number): Promise<{ mean: number; spread: number }> {
+  const px = await sharp(card).extract({ left, top, width, height }).greyscale().raw().toBuffer();
+  const mean = px.reduce((sum, v) => sum + v, 0) / px.length;
+  return { mean, spread: Math.sqrt(px.reduce((sum, v) => sum + (v - mean) ** 2, 0) / px.length) };
+}
 
-describe('renderOgPng', () => {
-  it('renderOgPng returns a 1200×630 PNG', async () => {
-    const png = await renderOgPng({
-      template: 'hud',
-      eyebrow: 'RESEARCH',
-      title: '교전 결과 예측 사례 연구',
-      subtitle: 'IEEE CoG 2026 구두 발표 논문의 사례 연구',
-    });
-    expect([...png.subarray(0, 8)]).toEqual(PNG_SIGNATURE);
-    expect(png.subarray(12, 16).toString('latin1')).toBe('IHDR');
-    expect(png.readUInt32BE(16)).toBe(1200);
-    expect(png.readUInt32BE(20)).toBe(630);
-  }, 30_000);
+const heatmap = file('src/assets/projects/school-zone-blindspots/risk-heatmap.webp');
+const photo = file('src/assets/photo/photo-id.webp');
+const CARDS: Record<string, OgInput> = {
+  opening: { look: 'opening', name: '백성은', game: ['게이머', '& 게임 데이터 분석가'], data: ['데이터 사이언티스트', '& 분석가'] },
+  'the street': { look: 'game', title: ['게이머', '& 게임 데이터 분석가'], name: '백성은', picture: { kind: 'street', at: 'fork' } },
+  "the arcade's door": { look: 'game', title: '플레이 로그', name: '백성은', role: '게이머', picture: { kind: 'street', at: 'door' } },
+  'a work on the screen': { look: 'game', title: '어린이보호구역 사각지대 발굴', name: '백성은', role: '게이머', picture: { kind: 'screen', path: heatmap } },
+  'the photo on a sign': { look: 'game', title: '기록', name: '백성은', role: '게이머', picture: { kind: 'sign', path: photo } },
+  'the first room': { look: 'museum', title: ['데이터 사이언티스트', '& 분석가'], name: '백성은', picture: { kind: 'room' } },
+  'a work in a frame': { look: 'museum', title: '어린이보호구역 사각지대 발굴', name: '백성은', role: '분석가', picture: { kind: 'frame', path: heatmap } },
+};
 
-  it('renders without a subtitle and different text gives a different image', async () => {
-    const a = await renderOgPng({ template: 'hud', eyebrow: 'PORTFOLIO', title: 'Seongeun Baek' });
-    const b = await renderOgPng({ template: 'hud', eyebrow: 'PORTFOLIO', title: '백성은' });
-    expect(a.readUInt32BE(16)).toBe(1200);
-    expect(a.readUInt32BE(20)).toBe(630);
-    expect(Buffer.compare(a, b)).not.toBe(0);
-  }, 30_000);
+describe('share cards', () => {
+  it.each(Object.entries(CARDS))('%s: a 1200×630 JPEG under 300 KB with its picture on the right', async (_name, input) => {
+    const card = await renderOg(input);
+    const meta = await sharp(card).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(['jpeg', OG_WIDTH, OG_HEIGHT]);
+    expect(card.length).toBeLessThan(300 * 1024);
+    expect((await light(card, 760, 100, 380, 380)).spread, 'a picture, not an empty ground').toBeGreaterThan(12);
+  }, 60_000);
 
-  // P2-36: a real artifact in a bracket frame on the grid, every card under 300 KB.
-  const ARTIFACTS: Record<string, OgArtifact> = {
-    photo: { kind: 'photo', path: file('src/assets/photo/photo-id.webp') },
-    figure: { kind: 'figure', path: file('src/assets/projects/school-zone-blindspots/risk-heatmap.webp'), label: 'RISK HEATMAP' },
-    paper: { kind: 'paper', venue: '2026 IEEE Conference on Games (CoG)', title: 'Kill-Conditioned Engagement Outcome Prediction', authors: 'Seongeun Baek, Joonho Kwon', affiliation: 'Graduate School of Data Science, Pusan National University, Busan, South Korea' }, // owner 2026-11-28: IEEE's record (the long line wraps)
-    plate: { kind: 'plate', id: 'KBO-ATTENDANCE', period: '2025.03 – 2025.06', tag: '통계' },
-  };
-  it.each(Object.entries(ARTIFACTS))('%s artifact: 1200×630, drawn in the right half, under 300 KB', async (_kind, artifact) => {
-    const plain = await renderOgPng({ template: 'hud', eyebrow: 'RECORDS', title: '기록 · 백성은', subtitle: '학력, 수상, 기술' });
-    const png = await renderOgPng({ template: 'hud', eyebrow: 'RECORDS', title: '기록 · 백성은', subtitle: '학력, 수상, 기술', artifact });
-    expect(png.readUInt32BE(16)).toBe(1200);
-    expect(png.readUInt32BE(20)).toBe(630);
-    expect(png.length, `${png.length} bytes`).toBeLessThan(300 * 1024);
-    // the artifact is drawn in the right half: a good share of its pixels differ from the text-only card
-    const rightHalf = (buf: Buffer) => sharp(buf).extract({ left: 700, top: 60, width: 440, height: 510 }).removeAlpha().raw().toBuffer();
-    const [a, b] = await Promise.all([rightHalf(png), rightHalf(plain)]);
-    let changed = 0;
-    // named change (GP-10): the game palette's panel (#141416) sits 28 channel steps from its ground (#0B0B0C; was 35),
-    // so a changed pixel is one more than 20 steps away
-    for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 20) changed += 1;
-    expect(changed / (a.length / 3)).toBeGreaterThan(0.08);
-  }, 30_000);
+  it('the game card is night and the museum card a light wall; the opening is half and half', async () => {
+    const [game, museum, opening] = await Promise.all([CARDS['a work on the screen']!, CARDS['a work in a frame']!, CARDS.opening!].map(renderOg));
+    expect((await light(game!, 10, 10, 60, 60)).mean).toBeLessThan(20);
+    expect((await light(museum!, 10, 10, 60, 60)).mean).toBeGreaterThan(235);
+    expect((await light(opening!, 0, 560, 560, 60)).mean).toBeLessThan(70);
+    expect((await light(opening!, 660, 580, 500, 40)).mean).toBeGreaterThan(190);
+  }, 60_000);
 
-  it('OG colour literals equal their tokens.css values and og.ts has no other colour literal', () => {
-    // the game palette's raw values live in game-tokens.css (game pages only)
-    const tokens = ['tokens.css', 'game-tokens.css'].map((f) => readFileSync(new URL(`../../src/styles/${f}`, import.meta.url), 'utf8')).join('\n');
+  it('the title is part of the card, in the whole width left of the picture', async () => {
+    const at = (title: string, picture: OgPicture = { kind: 'frame', path: heatmap }): Promise<Buffer> => renderOg({ look: 'museum', title, name: '백성은', picture });
+    const [short, long] = await Promise.all([at('연구'), at('Evaluation Units in Elimination Prediction Paper')]);
+    expect((await light(short, 60, 180, 470, 260)).spread).toBeGreaterThan(8);
+    // nothing of a long title reaches the frame (the wall between them stays plain)
+    expect((await light(long, 545, 150, 18, 330)).spread).toBeLessThan(6);
+  }, 60_000);
+
+  it('a longer title is set smaller', () => {
+    const sizes = ['연구', '기록·이력서', '어린이보호구역 사각지대 발굴', 'Evaluation Units in Elimination Prediction Paper'].map(ogTitleSize);
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    expect(sizes[0]).toBeGreaterThan(sizes.at(-1)!);
+    expect(sizes.at(-1)).toBeGreaterThanOrEqual(46); // still readable when a messenger shows the card at a third of its size
+  });
+
+  it('the colours equal their tokens and og.ts has no other colour literal', () => {
+    const tokens = ['tokens.css', 'game-tokens.css'].map((f) => readFileSync(file(`src/styles/${f}`), 'utf8')).join('\n');
     for (const [key, name] of Object.entries(TOKEN_OF) as [keyof typeof TOKEN_OF, string][]) {
       const value = new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`).exec(tokens)?.[1];
-      expect(value, `${name} is defined in tokens.css`).toBeDefined();
-      expect(squash(OG_COLORS[key]), `OG_COLORS.${key} = tokens.css ${name}`).toBe(squash(value!));
+      expect(value, `${name} is defined`).toBeDefined();
+      expect(squash(OG_COLORS[key]), `OG_COLORS.${key} = ${name}`).toBe(squash(value!));
     }
-    const source = readFileSync(new URL('../../src/lib/og.ts', import.meta.url), 'utf8');
-    const literals = [...new Set((source.match(/#[0-9A-Fa-f]{3,8}\b|rgba?\([^)]*\)/g) ?? []).map(squash))].sort();
-    expect(literals, 'every colour literal in og.ts is one of OG_COLORS').toEqual([...new Set(Object.values(OG_COLORS).map(squash))].sort());
+    const source = readFileSync(file('src/lib/og.ts'), 'utf8');
+    const literals = [...new Set((source.match(/#[0-9A-Fa-f]{3,8}\b(?!\))|rgba?\([^)]*\)/g) ?? []).map(squash))].sort();
+    expect(literals).toEqual([...new Set(Object.values(OG_COLORS).map(squash))].sort());
   });
-});
 
-describe('ogWords (final fix 2 item 22)', () => {
-  it('splits at spaces only, so closing punctuation and Korean particles stay on their word', () => {
-    expect(ogWords('…to find those earning less than their conditions suggest.').at(-1)).toBe('suggest.');
-    expect(ogWords('사진 업로드·점수 랭킹 Django 웹 서비스 구현을 맡았습니다.').at(-1)).toBe('맡았습니다.');
-    expect(ogWords('  two   spaces\n and a line break ')).toEqual(['two', 'spaces', 'and', 'a', 'line', 'break']);
-  });
-});
-
-describe('light OG templates (P2-12, spec §8)', () => {
-  const heatmap: OgArtifact = { kind: 'figure', path: file('src/assets/projects/school-zone-blindspots/risk-heatmap.webp'), label: 'RISK HEATMAP' };
-  const mean = (b: Buffer): number => b.reduce((s, v) => s + v, 0) / b.length;
-
-  it('editorial: a white card with the serif title, 1200×630 under 300 KB, not the HUD card', async () => {
-    const base = { eyebrow: '포트폴리오', title: '백성은 · 데이터 분석가', subtitle: '데이터 분석가 백성은의 포트폴리오.', artifact: heatmap };
-    const editorial = await renderOgPng({ template: 'editorial', ...base });
-    const hud = await renderOgPng({ template: 'hud', ...base });
-    expect(editorial.readUInt32BE(16)).toBe(1200);
-    expect(editorial.readUInt32BE(20)).toBe(630);
-    expect(editorial.length).toBeLessThan(300 * 1024);
-    expect(mean(await sharp(editorial).extract({ left: 10, top: 10, width: 20, height: 20 }).removeAlpha().raw().toBuffer())).toBeGreaterThan(245);
-    expect(Buffer.compare(editorial, hud)).not.toBe(0);
-  }, 60_000);
-
-  it('neutral chooser card: the game half dark, the general half white', async () => {
-    const png = await renderOgPng({
-      template: 'neutral', eyebrow: '백성은', title: '백성은', subtitle: '보고 싶은 포트폴리오를 고르세요.',
-      artifact: { kind: 'versions', game: { mode: '[ MODE 01 ]', title: '게임 데이터 분석가' }, data: { kicker: '일반 버전', title: '데이터 분석가' } },
-    });
-    const patch = async (left: number): Promise<number> => mean(await sharp(png).extract({ left, top: 440, width: 20, height: 20 }).removeAlpha().raw().toBuffer());
-    expect(await patch(650)).toBeLessThan(60);
-    expect(await patch(1080)).toBeGreaterThan(200);
-    expect(png.length).toBeLessThan(300 * 1024);
-  }, 60_000);
-
-  it('ogSerifFont: a static SFNT instance with exactly the text\'s characters', async () => {
-    const font = await ogSerifFont('데이터 분석가 Data');
+  it("ogSerifFont: a static TrueType file of the museum's face with the text's characters", async () => {
+    const font = await ogSerifFont('데이터 분석가 & Data');
     expect(font!.readUInt32BE(0)).toBe(0x00010000);
     const tables = sfntTables(font!);
     expect(tables.has('fvar')).toBe(false);
     const cps = cmapCodePoints(tables.get('cmap')!);
-    for (const ch of '데이터분석가Data') expect(cps.has(ch.codePointAt(0)!), ch).toBe(true);
+    for (const ch of '데이터분석가&Data') expect(cps.has(ch.codePointAt(0)!), ch).toBe(true);
   }, 60_000);
 });

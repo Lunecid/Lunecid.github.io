@@ -120,7 +120,7 @@ describe('BaseLayout.astro', () => {
       ['en', 'https://lunecid.github.io/en/game/projects/'],
       ['x-default', 'https://lunecid.github.io/game/projects/'],
     ]);
-    expect(html).toContain('<meta property="og:image" content="https://lunecid.github.io/og/en/game/projects.png"');
+    expect(html).toContain('<meta property="og:image" content="https://lunecid.github.io/og/en/game/projects.jpg"');
     expect(html).toContain('<meta property="og:image:width" content="1200"');
     expect(html).toContain('<meta property="og:image:height" content="630"');
     expect(html).toContain('<meta property="og:locale" content="en_US"');
@@ -128,7 +128,7 @@ describe('BaseLayout.astro', () => {
     expect(html).toMatch(/<title>Projects · Seongeun Baek<\/title>/);
 
     const custom = await render({ ogSlug: 'home' }, '/game/projects/');
-    expect(custom).toContain('<meta property="og:image" content="https://lunecid.github.io/og/home.png"');
+    expect(custom).toContain('<meta property="og:image" content="https://lunecid.github.io/og/home.jpg"');
   });
 
   it('noindex meta only when requested', async () => {

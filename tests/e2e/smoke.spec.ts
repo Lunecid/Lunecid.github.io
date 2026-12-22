@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import sharp from 'sharp';
 import { test, expect, builtRoutes, collectProblems } from './helpers';
 import { GOATCOUNTER } from '../../src/config';
 import { allRoutes } from '../../src/lib/routes';
@@ -49,14 +50,13 @@ for (const route of builtRoutes()) {
   });
 }
 
-test('OG endpoints return 1200×630 PNGs', async ({ request }) => {
-  for (const path of ['/og/home.png', '/og/en/home.png', '/og/game/projects/kickick-park.png', '/og/en/game/research/cog-2026-engagement.png']) {
+test('the share cards are 1200×630 JPEGs', async ({ request }) => {
+  for (const path of ['/og/home.jpg', '/og/en/home.jpg', '/og/game/projects/kickick-park.jpg', '/og/en/game/research/cog-2026-engagement.jpg']) {
     const res = await request.get(path);
     expect(res.status(), path).toBe(200);
-    expect(res.headers()['content-type'], path).toContain('image/png');
-    const png = await res.body();
-    expect(png.readUInt32BE(16), `${path} width`).toBe(1200);
-    expect(png.readUInt32BE(20), `${path} height`).toBe(630);
+    expect(res.headers()['content-type'], path).toContain('image/jpeg');
+    const { format, width, height } = await sharp(await res.body()).metadata();
+    expect([format, width, height], path).toEqual(['jpeg', 1200, 630]);
   }
 });
 

@@ -7,7 +7,7 @@ import { STUB_MARKER, stubCsp, stubHtml, writeStubs } from '../../scripts/redire
 
 const input = {
   from: '/records/', to: '/game/records/', lang: 'ko' as const, title: '기록·이력서 · 백성은', description: '학력 & "수상"',
-  ogImage: 'https://lunecid.github.io/og/game/records.png', siteUrl: 'https://lunecid.github.io',
+  ogImage: 'https://lunecid.github.io/og/game/records.jpg', siteUrl: 'https://lunecid.github.io',
 };
 
 describe('stubHtml (R-6, contract §2.4)', () => {
@@ -30,7 +30,7 @@ describe('stubHtml (R-6, contract §2.4)', () => {
     expect(html).toContain('<title>기록·이력서 · 백성은</title>');
     expect(html).toContain('<meta name="description" content="학력 &amp; &quot;수상&quot;">');
     expect(html).toContain('<meta property="og:url" content="https://lunecid.github.io/game/records/">');
-    expect(html).toContain('<meta property="og:image" content="https://lunecid.github.io/og/game/records.png">');
+    expect(html).toContain('<meta property="og:image" content="https://lunecid.github.io/og/game/records.jpg">');
     for (const icon of ['<link rel="icon" href="/favicon.ico" sizes="32x32"', '<link rel="icon" type="image/svg+xml" href="/favicon.svg"', '<link rel="apple-touch-icon" href="/apple-touch-icon.png"']) expect(html).toContain(icon);
     expect(html).toContain('<p>이 페이지는 새 주소로 옮겼습니다. <a href="/game/records/">새 주소로 가기</a></p>');
     for (const absent of ['goatcounter', '@font-face', '<style', 'stylesheet']) expect(html).not.toContain(absent);
@@ -44,7 +44,7 @@ describe('writeStubs', () => {
     mkdirSync(join(dir, 'game', 'records'), { recursive: true });
     writeFileSync(
       join(dir, 'game', 'records', 'index.html'),
-      '<html><head><title>기록 &amp; 이력서</title><meta name="description" content="학력"><meta property="og:image" content="https://lunecid.github.io/og/game/records.png"></head></html>',
+      '<html><head><title>기록 &amp; 이력서</title><meta name="description" content="학력"><meta property="og:image" content="https://lunecid.github.io/og/game/records.jpg"></head></html>',
     );
     return dir;
   }
@@ -56,7 +56,7 @@ describe('writeStubs', () => {
     expect(written).toEqual(one);
     const html = readFileSync(join(dir, 'records', 'index.html'), 'utf8');
     expect(html).toContain('<title>기록 &amp; 이력서</title>');
-    expect(html).toContain('<meta property="og:image" content="https://lunecid.github.io/og/game/records.png">');
+    expect(html).toContain('<meta property="og:image" content="https://lunecid.github.io/og/game/records.jpg">');
   });
 
   it('throws on a missing target and never overwrites an existing page', async () => {
