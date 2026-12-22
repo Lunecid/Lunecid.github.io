@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { test, expect, dataPath } from './helpers';
+import { test, expect, dataPath, settle } from './helpers';
 import { dataVariant } from '../../src/variants/data';
 
 const ITEMS = dataVariant.orders.projectsOrder.length;
@@ -58,6 +58,59 @@ test.describe('general projects page (P2-6)', () => {
     await expect(page.locator('[data-tag-filter-status]')).toContainText(String(count));
     await expect(page.locator('[data-tag="ml"]')).toHaveText(/머신러닝/);
     expect(await page.locator('[data-tag="ml"]').evaluate((el) => getComputedStyle(el, '::before').content)).toContain('[x]');
+  });
+
+  // owner 2026-12-22 (named change): no frame round a card. The hairline is the picture's own (a card without a picture has
+  // it on top), the words start at the picture's left edge, and the hover wash and the focus ring stand 8 px outside the
+  // card: clear of the next card and of the page's edge, on phones and between the two narrow columns at 620 px too.
+  test('cards: no frame, picture and words on one left edge; the wash and the ring stand clear of the next card and the page edge', async ({ page }) => {
+    for (const [route, width] of [[dataPath('/projects/'), 1280], [dataPath('/projects/'), 768], [dataPath('/projects/'), 390], [dataPath('/projects/'), 320], [dataPath('/'), 620]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await settle(page);
+      const at = `${route} @${width}`;
+      const cards = page.locator('main .ed-cards > .ed-card');
+      const looks = await cards.evaluateAll((els) => els.map((el) => {
+        const s = getComputedStyle(el);
+        const left = (sel: string) => { const part = el.querySelector(sel); return part ? Math.round(part.getBoundingClientRect().left - el.getBoundingClientRect().left) : null; };
+        const img = el.querySelector('.ed-card__img');
+        return {
+          kind: el.classList.contains('ed-card--lead') ? 'lead' : el.classList.contains('ed-card--plain') ? 'plain' : 'picture',
+          card: `${s.borderTopWidth} ${s.borderRightWidth} ${s.borderBottomWidth} ${s.borderLeftWidth} ${s.backgroundColor}`,
+          picture: img && getComputedStyle(img).borderWidth,
+          rule: getComputedStyle(el.querySelector('.ed-card__body')!).borderTopWidth,
+          lefts: [left('.ed-card__img'), left('.ed-card__title')],
+          wash: getComputedStyle(el, '::before').inset,
+        };
+      }));
+      expect(looks.length, at).toBeGreaterThan(2);
+      for (const [i, look] of looks.entries()) {
+        const card = `${at}: card ${i + 1} (${look.kind})`;
+        expect(look.card, card).toBe('0px 0px 0px 0px rgba(0, 0, 0, 0)');
+        expect(look.rule, card).toBe(look.kind === 'plain' ? '1px' : '0px');
+        expect(look.wash, card).toBe('-8px');
+        if (look.kind === 'picture') expect(look, card).toMatchObject({ picture: '1px', lefts: [0, 0] });
+        if (look.kind === 'plain') expect(look.lefts, card).toEqual([null, 0]);
+      }
+      await page.keyboard.press('Tab'); // the keyboard is in use, so a focus shows its ring
+      for (const link of await cards.locator('.hit').all()) {
+        await link.focus();
+        const ring = await link.evaluate((a) => {
+          const card = a.closest('.ed-card')!;
+          const s = getComputedStyle(card);
+          const reach = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+          const b = card.getBoundingClientRect();
+          const gaps = [...document.querySelectorAll('main .ed-cards > .ed-card')].filter((other) => other !== card).map((other) => {
+            const o = other.getBoundingClientRect();
+            return Math.max(o.left - b.right, b.left - o.right, o.top - b.bottom, b.top - o.bottom);
+          });
+          return { outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineOffset}`, clear: Math.min(...gaps, b.left, document.documentElement.clientWidth - b.right) - reach };
+        });
+        const name = `${at}: ${await link.textContent()}`;
+        expect(ring.outline, name).toBe('solid 2px 8px');
+        expect(ring.clear, name).toBeGreaterThanOrEqual(4);
+      }
+    }
   });
 
   test('without JavaScript every item is listed and the filter is hidden', async ({ browser }) => {

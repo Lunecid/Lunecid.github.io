@@ -419,24 +419,27 @@
 :root[data-variant="data"] .ed-map__dot { position: relative; padding-left: 12px; }
 :root[data-variant="data"] .ed-map__dot::before { content: ""; position: absolute; left: 0; top: calc(.75em - 3px); border: 3px solid var(--ed-ink); border-radius: 50%; }
 
-/* ── image cards (ProjectListItem card / lead): the whole card is the link (.hit stretched), the ring round the card ── */
-:root[data-variant="data"] .ed-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 28px; }
-:root[data-variant="data"] .ed-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; background: var(--ed-bg); border: 1px solid var(--ed-line); }
+/* ── cards (ProjectListItem card / lead, the GitHub repositories): no frame. The picture has a hairline of its own and the
+      words start at its left edge; a card without a picture has the hairline over its words (on the body, because the wash
+      is painted over the card's own border). The whole card is the link (.hit stretched): its wash and its focus ring stand
+      8 px outside it, clear of the next card and of the page's edge ── */
+:root[data-variant="data"] .ed-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px 16px; margin-top: 28px; padding-bottom: 20px; }
+:root[data-variant="data"] .ed-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; }
 :root[data-variant="data"] .ed-card[hidden] { display: none; }
-:root[data-variant="data"] .ed-card::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ed-wash); opacity: 0; transition: opacity var(--dur-hover) linear; pointer-events: none; }
+:root[data-variant="data"] .ed-card::before { content: ""; position: absolute; inset: -8px; z-index: -1; background: var(--ed-wash); opacity: 0; transition: opacity var(--dur-hover) linear; pointer-events: none; }
 :root[data-variant="data"] .ed-card .hit { position: static; }
 :root[data-variant="data"] .ed-card .hit::after { z-index: 2; }
 :root[data-variant="data"] .ed-card .hit:focus-visible { outline: none; }
-:root[data-variant="data"] .ed-card:has(.hit:focus-visible) { outline: 2px solid var(--ed-focus); outline-offset: 3px; }
+:root[data-variant="data"] .ed-card:has(.hit:focus-visible) { outline: 2px solid var(--ed-focus); outline-offset: 8px; }
 @media (hover: hover) {
   :root[data-variant="data"] .ed-card:has(.hit):hover::before { opacity: .7; }
 }
 :root[data-variant="data"] .ed-card:has(.hit:active)::before { opacity: .7; }
-:root[data-variant="data"] .ed-card__img { aspect-ratio: 4 / 3; overflow: hidden; background: var(--ed-n-50); border-bottom: 1px solid var(--ed-line); }
+:root[data-variant="data"] .ed-card__img { aspect-ratio: 4 / 3; overflow: hidden; background: var(--ed-n-50); border: 1px solid var(--ed-line); }
 :root[data-variant="data"] .ed-card__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
 :root[data-variant="data"] .ed-card__img--contain img { object-fit: contain; background: var(--ed-bg); }
 :root[data-variant="data"] .ed-card__img--chart { aspect-ratio: auto; padding: 12px; background: var(--ed-bg); }
-:root[data-variant="data"] .ed-card__body { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 20px; }
+:root[data-variant="data"] .ed-card__body { display: flex; flex-direction: column; gap: 8px; padding: 16px 0 0; }
 :root[data-variant="data"] .ed-card__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--fs-label); font-weight: 600; line-height: 1.5; color: var(--ed-ink-2); }
 :root[data-variant="data"] .ed-card__n { font-family: var(--font-ed-display); font-stretch: 112%; font-size: 1.5rem; font-weight: 900; line-height: 1; color: var(--ed-ink); font-variant-numeric: tabular-nums; }
 :root[data-variant="data"] .ed-card__title { font-size: var(--fs-sub); font-weight: 800; line-height: 1.4; color: var(--ed-ink); }
@@ -447,7 +450,7 @@
 :root[data-variant="data"] .ed-card__tags { display: flex; flex-wrap: wrap; gap: 0 4px; }
 :root[data-variant="data"] .ed-card__tags .ed-tag { font-size: var(--fs-label); font-weight: 600; color: var(--ed-ink-2); }
 :root[data-variant="data"] .ed-card__tags li + li::before { content: "/ " / ""; }
-:root[data-variant="data"] .ed-card--plain { background: var(--ed-n-50); }
+:root[data-variant="data"] .ed-card--plain > .ed-card__body { border-top: 1px solid var(--ed-line); }
 
 /* ── research: the figure tiles, the paper with the oral badge beside the chart, the 진행 중 band ── */
 :root[data-variant="data"] .ed-rh__figures { margin-top: 28px; }
@@ -539,7 +542,7 @@
   :root[data-variant="data"] .ed-cards--tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 734px) {
-  :root[data-variant="data"] .ed-cards { gap: 24px; }
+  :root[data-variant="data"] .ed-cards { gap: 44px 24px; }
   :root[data-variant="data"] .ed-hero__grid > .ed-tblock { grid-column: 1 / 4; grid-row: 1; }
   :root[data-variant="data"] .ed-hero__grid > .ed-hero__panel { grid-column: 4 / -1; grid-row: 1; }
   :root[data-variant="data"] .ed-spread { padding-top: 40px; }
@@ -551,7 +554,7 @@
   :root[data-variant="data"] .ed-hello > .hello-ed__facts { grid-column: 2; }
 }
 @media (min-width: 1068px) {
-  :root[data-variant="data"] .ed-cards { gap: 32px; }
+  :root[data-variant="data"] .ed-cards { gap: 52px 32px; }
   :root[data-variant="data"] .ed-cards--tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   :root[data-variant="data"] .ed-hero__grid > .ed-hero__panel { grid-column: 4 / 11; }
   /* the spread rises under the stat tiles; its image is narrower than on tablets so the first project card stays within
@@ -593,8 +596,6 @@
 }
 :root[data-variant="data"] .tag-filter__btn[aria-pressed="false"]:active { box-shadow: inset 0 0 0 2px var(--ed-ink); }
 /* the lead card: the page's big image over a blue painted field with a white notch and a red cell, the text beside it */
-:root[data-variant="data"] .ed-card--lead { border: 0; background: transparent; }
-:root[data-variant="data"] .ed-card--lead::before { inset: -8px; }
 :root[data-variant="data"] .ed-card--lead .ed-card__img { position: relative; isolation: isolate; aspect-ratio: auto; overflow: visible; padding: 0 0 26px 26px; border: 0; background: transparent; }
 :root[data-variant="data"] .ed-card--lead .ed-card__img::before { content: ""; position: absolute; z-index: -1; left: 0; bottom: 0; width: 70%; top: 30%;
   background: linear-gradient(var(--ed-bg), var(--ed-bg)) 0 100% / calc(18% + var(--ed-rw)) calc(34% + var(--ed-rw)) no-repeat, var(--ed-paint-bh);

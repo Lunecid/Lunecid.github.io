@@ -108,7 +108,7 @@ const repoMeta = (language: string | null, stars: number): string =>
             <h3 class="gh__h">{t(lang, 'github.repos')}</h3>
             <ol class="ed-cards ed-cards--repos" role="list">
               {repos.map((r, i) => (
-                <li class="ed-card gh-ed__repo">
+                <li class="ed-card ed-card--plain gh-ed__repo">
                   <div class="ed-card__body">
                     <p class="ed-card__top"><span class="ed-card__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{repoMeta(r.language, r.stars) && <span>{repoMeta(r.language, r.stars)}</span>}</p>
                     <p class="ed-card__title"><a class="gh-ed__name hit" href={r.url} lang="en">{r.name}</a></p>

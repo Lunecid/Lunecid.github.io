@@ -87,6 +87,19 @@ describe('src/styles/editorial.css (P2-1, spec §8)', () => {
     expect(decl(`${SCOPE} .ed-case p.ed-display`, 'text-wrap')).toBe('balance'); // no lone last word where it wraps
   });
 
+  // owner 2026-12-22: no frame round a card; the hairline is the picture's own, the words start at its left edge
+  it('cards: no frame and no ground; a hairline round the picture or, without one, a rule on top; the hover wash and the focus ring stand 8 px outside', () => {
+    const card = rules.filter((r) => splitSelectors(r.selector).some((s) => s === `${SCOPE} .ed-card` || s === `${SCOPE} .ed-card--lead`));
+    expect(card.flatMap((r) => [...r.decls.keys()]).filter((k) => /^(background|border)/.test(k))).toEqual([]);
+    expect(decl(`${SCOPE} .ed-card__img`, 'border')).toBe('1px solid var(--ed-line)');
+    expect(decl(`${SCOPE} .ed-card__body`, 'padding')).toBe('16px 0 0');
+    // on the body, not on the card: the hover wash (::before, z-index -1) is painted over the card's own border
+    expect(decl(`${SCOPE} .ed-card--plain > .ed-card__body`, 'border-top')).toBe('1px solid var(--ed-line)');
+    expect(decl(`${SCOPE} .ed-card--plain`, 'background')).toBeUndefined();
+    expect(decl(`${SCOPE} .ed-card::before`, 'inset')).toBe('-8px');
+    expect(decl(`${SCOPE} .ed-card:has(.hit:focus-visible)`, 'outline-offset')).toBe('8px');
+  });
+
   it('gives the case-study body (article.ed-prose) a complete Markdown typography of its own; wide tables and code scroll in their own box (no read.css on general pages from Task 9)', () => {
     const selectors = rules.flatMap((r) => splitSelectors(r.selector));
     const BODY = `${SCOPE} article.ed-prose`;
