@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 
 const MEDIA = '.cart:not(.cart--static) .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll';
 const CYAN = 'rgb(0, 229, 255)';
+const FRAME = 'rgb(44, 44, 49)';
 const DEEP_CYAN = 'rgb(0, 111, 128)';
 
 const angleOf = (t: string): number => {
@@ -64,7 +65,9 @@ test.describe('GP-7: media tilt', () => {
     await page.keyboard.press('Tab');
     const cart = page.locator('.cart:not(.cart--static)').filter({ has: page.locator('.cart__img') }).first();
     const img = cart.locator('.cart__img');
-    expect(await img.evaluate((el) => getComputedStyle(el).outlineColor), 'no line around a project picture at rest').toBe('rgba(0, 0, 0, 0)');
+    // at rest a picture that fills its box has no line; a chart shown whole keeps the line of its box
+    const rest = await page.locator('.cart:not(.cart--static) .cart__img').evaluateAll((els) => els.map((el) => `${el.classList.contains('cart__img--contain') ? 'whole' : 'fills'} ${getComputedStyle(el).outlineColor}`));
+    expect([...new Set(rest)].sort()).toEqual(['fills rgba(0, 0, 0, 0)', `whole ${FRAME}`]);
     await cart.locator('.cart__link').evaluate((el) => (el as HTMLElement).focus());
     const t = await settled(img);
     expect(Math.abs(angleOf(t) - (await expectedAngle(img)))).toBeLessThanOrEqual(0.05);

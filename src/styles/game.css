@@ -189,13 +189,15 @@
    chart and the research-interest figures. Hover only for a fine pointer; keyboard focus gets the same lean; reduced
    motion (either path) keeps only the static frame highlight; touch never tilts. In-article figures, evidence
    thumbnails, the ID photo and character art never move. Each frame has room around it, so nothing shifts. A project
-   picture has no line around it at rest: the keyline comes with the lean. */
+   picture that fills its box has no line around it at rest: the keyline comes with the lean. */
 :root[data-variant="game"] :is(.cart__label .cart__img, .rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
   --tilt-lift: -3px; --tilt-scale: 1.02; --tilt-dir: 1;
   outline: 1px solid transparent; outline-offset: 0;
   transform-origin: 50% 50%;
   transition: transform var(--dur-panel-out) var(--ease-out);
 }
+/* a chart shown whole leaves part of its box empty: the box keeps its line, so the pictures of a row share their edges */
+:root[data-variant="game"] .cart .cart__label .cart__img--contain { outline-color: var(--gp-frame); }
 /* a chart or figure leans rather than tips (it has axis text): a smaller angle, lift and scale */
 :root[data-variant="game"] :is(.rh .paper__fig .chart__scroll, .interests__fig .interests__img, .interests__fig--chart .chart__scroll) {
   outline-color: var(--read-line-strong); --tilt-deg: var(--tilt-deg-fig); --tilt-scale: 1.01; --tilt-lift: -2px; --tilt-dir: -1;

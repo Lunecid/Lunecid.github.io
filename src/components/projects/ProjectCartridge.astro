@@ -195,8 +195,11 @@ const widths = cover ? fitWidths(CARD_WIDTHS, sourceSize(cover).width) : [];
   @media (min-width: 1068px) {
     .cart__chart { min-height: 92px; }
     .cart--wide .cart__chart { min-height: 160px; }
-    .cart__plate { min-height: 92px; padding: 12px 12px 10px 14px; }
+    /* four short lines at most, lower than a 16:9 picture in the narrowest card (97px): a taller plate stretched the row
+       and cropped the pictures beside it */
+    .cart__plate { min-height: 92px; gap: 4px; padding: 8px 12px 6px 14px; }
     .cart__plate-id { font-size: 13px; }
+    .cart__plate-period { font-size: var(--fs-min); }
   }
   @media (hover: hover) {
     .cart:not(.cart--static):hover .cart__body,
