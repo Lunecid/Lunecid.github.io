@@ -22,6 +22,8 @@ const { model } = Astro.props;
 const { copy, steps, future, stages, scaleTicks, scaleDomain } = model;
 const n = steps.length;
 const r1 = (v: number) => Math.round(v * 10) / 10;
+/** A lane head is narrower than 데이터사이언스전문대학원, so the long Korean names may break before their second word. */
+const orgParts = (org: string): string[] => org.split(/(?<=데이터사이언스)(?=전문대학원|연구실)/);
 const PAINT = { award: 'r', talk: 'b', rank: 'y' } as const;
 
 // role lane: y in px of a 204 px lane, x = column centre in % of the project columns
@@ -84,7 +86,7 @@ const blankNote = steps.some((s) => s.team === null) ? ` ${copy.foot.blank}` : '
           <p class="gd-hd__p">{s.period}</p>
           <h3 class="gd-hd__t">{s.title}</h3>
           {s.sub && <p class="gd-hd__sub">{s.sub}</p>}
-          <p class="gd-hd__o">{s.org}</p>
+          <p class="gd-hd__o">{orgParts(s.org).map((part, k) => <Fragment>{k > 0 && <wbr />}{part}</Fragment>)}</p>
         </div>
       ))}
 

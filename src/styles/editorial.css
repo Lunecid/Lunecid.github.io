@@ -667,6 +667,11 @@
 :root[data-variant="data"] .pd-ed__award { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 :root[data-variant="data"] .pd-ed__award .ed-stamp__ink { font-size: var(--fs-sub); }
 :root[data-variant="data"] .ed-stamp__small { display: block; font-size: var(--fs-small); font-weight: 700; }
+/* tablets: the rail holds "Excellence" and "(부산광역시장상)" on one line at these sizes only */
+@media (min-width: 734px) and (max-width: 1067.98px) {
+  :root[data-variant="data"] .pd-ed__award .ed-stamp__ink { font-size: var(--fs-body); }
+  :root[data-variant="data"] .pd-ed__award .ed-stamp__small { font-size: var(--fs-label); }
+}
 :root[data-variant="data"] .pd-ed__table { border-top: 2px solid var(--ed-ink); }
 :root[data-variant="data"] .pd-ed__table th,
 :root[data-variant="data"] .pd-ed__table td { padding: 10px 12px; }
@@ -818,12 +823,17 @@
 @media (min-width: 734px) and (max-width: 1067.98px) {
   :root[data-variant="data"] .ed-side { padding-inline: 10px; }
   :root[data-variant="data"] .ed-side__links .ed-link { font-size: var(--fs-label); }
+  :root[data-variant="data"] .ed-side .ed-stat__v--words:lang(en) { font-size: var(--fs-small); }
 }
 @media (max-width: 733.98px) {
   :root[data-variant="data"] .rhead-ed__grid > .rhead-ed__text { order: -1; }
 }
 @media (min-width: 1068px) {
   :root[data-variant="data"] .ed-certs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* three narrow cards: "(Encouragement" fits at 21px */
+@media (min-width: 1068px) and (max-width: 1199.98px) {
+  :root[data-variant="data"] .ed-cert__name { font-size: 1.3125rem; }
 }
 @media print {
   :root[data-variant="data"] .ed-cv > .ed-side { position: static; }
