@@ -28,7 +28,7 @@ export function initHungWorks(root: ParentNode = document): void {
   const inView = seen(set);
   const turning = stopSwitch(stop);
 
-  async function show(next: number): Promise<void> {
+  async function show(next: number, byItself = false): Promise<void> {
     const mine = ++turn;
     set!.dataset.hung = ''; // a change under way is called off: the work that hangs comes back until the next one is there
     if (next === current) return;
@@ -37,7 +37,7 @@ export function initHungWorks(root: ParentNode = document): void {
     } catch {
       return; // the picture did not arrive: the work that hangs stays
     }
-    if (mine !== turn) return;
+    if (mine !== turn || (byItself && held())) return;
     set!.dataset.hung = 'away';
     if (!still()) await wait(AWAY_MS);
     if (mine !== turn) return;
@@ -64,7 +64,7 @@ export function initHungWorks(root: ParentNode = document): void {
     hung += 500;
     if (hung < HANG_MS) return;
     hung = 0;
-    void show((current + 1) % pictures.length);
+    void show((current + 1) % pictures.length, true);
   }, 500);
 
   marks.forEach((mark, i) => mark.addEventListener('click', () => { turning.set(true); void show(i); }));

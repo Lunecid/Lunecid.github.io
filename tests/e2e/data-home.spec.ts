@@ -122,6 +122,23 @@ test.describe('the works take turns in the frame', () => {
     await turnOf(4);
   });
 
+  test('a work whose picture is still on its way does not come any more after a press on stop', async ({ page }) => {
+    await page.clock.install();
+    let arrive = (): void => undefined;
+    const late = new Promise<void>((done) => { arrive = done; });
+    const asked: string[] = [];
+    await openAt(page, dataPath('/'), 1280);
+    // the first change has fetched nothing ahead: the work after it is held back
+    await page.route((url) => /\.(webp|avif)$/.test(url.pathname), async (route) => { asked.push(route.request().url()); await late; await route.continue(); });
+    await expect.poll(async () => { await page.clock.runFor(1000); return asked.length; }, { intervals: [50] }).toBeGreaterThan(0);
+    await page.getByRole('button', { name: stop }).click();
+    const arrived = page.waitForResponse(asked[0]!);
+    arrive();
+    await arrived;
+    await page.clock.runFor(10_000);
+    expect(await hanging(page)).toEqual(await workAt(page, 0));
+  });
+
   for (const by of ['the system', 'the switch in the footer']) {
     test(`motion reduced by ${by}: the first work stays and there is nothing to stop; a mark still changes the work`, async ({ page }) => {
       if (by === 'the system') await page.emulateMedia({ reducedMotion: 'reduce' });
