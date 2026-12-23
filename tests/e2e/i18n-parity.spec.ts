@@ -1,4 +1,4 @@
-import { test, expect, builtRoutes, sectionIds, internalLinks, koPathOf } from './helpers';
+import { test, expect, builtRoutes, sectionIds, internalLinks, koPathOf, settle } from './helpers';
 import { routesFor } from '../../src/lib/routes';
 import { otherLang, switchLocalePath } from '../../src/i18n/utils';
 import type { Lang } from '../../src/i18n/ui';
@@ -78,8 +78,10 @@ test.describe('the same composition in ko and en; no stray Hangul on an English 
     test(koRoute, async ({ page }) => {
       const enRoute = `/en${koRoute}`;
       expect((await page.goto(koRoute, { waitUntil: 'networkidle' }))?.status(), koRoute).toBe(200);
+      await settle(page);
       const ko = await shape(page);
       expect((await page.goto(enRoute, { waitUntil: 'networkidle' }))?.status(), enRoute).toBe(200);
+      await settle(page);
       if (!PAPER.test(koRoute)) expect(await shape(page), `${enRoute} vs ${koRoute}`).toEqual(ko);
       // Named exception: the kickick-park figure caption quotes the Korean axis label of its Tableau chart, "(합계)"
       // (copy verbatim; the shared Figure component has no lang mark for it — reported, not changed here).

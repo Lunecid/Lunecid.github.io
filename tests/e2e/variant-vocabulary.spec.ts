@@ -1,4 +1,4 @@
-import { test, expect, builtRoutes } from './helpers';
+import { test, expect, builtRoutes, settle } from './helpers';
 
 // Spec §4.3 / §12: no game vocabulary on general pages, in any channel a person or a machine reads (Review Focus 3).
 const GAME_VOCAB: readonly (readonly [string, RegExp])[] = [
@@ -53,6 +53,7 @@ test.describe('no GhostArt at 1920 px', () => {
 
 test('the open image viewer on a general page stands on the wall\'s colour, in ink, without a frame of the game\'s', async ({ page }) => {
   await page.goto('/data/projects/school-zone-blindspots/', { waitUntil: 'networkidle' });
+  await settle(page);
   await page.locator('main [data-viewer="certificates"]').first().click();
   const close = page.locator('dialog.image-viewer[open] .image-viewer__close');
   await expect(close).toBeVisible();

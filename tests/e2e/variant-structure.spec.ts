@@ -4,7 +4,7 @@
 // module-owned ids aside; the route table and dist agree.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { test, expect, builtRoutes, sectionIds, legacyPaths, routeOf, collectProblems } from './helpers';
+import { test, expect, builtRoutes, sectionIds, legacyPaths, routeOf, collectProblems, settle } from './helpers';
 import { DOCUMENTS } from '../../src/config';
 import { ANCHOR_MODULES, allRoutes, parseRoute, variantBasePaths } from '../../src/lib/routes';
 import { SHARED_PATHS } from '../../src/variants/ids';
@@ -65,6 +65,7 @@ test.describe('§4.3: no game-module trace on data pages', () => {
     await page.goto('/data/research/');
     await page.evaluate(() => localStorage.setItem('sb:sound', 'on'));
     await page.reload({ waitUntil: 'networkidle' });
+    await settle(page);
     await page.locator('a[data-viewer="figures"]').first().click();
     await expect(page.locator('dialog[open]')).toHaveCount(1);
     await page.keyboard.press('Escape');

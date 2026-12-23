@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect } from './helpers';
+import { test, expect, settle } from './helpers';
 import { ACCOUNTS_ORIGIN } from './ports';
 import { SITE } from '../../src/config';
 
@@ -222,6 +222,7 @@ test.describe('print', () => {
     ] as const) {
       await page.emulateMedia({ media: 'screen' });
       await page.goto(route, { waitUntil: 'load' });
+      await settle(page);
       await page.locator(opener).first().click();
       await expect(page.locator(dialog)).toBeVisible();
       await page.emulateMedia({ media: 'print' });

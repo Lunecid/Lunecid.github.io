@@ -2,7 +2,7 @@
 // and the play log in ?manage mode load without a single `securitypolicyviolation`. No other spec bypasses the policy.
 import { PRINT_ROUTES } from '../../src/config';
 import { adminCopy } from '../../src/i18n/accounts-admin';
-import { FAKE_TICKET, builtRoutes, collectViolations, expect, legacyPaths, mockRelay, test, watchViolations } from './helpers';
+import { FAKE_TICKET, builtRoutes, collectViolations, expect, legacyPaths, mockRelay, settle, test, watchViolations } from './helpers';
 import { ACCOUNTS_ORIGIN, ORIGIN } from './ports';
 
 test.beforeEach(async ({ page }) => {
@@ -54,6 +54,7 @@ for (const stub of legacyPaths()) {
 
 test('no CSP violation with the evidence viewer open on the play log', async ({ page }) => {
   await page.goto('/game/player-log/', { waitUntil: 'load' });
+  await settle(page);
   const trigger = page.locator('#game-achievements [data-viewer="game-records"]').first();
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();

@@ -92,6 +92,8 @@ export const test = base.extend<{ thirdPartyStubs: void }>({
       );
       await context.route('https://gc.zgo.at/**', (route) => route.abort());
       await use();
+      // a request still being answered when the test ends is no longer part of it
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
     },
     { auto: true },
   ],
@@ -177,9 +179,14 @@ export async function baseLinks(page: Page): Promise<string[]> {
 /** Origin of the no-art build: playwright.config.ts's second web server (dist-no-art/, built with SB_NO_ART=1). */
 export { NO_ART_ORIGIN } from './ports';
 
-/** Waits for the web fonts, so the layout is final. */
+/**
+ * Waits for the web fonts, so the layout is final, and for the islands that start once the browser is idle. Until then an
+ * account's card is a plain <details>, and a press on a picture's link waits for the viewer (src/lib/viewer-queue.ts): what
+ * a check sees that looks or clicks earlier depends on the speed of the machine.
+ */
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready.then(() => true));
+  await expect(page.locator('astro-island[ssr][client="idle"]')).toHaveCount(0);
 }
 
 /**
