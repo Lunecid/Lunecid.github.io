@@ -3,24 +3,12 @@
 // fetched during the turn before it. The turns wait while the label is under the pointer or holds the focus and while the
 // frame is out of view, stop once a visitor picks a work or presses stop, and never start with reduced motion, where the
 // marks still change the work at once. Without this script the first work simply hangs there.
+import { ready, seen, still, stopSwitch, wait } from './moving-pictures';
 
 /** How long a work hangs before the next one (ms). */
 export const HANG_MS = 7000;
 /** How long a picture takes to sink into the canvas (ms): --dur-hang-out in tokens.css. */
 export const AWAY_MS = 900;
-
-const still = (): boolean =>
-  document.documentElement.dataset.motion === 'reduce' ||
-  (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-const wait = (ms: number): Promise<void> => new Promise((done) => { window.setTimeout(done, ms); });
-
-/** Fetches a picture that waits (`loading="lazy"` in a hidden element) and resolves when it can be painted. */
-async function ready(holder: Element | null | undefined): Promise<void> {
-  const img = holder instanceof HTMLImageElement ? holder : holder?.querySelector('img');
-  if (!img) return;
-  img.loading = 'eager';
-  await img.decode();
-}
 
 export function initHungWorks(root: ParentNode = document): void {
   const set = root.querySelector<HTMLElement>('[data-hung]');
@@ -37,8 +25,8 @@ export function initHungWorks(root: ParentNode = document): void {
 
   let current = 0;
   let turn = 0; // counts the changes asked for, so an older one that is still loading gives way
-  let stopped = false;
-  let inView = false;
+  const inView = seen(set);
+  const turning = stopSwitch(stop);
 
   async function show(next: number): Promise<void> {
     const mine = ++turn;
@@ -63,18 +51,12 @@ export function initHungWorks(root: ParentNode = document): void {
     void ready(pictures[(next + 1) % pictures.length]).catch(() => undefined);
   }
 
-  function setStopped(value: boolean): void {
-    stopped = value;
-    stop!.toggleAttribute('data-stopped', value);
-    stop!.setAttribute('aria-label', (value ? stop!.dataset.labelGo : stop!.dataset.labelStop) ?? '');
-  }
-
   // a finger leaves its last place "under the pointer"; the go button keeps the focus after its press, and must not hold
   // back what it has just set going
   const canHover = typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover)').matches;
   const held = (): boolean => {
     const focus = document.activeElement;
-    return stopped || !inView || document.hidden || still() || (canHover && plate.matches(':hover')) || (focus !== stop && plate.contains(focus));
+    return turning.stopped() || !inView() || document.hidden || still() || (canHover && plate.matches(':hover')) || (focus !== stop && plate.contains(focus));
   };
   let hung = 0;
   window.setInterval(() => {
@@ -85,13 +67,6 @@ export function initHungWorks(root: ParentNode = document): void {
     void show((current + 1) % pictures.length);
   }, 500);
 
-  marks.forEach((mark, i) => mark.addEventListener('click', () => { setStopped(true); void show(i); }));
-  stop.addEventListener('click', () => setStopped(!stopped));
-  if (typeof IntersectionObserver === 'function') new IntersectionObserver((entries) => { inView = entries.at(-1)?.isIntersecting ?? false; }, { threshold: 0.35 }).observe(set);
-  // the footer's motion switch can start and end the turns; the event's name is written out because src/lib/motion-pref.ts
-  // would bring React into this script
-  const offerStop = (): void => { stop.hidden = still(); };
-  offerStop();
-  window.addEventListener('sb:motion-change', offerStop);
+  marks.forEach((mark, i) => mark.addEventListener('click', () => { turning.set(true); void show(i); }));
   turns.dataset.ready = '';
 }
