@@ -97,7 +97,8 @@ test.describe('linked accounts — fixture build (SB_E2E_ACCOUNTS=1)', () => {
   for (const route of ROUTES) {
     test(`${route}: the board names itself and holds one tile per account the view model shows, the page has no other; #acct-status matches`, async ({ page }) => {
       await page.goto(`${ACCOUNTS_ORIGIN}${route}`, { waitUntil: 'load' });
-      await expect(page.locator('#membership .acct-links h2')).toHaveText(ui[route.startsWith('/en/') ? 'en' : 'ko']['accounts.caption']);
+      // the board's own heading; once its script runs, its closed dialog holds one of its own
+      await expect(page.locator('#membership .acct-links > h2')).toHaveText(ui[route.startsWith('/en/') ? 'en' : 'ko']['accounts.caption']);
       // <details> before hydration, <button> after: the same count either way
       await expect(page.locator('#membership ul.acct-row[role="list"] > li > .acct-tile')).toHaveCount(shown);
       await expect(page.locator('.acct-tile')).toHaveCount(shown);
