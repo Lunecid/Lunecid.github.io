@@ -42,7 +42,8 @@ for (const device of [
   test.describe(`${device.name}`, () => {
     test.use({ viewport: device.viewport, deviceScaleFactor: device.deviceScaleFactor });
 
-    // The works that are not picked keep their large picture in a <template>: nothing hidden is downloaded.
+    // The works that are not picked keep their large picture in a <template>: nothing hidden is downloaded, except what the
+    // street's signs show next (street-lights.spec.ts).
     test('/game/ shows the paper\'s Fig. 1 on the library\'s screen and on its tile, and fetches no picture it does not show', async ({ page }) => {
       const fetched = new Set<string>();
       page.on('request', (request) => { if (request.resourceType() === 'image') fetched.add(request.url()); });
@@ -52,7 +53,7 @@ for (const device of [
         await expect(page.locator(`${place} img[src*="label-horizon"]`), place).toBeVisible();
       }
       const shown = await page.evaluate(() => [
-        ...[...document.images].filter((img) => img.checkVisibility() && img.clientWidth > 0).map((img) => img.currentSrc),
+        ...[...document.images].filter((img) => img.closest('[data-street]') || (img.checkVisibility() && img.clientWidth > 0)).map((img) => img.currentSrc),
         ...[...document.querySelectorAll('body, body *')].flatMap((el) => [...getComputedStyle(el).backgroundImage.matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]!)),
       ]);
       expect(fetched.size).toBeGreaterThan(5);

@@ -1,5 +1,5 @@
 ---
-// The game version's home: a neon street at night. The first screen is a title screen (the game played now on a billboard,
+// The game version's home: a neon street at night. The first screen is a title screen (the games played now on a billboard,
 // the name, a menu with one cursor); after it the library with every work, the achievements as neon signs, the favourite
 // games, the news and the status window. Facts come from the content through fact tokens, never from here.
 import { getCollection } from 'astro:content';
@@ -10,6 +10,7 @@ import Feats from '../../components/game/Feats.astro';
 import LibraryShelf from '../../components/game/LibraryShelf.astro';
 import PatchNotes from '../../components/game/PatchNotes.astro';
 import Status from '../../components/game/Status.astro';
+import StreetLights from '../../components/game/StreetLights.astro';
 import TitleMenu from '../../components/game/TitleMenu.astro';
 import street from '../../assets/scene/street.webp';
 import streetTall from '../../assets/scene/street-tall.webp';
@@ -18,7 +19,7 @@ import { ui } from '../../i18n/ui';
 import { t } from '../../i18n/utils';
 import { DOCUMENTS, SITE } from '../../config';
 import { homeCopy } from '../../data/copy/home';
-import { characterCredit } from '../../lib/characters';
+import { BILLBOARD, characterCredit } from '../../lib/characters';
 import { creditParts } from '../../lib/credit';
 import { resolveDeep } from '../../lib/facts';
 import { rankedTiers } from '../../lib/game-records';
@@ -60,17 +61,21 @@ const ranks = rankedTiers(records, games, lang, ui[lang]['gameRecords.tier']).ma
 });
 const certified = Math.max(...resume.certifications.map((c) => Number(c.date.slice(0, 4))));
 const menu = copy.menu.items.map((item) => ({ ...item, href: pageHref(item.href, ctx), caption: counted(item.caption, games.length) }));
-const credit = characterCredit(['remielle'], lang);
+const credit = characterCredit(BILLBOARD, lang);
 const tall = await getImage({ src: streetTall, width: 1170, format: 'webp', quality: 82 });
 const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', quality: 80 });
 ---
 
 <BaseLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="home" notices={['cognosphere', 'zzz-fan-guide', 'fan-content', 'riot-assets', 'blizzard']} jsonLd={personJsonLd(lang, { jobTitle: identity.headline, url: canonicalUrl(homeHref(lang, variant)) }, resume.researchIds)}>
   <section class="title" aria-labelledby="home-name">
-    <picture class="title__pic">
-      <source media="(max-width: 47.99rem)" type="image/webp" srcset={`${tallSmall.src} 780w, ${tall.src} 1170w`} sizes="100vw" />
-      <Image src={street} alt={copy.street} widths={[1200, 1600, 2000, 2400]} sizes="100vw" format="webp" quality={82} loading="eager" fetchpriority="high" />
-    </picture>
+    <div class="title__view" data-street>
+      <picture class="title__pic">
+        <source media="(max-width: 47.99rem)" type="image/webp" srcset={`${tallSmall.src} 780w, ${tall.src} 1170w`} sizes="100vw" />
+        <Image src={street} alt={copy.street} widths={[1200, 1600, 2000, 2400]} sizes="100vw" format="webp" quality={82} loading="eager" fetchpriority="high" />
+      </picture>
+      <StreetLights />
+    </div>
+    <button type="button" class="title__stop" aria-label={copy.signs.stop} data-label-stop={copy.signs.stop} data-label-go={copy.signs.go} data-street-stop hidden></button>
     <div class="title__in">
       <span data-bar-end aria-hidden="true"></span>
       <p class="title__role">{copy.role}</p>
@@ -108,8 +113,9 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
 
 <style>
   .title { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: clamp(42rem, min(100svh, 62.5vw), 100rem); overflow: hidden; isolation: isolate; }
-  .title__pic { position: absolute; inset: 0; z-index: -2; }
-  .title__pic :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 64% 12%; }
+  .title__view { position: absolute; inset: 0; z-index: -2; }
+  /* the street and everything laid over it have one box and one crop, so the lights stay on their signs at every width */
+  .title__view :global(img) { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 64% 12%; }
   /* the wall behind the words (as wide as their column), the road at the foot and the sky under the bar darken; the
      billboard stays clear */
   .title::before {
@@ -131,27 +137,41 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
   :is(.title__tag, .title__now) span { display: inline-block; }
   .title__now { margin-top: .75rem; font-size: var(--fs-small); color: var(--hud-muted); }
   .title__menu { margin-top: 2rem; }
-  .title__credit { position: absolute; right: var(--edge); bottom: 1rem; max-width: 26rem; padding: .35rem .6rem; background: var(--gp-veil-1); font-size: var(--fs-min); line-height: 1.5; text-align: right; color: var(--hud-muted); }
+  /* a layer of their own: the lights' layers come and go under the words, and a computer that smooths letters in colour
+     (Windows) would draw them thinner each time; phones do not */
+  @media (hover: hover) { .title__in, .title__credit { backface-visibility: hidden; } }
+  /* the end of its plate is the place of the button that stops the signs, kept free until the script shows it */
+  .title__credit { position: absolute; right: var(--edge); bottom: 1rem; max-width: calc(25.4rem + var(--tap)); padding: .35rem var(--tap) .35rem .6rem; background: var(--gp-veil-1); font-size: var(--fs-min); line-height: 1.5; text-align: right; color: var(--hud-muted); }
   .title__credit span { white-space: nowrap; }
+  /* it comes before the words in the order of the keyboard but stands below them: with this margin a low window goes down only
+     as far as it must to show it, not half a screen */
+  .title__stop { position: absolute; z-index: 1; right: var(--edge); bottom: 1rem; display: grid; place-items: center; width: var(--tap); height: var(--tap); scroll-margin-top: calc(100svh - var(--tap)); padding: 0; border: 0; background: none; color: var(--hud-muted); cursor: pointer; }
+  .title__stop[hidden] { display: none; }
+  .title__stop:focus-visible { outline-offset: -6px; } /* the ring stays clear of the credit and of a phone's edge */
+  .title__stop::before { content: ""; width: .7rem; height: .8rem; background: linear-gradient(90deg, currentcolor 34%, transparent 34% 66%, currentcolor 66%); }
+  .title__stop[data-stopped]::before { background: currentcolor; clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
+  @media (hover: hover) { .title__stop:hover { color: var(--hud-strong); } }
+  .title__stop:active { color: var(--hud-strong); }
   .duo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.5rem; align-items: stretch; }
 
   /* the words take half of these windows, so the street stands further right */
   @media (min-width: 60rem) and (max-width: 74.99rem) {
     .title { --wall: var(--gp-k0); --from: 28%; }
-    .title__pic { left: 28%; }
+    .title__view { left: 28%; }
     .title__in { max-width: 32rem; }
-    .title__credit { max-width: 20rem; }
+    .title__credit { max-width: calc(19.4rem + var(--tap)); }
   }
 
   /* stacked: the picture on top, the words on the road under it. In a low window the picture loses its foot, not its head:
      the head on the billboard (--head: how far below the picture's upper edge it begins) stays right under the bar */
   @media (max-width: 59.99rem) {
     .title { --p: min(62.5vw, 60svh); --head: 8.6vw; display: block; min-height: 0; overflow: visible; }
-    .title__pic { position: relative; inset: auto; display: block; height: var(--p); }
-    .title__pic :global(img) { object-position: 50% min(0px, max(100%, 4rem - var(--head))); }
+    .title__view { position: relative; inset: auto; height: var(--p); }
+    .title__view :global(img) { object-position: 50% min(0px, max(100%, 4rem - var(--head))); }
     .title::before { inset: 0 0 auto; height: var(--p); background: linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 7rem, var(--gp-veil-0) 45%, var(--gp-k0)); }
     .title__in { max-width: none; margin: -5rem 0 0; padding: 0 var(--edge); }
     .title__menu { max-width: 36rem; }
+    .title__stop { inset: calc(var(--p) - var(--up, 5rem) - var(--tap)) calc(var(--edge) - .9rem) auto auto; background: var(--gp-veil-1); } /* on the picture itself: a neon tube can lie under it */
     .title__credit { position: static; max-width: none; margin: 1rem var(--edge) 0; padding: 0; background: none; text-align: left; }
     .duo { grid-template-columns: minmax(0, 1fr); }
   }
@@ -168,5 +188,9 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
     .title__in { margin-top: calc(var(--up) * -1); }
     .title__menu { margin-top: 1.25rem; }
   }
-  @media print { .title { min-height: 0; } .title__pic, .title::before, .title__credit { display: none; } .title__in { margin: 0; padding: 0; } .duo { display: block; } }
+  @media (forced-colors: active) {
+    .title__stop::before { forced-color-adjust: none; background: linear-gradient(90deg, ButtonText 34%, ButtonFace 34% 66%, ButtonText 66%); }
+    .title__stop[data-stopped]::before { background: ButtonText; }
+  }
+  @media print { .title { min-height: 0; } .title__view, .title::before, .title__stop, .title__credit { display: none; } .title__in { margin: 0; padding: 0; } .duo { display: block; } }
 </style>

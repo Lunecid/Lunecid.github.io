@@ -14,6 +14,11 @@ export const SHOWCASE_ART: Partial<Record<CharacterId, { widths: number[] }>> = 
 /** Characters that stand on the stage for their game and are not named as favourites (owner ruling 2026-10-06). */
 export const SHOWCASE_ONLY: readonly CharacterId[] = ['ezreal', 'pengu'];
 /**
+ * Who is on the billboard of the game home's street, in the order they come up. The first is part of the street picture, the
+ * others are laid over it: src/assets/scene/lights/board-2.avif and so on.
+ */
+export const BILLBOARD: readonly CharacterId[] = ['remielle', 'eula', 'mona', 'ezreal'];
+/**
  * Art file stem per character when it is not the id: Riot art keeps a neutral name (showcase-<n>), so no game or
  * character name reaches a built asset URL. Provenance: src/assets/characters/sources.json.
  */

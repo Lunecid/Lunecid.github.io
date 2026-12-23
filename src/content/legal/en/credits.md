@@ -1,14 +1,14 @@
 ---
 title: Credits
 lang: en
-updated: '2026-12-23'
+updated: '2026-12-24'
 ---
 
 Sources and rights notices for the images, data, music, and fonts used on this site. Game-related images are used as fan content, and this site is not officially affiliated with any game company.
 
 ## Character art
 
-The official illustrations of Remielle (Zenless Zone Zero) and Eula and Mona (Genshin Impact) are the originals published on HoYoverse's official websites. They are hosted on this site for non-commercial personal use. All rights to the images belong to their owners. The Eula and Remielle pictures on the Player Log's linked-account cards are crops of the illustrations above. The billboard in the street on the game version's first screen carries the same illustration of Remielle.
+The official illustrations of Remielle (Zenless Zone Zero) and Eula and Mona (Genshin Impact) are the originals published on HoYoverse's official websites. They are hosted on this site for non-commercial personal use. All rights to the images belong to their owners. The Eula and Remielle pictures on the Player Log's linked-account cards are crops of the illustrations above. The billboard in the street on the game version's first screen carries the same illustrations of Remielle, Eula and Mona.
 
 Notice required by the Genshin Impact legal FAQ (HoYoLAB, 2021-01-20):
 
@@ -29,7 +29,7 @@ Notice required by the Zenless Zone Zero Fan Creations Guide v1.0 (HoYoLAB, 2024
 
 **Riot Games assets.** The Ezreal (League of Legends) and Pengu (Teamfight Tactics) pictures on the Player Log's linked-account cards are crops of Riot Games assets published through Riot's Data Dragon. They are used free of charge and without ads under Riot Games' [“Legal Jibber Jabber” policy](https://www.riotgames.com/en/legal).
 
-**Showcase art.** The Ezreal picture in the Player Log's “Favorite games” showcase is his base splash art (the centered version) published through Riot's Data Dragon; the Pengu picture is from the official Teamfight Tactics website (<https://teamfighttactics.leagueoflegends.com/>). Both are used under the same policy.
+**Showcase art.** The Ezreal picture in the Player Log's “Favorite games” showcase is his base splash art (the centered version) published through Riot's Data Dragon; the Pengu picture is from the official Teamfight Tactics website (<https://teamfighttactics.leagueoflegends.com/>). Both are used under the same policy. The same picture of Ezreal also comes up on the billboard in the street on the game version's first screen.
 
 Seongeun Baek's portfolio was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
 
@@ -80,7 +80,7 @@ The body font, “SB Sans”, is a subset of Pretendard (SIL Open Font License 1
 - Research and project figures were made by me or by teams I was part of. Figures based on public data list their data sources in each case study.
 - The maps of the project “Predicting the Blind Spots” are drawn over [OpenStreetMap](https://www.openstreetmap.org/copyright). The painted map in the frame on the general version's home page is the project's risk heatmap redrawn in brush strokes: the rivers and part of the coast are traced by eye, the faintest color is left out, and some accident points that overlapped are missing. The map data is by OpenStreetMap contributors, published under the Open Database License (ODbL).
 - The four other works that take turns in that frame are photos and charts of the projects, redrawn in brush strokes and planes of color.
-- The two roads on the first screen, the street and the stage of the game version and the rooms of the general version are computer graphics made for this site. They show no real place and copy no other artist's work; only the character on the street's billboard is the official illustration named above.
+- The two roads on the first screen, the street and the stage of the game version and the rooms of the general version are computer graphics made for this site. They show no real place and copy no other artist's work; only the characters on the street's billboard are the official illustrations named above.
 - For team projects, other members' names are left out; only the team size and my role are given.
 - The certificate images are awards I received, with the date of birth and other team members' names hidden.
 - The school marks in the education entries are the identity files Pusan National University and the Gwangju Institute of Science and Technology (GIST) publish (the PNU symbol mark, basic form; the GIST symbol mark), used unaltered and only to show my degrees. They are not used commercially and come down at once if either school asks.
@@ -95,4 +95,4 @@ The text, photos, and design of this site are © Seongeun Baek. The source code 
 
 Questions about rights: todtjddms104204@pusan.ac.kr
 
-Last updated: December 23, 2026
+Last updated: December 24, 2026

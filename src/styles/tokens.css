@@ -214,6 +214,11 @@
   /* the general home's frame: a work sinks into the bare canvas (hung-works.ts AWAY_MS), the next one comes out of it */
   --dur-hang-out: .9s;
   --dur-hang-in: 1.4s;
+  /* the game home's street: the billboard goes dark (street-lights.ts DARK_MS) and lights up with the next game; a neon sign
+     falters (FALTER_MS) */
+  --dur-board-out: .4s;
+  --dur-board-in: .7s;
+  --dur-falter: .9s;
   --ease-walk: cubic-bezier(.5, .04, .85, .6);
   /* the sheets of an abstract: the upper one turns away round its left edge (page-turn.ts) */
   --dur-turn: .7s;

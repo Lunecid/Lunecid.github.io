@@ -1,0 +1,58 @@
+---
+// What changes in the street picture of the home, laid exactly over it (the parent gives every picture in it one box and one
+// crop): the billboard's other games, and the street with the billboard or one neon sign gone dark. Each is the same street
+// rendered with that light, minus the picture below: colour and coverage only where the light differs, so the walls and the
+// wet road change with the sign. They wait for src/scripts/street-lights.ts in a <template>: outside of one, a browser
+// without scripting would fetch them all.
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { BILLBOARD, characters } from '../../lib/characters';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/scene/lights/*.avif', { eager: true });
+const picture = async (name: string) => {
+  const src = (stem: string): ImageMetadata => files[`../../assets/scene/lights/${stem}.avif`]!.default;
+  // AVIF alone: it keeps the coverage in a third of WebP's size, and where it cannot be read the street stays as it is
+  const [wide, tall] = await Promise.all([
+    getImage({ src: src(name), widths: [1200, 1800, 2400], format: 'avif', quality: 60 }),
+    getImage({ src: src(`${name}-tall`), widths: [780, 1170], format: 'avif', quality: 60 }),
+  ]);
+  return { src: wide.src, wide: wide.srcSet.attribute, tall: tall.srcSet.attribute };
+};
+// a character whose art is not on the site does not come up here either
+const boards = BILLBOARD.flatMap((id, i) => (i > 0 && characters.art(id) ? [`board-${i + 1}`] : []));
+const lights = [...boards.map((name) => ['board', name]), ['dark', 'dark-board'], ['sign', 'dark-left'], ['sign', 'dark-right']] as const;
+const pictures = await Promise.all(lights.map(async ([kind, name]) => ({ mark: { [`data-street-${kind}`]: '' }, ...await picture(name!) })));
+---
+<template>
+  {pictures.map(({ mark, src, wide, tall }) => (
+    <picture class="light" hidden {...mark}>
+      <source media="(max-width: 47.99rem)" type="image/avif" srcset={tall} sizes="100vw" />
+      <img src={src} srcset={wide} sizes="100vw" alt="" width="2400" height="1500" loading="lazy" decoding="async" />
+    </picture>
+  ))}
+</template>
+
+<script>
+  import { initStreetLights } from '../../scripts/street-lights';
+  initStreetLights();
+</script>
+
+<style>
+  .light { position: absolute; inset: 0; }
+  /* the billboard goes dark, the picture under the dark changes, and it lights up again */
+  .light[data-street-dark] { opacity: 0; transition: opacity var(--dur-board-in) var(--ease-out); }
+  .light[data-street-dark][data-on] { opacity: 1; transition: opacity var(--dur-board-out) var(--ease-in); }
+  /* a tube that loses its contact, each time its darkness is shown: a short dip, a longer one, and it takes a moment to be
+     whole again. The other sign does it the other way round */
+  .light[data-street-sign] { opacity: 0; animation: falter var(--dur-falter) linear; }
+  .light[data-street-sign] ~ .light[data-street-sign] { animation-direction: reverse; }
+  @keyframes falter {
+    0%, 100% { opacity: 0; }
+    5%, 15% { opacity: .9; }
+    20%, 36% { opacity: .1; }
+    40%, 60% { opacity: 1; }
+    66%, 76% { opacity: .4; }
+  }
+  :root[data-motion="reduce"] .light { animation: none; transition: none; }
+  @media (prefers-reduced-motion: reduce) { :root .light:is([data-street-dark], [data-street-sign]) { animation: none; transition: none; } }
+</style>

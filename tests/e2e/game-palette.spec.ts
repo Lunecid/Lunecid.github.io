@@ -2,7 +2,7 @@
 // street's pictures, yellow and cyan stay small and keep their meaning, and nothing runs off a wide window.
 import type { Locator, Page } from '@playwright/test';
 import sharp from 'sharp';
-import { test, expect, builtRoutes, horizontalOverflow, openAt, settle, textOffScreen } from './helpers';
+import { test, expect, box, builtRoutes, horizontalOverflow, openAt, settle, textOffScreen } from './helpers';
 import { contrastAudit } from '../helpers/contrast-audit';
 import { areaShare } from '../helpers/area-share';
 import { ACCOUNTS_ORIGIN } from './ports';
@@ -10,7 +10,7 @@ import { ACCOUNTS_ORIGIN } from './ports';
 const ROUTES = builtRoutes({ variant: 'game' });
 const MAIN = ['/game/', '/game/records/', '/game/projects/', '/game/research/', '/game/player-log/', '/game/projects/school-zone-blindspots/'];
 /** The street's own pictures: the scene behind the words, not content. */
-const STREET = '.title__pic, .phead__street, .screen__street, .screen__wet';
+const STREET = '[data-street], .phead__street, .screen__street, .screen__wet';
 /** Where words stand on a picture of the street: the title screen and the bar over it, the neon signs, the heads of the
  *  pages, the stage of the favourite games. */
 const OVER_STREET: readonly (readonly [string, readonly string[]])[] = [
@@ -175,6 +175,34 @@ test.describe('the game version’s colours', () => {
     });
   }
 
+  // WCAG 1.4.11. Below 60rem the button lies on the picture itself, where a neon tube can run under it
+  test('the sign that stops the street reads ≥ 3:1 on what lies under it, in contrast themes too', async ({ page }) => {
+    const button = page.locator('[data-street-stop]');
+    const fails: string[] = [];
+    for (const theme of ['its own', 'dark', 'light'] as const) {
+      if (theme !== 'its own') await page.emulateMedia({ forcedColors: 'active', colorScheme: theme });
+      for (const [width, height] of [[393, 659], [690, 780], [1440, 900]] as const) {
+        await openAt(page, '/game/', width, height);
+        await expect(button).toBeVisible();
+        await button.evaluate((el: HTMLElement) => el.click()); // the street holds still, and the pointer is not on the button
+        const clip = await box(button);
+        const look = async () => sharp(await page.screenshot({ clip, animations: 'disabled' })).removeAlpha().raw().toBuffer();
+        const sign = await look();
+        await page.evaluate(() => {
+          const bare = new CSSStyleSheet();
+          bare.replaceSync('[data-street-stop]::before { opacity: 0 !important; }');
+          document.adoptedStyleSheets.push(bare);
+        });
+        const ground = await look();
+        const lights = Array.from({ length: sign.length / 3 }, (_, i) => [sign, ground].map((shot) => luminance(shot[i * 3]!, shot[i * 3 + 1]!, shot[i * 3 + 2]!)) as [number, number]).filter(([a, b]) => a !== b);
+        const own = lights.reduce((most, pair) => (Math.abs(pair[0] - pair[1]) > Math.abs(most[0] - most[1]) ? pair : most), [0, 0])[0];
+        const lowest = Math.min(...lights.map(([, under]) => contrast(own, under)));
+        if (!(lights.length > 50 && lowest >= 3)) fails.push(`${theme} colours, ${width}×${height}: ${lights.length} pixels, ${lowest.toFixed(2)}`);
+      }
+    }
+    expect(fails).toEqual([]);
+  });
+
   // the ground of these words is a picture, which no computed colour tells: phones, tablets both ways, a laptop, an ultrawide;
   // a taller phone and half of a wide screen move the words of the title screen alone
   const home = OVER_STREET.slice(0, 1);
@@ -194,6 +222,7 @@ test.describe('the game version’s colours', () => {
               const still = new CSSStyleSheet();
               still.replaceSync('*, *::before, *::after { text-shadow: none !important; animation: none !important; transition: none !important; scroll-margin: 0 !important; } :root { scroll-padding: 0 !important; } .ach-toast-region { display: none !important; } [data-bare] * { color: transparent !important; }');
               document.adoptedStyleSheets.push(still);
+              document.querySelector<HTMLElement>('[data-street-stop]')?.click(); // the street's signs hold still too
             });
             for (const selector of places) {
               const place = page.locator(selector);
@@ -201,10 +230,16 @@ test.describe('the game version’s colours', () => {
                 await place.scrollIntoViewIfNeeded();
                 await expect(place.locator('.fg__art[data-on="true"]'), 'the first character stands on the stage').toHaveCount(1);
               }
-              const lines = await linesOver(page, place);
-              expect(lines.length, `${route} ${selector}: lines of words`).toBeGreaterThan(0);
-              // no letter found at all: something covers the line
-              for (const { text, lowest, needs } of lines) if (lowest < needs || lowest === Infinity) fails.push(`${route} ${selector} ${lowest.toFixed(2)} "${text}"`);
+              // the billboard shows one game after the other, and each throws another light on the wall behind the words
+              const games = page.locator('[data-street-board]');
+              for (let game = 0; game <= (base === '/game/' && selector !== '.neon' ? await games.count() : 0); game++) {
+                await games.evaluateAll((all, shown) => all.forEach((el, i) => { (el as HTMLElement).hidden = i !== shown; }), game - 1);
+                if (game > 0) await games.nth(game - 1).locator('img').evaluate((img: HTMLImageElement) => { img.loading = 'eager'; return img.decode(); });
+                const lines = await linesOver(page, place);
+                expect(lines.length, `${route} ${selector}: lines of words`).toBeGreaterThan(0);
+                // no letter found at all: something covers the line
+                for (const { text, lowest, needs } of lines) if (lowest < needs || lowest === Infinity) fails.push(`${route} ${selector} game ${game + 1} ${lowest.toFixed(2)} "${text}"`);
+              }
             }
           }
         }

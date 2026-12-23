@@ -214,6 +214,8 @@ describe('motion', () => {
     const PAIRS: [string, string, string][] = [
       ['src/scripts/chooser.ts', 'WALK_MS', '--dur-walk'],
       ['src/scripts/hung-works.ts', 'AWAY_MS', '--dur-hang-out'],
+      ['src/scripts/street-lights.ts', 'DARK_MS', '--dur-board-out'],
+      ['src/scripts/street-lights.ts', 'FALTER_MS', '--dur-falter'],
       ['src/scripts/achievement-host.ts', 'OUT_MS', '--dur-toast-out'],
       ['src/islands/ImageViewer.tsx', 'CLOSE_MS', '--dur-panel-out'],
       ['src/islands/ImageViewer.tsx', 'CLOSE_MS_REDUCED', '--dur-fade-out'],
@@ -225,6 +227,7 @@ describe('motion', () => {
     expect(s('--dur-panel-out')).toBeLessThan(s('--dur-panel-in'));
     expect(s('--dur-toast-out')).toBeLessThan(s('--dur-toast-in'));
     expect(s('--dur-hang-out')).toBeLessThan(s('--dur-hang-in'));
+    expect(s('--dur-board-out')).toBeLessThan(s('--dur-board-in'));
     expect(s('--dur-nav-out') + s('--dur-nav-in')).toBeCloseTo(0.25, 10);
     expect(s('--dur-nav-out') / 0.25).toBeGreaterThanOrEqual(0.33);
     expect(s('--dur-nav-out') / 0.25).toBeLessThanOrEqual(0.37);
