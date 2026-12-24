@@ -3,7 +3,7 @@
 // photograph-like picture (src/assets/scene/stage.webp, 2300 x 1000); the screen's face and its mirror image are laid
 // over it in percent of that picture, so they stay on it at every size. A work without a picture shows words.
 import type { ImageMetadata } from 'astro';
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
 import street from '../../assets/scene/stage.webp';
 import Face from './Face.astro';
 
@@ -16,9 +16,15 @@ interface Props {
   eager?: boolean;
 }
 const { picture, title, part = null, sizes, eager = false } = Astro.props;
+const drawn = { src: street, widths: [1200, 1800, 2300], sizes: '(min-width: 80rem) 110rem, (min-width: 48rem) 120vw, 50rem' };
+// the largest picture of a work's page, full of small lights: AVIF first, WebP where it cannot be read
+const avif = await getImage({ ...drawn, format: 'avif', quality: 58 });
 ---
 <div class="screen" data-screen>
-  <Image class="screen__street" src={street} alt="" widths={[1200, 1800, 2300]} sizes="(min-width: 80rem) 110rem, (min-width: 48rem) 120vw, 50rem" format="webp" quality={82} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} />
+  <picture>
+    <source type="image/avif" srcset={avif.srcSet.attribute} sizes={drawn.sizes} />
+    <Image class="screen__street" {...drawn} alt="" format="webp" quality={82} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} />
+  </picture>
   <div class="screen__face" data-screen-face><Face {picture} {title} {part} {sizes} {eager} /></div>
   <div class="screen__wet" data-screen-wet aria-hidden="true">{picture && <Face picture={{ src: picture.src, alt: '' }} {title} {sizes} />}</div>
 </div>

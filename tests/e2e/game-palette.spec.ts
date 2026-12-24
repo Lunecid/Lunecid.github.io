@@ -204,9 +204,9 @@ test.describe('the game version’s colours', () => {
   });
 
   // the ground of these words is a picture, which no computed colour tells: phones, tablets both ways, a laptop, an ultrawide;
-  // a taller phone and half of a wide screen move the words of the title screen alone
+  // a taller phone, half of a wide screen, a small low window and a very wide screen move the words of the title screen alone
   const home = OVER_STREET.slice(0, 1);
-  for (const [width, height, pages] of [[375, 812, OVER_STREET], [412, 915, home], [768, 1024, OVER_STREET], [960, 940, home], [1024, 768, OVER_STREET], [1280, 800, OVER_STREET], [2560, 950, OVER_STREET]] as const) {
+  for (const [width, height, pages] of [[375, 812, OVER_STREET], [412, 915, home], [768, 1024, OVER_STREET], [960, 940, home], [1024, 768, OVER_STREET], [1200, 700, home], [1280, 800, OVER_STREET], [2560, 950, OVER_STREET], [3440, 1300, home]] as const) {
     test.describe(`${width}×${height}`, () => {
       const phone = width < 768;
       test.use({ viewport: { width, height }, isMobile: phone, hasTouch: phone });

@@ -26,7 +26,7 @@ export interface GameHomeCopy {
 export const homeCopy: Localized<GameHomeCopy> = {
   ko: {
     role: '게이머 & 게임 데이터 분석가',
-    street: '비 온 밤의 네온 골목. 큰 전광판에 지금 하는 게임, 젠레스 존 제로의 레미엘이 나옵니다. 간판이 움직이는 동안에는 원신의 유라와 모나, 리그 오브 레전드의 이즈리얼도 차례로 나옵니다.',
+    street: '비 온 밤의 네온 거리. DATA 간판과 GAME 간판 사이 큰 전광판에 지금 하는 게임, 젠레스 존 제로의 레미엘이 나옵니다. 간판이 움직이는 동안에는 원신의 유라와 모나, 리그 오브 레전드의 이즈리얼도 차례로 나옵니다.',
     signs: { stop: '간판 움직임 멈추기', go: '간판 움직임 다시 시작' },
     menu: {
       label: '사이트 메뉴',
@@ -56,7 +56,7 @@ export const homeCopy: Localized<GameHomeCopy> = {
   },
   en: {
     role: 'Gamer & Game Data Analyst',
-    street: 'A neon alley on a rainy night. The big billboard shows a game I play now: Remielle of Zenless Zone Zero. While the signs move, Eula and Mona of Genshin Impact and Ezreal of League of Legends come up there too.',
+    street: 'A neon street on a rainy night. Between a DATA sign and a GAME sign, the big billboard shows a game I play now: Remielle of Zenless Zone Zero. While the signs move, Eula and Mona of Genshin Impact and Ezreal of League of Legends come up there too.',
     signs: { stop: 'Pause the moving signs', go: 'Resume the moving signs' },
     menu: {
       label: 'Site menu',

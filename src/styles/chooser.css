@@ -46,9 +46,18 @@
 .road--data { --page-focus: var(--ed-ink); background: var(--road-day-0); }
 .road__pic, .road__pic img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .road__pic img { object-fit: cover; }
-/* both pictures meet at the seam and share one eye level; a road leans toward you from there, never away from the post */
+/* both pictures meet at the seam and share one eye level; a road leans toward you from there, never away from the post.
+   --door: where the door at the end of the road stands, from the height the picture is drawn at */
+.road--game { --door: calc(100% - .43 * var(--p)) calc(60% + .025 * var(--p)); }
+.road--data { --door: calc(.384 * var(--p)) calc(60% + .004 * var(--p)); }
 .road--game .road__pic img { object-position: 100% 60%; }
 .road--data .road__pic img { object-position: 0 60%; }
+/* where the window is lower than the pictures the night is shown from higher up, at the cost of the one eye level: its
+   largest sign begins right under the bar */
+@media (min-height: 40rem) {
+  .road--game { --door: calc(100% - .43 * var(--p)) max(60% + .025 * var(--p), 3rem - 6.1vw + .625 * var(--p)); }
+  .road--game .road__pic img { object-position: 100% min(0px, max(60%, 3rem - 6.1vw)); }
+}
 .road__pic { transition: transform var(--dur-lean) var(--ease-out); }
 .road--game .road__pic { transform-origin: 100% 62%; }
 .road--data .road__pic { transform-origin: 0 62%; }
@@ -67,9 +76,12 @@
   :where(:root:not([data-motion="reduce"])) .road:hover .road__pic { transform: scale(1.045); }
 }
 
-.road__shade { position: absolute; z-index: 0; inset: auto 0 0; height: 34%; pointer-events: none; transition: opacity var(--dur-fade) linear; }
+/* a third of the window, or as high as the words stand where the window is lower */
+.road__shade { position: absolute; z-index: 0; inset: auto 0 0; height: max(34%, 1.3 * var(--txt)); pointer-events: none; transition: opacity var(--dur-fade) linear; }
 .road--game .road__shade { background: linear-gradient(transparent, var(--road-night-1) 36%, var(--road-night-2)); }
 .road--data .road__shade { background: linear-gradient(transparent, var(--road-day-1) 34%, var(--road-day-2)); -webkit-mask-image: linear-gradient(90deg, black 66%, transparent 94%); mask-image: linear-gradient(90deg, black 66%, transparent 94%); }
+/* in a narrower one the words reach the far side of their road */
+@media (max-width: 79.99rem) { .road--data .road__shade { -webkit-mask-image: linear-gradient(90deg, black 90%, transparent); mask-image: linear-gradient(90deg, black 90%, transparent); } }
 
 .road__txt { position: absolute; z-index: 2; inset: auto var(--side) var(--low); transition: opacity var(--dur-fade) linear; }
 .road--game .road__txt { color: var(--hud-strong); }
@@ -114,20 +126,36 @@
   .fork__name { font-size: 1.125rem; }
   .fork__sign { display: none; }
   .road__pic { inset: 0 0 4.5rem; height: auto; }
-  .road--game .road__pic, .road--game[data-walking] .road__pic { transform-origin: 46% 63%; }
-  .road--game .road__pic img { object-position: 50% 62%; }
-  .road--data .road__pic, .road--data[data-walking] .road__pic { transform-origin: 46% 57%; }
+  /* the night fills its half and shows its upper part, where the four signs hang, at every shape of window: the largest
+     begins right under the bar (--top). Its door is then behind the words or below the half: on the walk the picture moves
+     up in its frame until the door is where the frame grows from */
+  .road--game { --door: 46% 63%; --top: calc(4.75rem - 16.5vw); }
+  .road--data { --door: 46% 57%; }
+  .road .road__pic { transform-origin: var(--door); }
+  .road--game .road__pic { inset: 0; overflow: hidden; }
+  .road--game .road__pic img { inset: var(--top) 0 auto; height: max(125vw, 100% - var(--top)); object-position: 50% 0; }
   .road--data .road__pic img { object-position: 50% 66%; }
   /* the words carry their own ground, so it begins above the title however many lines there are */
   .road__shade { display: none; }
   .road__txt::before { content: ""; position: absolute; z-index: -1; inset: -4.5rem calc(-1 * var(--side)) -1.25rem; }
-  .road--game .road__txt::before { background: linear-gradient(transparent, var(--road-night-1) 4.75rem, var(--road-night-0) calc(100% - 4.5rem)); }
+  .road--game .road__txt::before { background: linear-gradient(transparent, var(--road-night-1) 4rem, var(--road-night-2) 6.25rem, var(--road-night-0) calc(100% - 4.5rem)); }
   .road--data .road__txt::before { background: linear-gradient(transparent, var(--road-day-1) 4.75rem, var(--road-day-0) calc(100% - 4.5rem)); }
   .road__txt { position: relative; inset: auto; margin: .5rem var(--side) 1.25rem; }
   .road__line { margin-top: .35rem; font-size: clamp(.9375rem, 2.6vw, 1.1875rem); line-height: 1.5; text-wrap: balance; }
   .road__go { gap: .25rem 1.15rem; margin-top: .85rem; }
   .road__btn { gap: .45rem; min-height: 2.875rem; padding-inline: 1rem; font-size: var(--fs-meta); }
   .road__cv { font-size: var(--fs-meta); }
+}
+/* a phone's half is lower: GAMER begins beside the name, and the signs' feet sink into the dark above the headline */
+@media (max-width: 39.99rem) {
+  .road--game { --top: calc(1rem - 12.1vw); }
+  .road--game .road__txt::before { background: linear-gradient(transparent, var(--road-night-2) 4.5rem, var(--road-night-0) calc(100% - 4.5rem)); }
+  /* the English name is longer and would lie on that first letter */
+  .fork:lang(en) .road--game { --top: calc(2.4rem - 12.1vw); }
+}
+/* on a small phone the English headline fills most of the half, so its dark begins lower and leaves the signs' heads lit */
+@media (max-width: 23.49rem) {
+  .fork:lang(en) .road--game .road__txt::before { inset-block-start: -2.75rem; background: linear-gradient(transparent, var(--road-night-1) 2.75rem, var(--road-night-2) 6rem, var(--road-night-0) calc(100% - 4.5rem)); }
 }
 /* the smallest phones: name, privacy link and language share one line */
 @media (max-width: 22.49rem) {
@@ -159,9 +187,13 @@
   .fork:lang(en) .fork__sign { display: none; }
 }
 
-/* ── a very wide screen shows a flat strip of the pictures: a little higher, so that the largest sign is whole ── */
+/* ── a flat and low window and a very wide screen show a strip of the pictures. The doors move with the pictures ── */
+@media (min-aspect-ratio: 9/5) and (min-width: 58rem) and (max-height: 39.99rem) {
+  .road--game { --door: calc(100% - .43 * var(--p)) calc(42% + .205 * var(--p)); }
+  .road--game .road__pic img { object-position: 100% 42%; }
+}
 @media (min-aspect-ratio: 21/10) and (min-width: 120rem) {
-  .road--game .road__pic img { object-position: 100% 44%; }
+  .road--data { --door: calc(.384 * var(--p)) calc(44% + .164 * var(--p)); }
   .road--data .road__pic img { object-position: 0 44%; }
   .fork__sign { bottom: max(.56 * var(--h) - .588 * var(--p), var(--txt) - .644 * var(--post)); }
 }
@@ -173,8 +205,12 @@
 .fork[data-walk] .fork__sign { z-index: 4; } /* the whole post fades, the arm over the chosen road too */
 .road[data-walking] { overflow: visible; z-index: 3; }
 .road[data-walking] .road__pic { transition: transform var(--dur-walk) var(--ease-walk); }
-.road--game[data-walking] .road__pic { transform-origin: 44% 60%; transform: scale(5.2); }
-.road--data[data-walking] .road__pic { transform-origin: 45% 61%; transform: scale(5.6); }
+.road[data-walking] .road__pic { transform-origin: var(--door); }
+.road--game[data-walking] .road__pic { transform: scale(5.2); }
+.road--data[data-walking] .road__pic { transform: scale(5.6); }
+@media (max-width: 39.99rem), (max-aspect-ratio: 1/1) {
+  .road--game[data-walking] .road__pic img { transform: translateY(min(0px, .315 * var(--h) - var(--top) - 78.1vw)); transition: transform var(--dur-walk) var(--ease-walk); }
+}
 .road[data-walking]::after { position: fixed; z-index: 4; inset: -2px; opacity: 1; transition: opacity var(--dur-arrive) linear var(--dur-arrive-wait); }
 
 :root[data-motion="reduce"] :is(.road__pic, .fork__name, .fork__sign, .road__txt, .road__shade),

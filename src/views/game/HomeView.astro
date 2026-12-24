@@ -62,16 +62,25 @@ const ranks = rankedTiers(records, games, lang, ui[lang]['gameRecords.tier']).ma
 const certified = Math.max(...resume.certifications.map((c) => Number(c.date.slice(0, 4))));
 const menu = copy.menu.items.map((item) => ({ ...item, href: pageHref(item.href, ctx), caption: counted(item.caption, games.length) }));
 const credit = characterCredit(BILLBOARD, lang);
-const tall = await getImage({ src: streetTall, width: 1170, format: 'webp', quality: 82 });
-const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', quality: 80 });
+// the street is full of small things: AVIF first, WebP (up to a third heavier here) where it cannot be read
+const [tall, tallWebp, wide] = await Promise.all([
+  getImage({ src: streetTall, widths: [780, 1170], format: 'avif', quality: 58 }),
+  getImage({ src: streetTall, widths: [780, 1170], format: 'webp', quality: 78 }),
+  getImage({ src: street, widths: [1200, 1600, 2000, 2400], format: 'avif', quality: 58 }),
+]);
+// stacked over the words on a tablet it is drawn up to 1.2 times as wide as the window; at 120vw an 834 px wide one would take
+// the next larger file for two pixels. The lights laid over it need not be that sharp
+const sizes = '(min-width: 48rem) and (max-width: 59.99rem) 119vw, 100vw';
 ---
 
 <BaseLayout lang={lang} variant={variant} title={meta.title} description={meta.description} page="home" notices={['cognosphere', 'zzz-fan-guide', 'fan-content', 'riot-assets', 'blizzard']} jsonLd={personJsonLd(lang, { jobTitle: identity.headline, url: canonicalUrl(homeHref(lang, variant)) }, resume.researchIds)}>
   <section class="title" aria-labelledby="home-name">
     <div class="title__view" data-street>
       <picture class="title__pic">
-        <source media="(max-width: 47.99rem)" type="image/webp" srcset={`${tallSmall.src} 780w, ${tall.src} 1170w`} sizes="100vw" />
-        <Image src={street} alt={copy.street} widths={[1200, 1600, 2000, 2400]} sizes="100vw" format="webp" quality={82} loading="eager" fetchpriority="high" />
+        <source media="(max-width: 47.99rem)" type="image/avif" srcset={tall.srcSet.attribute} sizes="100vw" />
+        <source media="(max-width: 47.99rem)" type="image/webp" srcset={tallWebp.srcSet.attribute} sizes="100vw" />
+        <source type="image/avif" srcset={wide.srcSet.attribute} sizes={sizes} />
+        <Image src={street} alt={copy.street} widths={[1200, 1600, 2000, 2400]} sizes={sizes} format="webp" quality={78} loading="eager" fetchpriority="high" />
       </picture>
       <StreetLights />
     </div>
@@ -116,17 +125,17 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
   .title__view { position: absolute; inset: 0; z-index: -2; }
   /* the street and everything laid over it have one box and one crop, so the lights stay on their signs at every width */
   .title__view :global(img) { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 64% 12%; }
-  /* the wall behind the words (as wide as their column), the road at the foot and the sky under the bar darken; the
-     billboard stays clear */
+  /* the wall behind the words, the road at the foot and the sky under the bar darken; the billboard and both great signs
+     beside it stay clear: DATA begins at 46% of the picture */
   .title::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     background:
-      linear-gradient(90deg, var(--wall, var(--gp-veil-2)) var(--from, 0%), var(--gp-veil-1) calc(var(--edge) + 34rem), var(--gp-veil-0) calc(var(--edge) + 46rem)),
+      linear-gradient(90deg, var(--wall, var(--gp-veil-2)) var(--from, 0%), var(--gp-veil-1) var(--dusk, min(var(--edge) + 31rem, 41%)), var(--gp-veil-0) var(--lit, min(var(--edge) + 37.5rem, 45.6%))),
       linear-gradient(0deg, var(--gp-k0), var(--gp-veil-0) 16%),
-      linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 7rem);
+      linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 6rem);
   }
   .title__in { max-width: 36rem; margin-left: var(--edge); padding: 6rem 0 3.25rem; }
   .title__role { font-size: clamp(1.0625rem, .9rem + .55vw, 1.375rem); font-weight: 700; color: var(--hud-strong); }
@@ -140,8 +149,10 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
   /* a layer of their own: the lights' layers come and go under the words, and a computer that smooths letters in colour
      (Windows) would draw them thinner each time; phones do not */
   @media (hover: hover) { .title__in, .title__credit { backface-visibility: hidden; } }
-  /* the end of its plate is the place of the button that stops the signs, kept free until the script shows it */
-  .title__credit { position: absolute; right: var(--edge); bottom: 1rem; max-width: calc(25.4rem + var(--tap)); padding: .35rem var(--tap) .35rem .6rem; background: var(--gp-veil-1); font-size: var(--fs-min); line-height: 1.5; text-align: right; color: var(--hud-muted); }
+  /* the end of its plate is the place of the button that stops the signs, kept free until the script shows it. The plate has
+     no edge, so that it lies on the road like a shadow, and is as wide as the longest line: the Korean one is shorter */
+  .title__credit { position: absolute; right: var(--edge); bottom: 1rem; max-width: calc(25.4rem + var(--tap)); padding: .35rem var(--tap) .35rem .6rem; background: var(--gp-veil-1); box-shadow: 0 0 1.5rem .75rem var(--gp-veil-1); font-size: var(--fs-min); line-height: 1.5; text-align: right; color: var(--hud-muted); }
+  .title__credit:where(:lang(ko)) { max-width: calc(20rem + var(--tap)); }
   .title__credit span { white-space: nowrap; }
   /* it comes before the words in the order of the keyboard but stands below them: with this margin a low window goes down only
      as far as it must to show it, not half a screen */
@@ -154,40 +165,62 @@ const tallSmall = await getImage({ src: streetTall, width: 780, format: 'webp', 
   .title__stop:active { color: var(--hud-strong); }
   .duo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.5rem; align-items: stretch; }
 
-  /* the words take half of these windows, so the street stands further right */
+  /* beside the street the lines end before they reach its lit signs. A low window closes the gaps, sets the name smaller and
+     the longer English one on one line, so the menu stays in view */
+  @media (min-width: 60rem) { :is(.title__tag, .title__now) { max-width: 30rem; text-wrap: balance; } }
+  @media (min-width: 60rem) and (max-height: 46.99rem) {
+    .title__in { padding-top: 5rem; }
+    .title__menu { margin-top: 1.25rem; }
+    .title h1 { font-size: clamp(5.5rem, 50svh - 13rem, var(--fs-hero)); }
+    .title h1:lang(en) { font-size: clamp(3rem, 1.2rem + 5.4vw, min(10svh, 4.8vw)); }
+  }
+  /* in these windows the whole column would reach them: the first small ones hang at 41% of the picture */
+  @media (min-width: 75rem) and (max-width: 87.49rem), (min-width: 143rem) and (max-width: 168.99rem) { .title__in { max-width: calc(40.5% - var(--edge)); } }
+  /* there "Seongeun" at its full size is wider than that column, and would be cut inside the word */
+  @media (min-width: 143rem) and (max-width: 168.99rem) { .title h1 { margin-right: -2.5rem; } }
+  /* the words take half of these windows, so the street stands further right: its signs begin at 71% less 15rem */
   @media (min-width: 60rem) and (max-width: 74.99rem) {
-    .title { --wall: var(--gp-k0); --from: 28%; }
+    .title { --wall: var(--gp-k0); --from: 28%; --dusk: calc(71% - 15rem); --lit: calc(71% - 11rem); }
     .title__view { left: 28%; }
-    .title__in { max-width: 32rem; }
+    .title__in { max-width: min(32rem, 71% - 15rem - var(--edge)); }
     .title__credit { max-width: calc(19.4rem + var(--tap)); }
   }
+  /* on a very wide screen the words stay in the page's column, near the middle, so the street begins further right as well */
+  @media (min-width: 161rem) {
+    .title { --wall: var(--gp-k0); --from: calc(50% - 80rem); --dusk: calc(var(--edge) + 31rem); --lit: calc(var(--edge) + 37.5rem); }
+    .title__view { left: calc(50% - 80rem); }
+  }
 
-  /* stacked: the picture on top, the words on the road under it. In a low window the picture loses its foot, not its head:
-     the head on the billboard (--head: how far below the picture's upper edge it begins) stays right under the bar */
+  /* stacked: the picture on top, the words on the road under it. The picture is drawn larger than the window and shows its
+     right side: the dark wall at its left was for words beside it. In a low window it loses its foot, not its head: the head
+     on the billboard (--head: how far below the picture's upper edge it begins) stays right under the bar */
   @media (max-width: 59.99rem) {
-    .title { --p: min(62.5vw, 60svh); --head: 8.6vw; display: block; min-height: 0; overflow: visible; }
+    .title { --p: min(75vw, 60svh); --head: calc(max(100vw, 1.6 * var(--p)) * .081); display: block; min-height: 0; overflow: visible; }
     .title__view { position: relative; inset: auto; height: var(--p); }
-    .title__view :global(img) { object-position: 50% min(0px, max(100%, 4rem - var(--head))); }
-    .title::before { inset: 0 0 auto; height: var(--p); background: linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 7rem, var(--gp-veil-0) 45%, var(--gp-k0)); }
+    .title__view :global(img) { object-position: 100% min(0px, max(100%, 4rem - var(--head))); }
+    .title::before { inset: 0 0 auto; height: var(--p); background: linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 5.25rem, var(--gp-veil-0) 45%, var(--gp-k0)); }
     .title__in { max-width: none; margin: -5rem 0 0; padding: 0 var(--edge); }
     .title__menu { max-width: 36rem; }
     .title__stop { inset: calc(var(--p) - var(--up, 5rem) - var(--tap)) calc(var(--edge) - .9rem) auto auto; background: var(--gp-veil-1); } /* on the picture itself: a neon tube can lie under it */
-    .title__credit { position: static; max-width: none; margin: 1rem var(--edge) 0; padding: 0; background: none; text-align: left; }
+    .title__credit { position: static; max-width: none; margin: 1rem var(--edge) 0; padding: 0; background: none; box-shadow: none; text-align: left; }
     .duo { grid-template-columns: minmax(0, 1fr); }
   }
   /* the phone's own picture is taller than it is wide; its height gives way so the whole menu stays on the first screen.
-     The dark begins just above the words (--up: how far they reach into the picture), so the billboard's last line is lit */
+     The dark begins just above the words (--up: how far they reach into the picture, but not up to the billboard's foot), so
+     the billboard's last line is lit */
   @media (max-width: 47.99rem) {
-    .title { --p: clamp(16rem, 100svh - 29.5rem, 27rem); --head: 17vw; --up: calc((var(--p) - 16rem) * .59); }
+    .title { --p: clamp(16rem, 100svh - 29.5rem, 27rem); --head: 15vw; --up: max(0px, min((var(--p) - 16rem) * .59, var(--p) - 40.9vw - 4.5rem)); }
     .title::before {
       background:
-        linear-gradient(180deg, var(--gp-veil-2), var(--gp-veil-1) 3.5rem, var(--gp-veil-0) 5.25rem),
+        linear-gradient(180deg, var(--gp-veil-2) 3rem, var(--gp-veil-0) 4.5rem),
         linear-gradient(0deg, var(--gp-k0), var(--gp-veil-0) 3rem),
         linear-gradient(0deg, var(--gp-veil-1) calc(var(--up) - 1rem), var(--gp-veil-0) calc(var(--up) + 3rem));
     }
     .title__in { margin-top: calc(var(--up) * -1); }
     .title__menu { margin-top: 1.25rem; }
   }
+  /* on the smallest phones the picture begins a little lower, or its head would lie under the bar */
+  @media (max-width: 22.49rem) { .title__view :global(img) { object-position: 100% max(100%, 4rem - var(--head)); } }
   @media (forced-colors: active) {
     .title__stop::before { forced-color-adjust: none; background: linear-gradient(90deg, ButtonText 34%, ButtonFace 34% 66%, ButtonText 66%); }
     .title__stop[data-stopped]::before { background: ButtonText; }

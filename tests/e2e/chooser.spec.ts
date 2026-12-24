@@ -63,8 +63,9 @@ test.describe('two roads of equal weight', () => {
   }
 
   // measured on what the browser paints: the ground under a word is a picture, and the link to the other language stands
-  // over the day in a wide window, over the night in an upright one
-  for (const [width, height] of [[1440, 900], [844, 390], [768, 1024], [390, 844]] as const) {
+  // over the day in a wide window, over the night in an upright one. In a low laptop window and on a tablet on its side the
+  // words reach highest into the pictures
+  for (const [width, height] of [[1440, 900], [1366, 650], [1024, 768], [844, 390], [768, 1024], [390, 844]] as const) {
     test(`${width}×${height}: every word reads on the picture under it (contrast of at least 4.5)`, async ({ page }) => {
       for (const route of ['/', '/en/']) {
         await openAt(page, route, width, height, { reducedMotion: true });
@@ -197,6 +198,35 @@ test.describe('walking down a road', () => {
     await expect(page.locator('[data-chooser]')).not.toHaveAttribute('data-walk', '');
     await expect(link(page, 'game')).toBeVisible();
   });
+
+  // in an upright window the night moves up in its frame while the frame grows: no black may show under it or beside it
+  for (const [width, height] of [[390, 664], [360, 900], [600, 700], [768, 1024]] as const) {
+    test(`${width}×${height}: the night fills its frame from the first step to the last`, async ({ page }) => {
+      await openAt(page, '/en/', width, height);
+      const bare = await page.evaluate(() => {
+        const frame = document.querySelector('.road--game .road__pic')!;
+        const gaps = () => {
+          const [f, p] = [frame.getBoundingClientRect(), frame.querySelector('img')!.getBoundingClientRect()];
+          return Math.max(p.top - f.top, f.bottom - p.bottom, p.left - f.left, f.right - p.right);
+        };
+        const found = [gaps()];
+        document.querySelector('.fork')!.setAttribute('data-walk', '');
+        frame.closest('.road')!.setAttribute('data-walking', '');
+        frame.getBoundingClientRect(); // the walk begins
+        const steps = frame.getAnimations({ subtree: true });
+        for (const share of [0.3, 0.6, 1]) {
+          for (const step of steps) {
+            step.pause();
+            step.currentTime = share * Number(step.effect!.getComputedTiming().endTime);
+          }
+          found.push(gaps());
+        }
+        return { steps: steps.length, found };
+      });
+      expect(bare.steps, 'the frame and the picture in it move').toBe(2);
+      for (const gap of bare.found) expect(gap).toBeLessThanOrEqual(1);
+    });
+  }
 
   test('with reduced motion the version opens at once, without the walk', async ({ page }) => {
     await openAt(page, '/en/', 1440, 900, { reducedMotion: true });

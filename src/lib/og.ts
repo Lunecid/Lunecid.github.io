@@ -72,7 +72,7 @@ const fitted = (path: string, width: number, height: number, ground: string): Pr
 /** The street's end of the opening's road by night, in the right part of the card. */
 async function street(at: 'fork' | 'door'): Promise<OverlayOptions[]> {
   const width = 720;
-  const cut = at === 'fork' ? { left: 0, top: 130, width: 1200, height: 1050 } : { left: 150, top: 560, width: 800, height: 700 };
+  const cut = at === 'fork' ? { left: 0, top: 130, width: 1200, height: 1050 } : { left: 90, top: 722, width: 720, height: 630 };
   const image = await sharp(scene('road-night')).extract(cut).resize(width, OG_HEIGHT).png().toBuffer();
   return [{ input: await fadeLeft(image, width, OG_HEIGHT, 0, 300), left: OG_WIDTH - width, top: 0 }];
 }
@@ -99,7 +99,8 @@ async function screen(path: string): Promise<OverlayOptions[]> {
   const width = Math.min(stage.width, OG_WIDTH - at.left);
   const cut = await sharp(drawn).extract({ left: 0, top: 0, width, height: Math.min(stage.height, OG_HEIGHT - at.top) }).png().toBuffer();
   const height = Math.min(stage.height, OG_HEIGHT - at.top);
-  const image = await fadeLeft(cut, width, height, 90, left - at.left - 20);
+  // the words end on the night, not on the machine, the lamp and the passer-by at the stage's left
+  const image = await fadeLeft(cut, width, height, 250, left - at.left - 20);
   // the stage ends in the night above and below
   const edges = svg(OG_WIDTH, OG_HEIGHT, `<defs><linearGradient id="b" x2="0" y2="1"><stop offset=".8" stop-color="${C.night}" stop-opacity="0"/><stop offset=".97" stop-color="${C.night}"/></linearGradient><linearGradient id="t" x2="0" y2="1"><stop offset="0" stop-color="${C.night}"/><stop offset="1" stop-color="${C.night}" stop-opacity="0"/></linearGradient></defs><rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#b)"/><rect y="${at.top}" width="${left - 34}" height="60" fill="url(#t)"/>`);
   return [{ input: image, left: at.left, top: at.top }, { input: edges, left: 0, top: 0 }];
@@ -152,8 +153,8 @@ async function frame(path: string): Promise<OverlayOptions[]> {
 /** The opening: the neon street on the left, the painted walk on the right, the signpost on the seam between them. */
 async function fork(): Promise<OverlayOptions[]> {
   const half = OG_WIDTH / 2;
-  const road = (name: string): Promise<Buffer> => sharp(scene(name)).resize({ width: half }).extract({ left: 0, top: 50, width: half, height: OG_HEIGHT }).png().toBuffer();
-  const [night, day, post] = await Promise.all([road('road-night'), road('road-day'), sharp(scene('signpost')).resize({ height: 400 }).png().toBuffer({ resolveWithObject: true })]);
+  const road = (name: string, top: number): Promise<Buffer> => sharp(scene(name)).resize({ width: half }).extract({ left: 0, top, width: half, height: OG_HEIGHT }).png().toBuffer();
+  const [night, day, post] = await Promise.all([road('road-night', 0), road('road-day', 50), sharp(scene('signpost')).resize({ height: 400 }).png().toBuffer({ resolveWithObject: true })]);
   const top = 268;
   const shade = (id: string, colour: string): string => `<linearGradient id="${id}" x2="0" y2="1"><stop offset="0" stop-color="${colour}" stop-opacity="0"/><stop offset=".5" stop-color="${colour}" stop-opacity=".8"/><stop offset="1" stop-color="${colour}"/></linearGradient>`;
   return [

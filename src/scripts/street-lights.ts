@@ -1,5 +1,5 @@
 // What moves in the street picture of the game version's home (src/components/game/StreetLights.astro). The billboard goes
-// dark for a moment and comes back with the next game; between two turns one of the two neon signs falters, now and then.
+// dark for a moment and comes back with the next game; between two turns DATA or GAME beside it falters, now and then.
 // Only one thing happens at a time, and a sign's light dips twice within a second at most (WCAG 2.3.1 allows three flashes).
 // Every state is a picture laid over the street, so all this script does is show and hide pictures; their styles do the rest.
 // Nothing is fetched before the page has loaded, and nothing changes while the street is out of view, after a press on stop

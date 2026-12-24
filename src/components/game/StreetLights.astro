@@ -11,10 +11,11 @@ import { BILLBOARD, characters } from '../../lib/characters';
 const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/scene/lights/*.avif', { eager: true });
 const picture = async (name: string) => {
   const src = (stem: string): ImageMetadata => files[`../../assets/scene/lights/${stem}.avif`]!.default;
-  // AVIF alone: it keeps the coverage in a third of WebP's size, and where it cannot be read the street stays as it is
+  // AVIF alone: it keeps the coverage in a third of WebP's size, and where it cannot be read the street stays as it is. At
+  // this quality the street with a light laid on it is still truer to the render than the street alone
   const [wide, tall] = await Promise.all([
-    getImage({ src: src(name), widths: [1200, 1800, 2400], format: 'avif', quality: 60 }),
-    getImage({ src: src(`${name}-tall`), widths: [780, 1170], format: 'avif', quality: 60 }),
+    getImage({ src: src(name), widths: [1200, 1800, 2400], format: 'avif', quality: 45 }),
+    getImage({ src: src(`${name}-tall`), widths: [780, 1170], format: 'avif', quality: 45 }),
   ]);
   return { src: wide.src, wide: wide.srcSet.attribute, tall: tall.srcSet.attribute };
 };

@@ -61,13 +61,27 @@ test.describe('the play log without the characters’ pictures', () => {
 });
 
 test.describe('the title screen: the street leaves room for the words', () => {
-  for (const [width, height] of [[375, 812], [390, 844], [768, 1024], [1024, 768], [1280, 720], [1440, 900]] as const) {
+  for (const [width, height] of [[375, 812], [390, 844], [768, 1024], [1024, 768], [1280, 720], [1366, 625], [1440, 700], [1440, 900], [2560, 1300]] as const) {
     test.describe(`${width}×${height}`, () => {
       test.use(device(width, height));
       for (const lang of LANGS) {
         const route = gamePath('/', lang);
-        test(`${route}: the whole menu is on the first screen, each caption on its name's line`, async ({ page }) => {
+        test(`${route}: no word is cut, and the whole menu is on the first screen, each caption on its name's line`, async ({ page }) => {
           await openAt(page, route, width, height);
+          // a word whose letters stand on two lines
+          const cut = await page.locator('.title__in').evaluate((column) => {
+            const [walker, range] = [document.createTreeWalker(column, NodeFilter.SHOW_TEXT), document.createRange()];
+            const found: string[] = [];
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (const word of node.nodeValue!.matchAll(/\S+/g)) {
+                range.setStart(node, word.index);
+                range.setEnd(node, word.index + word[0].length);
+                if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) found.push(word[0]);
+              }
+            }
+            return found;
+          });
+          expect(cut, 'cut words').toEqual([]);
           expect((await box(page.locator('.title__pic img'))).height, 'the street is in view').toBeGreaterThan(250);
           const rows = await page.locator('#main-menu a').all();
           expect(rows.length, 'rows of the menu').toBe(4);

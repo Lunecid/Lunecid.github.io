@@ -19,7 +19,7 @@ describe('the pictures laid over the street', () => {
   });
 
   // the billboard's face, as shares of the picture: left, top, width, height
-  for (const [shape, street, face] of [['', 'street', [0.5533, 0.1233, 0.2338, 0.4113]], ['-tall', 'street-tall', [0.3043, 0.1312, 0.3915, 0.3889]]] as const) {
+  for (const [shape, street, face] of [['', 'street', [0.5529, 0.1139, 0.2376, 0.4179]], ['-tall', 'street-tall', [0.3007, 0.1226, 0.3986, 0.3956]]] as const) {
     it(`${street}: same size, seen through where nothing changes; what changes the billboard covers its whole face, a dark sign none of it`, async () => {
       const { width, height } = await sharp(`${SCENE}/${street}.webp`).metadata();
       for (const name of LIGHTS) {
